@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light" data-base="/nextjs-ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>turbopack | Next.js بالعربية</title>
+<meta name="description" content="اضبط Next.js بخيارات خاصة بـ Turbopack">
+<link rel="canonical" href="https://moamen-ui.github.io/nextjs-ar/docs/pages/api-reference/config/next-config-js/turbopack/">
+<meta property="og:url" content="https://moamen-ui.github.io/nextjs-ar/docs/pages/api-reference/config/next-config-js/turbopack/">
+<meta property="og:title" content="turbopack | Next.js بالعربية">
+<meta property="og:description" content="اضبط Next.js بخيارات خاصة بـ Turbopack">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar">
+<link rel="icon" href="/nextjs-ar/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/nextjs-ar/assets/fonts/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/nextjs-ar/assets/style.css?v=391624ed">
+<script>(()=>{let t;try{t=localStorage.getItem('nextjs-ar:theme')}catch{}document.documentElement.dataset.theme=t==='light'||t==='dark'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
+<script src="/nextjs-ar/assets/client.js?v=391624ed" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">انتقل إلى المحتوى</a>
+<p class="unofficial">ترجمة عربية غير رسمية من المجتمع. الأصل على <a href="https://nextjs.org/docs/pages/api-reference/config/next-config-js/turbopack" dir="ltr">nextjs.org</a></p>
+<header class="top">
+<button type="button" class="icon menu" data-menu aria-expanded="false" aria-controls="sidebar" aria-label="القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<a class="name" href="/nextjs-ar/">Next.js بالعربية</a>
+<nav aria-label="الرئيسية"><a href="/nextjs-ar/docs/app/">App Router</a><a href="/nextjs-ar/docs/pages/">Pages Router</a></nav>
+<button type="button" class="search" data-search aria-label="ابحث في التوثيق"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>ابحث في التوثيق</span><kbd dir="ltr">Ctrl K</kbd></button>
+<button type="button" class="icon" data-theme-toggle aria-label="تبديل المظهر الفاتح والداكن"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 000 16z" fill="currentColor"/></svg></button>
+</header>
+<div class="docs">
+<aside id="sidebar" class="sidebar" aria-label="صفحات التوثيق"><nav class="routers" aria-label="الموجّه" dir="ltr"><a href="/nextjs-ar/docs/app/api-reference/config/next-config-js/turbopack/">App Router</a><a href="/nextjs-ar/docs/pages/" aria-current="true">Pages Router</a></nav><nav aria-label="الصفحات"><h2><a href="/nextjs-ar/docs/pages/getting-started/">البدء</a></h2><ul><li><a href="/nextjs-ar/docs/pages/getting-started/installation/">التثبيت</a></li><li><a href="/nextjs-ar/docs/pages/getting-started/project-structure/">بنية المشروع</a></li><li><a href="/nextjs-ar/docs/pages/getting-started/images/">تحسين الصور</a></li><li><a href="/nextjs-ar/docs/pages/getting-started/fonts/">تحسين الخطوط</a></li><li><a href="/nextjs-ar/docs/pages/getting-started/css/"><bdi dir="ltr">CSS</bdi></a></li><li><a href="/nextjs-ar/docs/pages/getting-started/deploying/">النشر</a></li></ul><h2><a href="/nextjs-ar/docs/pages/guides/">الأدلة</a></h2><ul><li><a href="/nextjs-ar/docs/pages/guides/analytics/">التحليلات</a></li><li><a href="/nextjs-ar/docs/pages/guides/authentication/">المصادقة</a></li><li><a href="/nextjs-ar/docs/pages/guides/babel/"><bdi dir="ltr">Babel</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/ci-build-caching/">التخزين المؤقت للبناء في CI</a></li><li><a href="/nextjs-ar/docs/pages/guides/content-security-policy/">سياسة أمان المحتوى</a></li><li><a href="/nextjs-ar/docs/pages/guides/css-in-js/"><bdi dir="ltr">CSS-in-JS</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/custom-server/">الخادم المخصص</a></li><li><a href="/nextjs-ar/docs/pages/guides/custom-webpack/">Webpack المخصص</a></li><li><a href="/nextjs-ar/docs/pages/guides/debugging/">تصحيح الأخطاء</a></li><li><a href="/nextjs-ar/docs/pages/guides/draft-mode/"><bdi dir="ltr">Draft Mode</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/environment-variables/">متغيرات البيئة</a></li><li><a href="/nextjs-ar/docs/pages/guides/forms/">النماذج</a></li><li><a href="/nextjs-ar/docs/pages/guides/incremental-static-regeneration/"><bdi dir="ltr">ISR</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/instrumentation/">الرصد (Instrumentation)</a></li><li><a href="/nextjs-ar/docs/pages/guides/internationalization/">التدويل</a></li><li><a href="/nextjs-ar/docs/pages/guides/lazy-loading/">التحميل الكسول</a></li><li><a href="/nextjs-ar/docs/pages/guides/mdx/"><bdi dir="ltr">MDX</bdi></a></li><li><details><summary>الترحيل</summary><ul><li><a href="/nextjs-ar/docs/pages/guides/migrating/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/guides/migrating/app-router-migration/"><bdi dir="ltr">App Router</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/migrating/from-create-react-app/"><bdi dir="ltr">Create React App</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/migrating/from-vite/"><bdi dir="ltr">Vite</bdi></a></li></ul></details></li><li><a href="/nextjs-ar/docs/pages/guides/multi-zones/"><bdi dir="ltr">Multi-zones</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/open-telemetry/"><bdi dir="ltr">OpenTelemetry</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/package-bundling/">تحزيم الحزم</a></li><li><a href="/nextjs-ar/docs/pages/guides/post-css/"><bdi dir="ltr">PostCSS</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/preview-mode/"><bdi dir="ltr">Preview Mode</bdi><span class="badge">قديم</span></a></li><li><a href="/nextjs-ar/docs/pages/guides/production-checklist/">الإنتاج</a></li><li><a href="/nextjs-ar/docs/pages/guides/redirecting/">إعادة التوجيه</a></li><li><a href="/nextjs-ar/docs/pages/guides/sass/"><bdi dir="ltr">Sass</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/scripts/">السكربتات</a></li><li><a href="/nextjs-ar/docs/pages/guides/self-hosting/">الاستضافة الذاتية</a></li><li><a href="/nextjs-ar/docs/pages/guides/static-exports/">التصدير الثابت</a></li><li><a href="/nextjs-ar/docs/pages/guides/tailwind-v3-css/"><bdi dir="ltr">Tailwind CSS v3</bdi></a></li><li><details><summary>الاختبار</summary><ul><li><a href="/nextjs-ar/docs/pages/guides/testing/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/guides/testing/cypress/"><bdi dir="ltr">Cypress</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/testing/jest/"><bdi dir="ltr">Jest</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/testing/playwright/"><bdi dir="ltr">Playwright</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/testing/vitest/"><bdi dir="ltr">Vitest</bdi></a></li></ul></details></li><li><a href="/nextjs-ar/docs/pages/guides/third-party-libraries/">مكتبات الأطراف الثالثة</a></li><li><details><summary>الترقية</summary><ul><li><a href="/nextjs-ar/docs/pages/guides/upgrading/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/codemods/">أدوات تعديل الشيفرة (Codemods)</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-9/">الإصدار 9</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-10/">الإصدار 10</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-11/">الإصدار 11</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-12/">الإصدار 12</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-13/">الإصدار 13</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-14/">الإصدار 14</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-15/">الإصدار 15</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-16/">الإصدار 16</a></li></ul></details></li></ul><h2><a href="/nextjs-ar/docs/pages/building-your-application/">بناء تطبيقك</a></h2><ul><li><details><summary>التوجيه</summary><ul><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/pages-and-layouts/">الصفحات والتخطيطات</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/dynamic-routes/">المسارات الديناميكية</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/linking-and-navigating/">الربط والتنقل</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/custom-app/">التطبيق المخصص</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/custom-document/">المستند المخصص</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/api-routes/">مسارات API</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/custom-error/">الأخطاء المخصصة</a></li></ul></details></li><li><details><summary>التصيير</summary><ul><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/server-side-rendering/">التصيير من جهة الخادم (SSR)</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/static-site-generation/">توليد المواقع الثابتة (SSG)</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/automatic-static-optimization/">التحسين الثابت التلقائي</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/client-side-rendering/">التصيير من جهة العميل (CSR)</a></li></ul></details></li><li><details><summary>جلب البيانات</summary><ul><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/get-static-props/"><bdi dir="ltr">getStaticProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/get-static-paths/"><bdi dir="ltr">getStaticPaths</bdi></a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/get-server-side-props/"><bdi dir="ltr">getServerSideProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/client-side/">الجلب من جهة العميل</a></li></ul></details></li><li><details><summary>الإعداد</summary><ul><li><a href="/nextjs-ar/docs/pages/building-your-application/configuring/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/configuring/error-handling/">معالجة الأخطاء</a></li></ul></details></li></ul><h2><a href="/nextjs-ar/docs/pages/api-reference/">مرجع API</a></h2><ul><li><details><summary>المكوّنات</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/components/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/font/"><bdi dir="ltr">Font</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/form/">مكوّن Form</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/head/"><bdi dir="ltr">Head</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/image/">مكوّن Image</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/image-legacy/"><bdi dir="ltr">Image (Legacy)</bdi><span class="badge">قديم</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/link/">مكوّن Link</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/script/">مكوّن Script</a></li></ul></details></li><li><details><summary>اصطلاحات نظام الملفات</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/instrumentation/"><bdi dir="ltr">instrumentation.js</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/proxy/"><bdi dir="ltr">proxy.js</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/public-folder/"><bdi dir="ltr">public</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/src-folder/"><bdi dir="ltr">src</bdi></a></li></ul></details></li><li><details><summary>الدوال</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/functions/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/catchError/"><bdi dir="ltr">catchError</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/get-initial-props/"><bdi dir="ltr">getInitialProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/get-server-side-props/"><bdi dir="ltr">getServerSideProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/get-static-paths/"><bdi dir="ltr">getStaticPaths</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/get-static-props/"><bdi dir="ltr">getStaticProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/next-dynamic/"><bdi dir="ltr">next/dynamic</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/next-request/"><bdi dir="ltr">NextRequest</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/next-response/"><bdi dir="ltr">NextResponse</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/use-params/"><bdi dir="ltr">useParams</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/use-report-web-vitals/"><bdi dir="ltr">useReportWebVitals</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/use-router/"><bdi dir="ltr">useRouter</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/use-search-params/"><bdi dir="ltr">useSearchParams</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/userAgent/"><bdi dir="ltr">userAgent</bdi></a></li></ul></details></li><li><details open><summary>الإعداد</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/config/">نظرة عامة</a></li><li><details open><summary><bdi dir="ltr">next.config.js</bdi></summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/adapterPath/"><bdi dir="ltr">adapterPath</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/allowedDevOrigins/"><bdi dir="ltr">allowedDevOrigins</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/assetPrefix/"><bdi dir="ltr">assetPrefix</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/basePath/"><bdi dir="ltr">basePath</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/bundlePagesRouterDependencies/"><bdi dir="ltr">bundlePagesRouterDependencies</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/compress/"><bdi dir="ltr">compress</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/crossOrigin/"><bdi dir="ltr">crossOrigin</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/deploymentId/"><bdi dir="ltr">deploymentId</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/devIndicators/"><bdi dir="ltr">devIndicators</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/distDir/"><bdi dir="ltr">distDir</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/enablePrerenderSourceMaps/"><bdi dir="ltr">enablePrerenderSourceMaps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/env/"><bdi dir="ltr">env</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/exportPathMap/"><bdi dir="ltr">exportPathMap</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/generateBuildId/"><bdi dir="ltr">generateBuildId</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/generateEtags/"><bdi dir="ltr">generateEtags</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/headers/"><bdi dir="ltr">headers</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/httpAgentOptions/"><bdi dir="ltr">httpAgentOptions</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/images/"><bdi dir="ltr">images</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/logging/"><bdi dir="ltr">logging</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/onDemandEntries/"><bdi dir="ltr">onDemandEntries</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/optimizePackageImports/"><bdi dir="ltr">optimizePackageImports</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/output/"><bdi dir="ltr">output</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/pageExtensions/"><bdi dir="ltr">pageExtensions</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/poweredByHeader/"><bdi dir="ltr">poweredByHeader</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/productionBrowserSourceMaps/"><bdi dir="ltr">productionBrowserSourceMaps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/proxyClientMaxBodySize/"><bdi dir="ltr">proxyClientMaxBodySize</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/reactStrictMode/"><bdi dir="ltr">reactStrictMode</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/redirects/"><bdi dir="ltr">redirects</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/rewrites/"><bdi dir="ltr">rewrites</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/serverExternalPackages/"><bdi dir="ltr">serverExternalPackages</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/skipProxyUrlNormalize/"><bdi dir="ltr">skipProxyUrlNormalize</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/skipTrailingSlashRedirect/"><bdi dir="ltr">skipTrailingSlashRedirect</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/trailingSlash/"><bdi dir="ltr">trailingSlash</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/transpilePackages/"><bdi dir="ltr">transpilePackages</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/turbopack/" aria-current="page"><bdi dir="ltr">turbopack</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/turbopackChunking/"><bdi dir="ltr">turbopackChunking</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/typescript/"><bdi dir="ltr">typescript</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/urlImports/"><bdi dir="ltr">urlImports</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/useLightningcss/"><bdi dir="ltr">useLightningcss</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/useTypeScriptCli/"><bdi dir="ltr">useTypeScriptCli</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/webpack/"><bdi dir="ltr">webpack</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/webVitalsAttribution/"><bdi dir="ltr">webVitalsAttribution</bdi></a></li></ul></details></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/typescript/"><bdi dir="ltr">TypeScript</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/eslint/"><bdi dir="ltr">ESLint</bdi></a></li></ul></details></li><li><details><summary><bdi dir="ltr">CLI</bdi></summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/cli/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/cli/create-next-app/"><bdi dir="ltr">create-next-app</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/cli/next/"><bdi dir="ltr">next CLI</bdi></a></li></ul></details></li><li><details><summary>المحوّلات</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/configuration/">الإعداد</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/creating-an-adapter/">إنشاء محوّل (Adapter)</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/api-reference/">مرجع API</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/testing-adapters/">اختبار المحوّلات</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/routing-with-next-routing/">التوجيه باستخدام @next/routing</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/runtime-integration/">التكامل مع بيئة التشغيل</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/invoking-entrypoints/">استدعاء نقاط الدخول</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/output-types/">أنواع المخرجات</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/routing-information/">معلومات التوجيه</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/use-cases/">حالات الاستخدام</a></li></ul></details></li><li><a href="/nextjs-ar/docs/pages/api-reference/edge/"><bdi dir="ltr">Edge Runtime</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/turbopack/"><bdi dir="ltr">Turbopack</bdi></a></li></ul><h2><a href="/nextjs-ar/docs/architecture/">البنية</a></h2><ul><li><a href="/nextjs-ar/docs/architecture/accessibility/">إمكانية الوصول</a></li><li><a href="/nextjs-ar/docs/architecture/fast-refresh/"><bdi dir="ltr">Fast Refresh</bdi></a></li><li><a href="/nextjs-ar/docs/architecture/nextjs-compiler/">مصرِّف Next.js</a></li><li><a href="/nextjs-ar/docs/architecture/supported-browsers/">المتصفحات المدعومة</a></li></ul><h2><a href="/nextjs-ar/docs/community/">المجتمع</a></h2><ul><li><a href="/nextjs-ar/docs/community/contribution-guide/">دليل المساهمة</a></li><li><a href="/nextjs-ar/docs/community/rspack/"><bdi dir="ltr">Rspack</bdi><span class="badge">تجريبي</span></a></li></ul></nav></aside>
+<main id="main">
+<nav class="crumbs" aria-label="مسار الصفحة" data-pagefind-ignore><ol><li><a href="/nextjs-ar/docs/pages/"><bdi dir="ltr">Pages Router</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/">مرجع API</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/">الإعداد</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/"><bdi dir="ltr">next.config.js</bdi></a></li></ol></nav>
+<article data-pagefind-body data-pagefind-meta="router:Pages Router" data-pagefind-weight="0.6">
+<h1><bdi dir="ltr">turbopack</bdi></h1>
+
+
+<p>يتيح لك الخيار <code dir="ltr">turbopack</code> تخصيص <a dir="ltr" href="/nextjs-ar/docs/app/api-reference/turbopack/">Turbopack</a> لتحويل ملفات مختلفة وتغيير طريقة حل الوحدات.</p>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: كان الخيار <code dir="ltr">turbopack</code> يُسمى سابقًا <code dir="ltr">experimental.turbo</code> في إصدارات Next.js من 13.0.0 إلى 15.2.x، وما زال هذا الاسم يعمل كاسم بديل، لكن ينبغي أن تستخدم الإعدادات الجديدة الخيار <code dir="ltr">turbopack</code> على المستوى الأعلى.</p>
+<p>إذا كنت تستخدم إصدارًا أقدم من Next.js، فشغّل <code dir="ltr">npx @next/codemod@latest next-experimental-turbo-to-turbopack .</code> لترحيل إعداداتك تلقائيًا.</p>
+</blockquote>
+<div class="code-wrap"><div class="code" data-group="lang"><div class="bar" data-pagefind-ignore><span data-value="ts"><span class="file" dir="ltr">next.config.ts</span></span><span data-value="js" hidden><span class="file" dir="ltr">next.config.js</span></span><div class="tabs" role="tablist" dir="ltr" aria-label="لغة المثال"><button type="button" role="tab" id="c1154t0" aria-controls="c1154p0" aria-selected="true" data-value="ts">TypeScript</button><button type="button" role="tab" id="c1154t1" aria-controls="c1154p1" aria-selected="false" tabindex="-1" data-value="js">JavaScript</button></div><button type="button" class="copy" data-copy>نسخ</button></div><div role="tabpanel" id="c1154p0" aria-labelledby="c1154t0" data-value="ts"><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k4"> type</span><span class="k3"> { NextConfig } </span><span class="k4">from</span><span class="k1"> 'next'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">const</span><span class="k2"> nextConfig</span><span class="k4">:</span><span class="k0"> NextConfig</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopack: {</span></span>
+<span class="line"><span class="k7">    // ...</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k3"> nextConfig</span></span></code></pre></div><div role="tabpanel" id="c1154p1" aria-labelledby="c1154t1" data-value="js" hidden data-pagefind-ignore><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k7">/** </span><span class="k4">@type</span><span class="k0"> {import('next').NextConfig}</span><span class="k7"> */</span></span>
+<span class="line"><span class="k4">const</span><span class="k2"> nextConfig</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopack: {</span></span>
+<span class="line"><span class="k7">    // ...</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> nextConfig</span></span></code></pre></div></div></div>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>:</p>
+<ul>
+<li>لا يتطلب Turbopack في Next.js محمّلات (loaders) أو إعداد محمّلات للوظائف المدمجة. فلدى Turbopack دعم مدمج لـ CSS ولتصريف JavaScript الحديثة، لذا لا حاجة إلى <code dir="ltr">css-loader</code> أو <code dir="ltr">postcss-loader</code> أو <code dir="ltr">babel-loader</code> إذا كنت تستخدم <code dir="ltr">@babel/preset-env</code>.</li>
+</ul>
+</blockquote>
+<h2 id="reference">المرجع<a class="anchor" href="#reference" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h2>
+<h3 id="options">الخيارات<a class="anchor" href="#options" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>الخيارات التالية متاحة لإعداد <code dir="ltr">turbopack</code>:</p>
+<div class="table" tabindex="0"><table><thead><tr><th>الخيار</th><th>الوصف</th></tr></thead><tbody><tr><td><code dir="ltr">root</code></td><td>يحدد المجلد الجذر للتطبيق. ينبغي أن يكون مسارًا مطلقًا.</td></tr><tr><td><code dir="ltr">rules</code></td><td>قائمة بمحمّلات webpack المدعومة التي تُطبَّق عند التشغيل مع Turbopack.</td></tr><tr><td><code dir="ltr">resolveAlias</code></td><td>يربط الاستيرادات ذات الأسماء المستعارة (aliases) بالوحدات التي تُحمَّل بدلًا منها.</td></tr><tr><td><code dir="ltr">resolveExtensions</code></td><td>قائمة بالامتدادات التي تُحَلّ عند استيراد الملفات.</td></tr><tr><td><code dir="ltr">debugIds</code></td><td>يفعّل توليد <a href="https://github.com/tc39/ecma426/blob/main/proposals/debug-id.md">معرّفات التصحيح (debug IDs)</a> في حزم JavaScript وخرائط المصدر.</td></tr></tbody></table></div>
+<h3 id="supported-loaders">المحمّلات المدعومة<a class="anchor" href="#supported-loaders" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>جُرّبت المحمّلات التالية وثبت أنها تعمل مع تنفيذ Turbopack لمحمّلات webpack، لكن يُتوقع أن تعمل محمّلات webpack كثيرة أخرى أيضًا حتى لو لم تُذكر هنا:</p>
+<ul>
+<li><a href="https://www.npmjs.com/package/babel-loader"><code dir="ltr">babel-loader</code></a> <a href="/nextjs-ar/docs/app/api-reference/turbopack/#language-features"><em>(يُضبط تلقائيًا إذا عُثر على ملف إعداد Babel)</em></a></li>
+<li><a href="https://www.npmjs.com/package/@svgr/webpack"><code dir="ltr">@svgr/webpack</code></a></li>
+<li><a href="https://www.npmjs.com/package/svg-inline-loader"><code dir="ltr">svg-inline-loader</code></a></li>
+<li><a href="https://www.npmjs.com/package/yaml-loader"><code dir="ltr">yaml-loader</code></a></li>
+<li><a href="https://www.npmjs.com/package/string-replace-loader"><code dir="ltr">string-replace-loader</code></a></li>
+<li><a href="https://www.npmjs.com/package/raw-loader"><code dir="ltr">raw-loader</code></a></li>
+<li><a href="https://www.npmjs.com/package/sass-loader"><code dir="ltr">sass-loader</code></a> <a href="/nextjs-ar/docs/app/api-reference/turbopack/#css-and-styling"><em>(يُضبط تلقائيًا)</em></a></li>
+<li><a href="https://www.npmjs.com/package/graphql-tag"><code dir="ltr">graphql-tag/loader</code></a></li>
+</ul>
+<p>يمكن للمحمّلات استخدام <a href="https://webpack.js.org/api/loaders/#thisemitfile"><code dir="ltr">this.emitFile(name, content)</code></a> لإخراج أصول ناتجة بمحتوى من نوع سلسلة نصية أو <code dir="ltr">Buffer</code>. وتُكتب الملفات المُخرَجة برسائل <code dir="ltr">asset</code> الخاصة بـ PostCSS بالطريقة نفسها.</p>
+<p>إخراج محتويات مختلفة إلى المسار نفسه يُعدّ خطأً، بما في ذلك عندما تأتي الملفات من مسارات مختلفة أثناء <code dir="ltr">next build</code> (أما في <code dir="ltr">next dev</code> فيُفحص كل مسار على حدة) أو من مصرِّفَي المتصفح والخادم معًا. أما الملفات المتطابقة فتُكتب مرة واحدة. وتُعدّ أسماء الملفات التي تشير إلى خارج مجلد ناتج البناء أو التي تسمّي مجلدًا أخطاءً.</p>
+<p>وعلى خلاف webpack، لا يكتب Turbopack الملفات المُخرَجة من وحدة ما إلا إذا كانت الوحدة جزءًا من الناتج. فالملفات الآتية من تبعيات تُخطّيت لأنها بلا آثار جانبية، أو من وحدات تحذفها بالكامل عملية إزالة الشيفرة غير المستخدمة (tree shaking)، لا تُكتب. أما إزالة بعض صادرات الوحدة فقط فتُبقي ملفاتها.</p>
+<h4 id="missing-webpack-loader-features">ميزات محمّلات webpack غير المتوفرة<a class="anchor" href="#missing-webpack-loader-features" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>يستخدم Turbopack المكتبة <a href="https://github.com/webpack/loader-runner"><code dir="ltr">loader-runner</code></a> لتنفيذ محمّلات webpack، وهي توفر معظم واجهة المحمّلات القياسية. غير أن بعض الميزات غير مدعومة:</p>
+<p><strong>تحميل الوحدات:</strong></p>
+<ul>
+<li><a href="https://webpack.js.org/api/loaders/#thisimportmodule"><code dir="ltr">importModule</code></a> - دعم جزئي: يُتجاهل الوسيط <code dir="ltr">options</code>.</li>
+<li><a href="https://webpack.js.org/api/loaders/#thisloadmodule"><code dir="ltr">loadModule</code></a> - غير مدعوم</li>
+</ul>
+<p><strong>نظام الملفات والناتج:</strong></p>
+<ul>
+<li><a href="https://webpack.js.org/api/loaders/#thisfs"><code dir="ltr">fs</code></a> - دعم جزئي: نُفّذت الدالتان غير المتزامنتان <code dir="ltr">fs.readFile</code> و<code dir="ltr">fs.stat</code>. أما الطرق الأخرى، بما فيها طرق نظام الملفات المتزامنة، فغير مدعومة.</li>
+</ul>
+<p>إذا كان لديك محمّل يعتمد اعتمادًا حاسمًا على إحدى هذه الميزات، فيُرجى فتح بلاغ (issue).</p>
+<h2 id="examples">أمثلة<a class="anchor" href="#examples" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h2>
+<h3 id="root-directory">المجلد الجذر<a class="anchor" href="#root-directory" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>يستخدم Turbopack المجلد الجذر لحل الوحدات. ولا تُحَلّ الملفات الواقعة خارج جذر المشروع.</p>
+<p>والغرض من عدم حل الملفات خارج جذر المشروع هو تحسين التحقق من الذاكرة المؤقتة، وتقليل كلفة مراقبة نظام الملفات، وتقليل عدد <a href="https://nodejs.org/api/esm.html#resolution-algorithm">خطوات الحل</a> اللازمة.</p>
+<p>يكتشف Next.js المجلد الجذر لمشروعك تلقائيًا، وذلك بالبحث عن أحد هذه الملفات:</p>
+<ul>
+<li><code dir="ltr">pnpm-lock.yaml</code></li>
+<li><code dir="ltr">package-lock.json</code></li>
+<li><code dir="ltr">yarn.lock</code></li>
+<li><code dir="ltr">bun.lock</code></li>
+<li><code dir="ltr">bun.lockb</code></li>
+</ul>
+<p>إذا كان هيكل مشروعك مختلفًا، كأن لا تستخدم مساحات العمل (workspaces)، فيمكنك ضبط الخيار <code dir="ltr">root</code> يدويًا:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">const</span><span class="k2"> path</span><span class="k4"> =</span><span class="k0"> require</span><span class="k3">(</span><span class="k1">'path'</span><span class="k3">)</span></span>
+<span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopack: {</span></span>
+<span class="line"><span class="k3">    root: path.</span><span class="k0">join</span><span class="k3">(__dirname, </span><span class="k1">'..'</span><span class="k3">),</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>ينبغي أن يكون الجذر مسارًا مطلقًا، ويجب أن يكون مجلد المشروع أو أحد المجلدات الأعلى منه. وينطبق الأمر نفسه على <code dir="ltr">outputFileTracingRoot</code> الذي يشارك هذه القيمة. والروابط الرمزية (symbolic links) غير مدعومة: فإذا كان المسار يمر عبر رابط رمزي فمرّر المسار الفعلي الذي يشير إليه بدلًا منه (مثلًا باستخدام <code dir="ltr">fs.realpathSync</code>).</p>
+<p>ولحل الملفات من تبعيات مرتبطة تقع خارج جذر المشروع (مثل <a href="https://docs.npmjs.com/cli/commands/npm-link"><code dir="ltr">npm link</code></a>)، يجب أن تضبط <code dir="ltr">turbopack.root</code> على المجلد الأعلى الذي يضم المشروع والتبعيات المرتبطة معًا، أو أن تضبط جذرًا إضافيًا.</p>
+<p>استخدم هذا الخيار لضبط الجذر عند العمل في مستودع أحادي (monorepo). ولا توسّع المجلد الجذر أكثر من اللازم (مثل مجلد المستخدم الرئيسي home). فقد يراقب Turbopack جميع الملفات داخل الجذور، وضبط مجلد جذر واسع جدًا قد يسبب مشكلات أداء كبيرة.</p>
+<h3 id="additional-roots-experimental">الجذور الإضافية (تجريبي)<a class="anchor" href="#additional-roots-experimental" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>يتيح <code dir="ltr">experimental.turbopackAdditionalRoots</code> لـ Turbopack اتباع الروابط الرمزية التي تقع أهدافها خارج <code dir="ltr">turbopack.root</code>.</p>
+<p>وهو مفيد للحزم المرتبطة التي تقع خارج المشروع (مثل <a href="https://docs.npmjs.com/cli/commands/npm-link"><code dir="ltr">npm link</code></a> أو <a href="https://pnpm.io/global-virtual-store">المخزن الافتراضي العام (global virtual store)</a> في pnpm).</p>
+<p>لا يمكن عبور الجذور الإضافية إلا عند حدود الروابط الرمزية. أما الاستيرادات النسبية المباشرة التي تخرج من جذر فغير مدعومة.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">const</span><span class="k2"> path</span><span class="k4"> =</span><span class="k0"> require</span><span class="k3">(</span><span class="k1">'path'</span><span class="k3">)</span></span>
+<span class="line"></span>
+<span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  experimental: {</span></span>
+<span class="line"><span class="k3">    turbopackAdditionalRoots: {</span></span>
+<span class="line"><span class="k3">      linkedPackages: { path: path.</span><span class="k0">join</span><span class="k3">(__dirname, </span><span class="k1">'../packages'</span><span class="k3">) },</span></span>
+<span class="line"><span class="k3">    },</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>كل مفتاح يعرّف جذرًا واحدًا. ويمكن أن يكون <code dir="ltr">path</code> مسارًا مطلقًا أو نسبيًا إلى المجلد الذي تشغّل فيه Next.js.</p>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>:</p>
+<ul>
+<li>يجب أن يكون كلٌّ من الرابط الرمزي وهدفه متاحًا على جهاز البناء قبل أن يبدأ <code dir="ltr">next dev</code> أو <code dir="ltr">next build</code>.</li>
+<li>قد تنسخ أدوات النشر وأنظمة CI مستودعك إلى جهاز بناء منفصل. وقد لا تعرف هذه الأدوات بالجذور الإضافية، وقد تفشل في نسخ الملفات المطلوبة.</li>
+<li>في Windows، <a href="https://blogs.windows.com/windowsdeveloper/2016/12/02/symlinks-windows-10/">تتطلب عمليات البناء وضع المطوّر (Developer Mode) أو صلاحيات مرتفعة لإنشاء الروابط الرمزية</a>. فقد يتطلب إنشاء ملفات الناتج إنشاء روابط رمزية. وفي بعض الحالات يستطيع Turbopack الرجوع إلى <a href="https://learn.microsoft.com/en-us/windows/win32/fileio/hard-links-and-junctions#junctions">وصلات المجلدات (directory junctions)</a> عندما لا يُسمح بإنشاء الروابط الرمزية، لكن هذه الوصلات تستخدم مسارات مطلقة، لذا قد لا يكون الناتج قابلًا للنقل إلى موضع آخر.</li>
+</ul>
+</blockquote>
+<p>إذا لم يُعثر على مسار جذر عند بدء <code dir="ltr">next build</code> أو <code dir="ltr">next dev</code> فسيصدر تحذير، ما لم تُضبط <code dir="ltr">ignoreIfMissing</code> على <code dir="ltr">true</code> (وقيمتها الافتراضية <code dir="ltr">false</code>).</p>
+<p>ولضمان قابلية نقل إعداداتك عبر منصات متنوعة، بما فيها Windows، يجب أن يستوفي اسم الجذر جميع هذه المتطلبات:</p>
+<ul>
+<li>أن يتكون من 1 إلى 40 حرفًا.</li>
+<li>أن يكون كل حرف فيه حرفًا لاتينيًا ASCII (<code dir="ltr">a-z</code> أو <code dir="ltr">A-Z</code>) أو رقمًا (<code dir="ltr">0-9</code>) أو شرطة سفلية (<code dir="ltr">_</code>) أو واصلة (<code dir="ltr">-</code>).</li>
+<li>ألا يكون اسم جهاز في Windows.</li>
+<li>ألا يكرر اسمًا سابقًا عند المقارنة دون مراعاة حالة أحرف ASCII.</li>
+</ul>
+<p>ولتجنب الإحالات الملتبسة إلى الملفات، لا يجوز أن تتداخل الجذور الإضافية مع <code dir="ltr">turbopack.root</code> أو بعضها مع بعض. ويعني هذا أنه لا يمكن أن يكون الجذر الإضافي داخل <code dir="ltr">turbopack.root</code> أو أن يحتوي عليه. فمثلًا، ضبط <code dir="ltr">foo/</code> و<code dir="ltr">foo/bar/</code> معًا كجذرين إضافيين سيُصدر تحذيرًا، وسيُتجاهل الجذر الإضافي المتداخل.</p>
+<p>تغيّر الجذور الإضافية <a href="/nextjs-ar/docs/app/api-reference/config/next-config-js/output/#turbopack-nft-extensions"><code dir="ltr">trace format</code></a> في Next.js.</p>
+<p>وعند استخدام <a href="/nextjs-ar/docs/app/api-reference/config/next-config-js/output/#automatically-copying-traced-files"><code dir="ltr">output: &quot;standalone&quot;</code></a> تُنسخ الملفات غير المحزَّمة المخزّنة في هذه الجذور الإضافية إلى مجلد فرعي من مجلد الناتج يحمل اسم الجذر. وبالنسبة إلى الجذور المضبوطة في <code dir="ltr">next.config.js</code> يكون هذا الاسم هو الاسم المضبوط مسبوقًا بـ <code dir="ltr">@</code> (مثل <code dir="ltr">next_additional_roots/@linkedPackages</code>).</p>
+<h4 id="global-virtual-store">المخزن الافتراضي العام<a class="anchor" href="#global-virtual-store" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>يستطيع بعض مديري الحزم تثبيت الحزم في مخزن افتراضي عام يقع خارج المشروع. اضبط <code dir="ltr">experimental.turbopackDetectGlobalVirtualStore</code> على <code dir="ltr">true</code> لاكتشاف المخزن وإضافته كجذر إضافي باسم <code dir="ltr">gvs</code>. يُدعم حاليًا pnpm 11 أو أحدث فقط، مع تفعيل <a href="https://pnpm.io/global-virtual-store">المخزن الافتراضي العام</a>.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  experimental: {</span></span>
+<span class="line"><span class="k3">    turbopackDetectGlobalVirtualStore: </span><span class="k2">true</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يقرأ Next.js الخيار <code dir="ltr">virtualStoreDir</code> في <code dir="ltr">node_modules/.modules.yaml</code>، ويبحث من مجلد المشروع صعودًا حتى <code dir="ltr">turbopack.root</code>. ولا يُضاف الجذر إلا إذا كان المخزن خارج <code dir="ltr">turbopack.root</code>.</p>
+<h3 id="configuring-webpack-loaders">ضبط محمّلات webpack<a class="anchor" href="#configuring-webpack-loaders" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>إذا احتجت إلى دعم محمّلات يتجاوز المدمج، فإن كثيرًا من محمّلات webpack تعمل أصلًا مع Turbopack. وتوجد حاليًا بعض القيود:</p>
+<ul>
+<li>لم يُنفَّذ إلا مجموعة فرعية أساسية من واجهة محمّلات webpack. وتوجد حاليًا تغطية كافية لبعض المحمّلات الشائعة، وسنوسّع دعم الواجهة مستقبلًا.</li>
+<li>يجب أن تكون الخيارات الممرَّرة إلى محمّلات webpack قيمًا أولية وكائنات ومصفوفات JavaScript عادية. فمثلًا لا يمكن تمرير وحدات إضافات (plugins) عبر <code dir="ltr">require()</code> كقيم للخيارات.</li>
+</ul>
+<p>لضبط المحمّلات، أضف أسماء المحمّلات التي ثبّتها وأي خيارات في <code dir="ltr">next.config.js</code>، مع ربط امتدادات الملفات بقائمة من المحمّلات. وتُقيَّم القواعد بالترتيب.</p>
+<p>وفيما يلي مثال باستخدام المحمّل <a href="https://www.npmjs.com/package/@svgr/webpack"><code dir="ltr">@svgr/webpack</code></a>، الذي يتيح استيراد ملفات <code dir="ltr">.svg</code> وتصييرها كمكوّنات React.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopack: {</span></span>
+<span class="line"><span class="k3">    rules: {</span></span>
+<span class="line"><span class="k1">      '*.svg'</span><span class="k3">: {</span></span>
+<span class="line"><span class="k3">        loaders: [</span><span class="k1">'@svgr/webpack'</span><span class="k3">],</span></span>
+<span class="line"><span class="k3">        as: </span><span class="k1">'*.js'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      },</span></span>
+<span class="line"><span class="k3">    },</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: تطابق أنماط glob المستخدمة في الكائن <code dir="ltr">rules</code> اعتمادًا على اسم الملف، إلا إذا احتوى النمط على الحرف <code dir="ltr">/</code> فتطابق عندئذٍ اعتمادًا على مسار الملف الكامل نسبةً إلى المشروع. وتُطبَّع مسارات الملفات في Windows لتستخدم فواصل المسار <code dir="ltr">/</code> بنمط unix.</p>
+<p>يستخدم Turbopack نسخة معدّلة من <a href="https://docs.rs/globset/latest/globset/">مكتبة Rust <code dir="ltr">globset</code></a>.</p>
+<p>يعيد <code dir="ltr">as</code> تسمية الملف لأغراض مطابقة القواعد. ويمثّل <code dir="ltr">*</code> اسم الملف الأصلي، لذا فإن <code dir="ltr">as: &#x27;*.js&#x27;</code> يجعل <code dir="ltr">icon.svg</code> يُعامَل كأنه <code dir="ltr">icon.svg.js</code>. وعندما يحتوي <code dir="ltr">as</code> على <code dir="ltr">*</code> واحد في البداية تتبعه لاحقة ينتهي بها اسم الملف أصلًا، يُترك الاسم كما هو. فمثلًا <code dir="ltr">as: &#x27;*.css&#x27;</code> في قاعدة <code dir="ltr">&#x27;*.css&#x27;</code> يترك <code dir="ltr">styles.module.css</code> دون تغيير، فيظل يُعالَج بوصفه <a href="/nextjs-ar/docs/app/getting-started/css/#css-modules">وحدة CSS (CSS Module)</a>.</p>
+</blockquote>
+<p>يمكنك استخدام <code dir="ltr">as</code> دون <code dir="ltr">loaders</code>. فمثلًا تتيح قاعدة مثل <code dir="ltr">&#x27;*.custom&#x27;: { as: &#x27;*.js&#x27; }</code> لـ Turbopack مطابقة القواعد مع اسم الملف الجديد دون تغيير محتوى الملف.</p>
+<p>وبالنسبة إلى المحمّلات التي تتطلب خيارات إعداد، يمكنك استخدام صيغة الكائن بدلًا من السلسلة النصية:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopack: {</span></span>
+<span class="line"><span class="k3">    rules: {</span></span>
+<span class="line"><span class="k1">      '*.svg'</span><span class="k3">: {</span></span>
+<span class="line"><span class="k3">        loaders: [</span></span>
+<span class="line"><span class="k3">          {</span></span>
+<span class="line"><span class="k3">            loader: </span><span class="k1">'@svgr/webpack'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">            options: {</span></span>
+<span class="line"><span class="k3">              icon: </span><span class="k2">true</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">            },</span></span>
+<span class="line"><span class="k3">          },</span></span>
+<span class="line"><span class="k3">        ],</span></span>
+<span class="line"><span class="k3">        as: </span><span class="k1">'*.js'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      },</span></span>
+<span class="line"><span class="k3">    },</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: قبل الإصدار 13.4.4 من Next.js كان <code dir="ltr">turbopack.rules</code> يُسمى <code dir="ltr">turbo.loaders</code> ولا يقبل إلا امتدادات الملفات مثل <code dir="ltr">.mdx</code> بدلًا من <code dir="ltr">*.mdx</code>.</p>
+</blockquote>
+<h3 id="advanced-webpack-loader-conditions">شروط محمّلات webpack المتقدمة<a class="anchor" href="#advanced-webpack-loader-conditions" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>يمكنك تقييد المواضع التي يعمل فيها المحمّل بصورة أدق باستخدام صياغة <code dir="ltr">condition</code> المتقدمة:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopack: {</span></span>
+<span class="line"><span class="k3">    rules: {</span></span>
+<span class="line"><span class="k7">      // '*' will match all file paths, but we restrict where our</span></span>
+<span class="line"><span class="k7">      // rule runs with a condition.</span></span>
+<span class="line"><span class="k1">      '*'</span><span class="k3">: {</span></span>
+<span class="line"><span class="k3">        condition: {</span></span>
+<span class="line"><span class="k3">          all: [</span></span>
+<span class="line"><span class="k7">            // 'foreign' is a built-in condition.</span></span>
+<span class="line"><span class="k3">            { not: </span><span class="k1">'foreign'</span><span class="k3"> },</span></span>
+<span class="line"><span class="k7">            // 'path' can be a RegExp or a glob string. A RegExp matches</span></span>
+<span class="line"><span class="k7">            // anywhere in the full project-relative file path.</span></span>
+<span class="line"><span class="k3">            { path:</span><span class="k1"> /</span><span class="k4">^</span><span class="k10">img</span><span class="k14">\/</span><span class="k2">[0-9]</span><span class="k4">{3}</span><span class="k14">\/</span><span class="k1">/</span><span class="k3"> },</span></span>
+<span class="line"><span class="k3">            {</span></span>
+<span class="line"><span class="k3">              any: [</span></span>
+<span class="line"><span class="k3">                { path: </span><span class="k1">'*.svg'</span><span class="k3"> },</span></span>
+<span class="line"><span class="k7">                // 'query' matches anywhere in the full query string,</span></span>
+<span class="line"><span class="k7">                // which can be empty, or start with `?`.</span></span>
+<span class="line"><span class="k3">                { query:</span><span class="k1"> /</span><span class="k2">[?&#x26;]</span><span class="k10">svgr(?=&#x26;</span><span class="k4">|$</span><span class="k10">)</span><span class="k1">/</span><span class="k3"> },</span></span>
+<span class="line"><span class="k7">                // 'content' is always a RegExp, and can match</span></span>
+<span class="line"><span class="k7">                // anywhere in the file.</span></span>
+<span class="line"><span class="k3">                { content:</span><span class="k1"> /</span><span class="k14">\&#x3C;</span><span class="k10">svg</span><span class="k2">\W</span><span class="k1">/</span><span class="k3"> },</span></span>
+<span class="line"><span class="k3">              ],</span></span>
+<span class="line"><span class="k3">            },</span></span>
+<span class="line"><span class="k3">          ],</span></span>
+<span class="line"><span class="k3">        },</span></span>
+<span class="line"><span class="k3">        loaders: [</span><span class="k1">'@svgr/webpack'</span><span class="k3">],</span></span>
+<span class="line"><span class="k3">        as: </span><span class="k1">'*.js'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      },</span></span>
+<span class="line"><span class="k3">    },</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<ul>
+<li>العوامل المنطقية المدعومة هي <code dir="ltr">{all: [...]}</code> و<code dir="ltr">{any: [...]}</code> و<code dir="ltr">{not: ...}</code>.</li>
+<li>العوامل القابلة للتخصيص المدعومة هي <code dir="ltr">{path: string | RegExp}</code> و<code dir="ltr">{content: RegExp}</code> و<code dir="ltr">{query: string | RegExp}</code> و<code dir="ltr">{contentType: string | RegExp}</code>. وإذا حُدِّد أكثر من عامل في الكائن نفسه فإن العوامل ترتبط بـ <code dir="ltr">and</code> ضمنية.
+<ul>
+<li>يطابق <code dir="ltr">path</code> مسار الملف نسبةً إلى المشروع. وتُعامَل السلسلة النصية كنمط glob، بينما يمكن استخدام RegExp لمطابقة جزء من المسار.</li>
+<li>يطابق <code dir="ltr">content</code> أي موضع في محتوى الملف.</li>
+<li>يطابق <code dir="ltr">query</code> سلسلة استعلام الاستيراد (مثل <code dir="ltr">?foo</code> في <code dir="ltr">import &#x27;./file?foo&#x27;</code>). ويجب أن تطابق السلسلة النصية تمامًا، بينما يمكن استخدام RegExp لمطابقة جزء من سلسلة الاستعلام.</li>
+<li>يطابق <code dir="ltr">contentType</code> نوع محتوى MIME للمورد (مثل ما يأتي من عناوين البيانات data URLs كـ <code dir="ltr">data:text/plain,...</code>). وتُعامَل السلسلة النصية كنمط glob (مثل <code dir="ltr">text/*</code> و<code dir="ltr">image/*</code>)، بينما يمكن استخدام RegExp لمطابقة جزء من نوع المحتوى.</li>
+</ul>
+</li>
+</ul>
+<p>وإضافة إلى ذلك يُدعم عدد من الشروط المدمجة:</p>
+<ul>
+<li><code dir="ltr">browser</code>: يطابق الشيفرة التي ستُنفَّذ على العميل. ويمكن مطابقة شيفرة الخادم باستخدام <code dir="ltr">{not: &#x27;browser&#x27;}</code>.</li>
+<li><code dir="ltr">foreign</code>: يطابق الشيفرة في <code dir="ltr">node_modules</code>، وبعض أجزاء Next.js الداخلية. وغالبًا ستريد تقييد المحمّلات بـ <code dir="ltr">{not: &#x27;foreign&#x27;}</code>. وقد يحسّن ذلك الأداء بتقليل عدد الملفات التي يُستدعى عليها المحمّل.</li>
+<li><code dir="ltr">development</code>: يطابق عند استخدام <code dir="ltr">next dev</code>.</li>
+<li><code dir="ltr">production</code>: يطابق عند استخدام <code dir="ltr">next build</code>.</li>
+<li><code dir="ltr">node</code>: يطابق الشيفرة التي ستعمل على بيئة تشغيل Node.js الافتراضية.</li>
+<li><code dir="ltr">edge-light</code>: يطابق الشيفرة التي ستعمل على <a dir="ltr" href="/nextjs-ar/docs/app/api-reference/edge/">Edge Runtime</a> (مهمل).</li>
+</ul>
+<p>يمكن أن تكون القواعد كائنًا أو مصفوفة من الكائنات. وغالبًا ما تفيد المصفوفة في نمذجة الشروط المنفصلة:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopack: {</span></span>
+<span class="line"><span class="k3">    rules: {</span></span>
+<span class="line"><span class="k1">      '*.svg'</span><span class="k3">: [</span></span>
+<span class="line"><span class="k3">        {</span></span>
+<span class="line"><span class="k3">          condition: </span><span class="k1">'browser'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">          loaders: [</span><span class="k1">'@svgr/webpack'</span><span class="k3">],</span></span>
+<span class="line"><span class="k3">          as: </span><span class="k1">'*.js'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        },</span></span>
+<span class="line"><span class="k3">        {</span></span>
+<span class="line"><span class="k3">          condition: { not: </span><span class="k1">'browser'</span><span class="k3"> },</span></span>
+<span class="line"><span class="k3">          loaders: [require.</span><span class="k0">resolve</span><span class="k3">(</span><span class="k1">'./custom-svg-loader.js'</span><span class="k3">)],</span></span>
+<span class="line"><span class="k3">          as: </span><span class="k1">'*.js'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        },</span></span>
+<span class="line"><span class="k3">      ],</span></span>
+<span class="line"><span class="k3">    },</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: تُنفَّذ القواعد المطابقة بالترتيب حتى يحدد Turbopack نوع الوحدة.</p>
+</blockquote>
+<h3 id="module-types">أنواع الوحدات<a class="anchor" href="#module-types" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>يمكنك تحديد نوع الوحدة مباشرةً دون استخدام محمّل. وهذا مفيد لتغيير طريقة معالجة الملفات، على غرار الخيار <a href="https://webpack.js.org/configuration/module/#ruletype"><code dir="ltr">type</code></a> في webpack.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopack: {</span></span>
+<span class="line"><span class="k3">    rules: {</span></span>
+<span class="line"><span class="k1">      '*.svg'</span><span class="k3">: {</span></span>
+<span class="line"><span class="k3">        type: </span><span class="k1">'asset'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      },</span></span>
+<span class="line"><span class="k3">    },</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>عند استخدام <code dir="ltr">type: &#x27;asset&#x27;</code> يُرجع استيراد الملف عنوانه (URL):</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">app/page.tsx</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> svgUrl </span><span class="k4">from</span><span class="k1"> './icon.svg'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k6">img</span><span class="k0"> src</span><span class="k4">=</span><span class="k3">{svgUrl} </span><span class="k0">alt</span><span class="k4">=</span><span class="k1">"Icon"</span><span class="k3"> /></span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>وعندما تجمع بين <code dir="ltr">type</code> و<code dir="ltr">loaders</code> تعمل المحمّلات في تلك القاعدة أولًا. ولمعالجة ملف أو ناتج محمّل بوصفه JavaScript، اختر بحسب ما إذا كان ينبغي أن تُطبَّق قواعد أخرى:</p>
+<ul>
+<li><code dir="ltr">as: &#x27;*.js&#x27;</code> يعيد تسمية الملف لأغراض مطابقة القواعد. ويبدأ Turbopack مطابقة القواعد من جديد باسم الملف الجديد، لذا يمكن أن تعمل قواعد أخرى مطابقة.</li>
+<li><code dir="ltr">type: &#x27;ecmascript&#x27;</code> يختار نوع وحدة JavaScript مباشرةً. ولا يقيّم Turbopack أي قواعد أخرى لتلك الوحدة.</li>
+</ul>
+<p>أنواع الوحدات المتاحة:</p>
+<div class="table" tabindex="0"><table><thead><tr><th>النوع</th><th>الوصف</th></tr></thead><tbody><tr><td><code dir="ltr">asset</code></td><td>يُخرج الملف ويُرجع عنوانه (مثل <code dir="ltr">asset/resource</code> في webpack)</td></tr><tr><td><code dir="ltr">ecmascript</code></td><td>يُعالَج بوصفه JavaScript</td></tr><tr><td><code dir="ltr">typescript</code></td><td>يُعالَج بوصفه TypeScript</td></tr><tr><td><code dir="ltr">css</code></td><td>يُعالَج بوصفه CSS</td></tr><tr><td><code dir="ltr">css-module</code></td><td>يُعالَج بوصفه وحدة CSS</td></tr><tr><td><code dir="ltr">json</code></td><td>يُحلَّل بوصفه JSON ويُصدَّر</td></tr><tr><td><code dir="ltr">wasm</code></td><td>يُعالَج بوصفه WebAssembly</td></tr><tr><td><code dir="ltr">node</code></td><td>يُعالَج بوصفه إضافة أصلية (native addon) لـ Node.js</td></tr><tr><td><code dir="ltr">raw</code></td><td>يُصدَّر المحتوى كسلسلة نصية (اسم بديل لـ <code dir="ltr">text</code>)</td></tr><tr><td><code dir="ltr">text</code></td><td>يُصدَّر المحتوى كسلسلة نصية</td></tr><tr><td><code dir="ltr">bytes</code></td><td>يُصدَّر المحتوى كـ <code dir="ltr">Uint8Array</code></td></tr></tbody></table></div>
+<h3 id="inline-loader-configuration-with-import-attributes">ضبط المحمّلات داخل جملة الاستيراد عبر سمات الاستيراد<a class="anchor" href="#inline-loader-configuration-with-import-attributes" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>يمكنك تطبيق محمّل Turbopack على استيراد واحد بعينه باستخدام الجملة <code dir="ltr">with</code> (سمات الاستيراد، import attributes). وتُحدَّد هذه لكل استيراد على حدة بدلًا من تحديدها عامةً عبر <code dir="ltr">turbopack.rules</code>.</p>
+<p>وهذا مفيد عندما تريد تطبيق محمّل على استيراد محدد دون التأثير في جميع الملفات من ذلك النوع.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">app/page.tsx</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k7">// Apply a raw loader to import a .txt file as a JavaScript module</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> rawText </span><span class="k4">from</span><span class="k1"> '../data.txt'</span><span class="k4"> with</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopackLoader: </span><span class="k1">'raw-loader'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  turbopackAs: </span><span class="k1">'*.js'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k6">p</span><span class="k3">>{rawText}&#x3C;/</span><span class="k6">p</span><span class="k3">></span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>السمات التالية مدعومة:</p>
+<div class="table" tabindex="0"><table><thead><tr><th>السمة</th><th>الوصف</th></tr></thead><tbody><tr><td><code dir="ltr">turbopackLoader</code></td><td>المحمّل الذي سيُطبَّق (مثل <code dir="ltr">&#x27;raw-loader&#x27;</code>).</td></tr><tr><td><code dir="ltr">turbopackLoaderOptions</code></td><td>سلسلة JSON نصية بخيارات المحمّل (مثل <code dir="ltr">&#x27;{&quot;search&quot;:&quot;X&quot;,&quot;replace&quot;:&quot;Y&quot;}&#x27;</code>).</td></tr><tr><td><code dir="ltr">turbopackAs</code></td><td>نمط إعادة التسمية للناتج (يماثل <code dir="ltr">turbopack.rules[].as</code>). فمثلًا، <code dir="ltr">&#x27;*.js&#x27;</code> يعامل ناتج المحمّل بوصفه JavaScript. ولا يمكن جمعه مع <code dir="ltr">turbopackModuleType</code>.</td></tr><tr><td><code dir="ltr">turbopackModuleType</code></td><td>يحدد نوع الوحدة للناتج (يماثل <code dir="ltr">turbopack.rules[].type</code>). ولا يمكن جمعه مع <code dir="ltr">turbopackAs</code>.</td></tr></tbody></table></div>
+<p>تعمل <code dir="ltr">turbopackAs</code> و<code dir="ltr">turbopackModuleType</code> أيضًا دون <code dir="ltr">turbopackLoader</code>. وعندئذٍ تنطبقان على الملف المستورَد نفسه لذلك الاستيراد فقط. تعيد <code dir="ltr">turbopackAs</code> تسمية الملف، ثم تنطبق قواعد الاسم الجديد. أما <code dir="ltr">turbopackModuleType</code> فتحدد نوع الوحدة مباشرةً وتتجاوز المعالجة المدمجة و<code dir="ltr">turbopack.rules</code>. فمثلًا يمكنك استيراد ملف SVG كسلسلة نصية بدلًا من استيراده بوصفه <a href="/nextjs-ar/docs/app/getting-started/images/#local-images">صورة ثابتة</a>:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">app/page.tsx</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k7">// Export the file contents as a string</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> iconSource </span><span class="k4">from</span><span class="k1"> './icon.svg'</span><span class="k4"> with</span><span class="k3"> { turbopackModuleType: </span><span class="k1">'raw'</span><span class="k3"> }</span></span>
+<span class="line"><span class="k7">// Other imports of the same file keep the built-in image handling</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> icon </span><span class="k4">from</span><span class="k1"> './icon.svg'</span></span></code></pre></div></div>
+<p>يعمل المحمّل أولًا، ثم تعيد <code dir="ltr">turbopackAs</code> تسمية الناتج أو تحدد <code dir="ltr">turbopackModuleType</code> نوع وحدته. ولا يمكن الجمع بين <code dir="ltr">turbopackAs</code> و<code dir="ltr">turbopackModuleType</code>: فـ <code dir="ltr">turbopackModuleType</code> تحدد نوع الوحدة مباشرةً، فلا يكون لإعادة التسمية أي أثر. واستخدام الاثنتين معًا في استيراد واحد خطأ. راجع <a href="#module-types">أنواع الوحدات</a> للاطلاع على القيم المتاحة.</p>
+<p>تُستخدم <code dir="ltr">turbopackModuleType</code> بدلًا من <code dir="ltr">turbopack.rules</code> والمعالجة المدمجة المطابقة للملف، حتى لو كان النوع نفسه. ويحصل الاستيراد على وحدته الخاصة، المنفصلة عن استيراد الملف نفسه دون السمة، ولا تعمل المحمّلات المضبوطة عليه.</p>
+<p>وتمرّر المحمّلات ذات الخيارات سلسلة نصية مرمَّزة بصيغة JSON عبر <code dir="ltr">turbopackLoaderOptions</code>:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">app/page.tsx</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> value </span><span class="k4">from</span><span class="k1"> '../data.js'</span><span class="k4"> with</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopackLoader: </span><span class="k1">'string-replace-loader'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  turbopackLoaderOptions: </span><span class="k1">'{"search":"PLACEHOLDER","replace":"replaced value"}'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: سمات الاستيراد <code dir="ltr">turbopackLoader</code> و<code dir="ltr">turbopackLoaderOptions</code> و<code dir="ltr">turbopackAs</code> و<code dir="ltr">turbopackModuleType</code> خاصة بـ Turbopack وغير مدعومة في webpack. وتتطلب هذه الميزة الكلمة المفتاحية <code dir="ltr">with</code> (وليس <code dir="ltr">assert</code>) في جمل الاستيراد لديك.</p>
+</blockquote>
+<h3 id="resolving-aliases">حل الأسماء المستعارة<a class="anchor" href="#resolving-aliases" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>يمكن ضبط Turbopack لتعديل حل الوحدات عبر الأسماء المستعارة (aliases)، على غرار إعداد <a href="https://webpack.js.org/configuration/resolve/#resolvealias"><code dir="ltr">resolve.alias</code></a> في webpack.</p>
+<p>لضبط الأسماء المستعارة للحل، اربط الأنماط المستوردة بوجهتها الجديدة في <code dir="ltr">next.config.js</code>:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopack: {</span></span>
+<span class="line"><span class="k3">    resolveAlias: {</span></span>
+<span class="line"><span class="k3">      underscore: </span><span class="k1">'lodash'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      mocha: { browser: </span><span class="k1">'mocha/browser-entry.js'</span><span class="k3"> },</span></span>
+<span class="line"><span class="k3">    },</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يجعل هذا الاستيرادات من الحزمة <code dir="ltr">underscore</code> تشير إلى الحزمة <code dir="ltr">lodash</code>. أي أن <code dir="ltr">import underscore from &#x27;underscore&#x27;</code> سيحمّل الوحدة <code dir="ltr">lodash</code> بدلًا من <code dir="ltr">underscore</code>.</p>
+<p>ويدعم Turbopack أيضًا الأسماء المستعارة الشرطية عبر هذا الحقل، على غرار <a href="https://nodejs.org/docs/latest-v18.x/api/packages.html#conditional-exports">الصادرات الشرطية (conditional exports)</a> في Node.js. وفي الوقت الحالي لا يُدعم إلا الشرط <code dir="ltr">browser</code>. ففي الحالة أعلاه ستُحوَّل الاستيرادات من الوحدة <code dir="ltr">mocha</code> إلى <code dir="ltr">mocha/browser-entry.js</code> عندما يستهدف Turbopack بيئات المتصفح.</p>
+<h3 id="resolving-custom-extensions">حل الامتدادات المخصصة<a class="anchor" href="#resolving-custom-extensions" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>يمكن ضبط Turbopack لحل الوحدات ذات الامتدادات المخصصة، على غرار إعداد <a href="https://webpack.js.org/configuration/resolve/#resolveextensions"><code dir="ltr">resolve.extensions</code></a> في webpack.</p>
+<p>لضبط امتدادات الحل، استخدم الحقل <code dir="ltr">resolveExtensions</code> في <code dir="ltr">next.config.js</code>:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopack: {</span></span>
+<span class="line"><span class="k3">    resolveExtensions: [</span></span>
+<span class="line"><span class="k1">      '.mdx'</span><span class="k3">,</span></span>
+<span class="line"><span class="k1">      '.tsx'</span><span class="k3">,</span></span>
+<span class="line"><span class="k1">      '.ts'</span><span class="k3">,</span></span>
+<span class="line"><span class="k1">      '.jsx'</span><span class="k3">,</span></span>
+<span class="line"><span class="k1">      '.js'</span><span class="k3">,</span></span>
+<span class="line"><span class="k1">      '.mjs'</span><span class="k3">,</span></span>
+<span class="line"><span class="k1">      '.node'</span><span class="k3">,</span></span>
+<span class="line"><span class="k1">      '.json'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">    ],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>تحل القائمة التي تقدّمها هنا محل امتدادات الحل الافتراضية بالكامل، لذا ضمِّنها كل امتداد ما زلت بحاجة إليه. والامتدادات الافتراضية هي <code dir="ltr">.tsx</code> و<code dir="ltr">.ts</code> و<code dir="ltr">.jsx</code> و<code dir="ltr">.js</code> و<code dir="ltr">.mjs</code> و<code dir="ltr">.json</code>، ويضيف الحل من جهة الخادم <code dir="ltr">.node</code> للوحدات الأصلية. وإدراج <code dir="ltr">.node</code> على العميل لا ضرر فيه، لذا يمكن لقائمة واحدة أن تغطي الحالتين.</p>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: ينطبق هذا على ملفات المصدر الخاصة بك. أما الاستيرادات التي تُحَلّ داخل <code dir="ltr">node_modules</code> فتحتفظ بقائمة امتداداتها الخاصة ولا يؤثر فيها هذا الخيار.</p>
+</blockquote>
+<p>لمزيد من المعلومات والإرشادات حول كيفية ترحيل تطبيقك من webpack إلى Turbopack، راجع <a href="https://turbo.build/pack/docs/migrating-from-webpack">توثيق Turbopack حول التوافق مع webpack</a>.</p>
+<h3 id="debug-ids">معرّفات التصحيح<a class="anchor" href="#debug-ids" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>يمكن ضبط Turbopack لتوليد <a href="https://github.com/tc39/ecma426/blob/main/proposals/debug-id.md">معرّفات التصحيح (debug IDs)</a> في حزم JavaScript وخرائط المصدر.</p>
+<p>لضبط معرّفات التصحيح، استخدم الحقل <code dir="ltr">debugIds</code> في <code dir="ltr">next.config.js</code>:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  turbopack: {</span></span>
+<span class="line"><span class="k3">    debugIds: </span><span class="k2">true</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يضيف الخيار تلقائيًا polyfill لمعرّفات التصحيح إلى حزمة JavaScript لضمان التوافق. وتتوفر معرّفات التصحيح في المتغير العام <code dir="ltr">globalThis._debugIds</code>.</p>
+<h2 id="version-history">سجل الإصدارات<a class="anchor" href="#version-history" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h2>
+<div class="table" tabindex="0"><table><thead><tr><th>الإصدار</th><th>التغييرات</th></tr></thead><tbody><tr><td><code dir="ltr">16.6.0</code></td><td>تعمل سمتا الاستيراد <code dir="ltr">turbopackAs</code> و<code dir="ltr">turbopackModuleType</code> دون <code dir="ltr">turbopackLoader</code>. والجمع بينهما خطأ.</td></tr><tr><td><code dir="ltr">16.5.0</code></td><td>أُضيف <code dir="ltr">experimental.turbopackDetectGlobalVirtualStore</code></td></tr><tr><td><code dir="ltr">16.5.0</code></td><td>دُعمت <code dir="ltr">utils</code> و<code dir="ltr">fs.stat</code> في محمّلات webpack.</td></tr><tr><td><code dir="ltr">16.4.0</code></td><td>أُضيف <code dir="ltr">experimental.turbopackAdditionalRoots</code></td></tr><tr><td><code dir="ltr">16.2.0</code></td><td>أُضيفت سمات الاستيراد <code dir="ltr">turbopackLoader</code>.</td></tr><tr><td><code dir="ltr">16.2.0</code></td><td>أُضيف <code dir="ltr">turbopack.rules.*.type</code>.</td></tr><tr><td><code dir="ltr">16.2.0</code></td><td>أُضيف <code dir="ltr">turbopack.rules.*.condition.contentType</code>.</td></tr><tr><td><code dir="ltr">16.2.0</code></td><td>أُضيف <code dir="ltr">turbopack.rules.*.condition.query</code>.</td></tr><tr><td><code dir="ltr">16.0.0</code></td><td>أُضيف <code dir="ltr">turbopack.debugIds</code>.</td></tr><tr><td><code dir="ltr">16.0.0</code></td><td>أُضيف <code dir="ltr">turbopack.rules.*.condition</code>.</td></tr><tr><td><code dir="ltr">15.3.0</code></td><td>تغيّر <code dir="ltr">experimental.turbo</code> إلى <code dir="ltr">turbopack</code>.</td></tr><tr><td><code dir="ltr">13.0.0</code></td><td>قُدِّم <code dir="ltr">experimental.turbo</code>.</td></tr></tbody></table></div>
+</article>
+
+<nav class="steps" aria-label="الصفحة السابقة والتالية"><a class="prev" href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/transpilePackages/"><small>السابق</small><bdi dir="ltr">transpilePackages</bdi></a><a class="next" href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/turbopackChunking/"><small>التالي</small><bdi dir="ltr">turbopackChunking</bdi></a></nav>
+</main>
+<nav class="toc" aria-label="في هذه الصفحة"><h2>في هذه الصفحة</h2><ul><li class="l2"><a href="#reference">المرجع</a></li><li class="l3"><a href="#options">الخيارات</a></li><li class="l3"><a href="#supported-loaders">المحمّلات المدعومة</a></li><li class="l2"><a href="#examples">أمثلة</a></li><li class="l3"><a href="#root-directory">المجلد الجذر</a></li><li class="l3"><a href="#additional-roots-experimental">الجذور الإضافية (تجريبي)</a></li><li class="l3"><a href="#configuring-webpack-loaders">ضبط محمّلات webpack</a></li><li class="l3"><a href="#advanced-webpack-loader-conditions">شروط محمّلات webpack المتقدمة</a></li><li class="l3"><a href="#module-types">أنواع الوحدات</a></li><li class="l3"><a href="#inline-loader-configuration-with-import-attributes">ضبط المحمّلات داخل جملة الاستيراد عبر سمات الاستيراد</a></li><li class="l3"><a href="#resolving-aliases">حل الأسماء المستعارة</a></li><li class="l3"><a href="#resolving-custom-extensions">حل الامتدادات المخصصة</a></li><li class="l3"><a href="#debug-ids">معرّفات التصحيح</a></li><li class="l2"><a href="#version-history">سجل الإصدارات</a></li></ul></nav>
+</div>
+<footer class="foot">
+<p>مشروع مستقل لا يتبع شركة Vercel ولم تعتمده. النص الأصلي من إعداد Vercel والمساهمين في Next.js، بموجب رخصة <a href="/nextjs-ar/LICENSE.txt">MIT</a>. خط ثمانية ملك لثمانية ولا تشمله هذه الرخصة.</p>
+<p>تُرجم بأدوات الذكاء الاصطناعي ضمن مشروع <a href="https://github.com/moamen-ui/taareeb">تعريب</a>. وجدت خطأ؟ <a href="https://github.com/moamen-ui/nextjs-ar/issues">أبلغنا به</a>.</p>
+</footer>
+</body>
+</html>

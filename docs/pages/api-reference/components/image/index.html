@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light" data-base="/nextjs-ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مكوّن Image | Next.js بالعربية</title>
+<meta name="description" content="حسّن الصور في تطبيق Next.js باستخدام المكوّن المدمج next/image.">
+<link rel="canonical" href="https://moamen-ui.github.io/nextjs-ar/docs/pages/api-reference/components/image/">
+<meta property="og:url" content="https://moamen-ui.github.io/nextjs-ar/docs/pages/api-reference/components/image/">
+<meta property="og:title" content="مكوّن Image | Next.js بالعربية">
+<meta property="og:description" content="حسّن الصور في تطبيق Next.js باستخدام المكوّن المدمج next/image.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar">
+<link rel="icon" href="/nextjs-ar/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/nextjs-ar/assets/fonts/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/nextjs-ar/assets/style.css?v=391624ed">
+<script>(()=>{let t;try{t=localStorage.getItem('nextjs-ar:theme')}catch{}document.documentElement.dataset.theme=t==='light'||t==='dark'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
+<script src="/nextjs-ar/assets/client.js?v=391624ed" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">انتقل إلى المحتوى</a>
+<p class="unofficial">ترجمة عربية غير رسمية من المجتمع. الأصل على <a href="https://nextjs.org/docs/pages/api-reference/components/image" dir="ltr">nextjs.org</a></p>
+<header class="top">
+<button type="button" class="icon menu" data-menu aria-expanded="false" aria-controls="sidebar" aria-label="القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<a class="name" href="/nextjs-ar/">Next.js بالعربية</a>
+<nav aria-label="الرئيسية"><a href="/nextjs-ar/docs/app/">App Router</a><a href="/nextjs-ar/docs/pages/">Pages Router</a></nav>
+<button type="button" class="search" data-search aria-label="ابحث في التوثيق"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>ابحث في التوثيق</span><kbd dir="ltr">Ctrl K</kbd></button>
+<button type="button" class="icon" data-theme-toggle aria-label="تبديل المظهر الفاتح والداكن"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 000 16z" fill="currentColor"/></svg></button>
+</header>
+<div class="docs">
+<aside id="sidebar" class="sidebar" aria-label="صفحات التوثيق"><nav class="routers" aria-label="الموجّه" dir="ltr"><a href="/nextjs-ar/docs/app/api-reference/components/image/">App Router</a><a href="/nextjs-ar/docs/pages/" aria-current="true">Pages Router</a></nav><nav aria-label="الصفحات"><h2><a href="/nextjs-ar/docs/pages/getting-started/">البدء</a></h2><ul><li><a href="/nextjs-ar/docs/pages/getting-started/installation/">التثبيت</a></li><li><a href="/nextjs-ar/docs/pages/getting-started/project-structure/">بنية المشروع</a></li><li><a href="/nextjs-ar/docs/pages/getting-started/images/">تحسين الصور</a></li><li><a href="/nextjs-ar/docs/pages/getting-started/fonts/">تحسين الخطوط</a></li><li><a href="/nextjs-ar/docs/pages/getting-started/css/"><bdi dir="ltr">CSS</bdi></a></li><li><a href="/nextjs-ar/docs/pages/getting-started/deploying/">النشر</a></li></ul><h2><a href="/nextjs-ar/docs/pages/guides/">الأدلة</a></h2><ul><li><a href="/nextjs-ar/docs/pages/guides/analytics/">التحليلات</a></li><li><a href="/nextjs-ar/docs/pages/guides/authentication/">المصادقة</a></li><li><a href="/nextjs-ar/docs/pages/guides/babel/"><bdi dir="ltr">Babel</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/ci-build-caching/">التخزين المؤقت للبناء في CI</a></li><li><a href="/nextjs-ar/docs/pages/guides/content-security-policy/">سياسة أمان المحتوى</a></li><li><a href="/nextjs-ar/docs/pages/guides/css-in-js/"><bdi dir="ltr">CSS-in-JS</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/custom-server/">الخادم المخصص</a></li><li><a href="/nextjs-ar/docs/pages/guides/custom-webpack/">Webpack المخصص</a></li><li><a href="/nextjs-ar/docs/pages/guides/debugging/">تصحيح الأخطاء</a></li><li><a href="/nextjs-ar/docs/pages/guides/draft-mode/"><bdi dir="ltr">Draft Mode</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/environment-variables/">متغيرات البيئة</a></li><li><a href="/nextjs-ar/docs/pages/guides/forms/">النماذج</a></li><li><a href="/nextjs-ar/docs/pages/guides/incremental-static-regeneration/"><bdi dir="ltr">ISR</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/instrumentation/">الرصد (Instrumentation)</a></li><li><a href="/nextjs-ar/docs/pages/guides/internationalization/">التدويل</a></li><li><a href="/nextjs-ar/docs/pages/guides/lazy-loading/">التحميل الكسول</a></li><li><a href="/nextjs-ar/docs/pages/guides/mdx/"><bdi dir="ltr">MDX</bdi></a></li><li><details><summary>الترحيل</summary><ul><li><a href="/nextjs-ar/docs/pages/guides/migrating/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/guides/migrating/app-router-migration/"><bdi dir="ltr">App Router</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/migrating/from-create-react-app/"><bdi dir="ltr">Create React App</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/migrating/from-vite/"><bdi dir="ltr">Vite</bdi></a></li></ul></details></li><li><a href="/nextjs-ar/docs/pages/guides/multi-zones/"><bdi dir="ltr">Multi-zones</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/open-telemetry/"><bdi dir="ltr">OpenTelemetry</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/package-bundling/">تحزيم الحزم</a></li><li><a href="/nextjs-ar/docs/pages/guides/post-css/"><bdi dir="ltr">PostCSS</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/preview-mode/"><bdi dir="ltr">Preview Mode</bdi><span class="badge">قديم</span></a></li><li><a href="/nextjs-ar/docs/pages/guides/production-checklist/">الإنتاج</a></li><li><a href="/nextjs-ar/docs/pages/guides/redirecting/">إعادة التوجيه</a></li><li><a href="/nextjs-ar/docs/pages/guides/sass/"><bdi dir="ltr">Sass</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/scripts/">السكربتات</a></li><li><a href="/nextjs-ar/docs/pages/guides/self-hosting/">الاستضافة الذاتية</a></li><li><a href="/nextjs-ar/docs/pages/guides/static-exports/">التصدير الثابت</a></li><li><a href="/nextjs-ar/docs/pages/guides/tailwind-v3-css/"><bdi dir="ltr">Tailwind CSS v3</bdi></a></li><li><details><summary>الاختبار</summary><ul><li><a href="/nextjs-ar/docs/pages/guides/testing/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/guides/testing/cypress/"><bdi dir="ltr">Cypress</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/testing/jest/"><bdi dir="ltr">Jest</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/testing/playwright/"><bdi dir="ltr">Playwright</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/testing/vitest/"><bdi dir="ltr">Vitest</bdi></a></li></ul></details></li><li><a href="/nextjs-ar/docs/pages/guides/third-party-libraries/">مكتبات الأطراف الثالثة</a></li><li><details><summary>الترقية</summary><ul><li><a href="/nextjs-ar/docs/pages/guides/upgrading/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/codemods/">أدوات تعديل الشيفرة (Codemods)</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-9/">الإصدار 9</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-10/">الإصدار 10</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-11/">الإصدار 11</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-12/">الإصدار 12</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-13/">الإصدار 13</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-14/">الإصدار 14</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-15/">الإصدار 15</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-16/">الإصدار 16</a></li></ul></details></li></ul><h2><a href="/nextjs-ar/docs/pages/building-your-application/">بناء تطبيقك</a></h2><ul><li><details><summary>التوجيه</summary><ul><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/pages-and-layouts/">الصفحات والتخطيطات</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/dynamic-routes/">المسارات الديناميكية</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/linking-and-navigating/">الربط والتنقل</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/custom-app/">التطبيق المخصص</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/custom-document/">المستند المخصص</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/api-routes/">مسارات API</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/custom-error/">الأخطاء المخصصة</a></li></ul></details></li><li><details><summary>التصيير</summary><ul><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/server-side-rendering/">التصيير من جهة الخادم (SSR)</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/static-site-generation/">توليد المواقع الثابتة (SSG)</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/automatic-static-optimization/">التحسين الثابت التلقائي</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/client-side-rendering/">التصيير من جهة العميل (CSR)</a></li></ul></details></li><li><details><summary>جلب البيانات</summary><ul><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/get-static-props/"><bdi dir="ltr">getStaticProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/get-static-paths/"><bdi dir="ltr">getStaticPaths</bdi></a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/get-server-side-props/"><bdi dir="ltr">getServerSideProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/client-side/">الجلب من جهة العميل</a></li></ul></details></li><li><details><summary>الإعداد</summary><ul><li><a href="/nextjs-ar/docs/pages/building-your-application/configuring/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/configuring/error-handling/">معالجة الأخطاء</a></li></ul></details></li></ul><h2><a href="/nextjs-ar/docs/pages/api-reference/">مرجع API</a></h2><ul><li><details open><summary>المكوّنات</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/components/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/font/"><bdi dir="ltr">Font</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/form/">مكوّن Form</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/head/"><bdi dir="ltr">Head</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/image/" aria-current="page">مكوّن Image</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/image-legacy/"><bdi dir="ltr">Image (Legacy)</bdi><span class="badge">قديم</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/link/">مكوّن Link</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/script/">مكوّن Script</a></li></ul></details></li><li><details><summary>اصطلاحات نظام الملفات</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/instrumentation/"><bdi dir="ltr">instrumentation.js</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/proxy/"><bdi dir="ltr">proxy.js</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/public-folder/"><bdi dir="ltr">public</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/src-folder/"><bdi dir="ltr">src</bdi></a></li></ul></details></li><li><details><summary>الدوال</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/functions/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/catchError/"><bdi dir="ltr">catchError</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/get-initial-props/"><bdi dir="ltr">getInitialProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/get-server-side-props/"><bdi dir="ltr">getServerSideProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/get-static-paths/"><bdi dir="ltr">getStaticPaths</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/get-static-props/"><bdi dir="ltr">getStaticProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/next-dynamic/"><bdi dir="ltr">next/dynamic</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/next-request/"><bdi dir="ltr">NextRequest</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/next-response/"><bdi dir="ltr">NextResponse</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/use-params/"><bdi dir="ltr">useParams</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/use-report-web-vitals/"><bdi dir="ltr">useReportWebVitals</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/use-router/"><bdi dir="ltr">useRouter</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/use-search-params/"><bdi dir="ltr">useSearchParams</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/userAgent/"><bdi dir="ltr">userAgent</bdi></a></li></ul></details></li><li><details><summary>الإعداد</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/config/">نظرة عامة</a></li><li><details><summary><bdi dir="ltr">next.config.js</bdi></summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/adapterPath/"><bdi dir="ltr">adapterPath</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/allowedDevOrigins/"><bdi dir="ltr">allowedDevOrigins</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/assetPrefix/"><bdi dir="ltr">assetPrefix</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/basePath/"><bdi dir="ltr">basePath</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/bundlePagesRouterDependencies/"><bdi dir="ltr">bundlePagesRouterDependencies</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/compress/"><bdi dir="ltr">compress</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/crossOrigin/"><bdi dir="ltr">crossOrigin</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/deploymentId/"><bdi dir="ltr">deploymentId</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/devIndicators/"><bdi dir="ltr">devIndicators</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/distDir/"><bdi dir="ltr">distDir</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/enablePrerenderSourceMaps/"><bdi dir="ltr">enablePrerenderSourceMaps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/env/"><bdi dir="ltr">env</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/exportPathMap/"><bdi dir="ltr">exportPathMap</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/generateBuildId/"><bdi dir="ltr">generateBuildId</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/generateEtags/"><bdi dir="ltr">generateEtags</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/headers/"><bdi dir="ltr">headers</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/httpAgentOptions/"><bdi dir="ltr">httpAgentOptions</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/images/"><bdi dir="ltr">images</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/logging/"><bdi dir="ltr">logging</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/onDemandEntries/"><bdi dir="ltr">onDemandEntries</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/optimizePackageImports/"><bdi dir="ltr">optimizePackageImports</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/output/"><bdi dir="ltr">output</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/pageExtensions/"><bdi dir="ltr">pageExtensions</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/poweredByHeader/"><bdi dir="ltr">poweredByHeader</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/productionBrowserSourceMaps/"><bdi dir="ltr">productionBrowserSourceMaps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/proxyClientMaxBodySize/"><bdi dir="ltr">proxyClientMaxBodySize</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/reactStrictMode/"><bdi dir="ltr">reactStrictMode</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/redirects/"><bdi dir="ltr">redirects</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/rewrites/"><bdi dir="ltr">rewrites</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/serverExternalPackages/"><bdi dir="ltr">serverExternalPackages</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/skipProxyUrlNormalize/"><bdi dir="ltr">skipProxyUrlNormalize</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/skipTrailingSlashRedirect/"><bdi dir="ltr">skipTrailingSlashRedirect</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/trailingSlash/"><bdi dir="ltr">trailingSlash</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/transpilePackages/"><bdi dir="ltr">transpilePackages</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/turbopack/"><bdi dir="ltr">turbopack</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/turbopackChunking/"><bdi dir="ltr">turbopackChunking</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/typescript/"><bdi dir="ltr">typescript</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/urlImports/"><bdi dir="ltr">urlImports</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/useLightningcss/"><bdi dir="ltr">useLightningcss</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/useTypeScriptCli/"><bdi dir="ltr">useTypeScriptCli</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/webpack/"><bdi dir="ltr">webpack</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/webVitalsAttribution/"><bdi dir="ltr">webVitalsAttribution</bdi></a></li></ul></details></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/typescript/"><bdi dir="ltr">TypeScript</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/eslint/"><bdi dir="ltr">ESLint</bdi></a></li></ul></details></li><li><details><summary><bdi dir="ltr">CLI</bdi></summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/cli/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/cli/create-next-app/"><bdi dir="ltr">create-next-app</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/cli/next/"><bdi dir="ltr">next CLI</bdi></a></li></ul></details></li><li><details><summary>المحوّلات</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/configuration/">الإعداد</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/creating-an-adapter/">إنشاء محوّل (Adapter)</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/api-reference/">مرجع API</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/testing-adapters/">اختبار المحوّلات</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/routing-with-next-routing/">التوجيه باستخدام @next/routing</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/runtime-integration/">التكامل مع بيئة التشغيل</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/invoking-entrypoints/">استدعاء نقاط الدخول</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/output-types/">أنواع المخرجات</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/routing-information/">معلومات التوجيه</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/use-cases/">حالات الاستخدام</a></li></ul></details></li><li><a href="/nextjs-ar/docs/pages/api-reference/edge/"><bdi dir="ltr">Edge Runtime</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/turbopack/"><bdi dir="ltr">Turbopack</bdi></a></li></ul><h2><a href="/nextjs-ar/docs/architecture/">البنية</a></h2><ul><li><a href="/nextjs-ar/docs/architecture/accessibility/">إمكانية الوصول</a></li><li><a href="/nextjs-ar/docs/architecture/fast-refresh/"><bdi dir="ltr">Fast Refresh</bdi></a></li><li><a href="/nextjs-ar/docs/architecture/nextjs-compiler/">مصرِّف Next.js</a></li><li><a href="/nextjs-ar/docs/architecture/supported-browsers/">المتصفحات المدعومة</a></li></ul><h2><a href="/nextjs-ar/docs/community/">المجتمع</a></h2><ul><li><a href="/nextjs-ar/docs/community/contribution-guide/">دليل المساهمة</a></li><li><a href="/nextjs-ar/docs/community/rspack/"><bdi dir="ltr">Rspack</bdi><span class="badge">تجريبي</span></a></li></ul></nav></aside>
+<main id="main">
+<nav class="crumbs" aria-label="مسار الصفحة" data-pagefind-ignore><ol><li><a href="/nextjs-ar/docs/pages/"><bdi dir="ltr">Pages Router</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/">مرجع API</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/">المكوّنات</a></li></ol></nav>
+<article data-pagefind-body data-pagefind-meta="router:Pages Router" data-pagefind-weight="0.6">
+<h1>مكوّن Image</h1>
+
+
+<p>يوسّع مكوّن Image في Next.js عنصر HTML <code dir="ltr">&lt;img&gt;</code> لتحسين الصور تلقائيًا.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">app/page.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> Image </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k2">Image</span></span>
+<span class="line"><span class="k0">      src</span><span class="k4">=</span><span class="k1">"/profile.png"</span></span>
+<span class="line"><span class="k0">      width</span><span class="k4">=</span><span class="k3">{</span><span class="k2">500</span><span class="k3">}</span></span>
+<span class="line"><span class="k0">      height</span><span class="k4">=</span><span class="k3">{</span><span class="k2">500</span><span class="k3">}</span></span>
+<span class="line"><span class="k0">      alt</span><span class="k4">=</span><span class="k1">"Picture of the author"</span></span>
+<span class="line"><span class="k3">    /></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: إذا كنت تستخدم إصدارًا من Next.js أقدم من 13، فستحتاج إلى توثيق <a dir="ltr" href="/nextjs-ar/docs/pages/api-reference/components/image-legacy/">next/legacy/image</a> لأن المكوّن أُعيدت تسميته.</p>
+</blockquote>
+<h2 id="reference">المرجع<a class="anchor" href="#reference" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h2>
+<h3 id="props">الخصائص<a class="anchor" href="#props" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>الخصائص (props) التالية متاحة:</p>
+<div style="overflow-x:auto;width:100%"><div class="table" tabindex="0"><table><thead><tr><th>الخاصية</th><th>مثال</th><th>النوع</th><th>الحالة</th></tr></thead><tbody><tr><td><a href="#src"><code dir="ltr">src</code></a></td><td><code dir="ltr">src=&quot;/profile.png&quot;</code></td><td>سلسلة نصية</td><td>مطلوب</td></tr><tr><td><a href="#alt"><code dir="ltr">alt</code></a></td><td><code dir="ltr">alt=&quot;Picture of the author&quot;</code></td><td>سلسلة نصية</td><td>مطلوب</td></tr><tr><td><a href="#width-and-height"><code dir="ltr">width</code></a></td><td><code dir="ltr">width={500}</code></td><td>عدد صحيح (px)</td><td>-</td></tr><tr><td><a href="#width-and-height"><code dir="ltr">height</code></a></td><td><code dir="ltr">height={500}</code></td><td>عدد صحيح (px)</td><td>-</td></tr><tr><td><a href="#fill"><code dir="ltr">fill</code></a></td><td><code dir="ltr">fill={true}</code></td><td>قيمة منطقية</td><td>-</td></tr><tr><td><a href="#loader"><code dir="ltr">loader</code></a></td><td><code dir="ltr">loader={imageLoader}</code></td><td>دالة</td><td>-</td></tr><tr><td><a href="#sizes"><code dir="ltr">sizes</code></a></td><td><code dir="ltr">sizes=&quot;(max-width: 768px) 100vw, 33vw&quot;</code></td><td>سلسلة نصية</td><td>-</td></tr><tr><td><a href="#quality"><code dir="ltr">quality</code></a></td><td><code dir="ltr">quality={80}</code></td><td>عدد صحيح (1-100)</td><td>-</td></tr><tr><td><a href="#preload"><code dir="ltr">preload</code></a></td><td><code dir="ltr">preload={true}</code></td><td>قيمة منطقية</td><td>-</td></tr><tr><td><a href="#placeholder"><code dir="ltr">placeholder</code></a></td><td><code dir="ltr">placeholder=&quot;blur&quot;</code></td><td>سلسلة نصية</td><td>-</td></tr><tr><td><a href="#style"><code dir="ltr">style</code></a></td><td><code dir="ltr">style={{objectFit: &quot;contain&quot;}}</code></td><td>كائن</td><td>-</td></tr><tr><td><a href="#onloadingcomplete"><code dir="ltr">onLoadingComplete</code></a></td><td><code dir="ltr">onLoadingComplete={img =&gt; done())}</code></td><td>دالة</td><td>مهمل</td></tr><tr><td><a href="#onload"><code dir="ltr">onLoad</code></a></td><td><code dir="ltr">onLoad={event =&gt; done())}</code></td><td>دالة</td><td>-</td></tr><tr><td><a href="#onerror"><code dir="ltr">onError</code></a></td><td><code dir="ltr">onError(event =&gt; fail()}</code></td><td>دالة</td><td>-</td></tr><tr><td><a href="#loading"><code dir="ltr">loading</code></a></td><td><code dir="ltr">loading=&quot;lazy&quot;</code></td><td>سلسلة نصية</td><td>-</td></tr><tr><td><a href="#blurdataurl"><code dir="ltr">blurDataURL</code></a></td><td><code dir="ltr">blurDataURL=&quot;data:image/jpeg...&quot;</code></td><td>سلسلة نصية</td><td>-</td></tr><tr><td><a href="#unoptimized"><code dir="ltr">unoptimized</code></a></td><td><code dir="ltr">unoptimized={true}</code></td><td>قيمة منطقية</td><td>-</td></tr><tr><td><a href="#overridesrc"><code dir="ltr">overrideSrc</code></a></td><td><code dir="ltr">overrideSrc=&quot;/seo.png&quot;</code></td><td>سلسلة نصية</td><td>-</td></tr><tr><td><a href="#decoding"><code dir="ltr">decoding</code></a></td><td><code dir="ltr">decoding=&quot;async&quot;</code></td><td>سلسلة نصية</td><td>-</td></tr></tbody></table></div></div>
+<h4 id="src"><code dir="ltr">src</code><a class="anchor" href="#src" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>مصدر الصورة. يمكن أن يكون أحد ما يلي:</p>
+<p>سلسلة نصية تمثل مسارًا داخليًا.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> src</span><span class="k4">=</span><span class="k1">"/profile.png"</span><span class="k3"> /></span></span></code></pre></div></div>
+<p>عنوان URL خارجي مطلق (يجب ضبطه باستخدام <a dir="ltr" href="#remotepatterns">remotePatterns</a>).</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> src</span><span class="k4">=</span><span class="k1">"https://example.com/profile.png"</span><span class="k3"> /></span></span></code></pre></div></div>
+<p>استيراد ثابت (static import).</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> profile </span><span class="k4">from</span><span class="k1"> './profile.png'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k2">Image</span><span class="k0"> src</span><span class="k4">=</span><span class="k3">{profile} /></span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: لأسباب أمنية، <em>لن</em> تمرّر واجهة تحسين الصور (Image Optimization API) التي تستخدم <a href="#loader">المحمّل (loader)</a> الافتراضي الترويسات عند جلب صورة <code dir="ltr">src</code>.
+إذا كانت صورة <code dir="ltr">src</code> تتطلب مصادقة، ففكّر في استخدام الخاصية <a dir="ltr" href="#unoptimized">unoptimized</a> لتعطيل تحسين الصور.</p>
+</blockquote>
+<h4 id="alt"><code dir="ltr">alt</code><a class="anchor" href="#alt" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تُستخدم الخاصية <code dir="ltr">alt</code> لوصف الصورة لقارئات الشاشة ومحركات البحث. وهي أيضًا النص البديل الذي يظهر إذا عُطّلت الصور أو حدث خطأ أثناء تحميلها.</p>
+<p>ينبغي أن تحتوي على نص يمكن أن يحل محل الصورة <a href="https://html.spec.whatwg.org/multipage/images.html#general-guidelines">دون تغيير معنى الصفحة</a>. وليس الغرض منها استكمال الصورة، ولا ينبغي أن تكرر معلومات موجودة بالفعل في التعليقات التوضيحية فوق الصورة أو تحتها.</p>
+<p>إذا كانت الصورة <a href="https://html.spec.whatwg.org/multipage/images.html#a-purely-decorative-image-that-doesn&#x27;t-add-any-information">زخرفية بحتة</a> أو <a href="https://html.spec.whatwg.org/multipage/images.html#an-image-not-intended-for-the-user">غير موجَّهة للمستخدم</a>، فيجب أن تكون الخاصية <code dir="ltr">alt</code> سلسلة نصية فارغة (<code dir="ltr">alt=&quot;&quot;</code>).</p>
+<blockquote>
+<p>اعرف المزيد عن <a href="https://html.spec.whatwg.org/multipage/images.html#alt">إرشادات إمكانية الوصول للصور</a>.</p>
+</blockquote>
+<h4 id="width-and-height"><code dir="ltr">width</code> و<code dir="ltr">height</code><a class="anchor" href="#width-and-height" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تمثّل الخاصيتان <code dir="ltr">width</code> و<code dir="ltr">height</code> <a href="https://developer.mozilla.org/en-US/docs/Glossary/Intrinsic_Size">الحجم الأصلي</a> للصورة بالبكسل. تُستخدم هذه الخاصية لاستنتاج <strong>نسبة العرض إلى الارتفاع</strong> الصحيحة التي تستخدمها المتصفحات لحجز مساحة للصورة وتجنب انزياح التخطيط (layout shift) أثناء التحميل. ولا تحدد هذه الخاصية <em>الحجم المعروض</em> للصورة، إذ تتحكم فيه CSS.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> src</span><span class="k4">=</span><span class="k1">"/profile.png"</span><span class="k0"> width</span><span class="k4">=</span><span class="k3">{</span><span class="k2">500</span><span class="k3">} </span><span class="k0">height</span><span class="k4">=</span><span class="k3">{</span><span class="k2">500</span><span class="k3">} /></span></span></code></pre></div></div>
+<p><strong>يجب</strong> تعيين الخاصيتين <code dir="ltr">width</code> و<code dir="ltr">height</code> معًا، إلا في الحالات التالية:</p>
+<ul>
+<li>أن تكون الصورة مستورَدة استيرادًا ثابتًا.</li>
+<li>أن تحتوي الصورة على <a href="#fill">الخاصية <code dir="ltr">fill</code></a></li>
+</ul>
+<p>إذا كان الارتفاع والعرض غير معروفين، فنوصي باستخدام <a href="#fill">الخاصية <code dir="ltr">fill</code></a>.</p>
+<h4 id="fill"><code dir="ltr">fill</code><a class="anchor" href="#fill" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>قيمة منطقية تجعل الصورة تتمدد لتملأ حجم العنصر الأب.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> src</span><span class="k4">=</span><span class="k1">"/profile.png"</span><span class="k0"> fill</span><span class="k4">=</span><span class="k3">{</span><span class="k2">true</span><span class="k3">} /></span></span></code></pre></div></div>
+<p><strong>التموضع</strong>:</p>
+<ul>
+<li><strong>يجب</strong> أن يعيّن العنصر الأب القيمة <code dir="ltr">position: &quot;relative&quot;</code> أو <code dir="ltr">&quot;fixed&quot;</code> أو <code dir="ltr">&quot;absolute&quot;</code>.</li>
+<li>افتراضيًا، يستخدم العنصر <code dir="ltr">&lt;img&gt;</code> القيمة <code dir="ltr">position: &quot;absolute&quot;</code>.</li>
+</ul>
+<p><strong>ملاءمة الكائن (Object Fit)</strong>:</p>
+<p>إذا لم تُطبَّق أي أنماط على الصورة، فستتمدد الصورة لتملأ الحاوية. يمكنك استخدام <code dir="ltr">objectFit</code> للتحكم في القص والتحجيم.</p>
+<ul>
+<li><code dir="ltr">&quot;contain&quot;</code>: ستُصغَّر الصورة لتلائم الحاوية مع الحفاظ على نسبة العرض إلى الارتفاع.</li>
+<li><code dir="ltr">&quot;cover&quot;</code>: ستملأ الصورة الحاوية وسيُقص ما يزيد عنها.</li>
+</ul>
+<blockquote>
+<p>اعرف المزيد عن <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/position"><code dir="ltr">position</code></a> و<a href="https://developer.mozilla.org/docs/Web/CSS/object-fit"><code dir="ltr">object-fit</code></a>.</p>
+</blockquote>
+<h4 id="loader"><code dir="ltr">loader</code><a class="anchor" href="#loader" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>دالة مخصصة تُستخدم لتوليد عنوان URL للصورة. تستقبل الدالة المعاملات التالية، وتُرجع سلسلة نصية تمثل عنوان URL للصورة:</p>
+<ul>
+<li><a href="#src"><code dir="ltr">src</code></a></li>
+<li><a href="#width-and-height"><code dir="ltr">width</code></a></li>
+<li><a href="#quality"><code dir="ltr">quality</code></a></li>
+</ul>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> Image </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">const</span><span class="k0"> imageLoader</span><span class="k4"> =</span><span class="k3"> ({ </span><span class="k5">src</span><span class="k3">, </span><span class="k5">width</span><span class="k3">, </span><span class="k5">quality</span><span class="k3"> }) </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k1"> `https://example.com/${</span><span class="k3">src</span><span class="k1">}?w=${</span><span class="k3">width</span><span class="k1">}&#x26;q=${</span><span class="k3">quality</span><span class="k4"> ||</span><span class="k2"> 75</span><span class="k1">}`</span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k2">Image</span></span>
+<span class="line"><span class="k0">      loader</span><span class="k4">=</span><span class="k3">{imageLoader}</span></span>
+<span class="line"><span class="k0">      src</span><span class="k4">=</span><span class="k1">"me.png"</span></span>
+<span class="line"><span class="k0">      alt</span><span class="k4">=</span><span class="k1">"Picture of the author"</span></span>
+<span class="line"><span class="k0">      width</span><span class="k4">=</span><span class="k3">{</span><span class="k2">500</span><span class="k3">}</span></span>
+<span class="line"><span class="k0">      height</span><span class="k4">=</span><span class="k3">{</span><span class="k2">500</span><span class="k3">}</span></span>
+<span class="line"><span class="k3">    /></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>وبدلًا من ذلك، يمكنك استخدام إعداد <a dir="ltr" href="#loaderfile">loaderFile</a> في <code dir="ltr">next.config.js</code> لضبط كل نسخة من <code dir="ltr">next/image</code> في تطبيقك دون تمرير خاصية.</p>
+<p>تضبط معظم خيارات <code dir="ltr">images</code> في <code dir="ltr">next.config.js</code> واجهة تحسين الصور (Image Optimization API) المدمجة، ولا تنطبق على الصور التي يقدّمها محمّل مخصص. ويشمل ذلك الخيارات المتعلقة بالأمان: <a href="#remotepatterns"><code dir="ltr">images.remotePatterns</code></a> و<a href="#localpatterns"><code dir="ltr">images.localPatterns</code></a> و<a href="#dangerouslyallowlocalip"><code dir="ltr">images.dangerouslyAllowLocalIP</code></a> و<a href="#dangerouslyallowsvg"><code dir="ltr">images.dangerouslyAllowSVG</code></a> و<a href="#contentdispositiontype"><code dir="ltr">images.contentDispositionType</code></a> و<a href="#contentsecuritypolicy"><code dir="ltr">images.contentSecurityPolicy</code></a>. وتقع على المحمّل مسؤولية تنفيذ حمايات مماثلة.</p>
+<h4 id="sizes"><code dir="ltr">sizes</code><a class="anchor" href="#sizes" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تحدد أحجام الصورة عند نقاط الاستجابة (breakpoints) المختلفة. يستخدمها المتصفح لاختيار الحجم الأنسب من <code dir="ltr">srcset</code> المولَّدة.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> Image </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">div</span><span class="k0"> className</span><span class="k4">=</span><span class="k1">"grid-element"</span><span class="k3">></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k2">Image</span></span>
+<span class="line"><span class="k0">        fill</span></span>
+<span class="line"><span class="k0">        src</span><span class="k4">=</span><span class="k1">"/example.png"</span></span>
+<span class="line"><span class="k0">        sizes</span><span class="k4">=</span><span class="k1">"(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"</span></span>
+<span class="line"><span class="k3">      /></span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">div</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>ينبغي استخدام <code dir="ltr">sizes</code> في الحالات التالية:</p>
+<ul>
+<li>عندما تستخدم الصورة الخاصية <a href="#fill"><code dir="ltr">fill</code></a></li>
+<li>عندما تُستخدم CSS لجعل الصورة متجاوبة</li>
+</ul>
+<p>إذا لم تُحدَّد <code dir="ltr">sizes</code>، يفترض المتصفح أن عرض الصورة سيساوي عرض منفذ العرض (<code dir="ltr">100vw</code>). وقد يؤدي ذلك إلى تنزيل صور أكبر من اللازم.</p>
+<p>بالإضافة إلى ذلك، تؤثر <code dir="ltr">sizes</code> في طريقة توليد <code dir="ltr">srcset</code>:</p>
+<ul>
+<li>بدون <code dir="ltr">sizes</code>، في صورة لها <code dir="ltr">width</code>: يولّد Next.js <code dir="ltr">srcset</code> محدودة (مثل 1x و2x)، تناسب الصور ذات الحجم الثابت.</li>
+<li>بدون <code dir="ltr">sizes</code>، في صورة <code dir="ltr">fill</code>: يولّد Next.js <code dir="ltr">srcset</code> من <a href="#devicesizes"><code dir="ltr">deviceSizes</code></a> فقط، كما لو أن الصورة تمتد على كامل منفذ العرض.</li>
+<li>مع <code dir="ltr">sizes</code>: يولّد Next.js <code dir="ltr">srcset</code> كاملة (مثل 640w و750w وهكذا)، محسَّنة للتخطيطات المتجاوبة.</li>
+</ul>
+<blockquote>
+<p>اعرف المزيد عن <code dir="ltr">srcset</code> و<code dir="ltr">sizes</code> في <a dir="ltr" href="https://web.dev/learn/design/responsive-images/#sizes">web.dev</a> و<a dir="ltr" href="https://developer.mozilla.org/docs/Web/HTML/Element/img#sizes">mdn</a>.</p>
+</blockquote>
+<h4 id="quality"><code dir="ltr">quality</code><a class="anchor" href="#quality" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>عدد صحيح بين <code dir="ltr">1</code> و<code dir="ltr">100</code> يحدد جودة الصورة المحسَّنة. القيم الأعلى تزيد حجم الملف ودقة الصورة البصرية. والقيم الأدنى تقلل حجم الملف لكنها قد تؤثر في حدّة الصورة.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k7">// Default quality is 75</span></span>
+<span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> quality</span><span class="k4">=</span><span class="k3">{</span><span class="k2">75</span><span class="k3">} /></span></span></code></pre></div></div>
+<p>إذا كنت قد ضبطت <a dir="ltr" href="#qualities">qualities</a> في <code dir="ltr">next.config.js</code>، فإن أي قيمة خارج تلك القائمة تُقرَّب إلى أقرب قيمة مسموح بها. على سبيل المثال، مع <code dir="ltr">qualities: [50, 75, 100]</code>، تُقدَّم الصورة التي قيمة <code dir="ltr">quality</code> لها <code dir="ltr">80</code> بالجودة <code dir="ltr">75</code>. ويسجّل وضع التطوير تحذيرًا لتتمكن من إضافة القيمة إلى قائمة المسموح بها.</p>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: إذا كانت الصورة الأصلية منخفضة الجودة أصلًا، فإن تعيين قيمة جودة عالية سيزيد حجم الملف دون تحسين المظهر.</p>
+</blockquote>
+<h4 id="style"><code dir="ltr">style</code><a class="anchor" href="#style" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تتيح تمرير أنماط CSS إلى عنصر الصورة الأساسي.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">const</span><span class="k2"> imageStyle</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  borderRadius: </span><span class="k1">'50%'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  border: </span><span class="k1">'1px solid #fff'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  width: </span><span class="k1">'100px'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  height: </span><span class="k1">'auto'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> ProfileImage</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k2">Image</span><span class="k0"> src</span><span class="k4">=</span><span class="k1">"..."</span><span class="k0"> style</span><span class="k4">=</span><span class="k3">{imageStyle} /></span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: إذا كنت تستخدم الخاصية <code dir="ltr">style</code> لتعيين عرض مخصص، فتأكد من تعيين <code dir="ltr">height: &#x27;auto&#x27;</code> أيضًا للحفاظ على نسبة العرض إلى الارتفاع للصورة.</p>
+</blockquote>
+<h4 id="preload"><code dir="ltr">preload</code><a class="anchor" href="#preload" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>قيمة منطقية تحدد ما إذا كان ينبغي تحميل الصورة مسبقًا.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k7">// Default preload is false</span></span>
+<span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> preload</span><span class="k4">=</span><span class="k3">{</span><span class="k2">false</span><span class="k3">} /></span></span></code></pre></div></div>
+<ul>
+<li><code dir="ltr">true</code>: <a href="https://web.dev/preload-responsive-images/">يحمّل الصورة مسبقًا</a> بإدراج <code dir="ltr">&lt;link&gt;</code> في <code dir="ltr">&lt;head&gt;</code>. كما يتخطى Next.js سلوكه الافتراضي <code dir="ltr">loading=&quot;lazy&quot;</code>، فيمكنك حذف الخاصية <code dir="ltr">loading</code>.</li>
+<li><code dir="ltr">false</code>: لا يحمّل الصورة مسبقًا.</li>
+</ul>
+<p><strong>متى تستخدمها:</strong></p>
+<p>استخدم <code dir="ltr">preload</code> لصورة معروفة بأنها <a dir="ltr" href="https://nextjs.org/learn/seo/web-performance/lcp">Largest Contentful Paint (LCP)</a>، مثل الصورة الرئيسية البارزة (hero image)، عندما تريد أن يبدأ المتصفح تحميلها قبل اكتشاف عنصر <code dir="ltr">&lt;img&gt;</code> الخاص بها في <code dir="ltr">&lt;body&gt;</code>.</p>
+<p><strong>متى لا تستخدمها:</strong></p>
+<ul>
+<li>عندما يكون لديك عدة صور قد تُعد عنصر <a dir="ltr" href="https://nextjs.org/learn/seo/web-performance/lcp">Largest Contentful Paint (LCP)</a> بحسب منفذ العرض.</li>
+<li>عندما تُستخدم الخاصية <code dir="ltr">loading</code>.</li>
+</ul>
+<p>لا تعيّن <code dir="ltr">preload</code> أولوية جلب. فعند استخدامها وحدها، تستخدم الصورة وتلميح التحميل المسبق الخاص بها أولوية المتصفح الافتراضية. وإذا عيّنت أيضًا <a href="https://developer.mozilla.org/docs/Web/API/HTMLImageElement/fetchPriority"><code dir="ltr">fetchPriority</code></a>، فسيمرر Next.js القيمة إلى عنصر <code dir="ltr">&lt;img&gt;</code> وإلى تلميح التحميل المسبق معًا، فيمكنك الجمع بين <code dir="ltr">preload</code> و<code dir="ltr">fetchPriority=&quot;high&quot;</code> عندما تحتاج الصورة أيضًا إلى أولوية على الطلبات الأخرى.</p>
+<p>في معظم الحالات، استخدم <a href="#loading"><code dir="ltr">loading=&quot;eager&quot;</code></a> للصورة الموجودة في الجزء الظاهر من الصفحة دون تمرير (above the fold) لتعطيل التحميل الكسول. وأضف <a href="https://developer.mozilla.org/docs/Web/API/HTMLImageElement/fetchPriority"><code dir="ltr">fetchPriority=&quot;high&quot;</code></a> لتطلب من المتصفح إعطاء هذا الطلب أولوية على الصور الأخرى. ولا تكفي <code dir="ltr">fetchPriority</code> وحدها لتعطيل التحميل الكسول.</p>
+<p>وقد تحمّل React أيضًا الصور ذات التحميل الفوري (eager) تحميلًا مسبقًا تلقائيًا أثناء التصيير على الخادم. اعرف المزيد عن <a href="https://react.dev/reference/react-dom/components/img#controlling-image-preloading-during-server-rendering">سلوك React في التحميل المسبق للصور</a>.</p>
+<h4 id="priority"><code dir="ltr">priority</code><a class="anchor" href="#priority" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>بدءًا من Next.js 16، أصبحت الخاصية <code dir="ltr">priority</code> مهملة. استخدم <a href="#preload"><code dir="ltr">preload</code></a> للحفاظ على سلوك التحميل المسبق نفسه، أو <a href="#loading"><code dir="ltr">loading=&quot;eager&quot;</code></a> إذا كنت تحتاج فقط إلى تعطيل التحميل الكسول.</p>
+<h4 id="loading"><code dir="ltr">loading</code><a class="anchor" href="#loading" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تتحكم في وقت بدء تحميل الصورة.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k7">// Defaults to lazy</span></span>
+<span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> loading</span><span class="k4">=</span><span class="k1">"lazy"</span><span class="k3"> /></span></span></code></pre></div></div>
+<ul>
+<li><code dir="ltr">lazy</code>: يؤجل تحميل الصورة حتى تصل إلى مسافة محسوبة من منفذ العرض.</li>
+<li><code dir="ltr">eager</code>: يحمّل الصورة فورًا، بغض النظر عن موضعها في الصفحة.</li>
+</ul>
+<p>استخدم <code dir="ltr">eager</code> فقط عندما تريد التأكد من تحميل الصورة فورًا.</p>
+<blockquote>
+<p>اعرف المزيد عن <a href="https://developer.mozilla.org/docs/Web/HTML/Element/img#loading">السمة <code dir="ltr">loading</code></a>.</p>
+</blockquote>
+<h4 id="placeholder"><code dir="ltr">placeholder</code><a class="anchor" href="#placeholder" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تحدد عنصرًا نائبًا يُستخدم أثناء تحميل الصورة، مما يحسّن أداء التحميل كما يدركه المستخدم.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k7">// defaults to empty</span></span>
+<span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> placeholder</span><span class="k4">=</span><span class="k1">"empty"</span><span class="k3"> /></span></span></code></pre></div></div>
+<ul>
+<li><code dir="ltr">empty</code>: لا يوجد عنصر نائب أثناء تحميل الصورة.</li>
+<li><code dir="ltr">blur</code>: يستخدم نسخة مموّهة من الصورة عنصرًا نائبًا. يجب استخدامه مع الخاصية <a href="#blurdataurl"><code dir="ltr">blurDataURL</code></a>.</li>
+<li><code dir="ltr">data:image/...</code>: يستخدم <a dir="ltr" href="https://developer.mozilla.org/docs/Web/HTTP/Basics_of_HTTP/Data_URIs">Data URL</a> عنصرًا نائبًا.</li>
+</ul>
+<p><strong>أمثلة:</strong></p>
+<ul>
+<li><a href="https://image-component.nextjs.gallery/placeholder">العنصر النائب <code dir="ltr">blur</code></a></li>
+<li><a href="https://image-component.nextjs.gallery/shimmer">تأثير التلألؤ (shimmer) مع الخاصية <code dir="ltr">placeholder</code> باستخدام data URL</a></li>
+<li><a href="https://image-component.nextjs.gallery/color">تأثير اللون مع الخاصية <code dir="ltr">blurDataURL</code></a></li>
+</ul>
+<blockquote>
+<p>اعرف المزيد عن <a href="https://developer.mozilla.org/docs/Web/HTML/Element/img#placeholder">السمة <code dir="ltr">placeholder</code></a>.</p>
+</blockquote>
+<h4 id="blurdataurl"><code dir="ltr">blurDataURL</code><a class="anchor" href="#blurdataurl" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p><a dir="ltr" href="https://developer.mozilla.org/docs/Web/HTTP/Basics_of_HTTP/Data_URIs">Data URL</a> يُستخدم صورةً نائبة قبل نجاح تحميل الصورة. يمكن ضبطه تلقائيًا أو استخدامه مع الخاصية <a href="#placeholder"><code dir="ltr">placeholder=&quot;blur&quot;</code></a>.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> placeholder</span><span class="k4">=</span><span class="k1">"blur"</span><span class="k0"> blurDataURL</span><span class="k4">=</span><span class="k1">"..."</span><span class="k3"> /></span></span></code></pre></div></div>
+<p>تُكبَّر الصورة وتُموَّه تلقائيًا، لذا يُوصى باستخدام صورة صغيرة جدًا (10 بكسل أو أقل).</p>
+<p><strong>تلقائيًا</strong></p>
+<p>إذا كانت <code dir="ltr">src</code> استيرادًا ثابتًا لملف <code dir="ltr">jpg</code> أو <code dir="ltr">png</code> أو <code dir="ltr">webp</code> أو <code dir="ltr">avif</code>، فتُضاف <code dir="ltr">blurDataURL</code> تلقائيًا، ما لم تكن الصورة متحركة.</p>
+<p><strong>الضبط يدويًا</strong></p>
+<p>إذا كانت الصورة ديناميكية أو بعيدة (remote)، فيجب عليك توفير <code dir="ltr">blurDataURL</code> بنفسك. ولتوليدها يمكنك استخدام:</p>
+<ul>
+<li><a href="https://png-pixel.com">أداة عبر الإنترنت مثل png-pixel.com</a></li>
+<li><a href="https://github.com/joe-bell/plaiceholder">مكتبة مثل Plaiceholder</a></li>
+</ul>
+<p>قد تضر <code dir="ltr">blurDataURL</code> الكبيرة بالأداء. اجعلها صغيرة وبسيطة.</p>
+<p><strong>أمثلة:</strong></p>
+<ul>
+<li><a href="https://image-component.nextjs.gallery/placeholder">الخاصية <code dir="ltr">blurDataURL</code> الافتراضية</a></li>
+<li><a href="https://image-component.nextjs.gallery/color">تأثير اللون مع الخاصية <code dir="ltr">blurDataURL</code></a></li>
+</ul>
+<h4 id="onload"><code dir="ltr">onLoad</code><a class="anchor" href="#onload" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>دالة رد نداء (callback) تُستدعى بعد اكتمال تحميل الصورة بالكامل وإزالة <a href="#placeholder">العنصر النائب</a>.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> onLoad</span><span class="k4">=</span><span class="k3">{(</span><span class="k5">e</span><span class="k3">) </span><span class="k4">=></span><span class="k3"> console.</span><span class="k0">log</span><span class="k3">(e.target.naturalWidth)} /></span></span></code></pre></div></div>
+<p>تُستدعى دالة رد النداء بوسيط واحد، هو الحدث، وفيه <code dir="ltr">target</code> يشير إلى عنصر <code dir="ltr">&lt;img&gt;</code> الأساسي.</p>
+<h4 id="onerror"><code dir="ltr">onError</code><a class="anchor" href="#onerror" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>دالة رد نداء (callback) تُستدعى إذا فشل تحميل الصورة.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> onError</span><span class="k4">=</span><span class="k3">{(</span><span class="k5">e</span><span class="k3">) </span><span class="k4">=></span><span class="k3"> console.</span><span class="k0">error</span><span class="k3">(e.target.id)} /></span></span></code></pre></div></div>
+<h4 id="unoptimized"><code dir="ltr">unoptimized</code><a class="anchor" href="#unoptimized" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>قيمة منطقية تحدد ما إذا كانت الصورة ستتجاوز واجهة تحسين الصور (Image Optimization API) لتُقدَّم كما هي. وهذا مفيد للصور التي لا تستفيد من التحسين، مثل الصور الصغيرة (أقل من 1KB)، والصور المتجهية (SVG)، والصور المتحركة (GIF).</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> Image </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">const</span><span class="k0"> UnoptimizedImage</span><span class="k4"> =</span><span class="k3"> (</span><span class="k5">props</span><span class="k3">) </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k7">  // Default is false</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k2">Image</span><span class="k3"> {</span><span class="k4">...</span><span class="k3">props} </span><span class="k0">unoptimized</span><span class="k3"> /></span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<ul>
+<li><code dir="ltr">true</code>: ستُقدَّم الصورة المصدر كما هي من <code dir="ltr">src</code> دون تغيير الجودة أو الحجم أو الصيغة.</li>
+<li><code dir="ltr">false</code>: ستُحسَّن الصورة المصدر.</li>
+</ul>
+<p>منذ Next.js 12.3.0، يمكن تعيين هذه الخاصية لجميع الصور بتحديث <code dir="ltr">next.config.js</code> بالإعداد التالي:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    unoptimized: </span><span class="k2">true</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>تضبط معظم خيارات <code dir="ltr">images</code> في <code dir="ltr">next.config.js</code> واجهة تحسين الصور المدمجة ولا تنطبق على الصور غير المحسَّنة. ويشمل ذلك <a href="#contentdispositiontype"><code dir="ltr">contentDispositionType</code></a> و<a href="#contentsecuritypolicy"><code dir="ltr">contentSecurityPolicy</code></a>.</p>
+<h4 id="overridesrc"><code dir="ltr">overrideSrc</code><a class="anchor" href="#overridesrc" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>عند تمرير الخاصية <code dir="ltr">src</code> إلى المكوّن <code dir="ltr">&lt;Image&gt;</code>، تُولَّد السمتان <code dir="ltr">srcset</code> و<code dir="ltr">src</code> تلقائيًا لعنصر <code dir="ltr">&lt;img&gt;</code> الناتج.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">input.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> src</span><span class="k4">=</span><span class="k1">"/profile.jpg"</span><span class="k3"> /></span></span></code></pre></div></div>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">output.html</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k3">&#x3C;</span><span class="k6">img</span></span>
+<span class="line"><span class="k0">  srcset</span><span class="k3">=</span><span class="k1">"</span></span>
+<span class="line"><span class="k1">    /_next/image?url=%2Fprofile.jpg&#x26;w=640&#x26;q=75 1x,</span></span>
+<span class="line"><span class="k1">    /_next/image?url=%2Fprofile.jpg&#x26;w=828&#x26;q=75 2x</span></span>
+<span class="line"><span class="k1">  "</span></span>
+<span class="line"><span class="k0">  src</span><span class="k3">=</span><span class="k1">"/_next/image?url=%2Fprofile.jpg&#x26;w=828&#x26;q=75"</span></span>
+<span class="line"><span class="k3">/></span></span></code></pre></div></div>
+<p>في بعض الحالات، لا يكون توليد السمة <code dir="ltr">src</code> مرغوبًا، وقد ترغب في تجاوزها باستخدام الخاصية <code dir="ltr">overrideSrc</code>.</p>
+<p>على سبيل المثال، عند ترقية موقع قائم من <code dir="ltr">&lt;img&gt;</code> إلى <code dir="ltr">&lt;Image&gt;</code>، قد ترغب في الإبقاء على السمة <code dir="ltr">src</code> نفسها لأغراض تحسين محركات البحث (SEO)، مثل ترتيب الصور أو تجنب إعادة الزحف.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">input.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> src</span><span class="k4">=</span><span class="k1">"/profile.jpg"</span><span class="k0"> overrideSrc</span><span class="k4">=</span><span class="k1">"/override.jpg"</span><span class="k3"> /></span></span></code></pre></div></div>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">output.html</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k3">&#x3C;</span><span class="k6">img</span></span>
+<span class="line"><span class="k0">  srcset</span><span class="k3">=</span><span class="k1">"</span></span>
+<span class="line"><span class="k1">    /_next/image?url=%2Fprofile.jpg&#x26;w=640&#x26;q=75 1x,</span></span>
+<span class="line"><span class="k1">    /_next/image?url=%2Fprofile.jpg&#x26;w=828&#x26;q=75 2x</span></span>
+<span class="line"><span class="k1">  "</span></span>
+<span class="line"><span class="k0">  src</span><span class="k3">=</span><span class="k1">"/override.jpg"</span></span>
+<span class="line"><span class="k3">/></span></span></code></pre></div></div>
+<h4 id="decoding"><code dir="ltr">decoding</code><a class="anchor" href="#decoding" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تلميح للمتصفح يحدد ما إذا كان ينبغي له انتظار فك ترميز الصورة قبل عرض تحديثات المحتوى الأخرى أم لا.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k7">// Default is async</span></span>
+<span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> decoding</span><span class="k4">=</span><span class="k1">"async"</span><span class="k3"> /></span></span></code></pre></div></div>
+<ul>
+<li><code dir="ltr">async</code>: يفك ترميز الصورة بشكل غير متزامن ويسمح بتصيير محتوى آخر قبل اكتماله.</li>
+<li><code dir="ltr">sync</code>: يفك ترميز الصورة بشكل متزامن لعرضها مع المحتوى الآخر دفعة واحدة.</li>
+<li><code dir="ltr">auto</code>: لا تفضيل. يختار المتصفح أفضل أسلوب.</li>
+</ul>
+<blockquote>
+<p>اعرف المزيد عن <a href="https://developer.mozilla.org/docs/Web/HTML/Element/img#decoding">السمة <code dir="ltr">decoding</code></a>.</p>
+</blockquote>
+<h3 id="other-props">خصائص أخرى<a class="anchor" href="#other-props" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>ستُمرَّر الخصائص الأخرى في المكوّن <code dir="ltr">&lt;Image /&gt;</code> إلى عنصر <code dir="ltr">img</code> الأساسي، باستثناء ما يلي:</p>
+<ul>
+<li><code dir="ltr">srcSet</code>: استخدم <a href="#devicesizes">أحجام الأجهزة</a> بدلًا منها.</li>
+</ul>
+<h3 id="deprecated-props">الخصائص المهملة<a class="anchor" href="#deprecated-props" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<h4 id="onloadingcomplete"><code dir="ltr">onLoadingComplete</code><a class="anchor" href="#onloadingcomplete" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<blockquote>
+<p><strong>تحذير</strong>: أُهملت في Next.js 14، استخدم <a href="#onload"><code dir="ltr">onLoad</code></a> بدلًا منها.</p>
+</blockquote>
+<p>دالة رد نداء (callback) تُستدعى بعد اكتمال تحميل الصورة بالكامل وإزالة <a href="#placeholder">العنصر النائب</a>.</p>
+<p>تُستدعى دالة رد النداء بوسيط واحد، هو مرجع (reference) إلى عنصر <code dir="ltr">&lt;img&gt;</code> الأساسي.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> onLoadingComplete</span><span class="k4">=</span><span class="k3">{(</span><span class="k5">img</span><span class="k3">) </span><span class="k4">=></span><span class="k3"> console.</span><span class="k0">log</span><span class="k3">(img.naturalWidth)} /></span></span></code></pre></div></div>
+<h3 id="configuration-options">خيارات الإعداد<a class="anchor" href="#configuration-options" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>يمكنك ضبط مكوّن Image في <code dir="ltr">next.config.js</code>. الخيارات التالية متاحة:</p>
+<h4 id="localpatterns"><code dir="ltr">localPatterns</code><a class="anchor" href="#localpatterns" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>استخدم <code dir="ltr">localPatterns</code> في ملف <code dir="ltr">next.config.js</code> للسماح بتحسين الصور من مسارات محلية محددة وحظر كل ما عداها.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    localPatterns: [</span></span>
+<span class="line"><span class="k3">      {</span></span>
+<span class="line"><span class="k3">        pathname: </span><span class="k1">'/assets/images/**'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        search: </span><span class="k1">''</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      },</span></span>
+<span class="line"><span class="k3">    ],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يضمن المثال أعلاه أن تبدأ الخاصية <code dir="ltr">src</code> في <code dir="ltr">next/image</code> بـ<code dir="ltr">/assets/images/</code> وألا تحتوي على سلسلة استعلام (query string). وستُقابَل محاولة تحسين أي مسار آخر بخطأ <code dir="ltr">400</code> Bad Request.</p>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: يؤدي حذف الخاصية <code dir="ltr">search</code> إلى السماح بجميع معاملات البحث، مما قد يتيح لجهات خبيثة تحسين عناوين URL لم تقصدها. جرّب استخدام قيمة محددة مثل <code dir="ltr">search: &#x27;?v=2&#x27;</code> لضمان مطابقة تامة.</p>
+</blockquote>
+<h4 id="remotepatterns"><code dir="ltr">remotePatterns</code><a class="anchor" href="#remotepatterns" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>استخدم <code dir="ltr">remotePatterns</code> في ملف <code dir="ltr">next.config.js</code> للسماح بالصور من مسارات خارجية محددة وحظر كل ما عداها. يضمن ذلك ألا تُقدَّم إلا الصور الخارجية الخاصة بحسابك.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    remotePatterns: [</span><span class="k4">new</span><span class="k0"> URL</span><span class="k3">(</span><span class="k1">'https://example.com/account123/**'</span><span class="k3">)],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يمكنك أيضًا ضبط <code dir="ltr">remotePatterns</code> باستخدام الكائن:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    remotePatterns: [</span></span>
+<span class="line"><span class="k3">      {</span></span>
+<span class="line"><span class="k3">        protocol: </span><span class="k1">'https'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        hostname: </span><span class="k1">'example.com'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        port: </span><span class="k1">''</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        pathname: </span><span class="k1">'/account123/**'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        search: </span><span class="k1">''</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      },</span></span>
+<span class="line"><span class="k3">    ],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يضمن المثال أعلاه أن تبدأ الخاصية <code dir="ltr">src</code> في <code dir="ltr">next/image</code> بـ<code dir="ltr">https://example.com/account123/</code> وألا تحتوي على سلسلة استعلام. وأي بروتوكول أو اسم مضيف أو منفذ آخر، أو مسار غير مطابق، ستكون الاستجابة له <code dir="ltr">400</code> Bad Request.</p>
+<p><strong>الأنماط ذات البدل (Wildcard):</strong></p>
+<p>يمكن استخدام الأنماط ذات البدل مع كل من <code dir="ltr">pathname</code> و<code dir="ltr">hostname</code>، وصياغتها كما يلي:</p>
+<ul>
+<li><code dir="ltr">*</code> يطابق مقطع مسار واحدًا أو نطاقًا فرعيًا واحدًا</li>
+<li><code dir="ltr">**</code> يطابق أي عدد من مقاطع المسار في النهاية أو النطاقات الفرعية في البداية. لا تعمل هذه الصياغة في منتصف النمط.</li>
+</ul>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    remotePatterns: [</span></span>
+<span class="line"><span class="k3">      {</span></span>
+<span class="line"><span class="k3">        protocol: </span><span class="k1">'https'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        hostname: </span><span class="k1">'**.example.com'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        port: </span><span class="k1">''</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        search: </span><span class="k1">''</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      },</span></span>
+<span class="line"><span class="k3">    ],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يسمح هذا بنطاقات فرعية مثل <code dir="ltr">image.example.com</code>. وتبقى سلاسل الاستعلام والمنافذ المخصصة محظورة.</p>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: عند حذف <code dir="ltr">protocol</code> أو <code dir="ltr">port</code> أو <code dir="ltr">pathname</code> أو <code dir="ltr">search</code>، يُفترض ضمنًا استخدام البدل <code dir="ltr">**</code>. ولا يُنصح بذلك لأنه قد يتيح لجهات خبيثة تحسين عناوين URL لم تقصدها.</p>
+</blockquote>
+<p><strong>سلاسل الاستعلام</strong>:</p>
+<p>يمكنك أيضًا تقييد سلاسل الاستعلام باستخدام الخاصية <code dir="ltr">search</code>:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    remotePatterns: [</span></span>
+<span class="line"><span class="k3">      {</span></span>
+<span class="line"><span class="k3">        protocol: </span><span class="k1">'https'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        hostname: </span><span class="k1">'assets.example.com'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        search: </span><span class="k1">'?v=1727111025337'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      },</span></span>
+<span class="line"><span class="k3">    ],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يضمن المثال أعلاه أن تبدأ الخاصية <code dir="ltr">src</code> في <code dir="ltr">next/image</code> بـ<code dir="ltr">https://assets.example.com</code> وأن تحتوي على سلسلة الاستعلام نفسها تمامًا <code dir="ltr">?v=1727111025337</code>. وأي بروتوكول آخر أو سلسلة استعلام أخرى ستكون الاستجابة له <code dir="ltr">400</code> Bad Request.</p>
+<p>لاحظ أنه إذا ردّ عنوان تسمح به <code dir="ltr">remotePatterns</code> بإعادة توجيه، فستُتبع إعادة التوجيه الصادرة من خادم الصور البعيد دون التحقق من <code dir="ltr">remotePatterns</code> مرة أخرى للموقع الجديد. ويمكنك تقليل عمليات إعادة التوجيه أو تعطيلها بضبط <a dir="ltr" href="#maximumredirects">maximumRedirects</a>.</p>
+<h4 id="loaderfile"><code dir="ltr">loaderFile</code><a class="anchor" href="#loaderfile" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تتيح لك <code dir="ltr">loaderFile</code> استخدام خدمة مخصصة لتحسين الصور بدلًا من Next.js.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    loader: </span><span class="k1">'custom'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">    loaderFile: </span><span class="k1">'./my/image/loader.js'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يجب أن يكون المسار نسبيًا إلى جذر المشروع. ويجب أن يصدّر الملف دالة افتراضية تُرجع سلسلة نصية تمثل URL:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">my/image/loader.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> myImageLoader</span><span class="k3">({ </span><span class="k5">src</span><span class="k3">, </span><span class="k5">width</span><span class="k3">, </span><span class="k5">quality</span><span class="k3"> }) {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k1"> `https://example.com/${</span><span class="k3">src</span><span class="k1">}?w=${</span><span class="k3">width</span><span class="k1">}&#x26;q=${</span><span class="k3">quality</span><span class="k4"> ||</span><span class="k2"> 75</span><span class="k1">}`</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p><strong>مثال:</strong></p>
+<ul>
+<li><a href="/nextjs-ar/docs/app/api-reference/config/next-config-js/images/#example-loader-configuration">إعداد محمّل صور مخصص</a></li>
+</ul>
+<blockquote>
+<p>وبدلًا من ذلك، يمكنك استخدام <a href="#loader">الخاصية <code dir="ltr">loader</code></a> لضبط كل نسخة من <code dir="ltr">next/image</code>.</p>
+</blockquote>
+<h4 id="path"><code dir="ltr">path</code><a class="anchor" href="#path" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تحدد <code dir="ltr">path</code> عنوان URL الذي يستخدمه <code dir="ltr">next/image</code> للصور المحسَّنة. القيمة الافتراضية لـ<code dir="ltr">path</code> هي <code dir="ltr">/_next/image</code>.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    path: </span><span class="k1">'/my-prefix/_next/image'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>مع المثال أعلاه، يصيّر <code dir="ltr">next/image</code> قيم <code dir="ltr">src</code> مثل <code dir="ltr">/my-prefix/_next/image?url=...&amp;w=...&amp;q=...</code>.</p>
+<p>لا تغيّر <code dir="ltr">path</code> المكان الذي يقدّم منه Next.js واجهة تحسين الصور. فالخادم يقدّمها دائمًا عند <code dir="ltr">/_next/image</code>، مسبوقة بـ<a href="/nextjs-ar/docs/app/api-reference/config/next-config-js/basePath/"><code dir="ltr">basePath</code></a> إن عيّنته. ولا يضيف Next.js <code dir="ltr">basePath</code> إلى <code dir="ltr">path</code> المخصص. وعند تغيير <code dir="ltr">path</code>، يجب أن يوجّه شيء ما أمام Next.js، مثل وكيل عكسي (reverse proxy) أو CDN، الطلبات الموجهة إلى ذلك المسار إلى <code dir="ltr">/_next/image</code> بسلسلة الاستعلام نفسها، أو إلى <code dir="ltr">&lt;basePath&gt;/_next/image</code> إذا عيّنت <code dir="ltr">basePath</code>. وإلا فستُرجع تلك الطلبات <code dir="ltr">404</code>.</p>
+<h4 id="devicesizes"><code dir="ltr">deviceSizes</code><a class="anchor" href="#devicesizes" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تتيح لك <code dir="ltr">deviceSizes</code> تحديد قائمة بنقاط الاستجابة (breakpoints) لعرض الأجهزة. تُستخدم هذه العروض عندما يستخدم المكوّن <code dir="ltr">next/image</code> الخاصية <a href="#sizes"><code dir="ltr">sizes</code></a>، أو الخاصية <a href="#fill"><code dir="ltr">fill</code></a> بدون <code dir="ltr">sizes</code>، لضمان تقديم الصورة الصحيحة لجهاز المستخدم.</p>
+<p>إذا لم يُقدَّم أي إعداد، تُستخدم القيمة الافتراضية أدناه:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    deviceSizes: [</span><span class="k2">640</span><span class="k3">, </span><span class="k2">750</span><span class="k3">, </span><span class="k2">828</span><span class="k3">, </span><span class="k2">1080</span><span class="k3">, </span><span class="k2">1200</span><span class="k3">, </span><span class="k2">1920</span><span class="k3">, </span><span class="k2">2048</span><span class="k3">, </span><span class="k2">3840</span><span class="k3">],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h4 id="imagesizes"><code dir="ltr">imageSizes</code><a class="anchor" href="#imagesizes" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تتيح لك <code dir="ltr">imageSizes</code> تحديد قائمة بعروض الصور. تُدمج هذه العروض مع مصفوفة <a href="#devicesizes">أحجام الأجهزة</a> لتشكّل المصفوفة الكاملة من الأحجام المستخدمة لتوليد <a dir="ltr" href="https://developer.mozilla.org/docs/Web/API/HTMLImageElement/srcset">srcset</a> للصورة.</p>
+<p>إذا لم يُقدَّم أي إعداد، تُستخدم القيمة الافتراضية أدناه:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    imageSizes: [</span><span class="k2">32</span><span class="k3">, </span><span class="k2">48</span><span class="k3">, </span><span class="k2">64</span><span class="k3">, </span><span class="k2">96</span><span class="k3">, </span><span class="k2">128</span><span class="k3">, </span><span class="k2">256</span><span class="k3">, </span><span class="k2">384</span><span class="k3">],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>لا تُستخدم <code dir="ltr">imageSizes</code> إلا مع الصور التي تقدّم الخاصية <a href="#sizes"><code dir="ltr">sizes</code></a>، مما يدل على أن عرض الصورة أقل من العرض الكامل للشاشة. لذلك ينبغي أن تكون جميع الأحجام في <code dir="ltr">imageSizes</code> أصغر من أصغر حجم في <code dir="ltr">deviceSizes</code>.</p>
+<h4 id="qualities"><code dir="ltr">qualities</code><a class="anchor" href="#qualities" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تتيح لك <code dir="ltr">qualities</code> تحديد قائمة بقيم جودة الصور.</p>
+<p>إذا لم يُقدَّم أي إعداد، تُستخدم القيمة الافتراضية أدناه:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    qualities: [</span><span class="k2">75</span><span class="k3">],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: هذا الحقل مطلوب بدءًا من Next.js 16 لأن الوصول غير المقيَّد قد يتيح لجهات خبيثة تحسين جودات أكثر مما قصدت.</p>
+</blockquote>
+<p>يمكنك إضافة المزيد من قيم جودة الصور إلى قائمة المسموح بها، مثل ما يلي:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    qualities: [</span><span class="k2">25</span><span class="k3">, </span><span class="k2">50</span><span class="k3">, </span><span class="k2">75</span><span class="k3">, </span><span class="k2">100</span><span class="k3">],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>في المثال أعلاه، يُسمح بأربع جودات فقط: 25 و50 و75 و100.</p>
+<p>إذا لم تطابق الخاصية <a href="#quality"><code dir="ltr">quality</code></a> أي قيمة في هذه المصفوفة، فستُستخدم أقرب قيمة مسموح بها.</p>
+<p>وإذا طُلبت واجهة REST API مباشرةً بجودة لا تطابق أي قيمة في هذه المصفوفة، فسيُرجع الخادم استجابة 400 Bad Request.</p>
+<h4 id="formats"><code dir="ltr">formats</code><a class="anchor" href="#formats" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تتيح لك <code dir="ltr">formats</code> تحديد قائمة بصيغ الصور المراد استخدامها.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k7">    // Default</span></span>
+<span class="line"><span class="k3">    formats: [</span><span class="k1">'image/webp'</span><span class="k3">],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يكتشف Next.js تلقائيًا صيغ الصور التي يدعمها المتصفح عبر ترويسة <code dir="ltr">Accept</code> في الطلب لتحديد أفضل صيغة للإخراج.</p>
+<p>إذا طابقت ترويسة <code dir="ltr">Accept</code> أكثر من صيغة من الصيغ المضبوطة، تُستخدم أول صيغة مطابقة في المصفوفة. لذلك فإن ترتيب المصفوفة مهم. وإذا لم توجد مطابقة (أو كانت الصورة المصدر متحركة)، فستُستخدم صيغة الصورة الأصلية.</p>
+<p>يمكنك تفعيل دعم AVIF، وسيعود إلى الصيغة الأصلية لصورة src إذا كان المتصفح <a href="https://caniuse.com/avif">لا يدعم AVIF</a>:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    formats: [</span><span class="k1">'image/avif'</span><span class="k3">],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يمكنك أيضًا تفعيل صيغتي AVIF وWebP معًا. وستُفضَّل AVIF في المتصفحات التي تدعمها، مع WebP بديلًا احتياطيًا:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    formats: [</span><span class="k1">'image/avif'</span><span class="k3">, </span><span class="k1">'image/webp'</span><span class="k3">],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>:</p>
+<ul>
+<li>ما زلنا نوصي باستخدام WebP في معظم حالات الاستخدام.</li>
+<li>يستغرق ترميز AVIF عادةً وقتًا أطول بنسبة 50%، لكنه يضغط الصورة بحجم أصغر بنسبة 20% مقارنة بـWebP. ويعني ذلك أن أول طلب لصورة ما سيكون أبطأ عادةً، أما الطلبات اللاحقة المخزَّنة مؤقتًا فستكون أسرع.</li>
+<li>عند استخدام عدة صيغ، يخزّن Next.js كل صيغة مؤقتًا على حدة. ويعني ذلك زيادة في متطلبات التخزين مقارنة باستخدام صيغة واحدة، إذ ستُخزَّن نسختا AVIF وWebP من الصور لدعم المتصفحات المختلفة.</li>
+<li>إذا كنت تستضيف ذاتيًا مع وكيل (Proxy) أو CDN أمام Next.js، فيجب ضبط الوكيل لتمرير ترويسة <code dir="ltr">Accept</code>.</li>
+</ul>
+</blockquote>
+<h4 id="minimumcachettl"><code dir="ltr">minimumCacheTTL</code><a class="anchor" href="#minimumcachettl" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تتيح لك <code dir="ltr">minimumCacheTTL</code> ضبط مدة البقاء (Time to Live أو TTL) بالثواني للصور المحسَّنة المخزَّنة مؤقتًا. وفي كثير من الحالات يكون من الأفضل استخدام <a href="/nextjs-ar/docs/app/getting-started/images/#local-images">استيراد الصور الثابتة</a> الذي يُجزّئ (hash) محتوى الملف تلقائيًا ويخزّن الصورة مؤقتًا بترويسة <code dir="ltr">Cache-Control</code> طويلة الأمد من النوع <code dir="ltr">immutable</code>.</p>
+<p>إذا لم يُقدَّم أي إعداد، تُستخدم القيمة الافتراضية أدناه.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    minimumCacheTTL: </span><span class="k2">14400</span><span class="k3">, </span><span class="k7">// 4 hours</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يمكنك زيادة TTL لتقليل عدد مرات إعادة التحقق وربما خفض التكلفة:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    minimumCacheTTL: </span><span class="k2">2678400</span><span class="k3">, </span><span class="k7">// 31 days</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يُحدَّد انتهاء صلاحية الصورة المحسَّنة (أو بالأحرى Max Age) بواسطة <code dir="ltr">minimumCacheTTL</code> أو ترويسة <code dir="ltr">Cache-Control</code> للصورة المصدر، أيهما أكبر.</p>
+<p>إذا احتجت إلى تغيير سلوك التخزين المؤقت لكل صورة على حدة، فيمكنك ضبط <a href="/nextjs-ar/docs/app/api-reference/config/next-config-js/headers/"><code dir="ltr">headers</code></a> لتعيين ترويسة <code dir="ltr">Cache-Control</code> على الصورة المصدر (مثل <code dir="ltr">/some-asset.jpg</code>، وليس <code dir="ltr">/_next/image</code> نفسه).</p>
+<p>لا توجد آلية لإبطال ذاكرة التخزين المؤقت حاليًا، لذا من الأفضل إبقاء <code dir="ltr">minimumCacheTTL</code> منخفضة. وإلا فقد تحتاج إلى تغيير الخاصية <a href="#src"><code dir="ltr">src</code></a> يدويًا أو حذف الملف المخزَّن مؤقتًا في <code dir="ltr">&lt;distDir&gt;/cache/images</code>.</p>
+<h4 id="disablestaticimages"><code dir="ltr">disableStaticImages</code><a class="anchor" href="#disablestaticimages" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تتيح لك <code dir="ltr">disableStaticImages</code> تعطيل استيراد الصور الثابتة.</p>
+<p>يتيح لك السلوك الافتراضي استيراد ملفات ثابتة مثل <code dir="ltr">import icon from &#x27;./icon.png&#x27;</code> ثم تمريرها إلى الخاصية <code dir="ltr">src</code>. وفي بعض الحالات قد ترغب في تعطيل هذه الميزة إذا تعارضت مع إضافات أخرى تتوقع أن يعمل الاستيراد بشكل مختلف.</p>
+<p>يمكنك تعطيل استيراد الصور الثابتة داخل <code dir="ltr">next.config.js</code>:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    disableStaticImages: </span><span class="k2">true</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h4 id="maximumredirects"><code dir="ltr">maximumRedirects</code><a class="anchor" href="#maximumredirects" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>يتبع محمّل تحسين الصور الافتراضي عمليات إعادة توجيه HTTP عند جلب الصور المحلية أو البعيدة حتى 3 مرات.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    maximumRedirects: </span><span class="k2">3</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>للتيسير عليك، لا يلزم أن تستوفي عمليات إعادة التوجيه هذه شروط <a dir="ltr" href="#remotepatterns">remotePatterns</a>.</p>
+<p>يمكنك ضبط عدد عمليات إعادة التوجيه التي تُتبع عند جلب الصور. وتعيين القيمة إلى <code dir="ltr">0</code> يعطّل اتباع إعادة التوجيه.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    maximumRedirects: </span><span class="k2">0</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h4 id="maximumdiskcachesize"><code dir="ltr">maximumDiskCacheSize</code><a class="anchor" href="#maximumdiskcachesize" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>يكتب محمّل تحسين الصور الافتراضي الصور المحسَّنة على القرص حتى تُخدَم الطلبات اللاحقة بسرعة أكبر من ذاكرة التخزين المؤقت على القرص.</p>
+<p>يمكنك ضبط الحد الأقصى لحجم ذاكرة التخزين المؤقت على القرص بالبايت، مثلًا 500 MB:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    maximumDiskCacheSize: </span><span class="k2">500_000_000</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>ويمكنك أيضًا تعطيل ذاكرة التخزين المؤقت على القرص بالكامل بتعيين القيمة إلى <code dir="ltr">0</code>.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    maximumDiskCacheSize: </span><span class="k2">0</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>إذا لم تُضبط أي قيمة، فإن السلوك الافتراضي هو فحص مساحة القرص المتاحة حاليًا مرة واحدة عند بدء التشغيل واستخدام 50% منها.</p>
+<p>عندما تتجاوز ذاكرة التخزين المؤقت على القرص الحجم المضبوط، تُحذف الصور المحسَّنة الأقل استخدامًا مؤخرًا حتى تعود الذاكرة إلى ما دون الحد.</p>
+<p>وبدلًا من ذلك، يمكنك تنفيذ معالج تخزين مؤقت خاص بك باستخدام <a href="/nextjs-ar/docs/app/api-reference/config/next-config-js/incrementalCacheHandlerPath/"><code dir="ltr">cacheHandler</code></a>، وسيتجاهل إعداد <code dir="ltr">maximumDiskCacheSize</code>.</p>
+<h4 id="maximumresponsebody"><code dir="ltr">maximumResponseBody</code><a class="anchor" href="#maximumresponsebody" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>يجلب محمّل تحسين الصور الافتراضي الصور المصدر التي يصل حجمها إلى 50 MB.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    maximumResponseBody: </span><span class="k2">50_000_000</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>إذا كنت تعلم أن جميع صورك المصدر صغيرة، فيمكنك حماية الخوادم محدودة الذاكرة بتقليل هذا الحد إلى قيمة أصغر مثل 5 MB.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    maximumResponseBody: </span><span class="k2">5_000_000</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h4 id="dangerouslyallowlocalip"><code dir="ltr">dangerouslyAllowLocalIP</code><a class="anchor" href="#dangerouslyallowlocalip" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>في حالات نادرة عند استضافة Next.js ذاتيًا على شبكة خاصة، قد ترغب في السماح بتحسين الصور من عناوين IP محلية على الشبكة نفسها. لا يُنصح بذلك لمعظم المستخدمين لأنه قد يتيح لمستخدمين خبيثين الوصول إلى المحتوى على شبكتك الداخلية.</p>
+<p>افتراضيًا، القيمة هي false.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    dangerouslyAllowLocalIP: </span><span class="k2">false</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>إذا احتجت إلى تحسين صور بعيدة مستضافة في مكان آخر على شبكتك المحلية، فيمكنك تعيين القيمة إلى true.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    dangerouslyAllowLocalIP: </span><span class="k2">true</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>قد يكون ذلك ضروريًا عند استضافة Next.js في VPC مع split-horizon DNS وتلقيك الحالة 400 Bad Request. لا تفعّله إلا بعد أن تفهم خطر SSRF.</p>
+<h4 id="dangerouslyallowsvg"><code dir="ltr">dangerouslyAllowSVG</code><a class="anchor" href="#dangerouslyallowsvg" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>لا يغيّر Next.js حجم صور SVG ولا يضغطها أبدًا. SVG صيغة متجهية، أي أن المتصفحات تستطيع تغيير حجم الصورة دون فقدان الجودة. ولا حاجة إلى تحويلها إلى بكسلات (rasterization) على الخادم.</p>
+<p>لدى SVG كثير من الميزات نفسها التي في HTML/CSS، بما في ذلك دعم وسوم <code dir="ltr">&lt;script&gt;</code> المضمَّنة. وتقدّم واجهة تحسين الصور (Image Optimization API) التي تستخدم <a href="#loader"><code dir="ltr">loader</code></a> الافتراضي الصور عبر النطاق نفسه الذي يخدم تطبيقك. وعندما يُقدَّم ملف SVG غير موثوق من أصل تطبيقك (origin)، قد يُدخل ثغرات أمنية ما لم تتوفر ترويسات <a href="#contentdispositiontype"><code dir="ltr">contentDispositionType</code></a> و<a href="#contentsecuritypolicy">سياسة أمان المحتوى (CSP)</a> المناسبة.</p>
+<p>بدلًا من استخدام <code dir="ltr">dangerouslyAllowSVG</code>، نوصي باستخدام الخاصية <a href="#unoptimized"><code dir="ltr">unoptimized</code></a> عندما تكون الخاصية <a href="#src"><code dir="ltr">src</code></a> ملف SVG. ويحدث ذلك تلقائيًا عندما تنتهي <code dir="ltr">src</code> بـ<code dir="ltr">&quot;.svg&quot;</code>.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">&#x3C;</span><span class="k2">Image</span><span class="k0"> src</span><span class="k4">=</span><span class="k1">"/my-image.svg"</span><span class="k0"> unoptimized</span><span class="k3"> /></span></span></code></pre></div></div>
+<p>يتجاوز هذا واجهة تحسين الصور ويقدّم SVG مباشرةً من المصدر.</p>
+<p>عند استخدام <a href="#unoptimized"><code dir="ltr">unoptimized</code></a>، لا يمرّر Next.js الصور البعيدة غير الموثوقة عبر نطاقك. ويقلل ذلك <a href="https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS">مخاطر XSS</a> بفضل <a href="https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy">سياسات الأصل نفسه (same-origin policies)</a>. ويجب ألا تقدّم ملفات SVG غير موثوقة من نطاقك الخاص.</p>
+<p>إذا لم تتمكن من استخدام الخاصية <a href="#unoptimized"><code dir="ltr">unoptimized</code></a> وكنت تفهم المخاطر، فيمكنك تفعيل تمرير SVG في واجهة تحسين الصور باستخدام <code dir="ltr">dangerouslyAllowSVG: true</code>. وستُمرَّر ملفات SVG عبر نطاقك دون تعديل.</p>
+<p>عند استخدام <code dir="ltr">dangerouslyAllowSVG</code>، يُنصح بشدة بالإبقاء على القيمة الافتراضية <code dir="ltr">contentDispositionType: &#x27;attachment&#x27;</code> لإجبار المتصفح على تنزيل الصورة، وكذلك على القيمة الافتراضية لـ<a href="#contentsecuritypolicy"><code dir="ltr">contentSecurityPolicy</code></a> لمنع تنفيذ السكربتات المضمَّنة في الصورة.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    dangerouslyAllowSVG: </span><span class="k2">true</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>القيمة الافتراضية لـ<code dir="ltr">dangerouslyAllowSVG</code> هي <code dir="ltr">false</code>.</p>
+<h4 id="contentdispositiontype"><code dir="ltr">contentDispositionType</code><a class="anchor" href="#contentdispositiontype" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تتيح لك <code dir="ltr">contentDispositionType</code> ضبط ترويسة <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Disposition"><code dir="ltr">Content-Disposition</code></a>.</p>
+<p>القيمة الافتراضية هي <code dir="ltr">attachment</code>، وتُجبر المتصفح على تنزيل الصورة عند زيارتها مباشرةً. وهذا مهم بشكل خاص عندما تكون <a href="#dangerouslyallowsvg"><code dir="ltr">dangerouslyAllowSVG</code></a> مفعّلة (true)، لأن الواجهة قد تقدّم أي صور بعيدة أيًّا كان مصدرها.</p>
+<p>يمكنك اختياريًا ضبط <code dir="ltr">inline</code> للسماح للمتصفح بعرض الصورة عند زيارتها مباشرةً دون تنزيلها.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    contentDispositionType: </span><span class="k1">'inline'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>ينطبق هذا الخيار على واجهة تحسين الصور فقط، ولا ينطبق على الصور <a href="#unoptimized"><code dir="ltr">unoptimized</code></a> أو الصور التي تستخدم <a href="#loader"><code dir="ltr">loader</code></a> مخصصًا.</p>
+<h4 id="contentsecuritypolicy"><code dir="ltr">contentSecurityPolicy</code><a class="anchor" href="#contentsecuritypolicy" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>تتيح لك <code dir="ltr">contentSecurityPolicy</code> ضبط ترويسة <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP"><code dir="ltr">Content-Security-Policy</code></a> للصور.</p>
+<p>تمنع القيمة الافتراضية ملفات SVG المقدَّمة مع <a href="#dangerouslyallowsvg"><code dir="ltr">dangerouslyAllowSVG</code></a> من تنفيذ السكربتات أو تضمين iframes إذا فُتحت مباشرةً دون <a href="#contentdispositiontype"><code dir="ltr">contentDispositionType: &#x27;attachment&#x27;</code></a>.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    contentSecurityPolicy: </span><span class="k1">"script-src 'none'; frame-src 'none'; sandbox;"</span><span class="k3">, </span><span class="k7">// default value</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>يمكنك ضبط سياسة أكثر صرامة، مثل سياسة تقيّد الموارد الأخرى أيضًا، كالصور والأنماط والخطوط، بأصل تطبيقك:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    contentSecurityPolicy:</span></span>
+<span class="line"><span class="k1">      "default-src 'self'; script-src 'none'; frame-src 'none'; sandbox;"</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>ينطبق هذا الخيار على واجهة تحسين الصور فقط، ولا ينطبق على الصور <a href="#unoptimized"><code dir="ltr">unoptimized</code></a> أو الصور التي تستخدم <a href="#loader"><code dir="ltr">loader</code></a> مخصصًا.</p>
+<h3 id="deprecated-configuration-options">خيارات الإعداد المهملة<a class="anchor" href="#deprecated-configuration-options" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<h4 id="domains"><code dir="ltr">domains</code><a class="anchor" href="#domains" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<blockquote>
+<p><strong>تحذير</strong>: أُهملت منذ Next.js 14 لصالح <a href="#remotepatterns"><code dir="ltr">remotePatterns</code></a> الصارمة، وذلك لحماية تطبيقك من المستخدمين الخبيثين.</p>
+</blockquote>
+<p>على غرار <a href="#remotepatterns"><code dir="ltr">remotePatterns</code></a>، يمكن استخدام إعداد <code dir="ltr">domains</code> لتقديم قائمة بأسماء المضيف المسموح بها للصور الخارجية. لكن إعداد <code dir="ltr">domains</code> لا يدعم مطابقة الأنماط ذات البدل (wildcard) ولا يمكنه تقييد البروتوكول أو المنفذ أو المسار.</p>
+<p>وبما أن معظم خوادم الصور البعيدة مشتركة بين عدة مستأجرين (tenants)، فمن الأكثر أمانًا استخدام <code dir="ltr">remotePatterns</code> لضمان تحسين الصور المقصودة فقط.</p>
+<p>فيما يلي مثال على الخاصية <code dir="ltr">domains</code> في ملف <code dir="ltr">next.config.js</code>:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    domains: [</span><span class="k1">'assets.acme.com'</span><span class="k3">],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h2 id="functions">الدوال<a class="anchor" href="#functions" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h2>
+<h3 id="getimageprops"><code dir="ltr">getImageProps</code><a class="anchor" href="#getimageprops" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>يمكن استخدام الدالة <code dir="ltr">getImageProps</code> للحصول على الخصائص التي كانت ستُمرَّر إلى عنصر <code dir="ltr">&lt;img&gt;</code> الأساسي، ثم تمريرها بدلًا من ذلك إلى مكوّن آخر أو نمط أو canvas وغير ذلك.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { getImageProps } </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">const</span><span class="k3"> { </span><span class="k2">props</span><span class="k3"> } </span><span class="k4">=</span><span class="k0"> getImageProps</span><span class="k3">({</span></span>
+<span class="line"><span class="k3">  src: </span><span class="k1">'https://example.com/image.jpg'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  alt: </span><span class="k1">'A scenic mountain view'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  width: </span><span class="k2">1200</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  height: </span><span class="k2">800</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">})</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">function</span><span class="k0"> ImageWithCaption</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">figure</span><span class="k3">></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k6">img</span><span class="k3"> {</span><span class="k4">...</span><span class="k3">props} /></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k6">figcaption</span><span class="k3">>A scenic mountain view&#x3C;/</span><span class="k6">figcaption</span><span class="k3">></span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">figure</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>ويتجنب ذلك أيضًا استدعاء <code dir="ltr">useState()</code> في React، مما قد يحسّن الأداء، لكن لا يمكن استخدامها مع الخاصية <a href="#placeholder"><code dir="ltr">placeholder</code></a> لأن العنصر النائب لن يُزال أبدًا.</p>
+<h2 id="known-browser-bugs">أخطاء المتصفحات المعروفة<a class="anchor" href="#known-browser-bugs" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h2>
+<p>يستخدم المكوّن <code dir="ltr">next/image</code> هذا <a href="https://caniuse.com/loading-lazy-attr">التحميل الكسول</a> الأصلي في المتصفح، وقد يعود إلى التحميل الفوري (eager) في المتصفحات الأقدم من Safari 15.4. وعند استخدام العنصر النائب المموَّه (blur-up)، ستعود المتصفحات الأقدم من Safari 12 إلى عنصر نائب فارغ. وعند استخدام أنماط ذات <code dir="ltr">width</code>/<code dir="ltr">height</code> بقيمة <code dir="ltr">auto</code>، قد يحدث <a href="https://web.dev/cls/">انزياح في التخطيط (Layout Shift)</a> في المتصفحات الأقدم من Safari 15 التي لا <a href="https://caniuse.com/mdn-html_elements_img_aspect_ratio_computed_from_attributes">تحافظ على نسبة العرض إلى الارتفاع</a>. لمزيد من التفاصيل، شاهد <a href="https://www.youtube.com/watch?v=4-d_SoCHeWE">فيديو MDN هذا</a>.</p>
+<ul>
+<li><a dir="ltr" href="https://bugs.webkit.org/show_bug.cgi?id=243601">Safari 15 - 16.3</a> يعرض حدًا رماديًا أثناء التحميل. وقد <a href="https://webkit.org/blog/13966/webkit-features-in-safari-16-4/#:~:text=Now%20in%20Safari%2016.4%2C%20a%20gray%20line%20no%20longer%20appears%20to%20mark%20the%20space%20where%20a%20lazy%2Dloaded%20image%20will%20appear%20once%20it%E2%80%99s%20been%20loaded.">أصلح Safari 16.4 هذه المشكلة</a>. الحلول الممكنة:
+<ul>
+<li>استخدم CSS <code dir="ltr">@supports (font: -apple-system-body) and (-webkit-appearance: none) { img[loading=&quot;lazy&quot;] { clip-path: inset(0.6px) } }</code></li>
+<li>استخدم <a href="#loading"><code dir="ltr">loading=&quot;eager&quot;</code></a> إذا كانت الصورة في الجزء الظاهر من الصفحة دون تمرير (above the fold)</li>
+</ul>
+</li>
+<li><a dir="ltr" href="https://bugzilla.mozilla.org/show_bug.cgi?id=1556156">Firefox 67+</a> يعرض خلفية بيضاء أثناء التحميل. الحلول الممكنة:
+<ul>
+<li>فعّل <a href="#formats"><code dir="ltr">formats</code> بصيغة AVIF</a></li>
+<li>استخدم <a href="#placeholder"><code dir="ltr">placeholder</code></a></li>
+</ul>
+</li>
+</ul>
+<h2 id="examples">أمثلة<a class="anchor" href="#examples" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h2>
+<h3 id="styling-images">تنسيق الصور<a class="anchor" href="#styling-images" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>يشبه تنسيق مكوّن Image تنسيق عنصر <code dir="ltr">&lt;img&gt;</code> العادي، لكن هناك بعض الإرشادات التي ينبغي مراعاتها:</p>
+<p>استخدم <code dir="ltr">className</code> أو <code dir="ltr">style</code>، وليس <code dir="ltr">styled-jsx</code>. وفي معظم الحالات، نوصي باستخدام الخاصية <code dir="ltr">className</code>. ويمكن أن تكون <a href="/nextjs-ar/docs/app/getting-started/css/">وحدة CSS (CSS Module)</a> مستوردة، أو <a href="/nextjs-ar/docs/app/getting-started/css/#global-css">ورقة أنماط عامة</a>، وغير ذلك.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> styles </span><span class="k4">from</span><span class="k1"> './styles.module.css'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> MyImage</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k2">Image</span><span class="k0"> className</span><span class="k4">=</span><span class="k3">{styles.image} </span><span class="k0">src</span><span class="k4">=</span><span class="k1">"/my-image.png"</span><span class="k0"> alt</span><span class="k4">=</span><span class="k1">"My Image"</span><span class="k3"> /></span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>ويمكنك أيضًا استخدام الخاصية <code dir="ltr">style</code> لتعيين أنماط مضمَّنة (inline).</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> MyImage</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k2">Image</span><span class="k0"> style</span><span class="k4">=</span><span class="k3">{{ borderRadius: </span><span class="k1">'8px'</span><span class="k3"> }} </span><span class="k0">src</span><span class="k4">=</span><span class="k1">"/my-image.png"</span><span class="k0"> alt</span><span class="k4">=</span><span class="k1">"My Image"</span><span class="k3"> /></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>عند استخدام <code dir="ltr">fill</code>، يجب أن يكون العنصر الأب محدد الموضع، بـ<code dir="ltr">position: relative</code> أو <code dir="ltr">fixed</code> أو <code dir="ltr">absolute</code>. وتستخدم الصورة نفسها <code dir="ltr">position: absolute</code>، لذلك يُحسب حجمها بالنسبة إلى أقرب سلف محدد الموضع.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k3">&#x3C;</span><span class="k6">div</span><span class="k0"> style</span><span class="k4">=</span><span class="k3">{{ position: </span><span class="k1">'relative'</span><span class="k3"> }}></span></span>
+<span class="line"><span class="k3">  &#x3C;</span><span class="k2">Image</span><span class="k0"> fill</span><span class="k0"> src</span><span class="k4">=</span><span class="k1">"/my-image.png"</span><span class="k0"> alt</span><span class="k4">=</span><span class="k1">"My Image"</span><span class="k3"> /></span></span>
+<span class="line"><span class="k3">&#x3C;/</span><span class="k6">div</span><span class="k3">></span></span></code></pre></div></div>
+<p>لا يمكنك استخدام <a dir="ltr" href="/nextjs-ar/docs/app/guides/css-in-js/">styled-jsx</a> لأنه محصور في نطاق المكوّن الحالي (إلا إذا علّمت النمط بأنه <code dir="ltr">global</code>).</p>
+<h3 id="responsive-images-with-a-static-export">صور متجاوبة مع التصدير الثابت<a class="anchor" href="#responsive-images-with-a-static-export" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>عند استيراد صورة ثابتة، يعيّن Next.js عرضها وارتفاعها تلقائيًا بناءً على الملف. ويمكنك جعل الصورة متجاوبة بتعيين النمط:</p>
+<figure><img class="on-light" src="https://h8DxKfmAPhn8O0p3.public.blob.vercel-storage.com/docs/light/responsive-image.png" alt="صورة متجاوبة تملأ عرض الحاوية الأب وارتفاعها" width="1600" height="629" loading="lazy"/><img class="on-dark" src="https://h8DxKfmAPhn8O0p3.public.blob.vercel-storage.com/docs/dark/responsive-image.png" alt="صورة متجاوبة تملأ عرض الحاوية الأب وارتفاعها" width="1600" height="629" loading="lazy"/></figure>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> Image </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> mountains </span><span class="k4">from</span><span class="k1"> '../public/mountains.jpg'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Responsive</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">div</span><span class="k0"> style</span><span class="k4">=</span><span class="k3">{{ display: </span><span class="k1">'flex'</span><span class="k3">, flexDirection: </span><span class="k1">'column'</span><span class="k3"> }}></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k2">Image</span></span>
+<span class="line"><span class="k0">        alt</span><span class="k4">=</span><span class="k1">"Mountains"</span></span>
+<span class="line"><span class="k7">        // Importing an image will</span></span>
+<span class="line"><span class="k7">        // automatically set the width and height</span></span>
+<span class="line"><span class="k0">        src</span><span class="k4">=</span><span class="k3">{mountains}</span></span>
+<span class="line"><span class="k0">        sizes</span><span class="k4">=</span><span class="k1">"100vw"</span></span>
+<span class="line"><span class="k7">        // Make the image display full width</span></span>
+<span class="line"><span class="k7">        // and preserve its aspect ratio</span></span>
+<span class="line"><span class="k0">        style</span><span class="k4">=</span><span class="k3">{{</span></span>
+<span class="line"><span class="k3">          width: </span><span class="k1">'100%'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">          height: </span><span class="k1">'auto'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        }}</span></span>
+<span class="line"><span class="k3">      /></span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">div</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h3 id="responsive-images-with-a-remote-url">صور متجاوبة مع عنوان URL بعيد<a class="anchor" href="#responsive-images-with-a-remote-url" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>إذا كانت الصورة المصدر ديناميكية أو عنوان URL بعيدًا، فيجب عليك تقديم الخاصيتين <code dir="ltr">width</code> و<code dir="ltr">height</code> حتى يتمكن Next.js من حساب نسبة العرض إلى الارتفاع:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">components/page.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> Image </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">({ </span><span class="k5">photoUrl</span><span class="k3"> }) {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k2">Image</span></span>
+<span class="line"><span class="k0">      src</span><span class="k4">=</span><span class="k3">{photoUrl}</span></span>
+<span class="line"><span class="k0">      alt</span><span class="k4">=</span><span class="k1">"Picture of the author"</span></span>
+<span class="line"><span class="k0">      sizes</span><span class="k4">=</span><span class="k1">"100vw"</span></span>
+<span class="line"><span class="k0">      style</span><span class="k4">=</span><span class="k3">{{</span></span>
+<span class="line"><span class="k3">        width: </span><span class="k1">'100%'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        height: </span><span class="k1">'auto'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      }}</span></span>
+<span class="line"><span class="k0">      width</span><span class="k4">=</span><span class="k3">{</span><span class="k2">500</span><span class="k3">}</span></span>
+<span class="line"><span class="k0">      height</span><span class="k4">=</span><span class="k3">{</span><span class="k2">300</span><span class="k3">}</span></span>
+<span class="line"><span class="k3">    /></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>جرّب بنفسك:</p>
+<ul>
+<li><a href="https://image-component.nextjs.gallery/responsive">عرض توضيحي لصورة متجاوبة مع منفذ العرض</a></li>
+</ul>
+<h3 id="responsive-image-with-fill">صورة متجاوبة مع <code dir="ltr">fill</code><a class="anchor" href="#responsive-image-with-fill" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>إذا كنت لا تعرف نسبة العرض إلى الارتفاع للصورة، فيمكنك إضافة <a href="#fill">الخاصية <code dir="ltr">fill</code></a> مع تعيين الخاصية <code dir="ltr">objectFit</code> إلى <code dir="ltr">cover</code>. وسيجعل ذلك الصورة تملأ العرض الكامل للحاوية الأب.</p>
+<figure><img class="on-light" src="https://h8DxKfmAPhn8O0p3.public.blob.vercel-storage.com/docs/light/fill-container.png" alt="شبكة من الصور تملأ عرض الحاوية الأب" width="1600" height="529" loading="lazy"/><img class="on-dark" src="https://h8DxKfmAPhn8O0p3.public.blob.vercel-storage.com/docs/dark/fill-container.png" alt="شبكة من الصور تملأ عرض الحاوية الأب" width="1600" height="529" loading="lazy"/></figure>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> Image </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> mountains </span><span class="k4">from</span><span class="k1"> '../public/mountains.jpg'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Fill</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">div</span></span>
+<span class="line"><span class="k0">      style</span><span class="k4">=</span><span class="k3">{{</span></span>
+<span class="line"><span class="k3">        display: </span><span class="k1">'grid'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        gridGap: </span><span class="k1">'8px'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        gridTemplateColumns: </span><span class="k1">'repeat(auto-fit, minmax(400px, auto))'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      }}</span></span>
+<span class="line"><span class="k3">    ></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k6">div</span><span class="k0"> style</span><span class="k4">=</span><span class="k3">{{ position: </span><span class="k1">'relative'</span><span class="k3">, width: </span><span class="k1">'400px'</span><span class="k3"> }}></span></span>
+<span class="line"><span class="k3">        &#x3C;</span><span class="k2">Image</span></span>
+<span class="line"><span class="k0">          alt</span><span class="k4">=</span><span class="k1">"Mountains"</span></span>
+<span class="line"><span class="k0">          src</span><span class="k4">=</span><span class="k3">{mountains}</span></span>
+<span class="line"><span class="k0">          fill</span></span>
+<span class="line"><span class="k0">          sizes</span><span class="k4">=</span><span class="k1">"(min-width: 808px) 50vw, 100vw"</span></span>
+<span class="line"><span class="k0">          style</span><span class="k4">=</span><span class="k3">{{</span></span>
+<span class="line"><span class="k3">            objectFit: </span><span class="k1">'cover'</span><span class="k3">, </span><span class="k7">// cover, contain, none</span></span>
+<span class="line"><span class="k3">          }}</span></span>
+<span class="line"><span class="k3">        /></span></span>
+<span class="line"><span class="k3">      &#x3C;/</span><span class="k6">div</span><span class="k3">></span></span>
+<span class="line"><span class="k3">      {</span><span class="k7">/* And more images in the grid... */</span><span class="k3">}</span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">div</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h3 id="background-image">صورة الخلفية<a class="anchor" href="#background-image" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>استخدم الخاصية <code dir="ltr">fill</code> لجعل الصورة تغطي مساحة الشاشة بالكامل:</p>
+<figure><img class="on-light" src="https://h8DxKfmAPhn8O0p3.public.blob.vercel-storage.com/docs/light/background-image.png" alt="صورة خلفية تأخذ العرض والارتفاع الكاملين للصفحة" width="1600" height="427" loading="lazy"/><img class="on-dark" src="https://h8DxKfmAPhn8O0p3.public.blob.vercel-storage.com/docs/dark/background-image.png" alt="صورة خلفية تأخذ العرض والارتفاع الكاملين للصفحة" width="1600" height="427" loading="lazy"/></figure>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> Image </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> mountains </span><span class="k4">from</span><span class="k1"> '../public/mountains.jpg'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Background</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k2">Image</span></span>
+<span class="line"><span class="k0">      alt</span><span class="k4">=</span><span class="k1">"Mountains"</span></span>
+<span class="line"><span class="k0">      src</span><span class="k4">=</span><span class="k3">{mountains}</span></span>
+<span class="line"><span class="k0">      placeholder</span><span class="k4">=</span><span class="k1">"blur"</span></span>
+<span class="line"><span class="k0">      quality</span><span class="k4">=</span><span class="k3">{</span><span class="k2">100</span><span class="k3">}</span></span>
+<span class="line"><span class="k0">      fill</span></span>
+<span class="line"><span class="k0">      sizes</span><span class="k4">=</span><span class="k1">"100vw"</span></span>
+<span class="line"><span class="k0">      style</span><span class="k4">=</span><span class="k3">{{</span></span>
+<span class="line"><span class="k3">        objectFit: </span><span class="k1">'cover'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      }}</span></span>
+<span class="line"><span class="k3">    /></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>للاطلاع على أمثلة لمكوّن Image مستخدمًا مع أنماط مختلفة، راجع <a href="https://image-component.nextjs.gallery">العرض التوضيحي لمكوّن Image</a>.</p>
+<h3 id="remote-images">الصور البعيدة<a class="anchor" href="#remote-images" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>لاستخدام صورة بعيدة، ينبغي أن تكون الخاصية <code dir="ltr">src</code> سلسلة نصية تمثل عنوان URL.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">app/page.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> Image </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k2">Image</span></span>
+<span class="line"><span class="k0">      src</span><span class="k4">=</span><span class="k1">"https://s3.amazonaws.com/my-bucket/profile.png"</span></span>
+<span class="line"><span class="k0">      alt</span><span class="k4">=</span><span class="k1">"Picture of the author"</span></span>
+<span class="line"><span class="k0">      width</span><span class="k4">=</span><span class="k3">{</span><span class="k2">500</span><span class="k3">}</span></span>
+<span class="line"><span class="k0">      height</span><span class="k4">=</span><span class="k3">{</span><span class="k2">500</span><span class="k3">}</span></span>
+<span class="line"><span class="k3">    /></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>بما أن Next.js لا يملك وصولًا إلى الملفات البعيدة أثناء عملية البناء، فستحتاج إلى تقديم الخاصيتين <a href="/nextjs-ar/docs/app/api-reference/components/image/#width-and-height"><code dir="ltr">width</code></a> و<a href="/nextjs-ar/docs/app/api-reference/components/image/#width-and-height"><code dir="ltr">height</code></a> والخاصية الاختيارية <a href="/nextjs-ar/docs/app/api-reference/components/image/#blurdataurl"><code dir="ltr">blurDataURL</code></a> يدويًا.</p>
+<p>تُستخدم السمتان <code dir="ltr">width</code> و<code dir="ltr">height</code> لاستنتاج نسبة العرض إلى الارتفاع الصحيحة للصورة وتجنب انزياح التخطيط عند تحميل الصورة. و<code dir="ltr">width</code> و<code dir="ltr">height</code> <em>لا</em> تحددان الحجم المعروض لملف الصورة.</p>
+<p>للسماح بتحسين الصور بأمان، عرّف قائمة بأنماط عناوين URL المدعومة في <code dir="ltr">next.config.js</code>. وكن محددًا قدر الإمكان لمنع الاستخدام الخبيث. فعلى سبيل المثال، لن يسمح الإعداد التالي إلا بالصور من حاوية AWS S3 محددة:</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">next.config.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k2">module</span><span class="k3">.</span><span class="k2">exports</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">  images: {</span></span>
+<span class="line"><span class="k3">    remotePatterns: [</span></span>
+<span class="line"><span class="k3">      {</span></span>
+<span class="line"><span class="k3">        protocol: </span><span class="k1">'https'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        hostname: </span><span class="k1">'s3.amazonaws.com'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        port: </span><span class="k1">''</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        pathname: </span><span class="k1">'/my-bucket/**'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">        search: </span><span class="k1">''</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      },</span></span>
+<span class="line"><span class="k3">    ],</span></span>
+<span class="line"><span class="k3">  },</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h3 id="theme-detection">اكتشاف المظهر (Theme)<a class="anchor" href="#theme-detection" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>إذا أردت عرض صورة مختلفة للوضع الفاتح والوضع الداكن، فيمكنك إنشاء مكوّن جديد يغلّف مكوّنَي <code dir="ltr">&lt;Image&gt;</code> ويُظهر الصحيح منهما بناءً على استعلام وسائط CSS.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">components/theme-image.module.css</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k0">.imgDark</span><span class="k3"> {</span></span>
+<span class="line"><span class="k2">  display</span><span class="k3">: </span><span class="k2">none</span><span class="k3">;</span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">@media</span><span class="k3"> (prefers-color-scheme: dark) {</span></span>
+<span class="line"><span class="k0">  .imgLight</span><span class="k3"> {</span></span>
+<span class="line"><span class="k2">    display</span><span class="k3">: </span><span class="k2">none</span><span class="k3">;</span></span>
+<span class="line"><span class="k3">  }</span></span>
+<span class="line"><span class="k0">  .imgDark</span><span class="k3"> {</span></span>
+<span class="line"><span class="k2">    display</span><span class="k3">: </span><span class="k2">unset</span><span class="k3">;</span></span>
+<span class="line"><span class="k3">  }</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<div class="code-wrap"><div class="code" data-group="lang"><div class="bar" data-pagefind-ignore><span data-value="ts"><span class="file" dir="ltr">components/theme-image.tsx</span></span><span data-value="js" hidden><span class="file" dir="ltr">components/theme-image.js</span></span><div class="tabs" role="tablist" dir="ltr" aria-label="لغة المثال"><button type="button" role="tab" id="c1092t0" aria-controls="c1092p0" aria-selected="true" data-value="ts">TypeScript</button><button type="button" role="tab" id="c1092t1" aria-controls="c1092p1" aria-selected="false" tabindex="-1" data-value="js">JavaScript</button></div><button type="button" class="copy" data-copy>نسخ</button></div><div role="tabpanel" id="c1092p0" aria-labelledby="c1092t0" data-value="ts"><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> styles </span><span class="k4">from</span><span class="k1"> './theme-image.module.css'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> Image, { ImageProps } </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">type</span><span class="k0"> Props</span><span class="k4"> =</span><span class="k0"> Omit</span><span class="k3">&#x3C;</span><span class="k0">ImageProps</span><span class="k3">, </span><span class="k1">'src'</span><span class="k4"> |</span><span class="k1"> 'preload'</span><span class="k4"> |</span><span class="k1"> 'loading'</span><span class="k3">> </span><span class="k4">&#x26;</span><span class="k3"> {</span></span>
+<span class="line"><span class="k5">  srcLight</span><span class="k4">:</span><span class="k2"> string</span></span>
+<span class="line"><span class="k5">  srcDark</span><span class="k4">:</span><span class="k2"> string</span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">const</span><span class="k0"> ThemeImage</span><span class="k4"> =</span><span class="k3"> (</span><span class="k5">props</span><span class="k4">:</span><span class="k0"> Props</span><span class="k3">) </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k3"> { </span><span class="k2">srcLight</span><span class="k3">, </span><span class="k2">srcDark</span><span class="k3">, </span><span class="k4">...</span><span class="k2">rest</span><span class="k3"> } </span><span class="k4">=</span><span class="k3"> props</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k2">Image</span><span class="k3"> {</span><span class="k4">...</span><span class="k3">rest} </span><span class="k0">src</span><span class="k4">=</span><span class="k3">{srcLight} </span><span class="k0">className</span><span class="k4">=</span><span class="k3">{styles.imgLight} /></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k2">Image</span><span class="k3"> {</span><span class="k4">...</span><span class="k3">rest} </span><span class="k0">src</span><span class="k4">=</span><span class="k3">{srcDark} </span><span class="k0">className</span><span class="k4">=</span><span class="k3">{styles.imgDark} /></span></span>
+<span class="line"><span class="k3">    &#x3C;/></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div><div role="tabpanel" id="c1092p1" aria-labelledby="c1092t1" data-value="js" hidden data-pagefind-ignore><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> styles </span><span class="k4">from</span><span class="k1"> './theme-image.module.css'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> Image </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">const</span><span class="k0"> ThemeImage</span><span class="k4"> =</span><span class="k3"> (</span><span class="k5">props</span><span class="k3">) </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k3"> { </span><span class="k2">srcLight</span><span class="k3">, </span><span class="k2">srcDark</span><span class="k3">, </span><span class="k4">...</span><span class="k2">rest</span><span class="k3"> } </span><span class="k4">=</span><span class="k3"> props</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k2">Image</span><span class="k3"> {</span><span class="k4">...</span><span class="k3">rest} </span><span class="k0">src</span><span class="k4">=</span><span class="k3">{srcLight} </span><span class="k0">className</span><span class="k4">=</span><span class="k3">{styles.imgLight} /></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k2">Image</span><span class="k3"> {</span><span class="k4">...</span><span class="k3">rest} </span><span class="k0">src</span><span class="k4">=</span><span class="k3">{srcDark} </span><span class="k0">className</span><span class="k4">=</span><span class="k3">{styles.imgDark} /></span></span>
+<span class="line"><span class="k3">    &#x3C;/></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div></div>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: يضمن السلوك الافتراضي <code dir="ltr">loading=&quot;lazy&quot;</code> تحميل الصورة الصحيحة فقط. ولا يمكنك استخدام <code dir="ltr">preload</code> أو <code dir="ltr">loading=&quot;eager&quot;</code> لأن ذلك سيؤدي إلى تحميل الصورتين معًا. وبدلًا من ذلك، يمكنك استخدام <a href="https://developer.mozilla.org/docs/Web/API/HTMLImageElement/fetchPriority"><code dir="ltr">fetchPriority=&quot;high&quot;</code></a>.</p>
+</blockquote>
+<p>جرّب بنفسك:</p>
+<ul>
+<li><a href="https://image-component.nextjs.gallery/theme">عرض توضيحي لاكتشاف مظهر الوضع الفاتح/الداكن</a></li>
+</ul>
+<h3 id="art-direction">التوجيه الفني (Art direction)<a class="anchor" href="#art-direction" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>إذا أردت عرض صورة مختلفة للهاتف المحمول وسطح المكتب، وهو ما يُسمى أحيانًا <a href="https://developer.mozilla.org/en-US/docs/Learn/HTML/Multimedia_and_embedding/Responsive_images#art_direction">التوجيه الفني</a>، فيمكنك تقديم قيم مختلفة للخصائص <code dir="ltr">src</code> و<code dir="ltr">width</code> و<code dir="ltr">height</code> و<code dir="ltr">quality</code> إلى <code dir="ltr">getImageProps()</code>.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">app/page.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { getImageProps } </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Home</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> common</span><span class="k4"> =</span><span class="k3"> { alt: </span><span class="k1">'Art Direction Example'</span><span class="k3">, sizes: </span><span class="k1">'100vw'</span><span class="k3"> }</span></span>
+<span class="line"><span class="k4">  const</span><span class="k3"> {</span></span>
+<span class="line"><span class="k5">    props</span><span class="k3">: { </span><span class="k5">srcSet</span><span class="k3">: </span><span class="k2">desktop</span><span class="k3"> },</span></span>
+<span class="line"><span class="k3">  } </span><span class="k4">=</span><span class="k0"> getImageProps</span><span class="k3">({</span></span>
+<span class="line"><span class="k4">    ...</span><span class="k3">common,</span></span>
+<span class="line"><span class="k3">    width: </span><span class="k2">1440</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">    height: </span><span class="k2">875</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">    quality: </span><span class="k2">80</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">    src: </span><span class="k1">'/desktop.jpg'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  })</span></span>
+<span class="line"><span class="k4">  const</span><span class="k3"> {</span></span>
+<span class="line"><span class="k5">    props</span><span class="k3">: { </span><span class="k5">srcSet</span><span class="k3">: </span><span class="k2">mobile</span><span class="k3">, </span><span class="k4">...</span><span class="k2">rest</span><span class="k3"> },</span></span>
+<span class="line"><span class="k3">  } </span><span class="k4">=</span><span class="k0"> getImageProps</span><span class="k3">({</span></span>
+<span class="line"><span class="k4">    ...</span><span class="k3">common,</span></span>
+<span class="line"><span class="k3">    width: </span><span class="k2">750</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">    height: </span><span class="k2">1334</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">    quality: </span><span class="k2">70</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">    src: </span><span class="k1">'/mobile.jpg'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  })</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">picture</span><span class="k3">></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k6">source</span><span class="k0"> media</span><span class="k4">=</span><span class="k1">"(min-width: 1000px)"</span><span class="k0"> srcSet</span><span class="k4">=</span><span class="k3">{desktop} /></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k6">source</span><span class="k0"> media</span><span class="k4">=</span><span class="k1">"(min-width: 500px)"</span><span class="k0"> srcSet</span><span class="k4">=</span><span class="k3">{mobile} /></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k6">img</span><span class="k3"> {</span><span class="k4">...</span><span class="k3">rest} </span><span class="k0">style</span><span class="k4">=</span><span class="k3">{{ width: </span><span class="k1">'100%'</span><span class="k3">, height: </span><span class="k1">'auto'</span><span class="k3"> }} /></span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">picture</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h3 id="background-css">خلفية CSS<a class="anchor" href="#background-css" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>بل يمكنك أيضًا تحويل السلسلة النصية <code dir="ltr">srcSet</code> إلى دالة CSS <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/image/image-set"><code dir="ltr">image-set()</code></a> لتحسين صورة الخلفية.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">app/page.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { getImageProps } </span><span class="k4">from</span><span class="k1"> 'next/image'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">function</span><span class="k0"> getBackgroundImage</span><span class="k3">(</span><span class="k5">srcSet</span><span class="k4"> =</span><span class="k1"> ''</span><span class="k3">) {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> imageSet</span><span class="k4"> =</span><span class="k3"> srcSet</span></span>
+<span class="line"><span class="k3">    .</span><span class="k0">split</span><span class="k3">(</span><span class="k1">', '</span><span class="k3">)</span></span>
+<span class="line"><span class="k3">    .</span><span class="k0">map</span><span class="k3">((</span><span class="k5">str</span><span class="k3">) </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">      const</span><span class="k3"> [</span><span class="k2">url</span><span class="k3">, </span><span class="k2">dpi</span><span class="k3">] </span><span class="k4">=</span><span class="k3"> str.</span><span class="k0">split</span><span class="k3">(</span><span class="k1">' '</span><span class="k3">)</span></span>
+<span class="line"><span class="k4">      return</span><span class="k1"> `url("${</span><span class="k3">url</span><span class="k1">}") ${</span><span class="k3">dpi</span><span class="k1">}`</span></span>
+<span class="line"><span class="k3">    })</span></span>
+<span class="line"><span class="k3">    .</span><span class="k0">join</span><span class="k3">(</span><span class="k1">', '</span><span class="k3">)</span></span>
+<span class="line"><span class="k4">  return</span><span class="k1"> `image-set(${</span><span class="k3">imageSet</span><span class="k1">})`</span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Home</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k3"> {</span></span>
+<span class="line"><span class="k5">    props</span><span class="k3">: { </span><span class="k2">srcSet</span><span class="k3"> },</span></span>
+<span class="line"><span class="k3">  } </span><span class="k4">=</span><span class="k0"> getImageProps</span><span class="k3">({ alt: </span><span class="k1">''</span><span class="k3">, width: </span><span class="k2">128</span><span class="k3">, height: </span><span class="k2">128</span><span class="k3">, src: </span><span class="k1">'/img.png'</span><span class="k3"> })</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> backgroundImage</span><span class="k4"> =</span><span class="k0"> getBackgroundImage</span><span class="k3">(srcSet)</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> style</span><span class="k4"> =</span><span class="k3"> { height: </span><span class="k1">'100vh'</span><span class="k3">, width: </span><span class="k1">'100vw'</span><span class="k3">, backgroundImage }</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">main</span><span class="k0"> style</span><span class="k4">=</span><span class="k3">{style}></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k6">h1</span><span class="k3">>Hello World&#x3C;/</span><span class="k6">h1</span><span class="k3">></span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">main</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h2 id="version-history">سجل الإصدارات<a class="anchor" href="#version-history" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h2>
+<div class="table" tabindex="0"><table><thead><tr><th>الإصدار</th><th>التغييرات</th></tr></thead><tbody><tr><td><code dir="ltr">v16.1.7</code></td><td>أُضيف إعداد <code dir="ltr">maximumDiskCacheSize</code>.</td></tr><tr><td><code dir="ltr">v16.1.2</code></td><td>أُضيف إعداد <code dir="ltr">maximumResponseBody</code>.</td></tr><tr><td><code dir="ltr">v16.0.0</code></td><td>تغيّر الإعداد الافتراضي لـ<code dir="ltr">qualities</code> إلى <code dir="ltr">[75]</code>، وأُضيفت الخاصية <code dir="ltr">preload</code>، وأُهملت الخاصية <code dir="ltr">priority</code>، وأُضيف إعداد <code dir="ltr">dangerouslyAllowLocalIP</code>، وأُضيف إعداد <code dir="ltr">maximumRedirects</code>.</td></tr><tr><td><code dir="ltr">v15.3.0</code></td><td>أضافت <code dir="ltr">remotePatterns</code> دعم مصفوفة من كائنات <code dir="ltr">URL</code>.</td></tr><tr><td><code dir="ltr">v15.0.0</code></td><td>تغيّرت القيمة الافتراضية لإعداد <code dir="ltr">contentDispositionType</code> إلى <code dir="ltr">attachment</code>.</td></tr><tr><td><code dir="ltr">v14.2.23</code></td><td>أُضيف إعداد <code dir="ltr">qualities</code>.</td></tr><tr><td><code dir="ltr">v14.2.15</code></td><td>أُضيفت الخاصية <code dir="ltr">decoding</code> وأُضيف إعداد <code dir="ltr">localPatterns</code>.</td></tr><tr><td><code dir="ltr">v14.2.14</code></td><td>أُضيفت الخاصية <code dir="ltr">remotePatterns.search</code>.</td></tr><tr><td><code dir="ltr">v14.2.0</code></td><td>أُضيفت الخاصية <code dir="ltr">overrideSrc</code>.</td></tr><tr><td><code dir="ltr">v14.1.0</code></td><td>أصبح <code dir="ltr">getImageProps()</code> مستقرًا.</td></tr><tr><td><code dir="ltr">v14.0.0</code></td><td>أُهملت الخاصية <code dir="ltr">onLoadingComplete</code> وإعداد <code dir="ltr">domains</code>.</td></tr><tr><td><code dir="ltr">v13.4.14</code></td><td>دعم الخاصية <code dir="ltr">placeholder</code> للقيمة <code dir="ltr">data:/image...</code></td></tr><tr><td><code dir="ltr">v13.2.0</code></td><td>أُضيف إعداد <code dir="ltr">contentDispositionType</code>.</td></tr><tr><td><code dir="ltr">v13.0.6</code></td><td>أُضيفت الخاصية <code dir="ltr">ref</code>.</td></tr><tr><td><code dir="ltr">v13.0.0</code></td><td>أُعيدت تسمية الاستيراد <code dir="ltr">next/image</code> إلى <code dir="ltr">next/legacy/image</code>، وأُعيدت تسمية الاستيراد <code dir="ltr">next/future/image</code> إلى <code dir="ltr">next/image</code>. تتوفر <a href="/nextjs-ar/docs/app/guides/upgrading/codemods/#next-image-to-legacy-image">أداة تعديل الشيفرة (codemod)</a> لإعادة تسمية الاستيرادات بأمان وتلقائيًا. أُزيل الغلاف <code dir="ltr">&lt;span&gt;</code>. أُزيلت الخصائص <code dir="ltr">layout</code> و<code dir="ltr">objectFit</code> و<code dir="ltr">objectPosition</code> و<code dir="ltr">lazyBoundary</code> و<code dir="ltr">lazyRoot</code>. أصبحت <code dir="ltr">alt</code> مطلوبة. تستقبل <code dir="ltr">onLoadingComplete</code> مرجعًا إلى عنصر <code dir="ltr">img</code>. أُزيل إعداد المحمّل المدمج.</td></tr><tr><td><code dir="ltr">v12.3.0</code></td><td>أصبح إعدادا <code dir="ltr">remotePatterns</code> و<code dir="ltr">unoptimized</code> مستقرين.</td></tr><tr><td><code dir="ltr">v12.2.0</code></td><td>أُضيف إعدادا <code dir="ltr">remotePatterns</code> و<code dir="ltr">unoptimized</code> التجريبيان. أُزيلت القيمة <code dir="ltr">layout=&quot;raw&quot;</code>.</td></tr><tr><td><code dir="ltr">v12.1.1</code></td><td>أُضيفت الخاصية <code dir="ltr">style</code>. أُضيف دعم تجريبي للقيمة <code dir="ltr">layout=&quot;raw&quot;</code>.</td></tr><tr><td><code dir="ltr">v12.1.0</code></td><td>أُضيف إعدادا <code dir="ltr">dangerouslyAllowSVG</code> و<code dir="ltr">contentSecurityPolicy</code>.</td></tr><tr><td><code dir="ltr">v12.0.9</code></td><td>أُضيفت الخاصية <code dir="ltr">lazyRoot</code>.</td></tr><tr><td><code dir="ltr">v12.0.0</code></td><td>أُضيف إعداد <code dir="ltr">formats</code>.<br/>أُضيف دعم AVIF.<br/>تغيّر الغلاف <code dir="ltr">&lt;div&gt;</code> إلى <code dir="ltr">&lt;span&gt;</code>.</td></tr><tr><td><code dir="ltr">v11.1.0</code></td><td>أُضيفت الخاصيتان <code dir="ltr">onLoadingComplete</code> و<code dir="ltr">lazyBoundary</code>.</td></tr><tr><td><code dir="ltr">v11.0.0</code></td><td>دعم الخاصية <code dir="ltr">src</code> للاستيراد الثابت.<br/>أُضيفت الخاصية <code dir="ltr">placeholder</code>.<br/>أُضيفت الخاصية <code dir="ltr">blurDataURL</code>.</td></tr><tr><td><code dir="ltr">v10.0.5</code></td><td>أُضيفت الخاصية <code dir="ltr">loader</code>.</td></tr><tr><td><code dir="ltr">v10.0.1</code></td><td>أُضيفت الخاصية <code dir="ltr">layout</code>.</td></tr><tr><td><code dir="ltr">v10.0.0</code></td><td>أُضيف <code dir="ltr">next/image</code>.</td></tr></tbody></table></div>
+</article>
+
+<nav class="steps" aria-label="الصفحة السابقة والتالية"><a class="prev" href="/nextjs-ar/docs/pages/api-reference/components/head/"><small>السابق</small><bdi dir="ltr">Head</bdi></a><a class="next" href="/nextjs-ar/docs/pages/api-reference/components/image-legacy/"><small>التالي</small><bdi dir="ltr">Image (Legacy)</bdi></a></nav>
+</main>
+<nav class="toc" aria-label="في هذه الصفحة"><h2>في هذه الصفحة</h2><ul><li class="l2"><a href="#reference">المرجع</a></li><li class="l3"><a href="#props">الخصائص</a></li><li class="l3"><a href="#other-props">خصائص أخرى</a></li><li class="l3"><a href="#deprecated-props">الخصائص المهملة</a></li><li class="l3"><a href="#configuration-options">خيارات الإعداد</a></li><li class="l3"><a href="#deprecated-configuration-options">خيارات الإعداد المهملة</a></li><li class="l2"><a href="#functions">الدوال</a></li><li class="l3"><a href="#getimageprops"><code dir="ltr">getImageProps</code></a></li><li class="l2"><a href="#known-browser-bugs">أخطاء المتصفحات المعروفة</a></li><li class="l2"><a href="#examples">أمثلة</a></li><li class="l3"><a href="#styling-images">تنسيق الصور</a></li><li class="l3"><a href="#responsive-images-with-a-static-export">صور متجاوبة مع التصدير الثابت</a></li><li class="l3"><a href="#responsive-images-with-a-remote-url">صور متجاوبة مع عنوان URL بعيد</a></li><li class="l3"><a href="#responsive-image-with-fill">صورة متجاوبة مع <code dir="ltr">fill</code></a></li><li class="l3"><a href="#background-image">صورة الخلفية</a></li><li class="l3"><a href="#remote-images">الصور البعيدة</a></li><li class="l3"><a href="#theme-detection">اكتشاف المظهر (Theme)</a></li><li class="l3"><a href="#art-direction">التوجيه الفني (Art direction)</a></li><li class="l3"><a href="#background-css">خلفية CSS</a></li><li class="l2"><a href="#version-history">سجل الإصدارات</a></li></ul></nav>
+</div>
+<footer class="foot">
+<p>مشروع مستقل لا يتبع شركة Vercel ولم تعتمده. النص الأصلي من إعداد Vercel والمساهمين في Next.js، بموجب رخصة <a href="/nextjs-ar/LICENSE.txt">MIT</a>. خط ثمانية ملك لثمانية ولا تشمله هذه الرخصة.</p>
+<p>تُرجم بأدوات الذكاء الاصطناعي ضمن مشروع <a href="https://github.com/moamen-ui/taareeb">تعريب</a>. وجدت خطأ؟ <a href="https://github.com/moamen-ui/nextjs-ar/issues">أبلغنا به</a>.</p>
+</footer>
+</body>
+</html>

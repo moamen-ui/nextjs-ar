@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light" data-base="/nextjs-ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>useRouter | Next.js بالعربية</title>
+<meta name="description" content="تعرّف على واجهة API الخاصة بموجّه Next.js، وكيفية الوصول إلى نسخة الموجّه في صفحتك باستخدام خطّاف useRouter.">
+<link rel="canonical" href="https://moamen-ui.github.io/nextjs-ar/docs/pages/api-reference/functions/use-router/">
+<meta property="og:url" content="https://moamen-ui.github.io/nextjs-ar/docs/pages/api-reference/functions/use-router/">
+<meta property="og:title" content="useRouter | Next.js بالعربية">
+<meta property="og:description" content="تعرّف على واجهة API الخاصة بموجّه Next.js، وكيفية الوصول إلى نسخة الموجّه في صفحتك باستخدام خطّاف useRouter.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar">
+<link rel="icon" href="/nextjs-ar/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/nextjs-ar/assets/fonts/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/nextjs-ar/assets/style.css?v=391624ed">
+<script>(()=>{let t;try{t=localStorage.getItem('nextjs-ar:theme')}catch{}document.documentElement.dataset.theme=t==='light'||t==='dark'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
+<script src="/nextjs-ar/assets/client.js?v=391624ed" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">انتقل إلى المحتوى</a>
+<p class="unofficial">ترجمة عربية غير رسمية من المجتمع. الأصل على <a href="https://nextjs.org/docs/pages/api-reference/functions/use-router" dir="ltr">nextjs.org</a></p>
+<header class="top">
+<button type="button" class="icon menu" data-menu aria-expanded="false" aria-controls="sidebar" aria-label="القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<a class="name" href="/nextjs-ar/">Next.js بالعربية</a>
+<nav aria-label="الرئيسية"><a href="/nextjs-ar/docs/app/">App Router</a><a href="/nextjs-ar/docs/pages/">Pages Router</a></nav>
+<button type="button" class="search" data-search aria-label="ابحث في التوثيق"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>ابحث في التوثيق</span><kbd dir="ltr">Ctrl K</kbd></button>
+<button type="button" class="icon" data-theme-toggle aria-label="تبديل المظهر الفاتح والداكن"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 000 16z" fill="currentColor"/></svg></button>
+</header>
+<div class="docs">
+<aside id="sidebar" class="sidebar" aria-label="صفحات التوثيق"><nav class="routers" aria-label="الموجّه" dir="ltr"><a href="/nextjs-ar/docs/app/api-reference/functions/use-router/">App Router</a><a href="/nextjs-ar/docs/pages/" aria-current="true">Pages Router</a></nav><nav aria-label="الصفحات"><h2><a href="/nextjs-ar/docs/pages/getting-started/">البدء</a></h2><ul><li><a href="/nextjs-ar/docs/pages/getting-started/installation/">التثبيت</a></li><li><a href="/nextjs-ar/docs/pages/getting-started/project-structure/">بنية المشروع</a></li><li><a href="/nextjs-ar/docs/pages/getting-started/images/">تحسين الصور</a></li><li><a href="/nextjs-ar/docs/pages/getting-started/fonts/">تحسين الخطوط</a></li><li><a href="/nextjs-ar/docs/pages/getting-started/css/"><bdi dir="ltr">CSS</bdi></a></li><li><a href="/nextjs-ar/docs/pages/getting-started/deploying/">النشر</a></li></ul><h2><a href="/nextjs-ar/docs/pages/guides/">الأدلة</a></h2><ul><li><a href="/nextjs-ar/docs/pages/guides/analytics/">التحليلات</a></li><li><a href="/nextjs-ar/docs/pages/guides/authentication/">المصادقة</a></li><li><a href="/nextjs-ar/docs/pages/guides/babel/"><bdi dir="ltr">Babel</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/ci-build-caching/">التخزين المؤقت للبناء في CI</a></li><li><a href="/nextjs-ar/docs/pages/guides/content-security-policy/">سياسة أمان المحتوى</a></li><li><a href="/nextjs-ar/docs/pages/guides/css-in-js/"><bdi dir="ltr">CSS-in-JS</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/custom-server/">الخادم المخصص</a></li><li><a href="/nextjs-ar/docs/pages/guides/custom-webpack/">Webpack المخصص</a></li><li><a href="/nextjs-ar/docs/pages/guides/debugging/">تصحيح الأخطاء</a></li><li><a href="/nextjs-ar/docs/pages/guides/draft-mode/"><bdi dir="ltr">Draft Mode</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/environment-variables/">متغيرات البيئة</a></li><li><a href="/nextjs-ar/docs/pages/guides/forms/">النماذج</a></li><li><a href="/nextjs-ar/docs/pages/guides/incremental-static-regeneration/"><bdi dir="ltr">ISR</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/instrumentation/">الرصد (Instrumentation)</a></li><li><a href="/nextjs-ar/docs/pages/guides/internationalization/">التدويل</a></li><li><a href="/nextjs-ar/docs/pages/guides/lazy-loading/">التحميل الكسول</a></li><li><a href="/nextjs-ar/docs/pages/guides/mdx/"><bdi dir="ltr">MDX</bdi></a></li><li><details><summary>الترحيل</summary><ul><li><a href="/nextjs-ar/docs/pages/guides/migrating/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/guides/migrating/app-router-migration/"><bdi dir="ltr">App Router</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/migrating/from-create-react-app/"><bdi dir="ltr">Create React App</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/migrating/from-vite/"><bdi dir="ltr">Vite</bdi></a></li></ul></details></li><li><a href="/nextjs-ar/docs/pages/guides/multi-zones/"><bdi dir="ltr">Multi-zones</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/open-telemetry/"><bdi dir="ltr">OpenTelemetry</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/package-bundling/">تحزيم الحزم</a></li><li><a href="/nextjs-ar/docs/pages/guides/post-css/"><bdi dir="ltr">PostCSS</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/preview-mode/"><bdi dir="ltr">Preview Mode</bdi><span class="badge">قديم</span></a></li><li><a href="/nextjs-ar/docs/pages/guides/production-checklist/">الإنتاج</a></li><li><a href="/nextjs-ar/docs/pages/guides/redirecting/">إعادة التوجيه</a></li><li><a href="/nextjs-ar/docs/pages/guides/sass/"><bdi dir="ltr">Sass</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/scripts/">السكربتات</a></li><li><a href="/nextjs-ar/docs/pages/guides/self-hosting/">الاستضافة الذاتية</a></li><li><a href="/nextjs-ar/docs/pages/guides/static-exports/">التصدير الثابت</a></li><li><a href="/nextjs-ar/docs/pages/guides/tailwind-v3-css/"><bdi dir="ltr">Tailwind CSS v3</bdi></a></li><li><details><summary>الاختبار</summary><ul><li><a href="/nextjs-ar/docs/pages/guides/testing/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/guides/testing/cypress/"><bdi dir="ltr">Cypress</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/testing/jest/"><bdi dir="ltr">Jest</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/testing/playwright/"><bdi dir="ltr">Playwright</bdi></a></li><li><a href="/nextjs-ar/docs/pages/guides/testing/vitest/"><bdi dir="ltr">Vitest</bdi></a></li></ul></details></li><li><a href="/nextjs-ar/docs/pages/guides/third-party-libraries/">مكتبات الأطراف الثالثة</a></li><li><details><summary>الترقية</summary><ul><li><a href="/nextjs-ar/docs/pages/guides/upgrading/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/codemods/">أدوات تعديل الشيفرة (Codemods)</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-9/">الإصدار 9</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-10/">الإصدار 10</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-11/">الإصدار 11</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-12/">الإصدار 12</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-13/">الإصدار 13</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-14/">الإصدار 14</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-15/">الإصدار 15</a></li><li><a href="/nextjs-ar/docs/pages/guides/upgrading/version-16/">الإصدار 16</a></li></ul></details></li></ul><h2><a href="/nextjs-ar/docs/pages/building-your-application/">بناء تطبيقك</a></h2><ul><li><details><summary>التوجيه</summary><ul><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/pages-and-layouts/">الصفحات والتخطيطات</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/dynamic-routes/">المسارات الديناميكية</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/linking-and-navigating/">الربط والتنقل</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/custom-app/">التطبيق المخصص</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/custom-document/">المستند المخصص</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/api-routes/">مسارات API</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/routing/custom-error/">الأخطاء المخصصة</a></li></ul></details></li><li><details><summary>التصيير</summary><ul><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/server-side-rendering/">التصيير من جهة الخادم (SSR)</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/static-site-generation/">توليد المواقع الثابتة (SSG)</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/automatic-static-optimization/">التحسين الثابت التلقائي</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/rendering/client-side-rendering/">التصيير من جهة العميل (CSR)</a></li></ul></details></li><li><details><summary>جلب البيانات</summary><ul><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/get-static-props/"><bdi dir="ltr">getStaticProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/get-static-paths/"><bdi dir="ltr">getStaticPaths</bdi></a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/get-server-side-props/"><bdi dir="ltr">getServerSideProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/client-side/">الجلب من جهة العميل</a></li></ul></details></li><li><details><summary>الإعداد</summary><ul><li><a href="/nextjs-ar/docs/pages/building-your-application/configuring/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/building-your-application/configuring/error-handling/">معالجة الأخطاء</a></li></ul></details></li></ul><h2><a href="/nextjs-ar/docs/pages/api-reference/">مرجع API</a></h2><ul><li><details><summary>المكوّنات</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/components/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/font/"><bdi dir="ltr">Font</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/form/">مكوّن Form</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/head/"><bdi dir="ltr">Head</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/image/">مكوّن Image</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/image-legacy/"><bdi dir="ltr">Image (Legacy)</bdi><span class="badge">قديم</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/link/">مكوّن Link</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/components/script/">مكوّن Script</a></li></ul></details></li><li><details><summary>اصطلاحات نظام الملفات</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/instrumentation/"><bdi dir="ltr">instrumentation.js</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/proxy/"><bdi dir="ltr">proxy.js</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/public-folder/"><bdi dir="ltr">public</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/file-conventions/src-folder/"><bdi dir="ltr">src</bdi></a></li></ul></details></li><li><details open><summary>الدوال</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/functions/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/catchError/"><bdi dir="ltr">catchError</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/get-initial-props/"><bdi dir="ltr">getInitialProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/get-server-side-props/"><bdi dir="ltr">getServerSideProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/get-static-paths/"><bdi dir="ltr">getStaticPaths</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/get-static-props/"><bdi dir="ltr">getStaticProps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/next-dynamic/"><bdi dir="ltr">next/dynamic</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/next-request/"><bdi dir="ltr">NextRequest</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/next-response/"><bdi dir="ltr">NextResponse</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/use-params/"><bdi dir="ltr">useParams</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/use-report-web-vitals/"><bdi dir="ltr">useReportWebVitals</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/use-router/" aria-current="page"><bdi dir="ltr">useRouter</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/use-search-params/"><bdi dir="ltr">useSearchParams</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/userAgent/"><bdi dir="ltr">userAgent</bdi></a></li></ul></details></li><li><details><summary>الإعداد</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/config/">نظرة عامة</a></li><li><details><summary><bdi dir="ltr">next.config.js</bdi></summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/adapterPath/"><bdi dir="ltr">adapterPath</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/allowedDevOrigins/"><bdi dir="ltr">allowedDevOrigins</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/assetPrefix/"><bdi dir="ltr">assetPrefix</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/basePath/"><bdi dir="ltr">basePath</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/bundlePagesRouterDependencies/"><bdi dir="ltr">bundlePagesRouterDependencies</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/compress/"><bdi dir="ltr">compress</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/crossOrigin/"><bdi dir="ltr">crossOrigin</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/deploymentId/"><bdi dir="ltr">deploymentId</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/devIndicators/"><bdi dir="ltr">devIndicators</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/distDir/"><bdi dir="ltr">distDir</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/enablePrerenderSourceMaps/"><bdi dir="ltr">enablePrerenderSourceMaps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/env/"><bdi dir="ltr">env</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/exportPathMap/"><bdi dir="ltr">exportPathMap</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/generateBuildId/"><bdi dir="ltr">generateBuildId</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/generateEtags/"><bdi dir="ltr">generateEtags</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/headers/"><bdi dir="ltr">headers</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/httpAgentOptions/"><bdi dir="ltr">httpAgentOptions</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/images/"><bdi dir="ltr">images</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/logging/"><bdi dir="ltr">logging</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/onDemandEntries/"><bdi dir="ltr">onDemandEntries</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/optimizePackageImports/"><bdi dir="ltr">optimizePackageImports</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/output/"><bdi dir="ltr">output</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/pageExtensions/"><bdi dir="ltr">pageExtensions</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/poweredByHeader/"><bdi dir="ltr">poweredByHeader</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/productionBrowserSourceMaps/"><bdi dir="ltr">productionBrowserSourceMaps</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/proxyClientMaxBodySize/"><bdi dir="ltr">proxyClientMaxBodySize</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/reactStrictMode/"><bdi dir="ltr">reactStrictMode</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/redirects/"><bdi dir="ltr">redirects</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/rewrites/"><bdi dir="ltr">rewrites</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/serverExternalPackages/"><bdi dir="ltr">serverExternalPackages</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/skipProxyUrlNormalize/"><bdi dir="ltr">skipProxyUrlNormalize</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/skipTrailingSlashRedirect/"><bdi dir="ltr">skipTrailingSlashRedirect</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/trailingSlash/"><bdi dir="ltr">trailingSlash</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/transpilePackages/"><bdi dir="ltr">transpilePackages</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/turbopack/"><bdi dir="ltr">turbopack</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/turbopackChunking/"><bdi dir="ltr">turbopackChunking</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/typescript/"><bdi dir="ltr">typescript</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/urlImports/"><bdi dir="ltr">urlImports</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/useLightningcss/"><bdi dir="ltr">useLightningcss</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/useTypeScriptCli/"><bdi dir="ltr">useTypeScriptCli</bdi><span class="badge">تجريبي</span></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/webpack/"><bdi dir="ltr">webpack</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/webVitalsAttribution/"><bdi dir="ltr">webVitalsAttribution</bdi></a></li></ul></details></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/typescript/"><bdi dir="ltr">TypeScript</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/config/eslint/"><bdi dir="ltr">ESLint</bdi></a></li></ul></details></li><li><details><summary><bdi dir="ltr">CLI</bdi></summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/cli/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/cli/create-next-app/"><bdi dir="ltr">create-next-app</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/cli/next/"><bdi dir="ltr">next CLI</bdi></a></li></ul></details></li><li><details><summary>المحوّلات</summary><ul><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/">نظرة عامة</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/configuration/">الإعداد</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/creating-an-adapter/">إنشاء محوّل (Adapter)</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/api-reference/">مرجع API</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/testing-adapters/">اختبار المحوّلات</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/routing-with-next-routing/">التوجيه باستخدام @next/routing</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/runtime-integration/">التكامل مع بيئة التشغيل</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/invoking-entrypoints/">استدعاء نقاط الدخول</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/output-types/">أنواع المخرجات</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/routing-information/">معلومات التوجيه</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/adapters/use-cases/">حالات الاستخدام</a></li></ul></details></li><li><a href="/nextjs-ar/docs/pages/api-reference/edge/"><bdi dir="ltr">Edge Runtime</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/turbopack/"><bdi dir="ltr">Turbopack</bdi></a></li></ul><h2><a href="/nextjs-ar/docs/architecture/">البنية</a></h2><ul><li><a href="/nextjs-ar/docs/architecture/accessibility/">إمكانية الوصول</a></li><li><a href="/nextjs-ar/docs/architecture/fast-refresh/"><bdi dir="ltr">Fast Refresh</bdi></a></li><li><a href="/nextjs-ar/docs/architecture/nextjs-compiler/">مصرِّف Next.js</a></li><li><a href="/nextjs-ar/docs/architecture/supported-browsers/">المتصفحات المدعومة</a></li></ul><h2><a href="/nextjs-ar/docs/community/">المجتمع</a></h2><ul><li><a href="/nextjs-ar/docs/community/contribution-guide/">دليل المساهمة</a></li><li><a href="/nextjs-ar/docs/community/rspack/"><bdi dir="ltr">Rspack</bdi><span class="badge">تجريبي</span></a></li></ul></nav></aside>
+<main id="main">
+<nav class="crumbs" aria-label="مسار الصفحة" data-pagefind-ignore><ol><li><a href="/nextjs-ar/docs/pages/"><bdi dir="ltr">Pages Router</bdi></a></li><li><a href="/nextjs-ar/docs/pages/api-reference/">مرجع API</a></li><li><a href="/nextjs-ar/docs/pages/api-reference/functions/">الدوال</a></li></ol></nav>
+<article data-pagefind-body data-pagefind-meta="router:Pages Router" data-pagefind-weight="0.6">
+<h1><bdi dir="ltr">useRouter</bdi></h1>
+
+<p>إذا أردت الوصول إلى <a href="#router-object">كائن <code dir="ltr">router</code></a> داخل أي مكوّن دالّي في تطبيقك، فيمكنك استخدام خطّاف <code dir="ltr">useRouter</code>، وإليك المثال التالي:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">function</span><span class="k0"> ActiveLink</span><span class="k3">({ </span><span class="k5">children</span><span class="k3">, </span><span class="k5">href</span><span class="k3"> }) {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> style</span><span class="k4"> =</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">    marginRight: </span><span class="k2">10</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">    color: router.asPath </span><span class="k4">===</span><span class="k3"> href </span><span class="k4">?</span><span class="k1"> 'red'</span><span class="k4"> :</span><span class="k1"> 'black'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">  }</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  const</span><span class="k0"> handleClick</span><span class="k4"> =</span><span class="k3"> (</span><span class="k5">e</span><span class="k3">) </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">    e.</span><span class="k0">preventDefault</span><span class="k3">()</span></span>
+<span class="line"><span class="k3">    router.</span><span class="k0">push</span><span class="k3">(href)</span></span>
+<span class="line"><span class="k3">  }</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">a</span><span class="k0"> href</span><span class="k4">=</span><span class="k3">{href} </span><span class="k0">onClick</span><span class="k4">=</span><span class="k3">{handleClick} </span><span class="k0">style</span><span class="k4">=</span><span class="k3">{style}></span></span>
+<span class="line"><span class="k3">      {children}</span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">a</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k3"> ActiveLink</span></span></code></pre></div></div>
+<blockquote>
+<p><code dir="ltr">useRouter</code> هو <a href="https://react.dev/learn#using-hooks">خطّاف React</a>، أي أنه لا يمكن استخدامه مع الأصناف (classes). يمكنك إما استخدام <a dir="ltr" href="#withrouter">withRouter</a> أو تغليف الصنف داخل مكوّن دالّي.</p>
+</blockquote>
+<h2 id="router-object">كائن <code dir="ltr">router</code><a class="anchor" href="#router-object" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h2>
+<p>فيما يلي تعريف كائن <code dir="ltr">router</code> الذي يُرجعه كلٌّ من <a href="/nextjs-ar/docs/pages/api-reference/functions/use-router/#main"><code dir="ltr">useRouter</code></a> و<a href="#withrouter"><code dir="ltr">withRouter</code></a>:</p>
+<ul>
+<li><code dir="ltr">pathname</code>: <code dir="ltr">String</code> - المسار الذي يأتي بعد <code dir="ltr">/pages</code> لملف المسار (route) الحالي. ولذلك لا يشمل <code dir="ltr">basePath</code> ولا <code dir="ltr">locale</code> ولا الشرطة المائلة اللاحقة (<code dir="ltr">trailingSlash: true</code>).</li>
+<li><code dir="ltr">query</code>: <code dir="ltr">Object</code> - سلسلة الاستعلام محوَّلة إلى كائن، وتشمل معاملات <a href="/nextjs-ar/docs/pages/building-your-application/routing/dynamic-routes/">المسار الديناميكي</a>. ويكون كائنًا فارغًا أثناء العرض المسبق إذا كانت الصفحة لا تستخدم <a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/get-server-side-props/">التصيير من جهة الخادم</a>. قيمته الافتراضية <code dir="ltr">{}</code></li>
+<li><code dir="ltr">asPath</code>: <code dir="ltr">String</code> - المسار كما يظهر في المتصفح، ويشمل معاملات البحث ويراعي إعداد <code dir="ltr">trailingSlash</code>. ولا يشمل <code dir="ltr">basePath</code> ولا <code dir="ltr">locale</code>.</li>
+<li><code dir="ltr">isFallback</code>: <code dir="ltr">boolean</code> - يبيّن ما إذا كانت الصفحة الحالية في <a href="/nextjs-ar/docs/pages/api-reference/functions/get-static-paths/#fallback-true">وضع fallback</a>.</li>
+<li><code dir="ltr">basePath</code>: <code dir="ltr">String</code> - قيمة <a dir="ltr" href="/nextjs-ar/docs/app/api-reference/config/next-config-js/basePath/">basePath</a> النشطة (إن كان مفعّلًا).</li>
+<li><code dir="ltr">locale</code>: <code dir="ltr">String</code> - اللغة المحلية (locale) النشطة (إن كانت مفعّلة).</li>
+<li><code dir="ltr">locales</code>: <code dir="ltr">String[]</code> - جميع اللغات المحلية المدعومة (إن كانت مفعّلة).</li>
+<li><code dir="ltr">defaultLocale</code>: <code dir="ltr">String</code> - اللغة المحلية الافتراضية الحالية (إن كانت مفعّلة).</li>
+<li><code dir="ltr">domainLocales</code>: <code dir="ltr">Array&lt;{domain, defaultLocale, locales}&gt;</code> - أي لغات محلية مرتبطة بنطاقات تم إعدادها.</li>
+<li><code dir="ltr">isReady</code>: <code dir="ltr">boolean</code> - يبيّن ما إذا كانت حقول الموجّه محدَّثة على جهة العميل وجاهزة للاستخدام. يجب استخدامه داخل دوال <code dir="ltr">useEffect</code> فقط، لا للتصيير الشرطي على الخادم. راجع الوثائق ذات الصلة لحالة الاستخدام مع <a href="/nextjs-ar/docs/pages/building-your-application/rendering/automatic-static-optimization/">الصفحات المحسّنة تلقائيًا تحسينًا ثابتًا</a></li>
+<li><code dir="ltr">isPreview</code>: <code dir="ltr">boolean</code> - يبيّن ما إذا كان التطبيق حاليًا في <a href="/nextjs-ar/docs/pages/guides/preview-mode/">وضع المعاينة</a>.</li>
+</ul>
+<blockquote>
+<p>قد يؤدي استخدام الحقل <code dir="ltr">asPath</code> إلى عدم تطابق بين العميل والخادم إذا صُيّرت الصفحة باستخدام التصيير من جهة الخادم أو <a href="/nextjs-ar/docs/pages/building-your-application/rendering/automatic-static-optimization/">التحسين الثابت التلقائي</a>. تجنّب استخدام <code dir="ltr">asPath</code> حتى تصبح قيمة الحقل <code dir="ltr">isReady</code> هي <code dir="ltr">true</code>.</p>
+</blockquote>
+<p>يتضمن <code dir="ltr">router</code> الدوال التالية:</p>
+<h3 id="routerpush"><bdi dir="ltr">router.push</bdi><a class="anchor" href="#routerpush" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>تتعامل مع الانتقالات على جهة العميل، وهذه الدالة مفيدة في الحالات التي لا يكفي فيها <a href="/nextjs-ar/docs/pages/api-reference/components/link/"><code dir="ltr">next/link</code></a>.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">router.</span><span class="k0">push</span><span class="k3">(url, as, options)</span></span></code></pre></div></div>
+<ul>
+<li><code dir="ltr">url</code>: <code dir="ltr">UrlObject | String</code> - عنوان URL الذي ستنتقل إليه (راجع <a href="https://nodejs.org/api/url.html#legacy-urlobject">وثائق وحدة URL في Node.js</a> لمعرفة خصائص <code dir="ltr">UrlObject</code>).</li>
+<li><code dir="ltr">as</code>: <code dir="ltr">UrlObject | String</code> - مُزخرِف اختياري للمسار الذي سيظهر في شريط عنوان URL بالمتصفح. قبل Next.js 9.5.3 كان يُستخدم للمسارات الديناميكية.</li>
+<li><code dir="ltr">options</code> - كائن اختياري بخيارات الإعداد التالية:
+<ul>
+<li><code dir="ltr">scroll</code> - قيمة منطقية اختيارية، تتحكم في التمرير إلى أعلى الصفحة بعد التنقل. قيمتها الافتراضية <code dir="ltr">true</code></li>
+<li><a href="/nextjs-ar/docs/pages/building-your-application/routing/linking-and-navigating/#shallow-routing"><code dir="ltr">shallow</code></a>: تحديث مسار الصفحة الحالية دون إعادة تشغيل <a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/get-static-props/"><code dir="ltr">getStaticProps</code></a> أو <a href="/nextjs-ar/docs/pages/building-your-application/data-fetching/get-server-side-props/"><code dir="ltr">getServerSideProps</code></a> أو <a href="/nextjs-ar/docs/pages/api-reference/functions/get-initial-props/"><code dir="ltr">getInitialProps</code></a>. قيمته الافتراضية <code dir="ltr">false</code></li>
+<li><code dir="ltr">locale</code> - سلسلة نصية اختيارية، تحدد اللغة المحلية (locale) للصفحة الجديدة</li>
+</ul>
+</li>
+</ul>
+<blockquote>
+<p>لا تحتاج إلى استخدام <code dir="ltr">router.push</code> لعناوين URL الخارجية. <a dir="ltr" href="https://developer.mozilla.org/docs/Web/API/Window/location">window.location</a> أنسب لتلك الحالات.</p>
+</blockquote>
+<p>الانتقال إلى <code dir="ltr">pages/about.js</code>، وهو مسار محدَّد مسبقًا:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">button</span><span class="k0"> type</span><span class="k4">=</span><span class="k1">"button"</span><span class="k0"> onClick</span><span class="k4">=</span><span class="k3">{() </span><span class="k4">=></span><span class="k3"> router.</span><span class="k0">push</span><span class="k3">(</span><span class="k1">'/about'</span><span class="k3">)}></span></span>
+<span class="line"><span class="k3">      Click me</span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">button</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>الانتقال إلى <code dir="ltr">pages/post/[pid].js</code>، وهو مسار ديناميكي:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">button</span><span class="k0"> type</span><span class="k4">=</span><span class="k1">"button"</span><span class="k0"> onClick</span><span class="k4">=</span><span class="k3">{() </span><span class="k4">=></span><span class="k3"> router.</span><span class="k0">push</span><span class="k3">(</span><span class="k1">'/post/abc'</span><span class="k3">)}></span></span>
+<span class="line"><span class="k3">      Click me</span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">button</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>إعادة توجيه المستخدم إلى <code dir="ltr">pages/login.js</code>، وهو مفيد للصفحات التي تقع خلف <a href="/nextjs-ar/docs/pages/guides/authentication/">المصادقة</a>:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useEffect } </span><span class="k4">from</span><span class="k1"> 'react'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k7">// Here you would fetch and return the user</span></span>
+<span class="line"><span class="k4">const</span><span class="k0"> useUser</span><span class="k4"> =</span><span class="k3"> () </span><span class="k4">=></span><span class="k3"> ({ user: </span><span class="k2">null</span><span class="k3">, loading: </span><span class="k2">false</span><span class="k3"> })</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k3"> { </span><span class="k2">user</span><span class="k3">, </span><span class="k2">loading</span><span class="k3"> } </span><span class="k4">=</span><span class="k0"> useUser</span><span class="k3">()</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"></span>
+<span class="line"><span class="k0">  useEffect</span><span class="k3">(() </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">    if</span><span class="k3"> (</span><span class="k4">!</span><span class="k3">(user </span><span class="k4">||</span><span class="k3"> loading)) {</span></span>
+<span class="line"><span class="k3">      router.</span><span class="k0">push</span><span class="k3">(</span><span class="k1">'/login'</span><span class="k3">)</span></span>
+<span class="line"><span class="k3">    }</span></span>
+<span class="line"><span class="k3">  }, [user, loading])</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k6">p</span><span class="k3">>Redirecting...&#x3C;/</span><span class="k6">p</span><span class="k3">></span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h4 id="resetting-state-after-navigation">إعادة تعيين الحالة بعد التنقل<a class="anchor" href="#resetting-state-after-navigation" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>عند الانتقال إلى الصفحة نفسها في Next.js، <strong>لا</strong> يُعاد تعيين حالة الصفحة افتراضيًا، لأن React لا تُزيل المكوّن (unmount) ما لم يتغير المكوّن الأب.</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">pages/[slug].js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> Link </span><span class="k4">from</span><span class="k1"> 'next/link'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> { useState } </span><span class="k4">from</span><span class="k1"> 'react'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">(</span><span class="k5">props</span><span class="k3">) {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"><span class="k4">  const</span><span class="k3"> [</span><span class="k2">count</span><span class="k3">, </span><span class="k2">setCount</span><span class="k3">] </span><span class="k4">=</span><span class="k0"> useState</span><span class="k3">(</span><span class="k2">0</span><span class="k3">)</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">div</span><span class="k3">></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k6">h1</span><span class="k3">>Page: {router.query.slug}&#x3C;/</span><span class="k6">h1</span><span class="k3">></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k6">p</span><span class="k3">>Count: {count}&#x3C;/</span><span class="k6">p</span><span class="k3">></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k6">button</span><span class="k0"> onClick</span><span class="k4">=</span><span class="k3">{() </span><span class="k4">=></span><span class="k0"> setCount</span><span class="k3">(count </span><span class="k4">+</span><span class="k2"> 1</span><span class="k3">)}>Increase count&#x3C;/</span><span class="k6">button</span><span class="k3">></span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k2">Link</span><span class="k0"> href</span><span class="k4">=</span><span class="k1">"/one"</span><span class="k3">>one&#x3C;/</span><span class="k2">Link</span><span class="k3">> &#x3C;</span><span class="k2">Link</span><span class="k0"> href</span><span class="k4">=</span><span class="k1">"/two"</span><span class="k3">>two&#x3C;/</span><span class="k2">Link</span><span class="k3">></span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">div</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>في المثال أعلاه، <strong>لن</strong> يؤدي التنقل بين <code dir="ltr">/one</code> و<code dir="ltr">/two</code> إلى إعادة تعيين العدّاد. إذ يبقى <code dir="ltr">useState</code> محفوظًا بين عمليات التصيير لأن مكوّن React الأعلى مستوى، <code dir="ltr">Page</code>، هو نفسه.</p>
+<p>إذا لم تكن تريد هذا السلوك، فلديك خياران:</p>
+<ul>
+<li>
+<p>تأكد يدويًا من تحديث كل حالة باستخدام <code dir="ltr">useEffect</code>. في المثال أعلاه، قد يبدو ذلك كما يلي:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k0">useEffect</span><span class="k3">(() </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k0">  setCount</span><span class="k3">(</span><span class="k2">0</span><span class="k3">)</span></span>
+<span class="line"><span class="k3">}, [router.query.slug])</span></span></code></pre></div></div>
+</li>
+<li>
+<p>استخدم <code dir="ltr">key</code> في React لـ<a href="https://react.dev/learn/rendering-lists#keeping-list-items-in-order-with-key">إخبار React بإعادة تركيب المكوّن</a>. ولتطبيق ذلك على جميع الصفحات، يمكنك استخدام تطبيق مخصص (custom app):</p>
+<div class="code-wrap"><div class="code"><div class="bar" data-pagefind-ignore><span class="file" dir="ltr">pages/_app.js</span><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> MyApp</span><span class="k3">({ </span><span class="k5">Component</span><span class="k3">, </span><span class="k5">pageProps</span><span class="k3"> }) {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k2">Component</span><span class="k0"> key</span><span class="k4">=</span><span class="k3">{router.asPath} {</span><span class="k4">...</span><span class="k3">pageProps} /></span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+</li>
+</ul>
+<h4 id="with-url-object">مع كائن URL<a class="anchor" href="#with-url-object" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h4>
+<p>يمكنك استخدام كائن URL بالطريقة نفسها التي تستخدمه بها مع <a href="/nextjs-ar/docs/pages/api-reference/components/link/#passing-a-url-object"><code dir="ltr">next/link</code></a>. ويعمل مع المعاملين <code dir="ltr">url</code> و<code dir="ltr">as</code> معًا:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> ReadMore</span><span class="k3">({ </span><span class="k5">post</span><span class="k3"> }) {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">button</span></span>
+<span class="line"><span class="k0">      type</span><span class="k4">=</span><span class="k1">"button"</span></span>
+<span class="line"><span class="k0">      onClick</span><span class="k4">=</span><span class="k3">{() </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">        router.</span><span class="k0">push</span><span class="k3">({</span></span>
+<span class="line"><span class="k3">          pathname: </span><span class="k1">'/post/[pid]'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">          query: { pid: post.id },</span></span>
+<span class="line"><span class="k3">        })</span></span>
+<span class="line"><span class="k3">      }}</span></span>
+<span class="line"><span class="k3">    ></span></span>
+<span class="line"><span class="k3">      Click here to read more</span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">button</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>إذا حذفت <code dir="ltr">pathname</code>، يُطبَّق الاستعلام على عنوان URL المعروض في المتصفح (<a href="#router-object"><code dir="ltr">asPath</code></a>) بدلًا من مسار الصفحة الحالية (<code dir="ltr">pathname</code>). وهذا يُبقي <a href="/nextjs-ar/docs/pages/api-reference/config/next-config-js/rewrites/">عمليات إعادة الكتابة</a> (rewrites) سليمة: ففي صفحة تُقدَّم عبر إعادة كتابة، يحافظ التنقل الذي يغيّر الاستعلام فقط على عنوان URL الذي طلبه الزائر بدلًا من كشف وجهة إعادة الكتابة.</p>
+<p>وتختلف القيمتان أيضًا عندما تُقنّع عنوان URL (mask) بنفسك باستخدام المعامل <code dir="ltr">as</code>. مرّر <code dir="ltr">pathname</code> صراحةً في هذه الحالة، وإلا طُبّق الاستعلام على عنوان URL المُقنَّع وقد يقود إلى صفحة مختلفة:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k7">// On the `/` page, with the URL masked as `/p/1`</span></span>
+<span class="line"><span class="k3">router.</span><span class="k0">push</span><span class="k3">({ pathname: </span><span class="k1">'/'</span><span class="k3">, query: { photoId: </span><span class="k2">2</span><span class="k3"> } }, </span><span class="k1">'/p/2'</span><span class="k3">, { shallow: </span><span class="k2">true</span><span class="k3"> })</span></span></code></pre></div></div>
+<h3 id="routerreplace"><bdi dir="ltr">router.replace</bdi><a class="anchor" href="#routerreplace" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>على غرار الخاصية <code dir="ltr">replace</code> في <a href="/nextjs-ar/docs/pages/api-reference/components/link/"><code dir="ltr">next/link</code></a>، تمنع <code dir="ltr">router.replace</code> إضافة عنوان URL جديد إلى مكدّس <code dir="ltr">history</code>.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">router.</span><span class="k0">replace</span><span class="k3">(url, as, options)</span></span></code></pre></div></div>
+<ul>
+<li>واجهة API الخاصة بـ <code dir="ltr">router.replace</code> مطابقة تمامًا لواجهة API الخاصة بـ <a href="#routerpush"><code dir="ltr">router.push</code></a>.</li>
+</ul>
+<p>اطّلع على المثال التالي:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">button</span><span class="k0"> type</span><span class="k4">=</span><span class="k1">"button"</span><span class="k0"> onClick</span><span class="k4">=</span><span class="k3">{() </span><span class="k4">=></span><span class="k3"> router.</span><span class="k0">replace</span><span class="k3">(</span><span class="k1">'/home'</span><span class="k3">)}></span></span>
+<span class="line"><span class="k3">      Click me</span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">button</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h3 id="routerprefetch"><bdi dir="ltr">router.prefetch</bdi><a class="anchor" href="#routerprefetch" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>تجلب الصفحات مسبقًا لتسريع الانتقالات على جهة العميل. هذه الدالة مفيدة فقط للتنقلات التي لا تستخدم <a href="/nextjs-ar/docs/pages/api-reference/components/link/"><code dir="ltr">next/link</code></a>، لأن <code dir="ltr">next/link</code> يتولى الجلب المسبق للصفحات تلقائيًا.</p>
+<blockquote>
+<p>هذه ميزة للإنتاج فقط. لا يجلب Next.js الصفحات مسبقًا أثناء التطوير.</p>
+</blockquote>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">router.</span><span class="k0">prefetch</span><span class="k3">(url, as, options)</span></span></code></pre></div></div>
+<ul>
+<li><code dir="ltr">url</code> - عنوان URL المراد جلبه مسبقًا، ويشمل المسارات الصريحة (مثل <code dir="ltr">/dashboard</code>) والمسارات الديناميكية (مثل <code dir="ltr">/product/[id]</code>)</li>
+<li><code dir="ltr">as</code> - مُزخرِف اختياري لـ <code dir="ltr">url</code>. قبل Next.js 9.5.3 كان يُستخدم لجلب المسارات الديناميكية مسبقًا.</li>
+<li><code dir="ltr">options</code> - كائن اختياري بالحقول المسموح بها التالية:
+<ul>
+<li><code dir="ltr">locale</code> - يتيح تحديد لغة محلية (locale) مختلفة عن النشطة. إذا كانت <code dir="ltr">false</code>، فيجب أن يتضمن <code dir="ltr">url</code> اللغة المحلية لأن اللغة النشطة لن تُستخدم.</li>
+</ul>
+</li>
+</ul>
+<p>لنفترض أن لديك صفحة تسجيل دخول، وبعد تسجيل الدخول تعيد توجيه المستخدم إلى لوحة التحكم. في هذه الحالة يمكننا جلب لوحة التحكم مسبقًا لتسريع الانتقال، كما في المثال التالي:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useCallback, useEffect } </span><span class="k4">from</span><span class="k1"> 'react'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Login</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> handleSubmit</span><span class="k4"> =</span><span class="k0"> useCallback</span><span class="k3">((</span><span class="k5">e</span><span class="k3">) </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">    e.</span><span class="k0">preventDefault</span><span class="k3">()</span></span>
+<span class="line"></span>
+<span class="line"><span class="k0">    fetch</span><span class="k3">(</span><span class="k1">'/api/login'</span><span class="k3">, {</span></span>
+<span class="line"><span class="k3">      method: </span><span class="k1">'POST'</span><span class="k3">,</span></span>
+<span class="line"><span class="k3">      headers: { </span><span class="k1">'Content-Type'</span><span class="k3">: </span><span class="k1">'application/json'</span><span class="k3"> },</span></span>
+<span class="line"><span class="k3">      body: </span><span class="k2">JSON</span><span class="k3">.</span><span class="k0">stringify</span><span class="k3">({</span><span class="k7">/* Form data */</span><span class="k3">}),</span></span>
+<span class="line"><span class="k3">    }).</span><span class="k0">then</span><span class="k3">((</span><span class="k5">res</span><span class="k3">) </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k7">      // Do a fast client-side transition to the already prefetched dashboard page</span></span>
+<span class="line"><span class="k4">      if</span><span class="k3"> (res.ok) router.</span><span class="k0">push</span><span class="k3">(</span><span class="k1">'/dashboard'</span><span class="k3">)</span></span>
+<span class="line"><span class="k3">    })</span></span>
+<span class="line"><span class="k3">  }, [])</span></span>
+<span class="line"></span>
+<span class="line"><span class="k0">  useEffect</span><span class="k3">(() </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k7">    // Prefetch the dashboard page</span></span>
+<span class="line"><span class="k3">    router.</span><span class="k0">prefetch</span><span class="k3">(</span><span class="k1">'/dashboard'</span><span class="k3">)</span></span>
+<span class="line"><span class="k3">  }, [router])</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">form</span><span class="k0"> onSubmit</span><span class="k4">=</span><span class="k3">{handleSubmit}></span></span>
+<span class="line"><span class="k3">      {</span><span class="k7">/* Form fields */</span><span class="k3">}</span></span>
+<span class="line"><span class="k3">      &#x3C;</span><span class="k6">button</span><span class="k0"> type</span><span class="k4">=</span><span class="k1">"submit"</span><span class="k3">>Login&#x3C;/</span><span class="k6">button</span><span class="k3">></span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">form</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h3 id="routerbeforepopstate"><bdi dir="ltr">router.beforePopState</bdi><a class="anchor" href="#routerbeforepopstate" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>في بعض الحالات (مثل استخدام <a href="/nextjs-ar/docs/pages/guides/custom-server/">خادم مخصص</a>)، قد ترغب في الاستماع إلى <a dir="ltr" href="https://developer.mozilla.org/docs/Web/API/Window/popstate_event">popstate</a> وتنفيذ شيء ما قبل أن يتصرف الموجّه بناءً عليه.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0"><code><span class="line"><span class="k3">router.</span><span class="k0">beforePopState</span><span class="k3">(cb)</span></span></code></pre></div></div>
+<ul>
+<li><code dir="ltr">cb</code> - الدالة التي تُنفَّذ عند أحداث <code dir="ltr">popstate</code> الواردة. تستقبل الدالة حالة الحدث ككائن يحمل الخصائص التالية:
+<ul>
+<li><code dir="ltr">url</code>: <code dir="ltr">String</code> - المسار الخاص بالحالة الجديدة. وهو عادةً اسم <code dir="ltr">page</code></li>
+<li><code dir="ltr">as</code>: <code dir="ltr">String</code> - عنوان URL الذي سيظهر في المتصفح</li>
+<li><code dir="ltr">options</code>: <code dir="ltr">Object</code> - خيارات إضافية يرسلها <a dir="ltr" href="#routerpush">router.push</a></li>
+</ul>
+</li>
+</ul>
+<p>إذا أرجعت <code dir="ltr">cb</code> القيمة <code dir="ltr">false</code>، فلن يتعامل موجّه Next.js مع <code dir="ltr">popstate</code>، وستكون مسؤولًا عن التعامل معه في هذه الحالة. راجع <a href="/nextjs-ar/docs/pages/guides/custom-server/#disabling-file-system-routing">تعطيل التوجيه القائم على نظام الملفات</a>.</p>
+<p>يمكنك استخدام <code dir="ltr">beforePopState</code> لتعديل الطلب، أو لفرض تحديث بالتصيير من جهة الخادم، كما في المثال التالي:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useEffect } </span><span class="k4">from</span><span class="k1"> 'react'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"></span>
+<span class="line"><span class="k0">  useEffect</span><span class="k3">(() </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">    router.</span><span class="k0">beforePopState</span><span class="k3">(({ </span><span class="k5">url</span><span class="k3">, </span><span class="k5">as</span><span class="k3">, </span><span class="k5">options</span><span class="k3"> }) </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k7">      // I only want to allow these two routes!</span></span>
+<span class="line"><span class="k4">      if</span><span class="k3"> (</span><span class="k4">as</span><span class="k4"> !==</span><span class="k1"> '/'</span><span class="k4"> &#x26;&#x26;</span><span class="k4"> as</span><span class="k4"> !==</span><span class="k1"> '/other'</span><span class="k3">) {</span></span>
+<span class="line"><span class="k7">        // Have SSR render bad routes as a 404.</span></span>
+<span class="line"><span class="k3">        window.location.href </span><span class="k4">=</span><span class="k4"> as</span></span>
+<span class="line"><span class="k4">        return</span><span class="k2"> false</span></span>
+<span class="line"><span class="k3">      }</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">      return</span><span class="k2"> true</span></span>
+<span class="line"><span class="k3">    })</span></span>
+<span class="line"><span class="k3">  }, [router])</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k6">p</span><span class="k3">>Welcome to the page&#x3C;/</span><span class="k6">p</span><span class="k3">></span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h3 id="routerback"><bdi dir="ltr">router.back</bdi><a class="anchor" href="#routerback" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>تعود خطوة إلى الوراء في السجل. وتعادل النقر على زر الرجوع في المتصفح. وتنفّذ <code dir="ltr">window.history.back()</code>.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">button</span><span class="k0"> type</span><span class="k4">=</span><span class="k1">"button"</span><span class="k0"> onClick</span><span class="k4">=</span><span class="k3">{() </span><span class="k4">=></span><span class="k3"> router.</span><span class="k0">back</span><span class="k3">()}></span></span>
+<span class="line"><span class="k3">      Click here to go back</span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">button</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h3 id="routerreload"><bdi dir="ltr">router.reload</bdi><a class="anchor" href="#routerreload" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>تعيد تحميل عنوان URL الحالي. وتعادل النقر على زر التحديث في المتصفح. وتنفّذ <code dir="ltr">window.location.reload()</code>.</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> (</span></span>
+<span class="line"><span class="k3">    &#x3C;</span><span class="k6">button</span><span class="k0"> type</span><span class="k4">=</span><span class="k1">"button"</span><span class="k0"> onClick</span><span class="k4">=</span><span class="k3">{() </span><span class="k4">=></span><span class="k3"> router.</span><span class="k0">reload</span><span class="k3">()}></span></span>
+<span class="line"><span class="k3">      Click here to reload</span></span>
+<span class="line"><span class="k3">    &#x3C;/</span><span class="k6">button</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  )</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h3 id="routerevents"><bdi dir="ltr">router.events</bdi><a class="anchor" href="#routerevents" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>يمكنك الاستماع إلى أحداث مختلفة تحدث داخل موجّه Next.js. فيما يلي قائمة بالأحداث المدعومة:</p>
+<ul>
+<li><code dir="ltr">routeChangeStart(url, { shallow })</code> - يُطلَق عند بدء تغيّر المسار</li>
+<li><code dir="ltr">routeChangeComplete(url, { shallow })</code> - يُطلَق عند اكتمال تغيّر المسار</li>
+<li><code dir="ltr">routeChangeError(err, url, { shallow })</code> - يُطلَق عند حدوث خطأ أثناء تغيير المسارات، أو عند إلغاء تحميل مسار
+<ul>
+<li><code dir="ltr">err.cancelled</code> - يشير إلى ما إذا كان التنقل قد أُلغي</li>
+</ul>
+</li>
+<li><code dir="ltr">beforeHistoryChange(url, { shallow })</code> - يُطلَق قبل تغيير سجل المتصفح</li>
+<li><code dir="ltr">hashChangeStart(url, { shallow })</code> - يُطلَق عندما يوشك الجزء hash على التغيّر دون تغيّر الصفحة</li>
+<li><code dir="ltr">hashChangeComplete(url, { shallow })</code> - يُطلَق بعد تغيّر الجزء hash دون تغيّر الصفحة</li>
+</ul>
+<blockquote>
+<p><strong>معلومة مفيدة</strong>: <code dir="ltr">url</code> هنا هو عنوان URL المعروض في المتصفح، ويشمل <a href="/nextjs-ar/docs/app/api-reference/config/next-config-js/basePath/"><code dir="ltr">basePath</code></a>.</p>
+</blockquote>
+<p>على سبيل المثال، للاستماع إلى حدث الموجّه <code dir="ltr">routeChangeStart</code>، افتح الملف <code dir="ltr">pages/_app.js</code> أو أنشئه واشترك في الحدث، هكذا:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useEffect } </span><span class="k4">from</span><span class="k1"> 'react'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> MyApp</span><span class="k3">({ </span><span class="k5">Component</span><span class="k3">, </span><span class="k5">pageProps</span><span class="k3"> }) {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"></span>
+<span class="line"><span class="k0">  useEffect</span><span class="k3">(() </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">    const</span><span class="k0"> handleRouteChange</span><span class="k4"> =</span><span class="k3"> (</span><span class="k5">url</span><span class="k3">, { </span><span class="k5">shallow</span><span class="k3"> }) </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">      console.</span><span class="k0">log</span><span class="k3">(</span></span>
+<span class="line"><span class="k1">        `App is changing to ${</span><span class="k3">url</span><span class="k1">} ${</span></span>
+<span class="line"><span class="k3">          shallow</span><span class="k4"> ?</span><span class="k1"> 'with'</span><span class="k4"> :</span><span class="k1"> 'without'</span></span>
+<span class="line"><span class="k1">        } shallow routing`</span></span>
+<span class="line"><span class="k3">      )</span></span>
+<span class="line"><span class="k3">    }</span></span>
+<span class="line"></span>
+<span class="line"><span class="k3">    router.events.</span><span class="k0">on</span><span class="k3">(</span><span class="k1">'routeChangeStart'</span><span class="k3">, handleRouteChange)</span></span>
+<span class="line"></span>
+<span class="line"><span class="k7">    // If the component is unmounted, unsubscribe</span></span>
+<span class="line"><span class="k7">    // from the event with the `off` method:</span></span>
+<span class="line"><span class="k4">    return</span><span class="k3"> () </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">      router.events.</span><span class="k0">off</span><span class="k3">(</span><span class="k1">'routeChangeStart'</span><span class="k3">, handleRouteChange)</span></span>
+<span class="line"><span class="k3">    }</span></span>
+<span class="line"><span class="k3">  }, [router])</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k2">Component</span><span class="k3"> {</span><span class="k4">...</span><span class="k3">pageProps} /></span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<blockquote>
+<p>نستخدم <a href="/nextjs-ar/docs/pages/building-your-application/routing/custom-app/">تطبيقًا مخصصًا (Custom App)</a> (<code dir="ltr">pages/_app.js</code>) في هذا المثال للاشتراك في الحدث لأنه لا يُزال (unmount) عند التنقل بين الصفحات، لكن يمكنك الاشتراك في أحداث الموجّه في أي مكوّن داخل تطبيقك.</p>
+</blockquote>
+<p>يجب تسجيل أحداث الموجّه عند تركيب المكوّن (<a dir="ltr" href="https://react.dev/reference/react/useEffect">useEffect</a> أو <a dir="ltr" href="https://react.dev/reference/react/Component#componentdidmount">componentDidMount</a> / <a dir="ltr" href="https://react.dev/reference/react/Component#componentwillunmount">componentWillUnmount</a>)، أو مباشرةً في الشيفرة (imperatively) عند وقوع حدث.</p>
+<p>إذا أُلغي تحميل مسار (مثلًا بالنقر على رابطين بسرعة متتالية)، فسيُطلَق <code dir="ltr">routeChangeError</code>. وسيحتوي <code dir="ltr">err</code> الممرَّر على الخاصية <code dir="ltr">cancelled</code> بقيمة <code dir="ltr">true</code>، كما في المثال التالي:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useEffect } </span><span class="k4">from</span><span class="k1"> 'react'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> MyApp</span><span class="k3">({ </span><span class="k5">Component</span><span class="k3">, </span><span class="k5">pageProps</span><span class="k3"> }) {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"></span>
+<span class="line"><span class="k0">  useEffect</span><span class="k3">(() </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">    const</span><span class="k0"> handleRouteChangeError</span><span class="k4"> =</span><span class="k3"> (</span><span class="k5">err</span><span class="k3">, </span><span class="k5">url</span><span class="k3">) </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">      if</span><span class="k3"> (err.cancelled) {</span></span>
+<span class="line"><span class="k3">        console.</span><span class="k0">log</span><span class="k3">(</span><span class="k1">`Route to ${</span><span class="k3">url</span><span class="k1">} was cancelled!`</span><span class="k3">)</span></span>
+<span class="line"><span class="k3">      }</span></span>
+<span class="line"><span class="k3">    }</span></span>
+<span class="line"></span>
+<span class="line"><span class="k3">    router.events.</span><span class="k0">on</span><span class="k3">(</span><span class="k1">'routeChangeError'</span><span class="k3">, handleRouteChangeError)</span></span>
+<span class="line"></span>
+<span class="line"><span class="k7">    // If the component is unmounted, unsubscribe</span></span>
+<span class="line"><span class="k7">    // from the event with the `off` method:</span></span>
+<span class="line"><span class="k4">    return</span><span class="k3"> () </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">      router.events.</span><span class="k0">off</span><span class="k3">(</span><span class="k1">'routeChangeError'</span><span class="k3">, handleRouteChangeError)</span></span>
+<span class="line"><span class="k3">    }</span></span>
+<span class="line"><span class="k3">  }, [router])</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k2">Component</span><span class="k3"> {</span><span class="k4">...</span><span class="k3">pageProps} /></span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h2 id="the-nextcompatrouter-export">التصدير <code dir="ltr">next/compat/router</code><a class="anchor" href="#the-nextcompatrouter-export" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h2>
+<p>هذا هو خطّاف <code dir="ltr">useRouter</code> نفسه، لكن يمكن استخدامه في المجلدين <code dir="ltr">app</code> و<code dir="ltr">pages</code> معًا.</p>
+<p>ويختلف عن <code dir="ltr">next/router</code> في أنه لا يرمي خطأً عندما لا يكون Pages Router مركّبًا، بل يكون نوع قيمته المُرجعة <code dir="ltr">NextRouter | null</code>.
+وهذا يتيح للمطورين تحويل المكوّنات لتدعم العمل في <code dir="ltr">app</code> و<code dir="ltr">pages</code> معًا أثناء انتقالهم إلى موجّه <code dir="ltr">app</code>.</p>
+<p>مكوّن كان يبدو سابقًا هكذا:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"><span class="k4">const</span><span class="k0"> MyComponent</span><span class="k4"> =</span><span class="k3"> () </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k3"> { </span><span class="k2">isReady</span><span class="k3">, </span><span class="k2">query</span><span class="k3"> } </span><span class="k4">=</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"><span class="k7">  // ...</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>سيُسبب خطأً عند تحويله إلى <code dir="ltr">next/compat/router</code>، لأنه لا يمكن تفكيك (destructure) القيمة <code dir="ltr">null</code>. وبدلًا من ذلك، سيتمكن المطورون من الاستفادة من خطّافات جديدة:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useEffect } </span><span class="k4">from</span><span class="k1"> 'react'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/compat/router'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> { useSearchParams } </span><span class="k4">from</span><span class="k1"> 'next/navigation'</span></span>
+<span class="line"><span class="k4">const</span><span class="k0"> MyComponent</span><span class="k4"> =</span><span class="k3"> () </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">() </span><span class="k7">// may be null or a NextRouter instance</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> searchParams</span><span class="k4"> =</span><span class="k0"> useSearchParams</span><span class="k3">()</span></span>
+<span class="line"><span class="k0">  useEffect</span><span class="k3">(() </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">    if</span><span class="k3"> (router </span><span class="k4">&#x26;&#x26;</span><span class="k4"> !</span><span class="k3">router.isReady) {</span></span>
+<span class="line"><span class="k4">      return</span></span>
+<span class="line"><span class="k3">    }</span></span>
+<span class="line"><span class="k7">    // In `app/`, searchParams will be ready immediately with the values, in</span></span>
+<span class="line"><span class="k7">    // `pages/` it will be available after the router is ready.</span></span>
+<span class="line"><span class="k4">    const</span><span class="k2"> search</span><span class="k4"> =</span><span class="k3"> searchParams.</span><span class="k0">get</span><span class="k3">(</span><span class="k1">'search'</span><span class="k3">)</span></span>
+<span class="line"><span class="k7">    // ...</span></span>
+<span class="line"><span class="k3">  }, [router, searchParams])</span></span>
+<span class="line"><span class="k7">  // ...</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<p>سيعمل هذا المكوّن الآن في المجلدين <code dir="ltr">pages</code> و<code dir="ltr">app</code> معًا. وعندما لا يعود المكوّن مستخدمًا في <code dir="ltr">pages</code>، يمكنك إزالة الإشارات إلى الموجّه compat:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useSearchParams } </span><span class="k4">from</span><span class="k1"> 'next/navigation'</span></span>
+<span class="line"><span class="k4">const</span><span class="k0"> MyComponent</span><span class="k4"> =</span><span class="k3"> () </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> searchParams</span><span class="k4"> =</span><span class="k0"> useSearchParams</span><span class="k3">()</span></span>
+<span class="line"><span class="k7">  // As this component is only used in `app/`, the compat router can be removed.</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> search</span><span class="k4"> =</span><span class="k3"> searchParams.</span><span class="k0">get</span><span class="k3">(</span><span class="k1">'search'</span><span class="k3">)</span></span>
+<span class="line"><span class="k7">  // ...</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h3 id="using-userouter-outside-of-nextjs-context-in-pages">استخدام <code dir="ltr">useRouter</code> خارج سياق Next.js في pages<a class="anchor" href="#using-userouter-outside-of-nextjs-context-in-pages" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>حالة استخدام أخرى محددة هي تصيير المكوّنات خارج سياق تطبيق Next.js، مثل داخل <code dir="ltr">getServerSideProps</code> في المجلد <code dir="ltr">pages</code>. في هذه الحالة يمكن استخدام الموجّه compat لتجنّب الأخطاء:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { renderToString } </span><span class="k4">from</span><span class="k1"> 'react-dom/server'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/compat/router'</span></span>
+<span class="line"><span class="k4">const</span><span class="k0"> MyComponent</span><span class="k4"> =</span><span class="k3"> () </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">() </span><span class="k7">// may be null or a NextRouter instance</span></span>
+<span class="line"><span class="k7">  // ...</span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"><span class="k4">export</span><span class="k4"> async</span><span class="k4"> function</span><span class="k0"> getServerSideProps</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> renderedComponent</span><span class="k4"> =</span><span class="k0"> renderToString</span><span class="k3">(&#x3C;</span><span class="k2">MyComponent</span><span class="k3"> />)</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> {</span></span>
+<span class="line"><span class="k3">    props: {</span></span>
+<span class="line"><span class="k3">      renderedComponent,</span></span>
+<span class="line"><span class="k3">    },</span></span>
+<span class="line"><span class="k3">  }</span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h2 id="potential-eslint-errors">أخطاء ESLint المحتملة<a class="anchor" href="#potential-eslint-errors" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h2>
+<p>بعض الدوال المتاحة في كائن <code dir="ltr">router</code> تُرجع وعدًا (promise). إذا كانت قاعدة ESLint <a dir="ltr" href="https://typescript-eslint.io/rules/no-floating-promises">no-floating-promises</a> مفعّلة لديك، ففكّر في تعطيلها إما على مستوى المشروع كله أو للسطر المتأثر.</p>
+<p>وإذا كان تطبيقك يحتاج إلى هذه القاعدة، فعليك إما استخدام <code dir="ltr">void</code> مع الوعد، أو استخدام دالة <code dir="ltr">async</code> مع <code dir="ltr">await</code> للوعد ثم استخدام void مع استدعاء الدالة. <strong>لا ينطبق هذا عند استدعاء الدالة من داخل معالج <code dir="ltr">onClick</code></strong>.</p>
+<p>الدوال المتأثرة هي:</p>
+<ul>
+<li><code dir="ltr">router.push</code></li>
+<li><code dir="ltr">router.replace</code></li>
+<li><code dir="ltr">router.prefetch</code></li>
+</ul>
+<h3 id="potential-solutions">حلول محتملة<a class="anchor" href="#potential-solutions" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { useEffect } </span><span class="k4">from</span><span class="k1"> 'react'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> { useRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k7">// Here you would fetch and return the user</span></span>
+<span class="line"><span class="k4">const</span><span class="k0"> useUser</span><span class="k4"> =</span><span class="k3"> () </span><span class="k4">=></span><span class="k3"> ({ user: </span><span class="k2">null</span><span class="k3">, loading: </span><span class="k2">false</span><span class="k3"> })</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k4"> function</span><span class="k0"> Page</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">  const</span><span class="k3"> { </span><span class="k2">user</span><span class="k3">, </span><span class="k2">loading</span><span class="k3"> } </span><span class="k4">=</span><span class="k0"> useUser</span><span class="k3">()</span></span>
+<span class="line"><span class="k4">  const</span><span class="k2"> router</span><span class="k4"> =</span><span class="k0"> useRouter</span><span class="k3">()</span></span>
+<span class="line"></span>
+<span class="line"><span class="k0">  useEffect</span><span class="k3">(() </span><span class="k4">=></span><span class="k3"> {</span></span>
+<span class="line"><span class="k7">    // disable the linting on the next line - This is the cleanest solution</span></span>
+<span class="line"><span class="k7">    // eslint-disable-next-line no-floating-promises</span></span>
+<span class="line"><span class="k3">    router.</span><span class="k0">push</span><span class="k3">(</span><span class="k1">'/login'</span><span class="k3">)</span></span>
+<span class="line"></span>
+<span class="line"><span class="k7">    // void the Promise returned by router.push</span></span>
+<span class="line"><span class="k4">    if</span><span class="k3"> (</span><span class="k4">!</span><span class="k3">(user </span><span class="k4">||</span><span class="k3"> loading)) {</span></span>
+<span class="line"><span class="k4">      void</span><span class="k3"> router.</span><span class="k0">push</span><span class="k3">(</span><span class="k1">'/login'</span><span class="k3">)</span></span>
+<span class="line"><span class="k3">    }</span></span>
+<span class="line"><span class="k7">    // or use an async function, await the Promise, then void the function call</span></span>
+<span class="line"><span class="k4">    async</span><span class="k4"> function</span><span class="k0"> handleRouteChange</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">      if</span><span class="k3"> (</span><span class="k4">!</span><span class="k3">(user </span><span class="k4">||</span><span class="k3"> loading)) {</span></span>
+<span class="line"><span class="k4">        await</span><span class="k3"> router.</span><span class="k0">push</span><span class="k3">(</span><span class="k1">'/login'</span><span class="k3">)</span></span>
+<span class="line"><span class="k3">      }</span></span>
+<span class="line"><span class="k3">    }</span></span>
+<span class="line"><span class="k4">    void</span><span class="k0"> handleRouteChange</span><span class="k3">()</span></span>
+<span class="line"><span class="k3">  }, [user, loading])</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k6">p</span><span class="k3">>Redirecting...&#x3C;/</span><span class="k6">p</span><span class="k3">></span></span>
+<span class="line"><span class="k3">}</span></span></code></pre></div></div>
+<h2 id="withrouter"><bdi dir="ltr">withRouter</bdi><a class="anchor" href="#withrouter" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h2>
+<p>إذا لم يكن <a href="#router-object"><code dir="ltr">useRouter</code></a> الأنسب لك، فيمكن لـ <code dir="ltr">withRouter</code> أيضًا إضافة <a href="#router-object">كائن <code dir="ltr">router</code></a> نفسه إلى أي مكوّن.</p>
+<h3 id="usage">الاستخدام<a class="anchor" href="#usage" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> { withRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">function</span><span class="k0"> Page</span><span class="k3">({ </span><span class="k5">router</span><span class="k3"> }) {</span></span>
+<span class="line"><span class="k4">  return</span><span class="k3"> &#x3C;</span><span class="k6">p</span><span class="k3">>{router.pathname}&#x3C;/</span><span class="k6">p</span><span class="k3">></span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k0"> withRouter</span><span class="k3">(Page)</span></span></code></pre></div></div>
+<h3 id="typescript"><bdi dir="ltr">TypeScript</bdi><a class="anchor" href="#typescript" aria-label="رابط هذا القسم" data-pagefind-ignore="">#</a></h3>
+<p>لاستخدام مكوّنات الأصناف مع <code dir="ltr">withRouter</code>، يجب أن يقبل المكوّن الخاصية router:</p>
+<div class="code-wrap"><div class="code bare"><div class="bar" data-pagefind-ignore><button type="button" class="copy" data-copy>نسخ</button></div><pre dir="ltr" tabindex="0" class="num"><code><span class="line"><span class="k4">import</span><span class="k3"> React </span><span class="k4">from</span><span class="k1"> 'react'</span></span>
+<span class="line"><span class="k4">import</span><span class="k3"> { withRouter, NextRouter } </span><span class="k4">from</span><span class="k1"> 'next/router'</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">interface</span><span class="k0"> WithRouterProps</span><span class="k3"> {</span></span>
+<span class="line"><span class="k5">  router</span><span class="k4">:</span><span class="k0"> NextRouter</span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">interface</span><span class="k0"> MyComponentProps</span><span class="k4"> extends</span><span class="k0"> WithRouterProps</span><span class="k3"> {}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">class</span><span class="k0"> MyComponent</span><span class="k4"> extends</span><span class="k0"> React</span><span class="k3">.</span><span class="k0">Component</span><span class="k3">&#x3C;</span><span class="k0">MyComponentProps</span><span class="k3">> {</span></span>
+<span class="line"><span class="k0">  render</span><span class="k3">() {</span></span>
+<span class="line"><span class="k4">    return</span><span class="k3"> &#x3C;</span><span class="k6">p</span><span class="k3">>{</span><span class="k2">this</span><span class="k3">.props.router.pathname}&#x3C;/</span><span class="k6">p</span><span class="k3">></span></span>
+<span class="line"><span class="k3">  }</span></span>
+<span class="line"><span class="k3">}</span></span>
+<span class="line"></span>
+<span class="line"><span class="k4">export</span><span class="k4"> default</span><span class="k0"> withRouter</span><span class="k3">(MyComponent)</span></span></code></pre></div></div>
+</article>
+
+<nav class="steps" aria-label="الصفحة السابقة والتالية"><a class="prev" href="/nextjs-ar/docs/pages/api-reference/functions/use-report-web-vitals/"><small>السابق</small><bdi dir="ltr">useReportWebVitals</bdi></a><a class="next" href="/nextjs-ar/docs/pages/api-reference/functions/use-search-params/"><small>التالي</small><bdi dir="ltr">useSearchParams</bdi></a></nav>
+</main>
+<nav class="toc" aria-label="في هذه الصفحة"><h2>في هذه الصفحة</h2><ul><li class="l2"><a href="#router-object">كائن <code dir="ltr">router</code></a></li><li class="l3"><a href="#routerpush"><bdi dir="ltr">router.push</bdi></a></li><li class="l3"><a href="#routerreplace"><bdi dir="ltr">router.replace</bdi></a></li><li class="l3"><a href="#routerprefetch"><bdi dir="ltr">router.prefetch</bdi></a></li><li class="l3"><a href="#routerbeforepopstate"><bdi dir="ltr">router.beforePopState</bdi></a></li><li class="l3"><a href="#routerback"><bdi dir="ltr">router.back</bdi></a></li><li class="l3"><a href="#routerreload"><bdi dir="ltr">router.reload</bdi></a></li><li class="l3"><a href="#routerevents"><bdi dir="ltr">router.events</bdi></a></li><li class="l2"><a href="#the-nextcompatrouter-export">التصدير <code dir="ltr">next/compat/router</code></a></li><li class="l3"><a href="#using-userouter-outside-of-nextjs-context-in-pages">استخدام <code dir="ltr">useRouter</code> خارج سياق Next.js في pages</a></li><li class="l2"><a href="#potential-eslint-errors">أخطاء ESLint المحتملة</a></li><li class="l3"><a href="#potential-solutions">حلول محتملة</a></li><li class="l2"><a href="#withrouter"><bdi dir="ltr">withRouter</bdi></a></li><li class="l3"><a href="#usage">الاستخدام</a></li><li class="l3"><a href="#typescript"><bdi dir="ltr">TypeScript</bdi></a></li></ul></nav>
+</div>
+<footer class="foot">
+<p>مشروع مستقل لا يتبع شركة Vercel ولم تعتمده. النص الأصلي من إعداد Vercel والمساهمين في Next.js، بموجب رخصة <a href="/nextjs-ar/LICENSE.txt">MIT</a>. خط ثمانية ملك لثمانية ولا تشمله هذه الرخصة.</p>
+<p>تُرجم بأدوات الذكاء الاصطناعي ضمن مشروع <a href="https://github.com/moamen-ui/taareeb">تعريب</a>. وجدت خطأ؟ <a href="https://github.com/moamen-ui/nextjs-ar/issues">أبلغنا به</a>.</p>
+</footer>
+</body>
+</html>
