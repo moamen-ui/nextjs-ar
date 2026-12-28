@@ -1,0 +1,223 @@
+---
+title: redirect
+description: مرجع API للدالة redirect.
+related:
+  links:
+    - app/api-reference/functions/permanentRedirect
+    - app/guides/server-actions
+---
+
+تتيح لك الدالة `redirect` إعادة توجيه المستخدم إلى URL آخر. ويمكن استخدام `redirect` أثناء التصيير في [مكوّنات الخادم ومكوّنات العميل](/docs/app/getting-started/server-and-client-components)، وفي [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route)، وفي [دوال الخادم](/docs/app/getting-started/mutating-data).
+
+عند استخدامه في [سياق البث](/docs/app/getting-started/linking-and-navigating#streaming)، يُدرج وسم meta لإصدار إعادة التوجيه من جهة العميل. وفي إجراء الخادم (Server Action)، يُجري `redirect` تنقلًا من جهة العميل عندما يكون JavaScript متاحًا. أما في عمليات إرسال النماذج ذات التحسين التدريجي (progressive enhancement) فيُرجع استجابة إعادة توجيه HTTP برمز 303. وفيما عدا ذلك يُرجع استجابة إعادة توجيه HTTP برمز 307.
+
+وإذا كان المورد غير موجود، فيمكنك استخدام [الدالة `notFound`](/docs/app/api-reference/functions/not-found) بدلًا منها.
+
+## المرجع
+
+### المعاملات
+
+تقبل الدالة `redirect` وسيطين:
+
+```js
+redirect(path, type)
+```
+
+| المعامل | النوع                                                         | الوصف                                                       |
+| ------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
+| `path`  | `string`                                                      | الـ URL المراد إعادة التوجيه إليه. يمكن أن يكون مسارًا نسبيًا أو مطلقًا. |
+| `type`  | `'replace'` (الافتراضي) أو `'push'` (الافتراضي في إجراءات الخادم) | نوع إعادة التوجيه المراد تنفيذه.                            |
+
+افتراضيًا، يستخدم `redirect` النوع `push` (إضافة مدخل جديد إلى مكدّس سجل المتصفح) في [إجراءات الخادم](/docs/app/getting-started/mutating-data)، والنوع `replace` (استبدال الـ URL الحالي في مكدّس سجل المتصفح) في كل مكان آخر. ويمكنك تغيير هذا السلوك بتحديد المعامل `type`.
+
+يحتوي الكائن `RedirectType` على الخيارات المتاحة للمعامل `type`.
+
+```ts
+import { redirect, RedirectType } from 'next/navigation'
+
+redirect('/redirect-to', RedirectType.replace)
+// or
+redirect('/redirect-to', RedirectType.push)
+```
+
+لا يكون للمعامل `type` أي أثر عند استخدامه في مكوّنات الخادم.
+
+### القيمة المُرجعة
+
+لا يُرجع `redirect` أي قيمة.
+
+## السلوك
+
+- في إجراءات الخادم ومعالجات المسار، يجب استدعاء redirect **خارج** الكتلة `try` عند استخدام عبارات `try/catch`.
+- إذا كنت تفضّل إرجاع إعادة توجيه HTTP برمز 308 (دائم) بدلًا من 307 (مؤقت)، فيمكنك استخدام [الدالة `permanentRedirect`](/docs/app/api-reference/functions/permanentRedirect) بدلًا منها.
+- يرمي `redirect` خطأً، لذا يجب استدعاؤه **خارج** الكتلة `try` عند استخدام عبارات `try/catch`.
+- يمكن استدعاء `redirect` في مكوّنات العميل أثناء عملية التصيير، ولكن ليس داخل معالجات الأحداث. ويمكنك استخدام [الخطّاف `useRouter`](/docs/app/api-reference/functions/use-router) بدلًا منها.
+- يقبل `redirect` أيضًا عناوين URL مطلقة، ويمكن استخدامه لإعادة التوجيه إلى روابط خارجية.
+- إذا أردت إعادة التوجيه قبل عملية التصيير، فاستخدم [`next.config.js`](/docs/app/guides/redirecting#redirects-in-nextconfigjs) أو [Proxy](/docs/app/guides/redirecting#nextresponseredirect-in-proxy).
+
+## مثال
+
+### مكوّن الخادم
+
+يؤدي استدعاء الدالة `redirect()` إلى رمي الخطأ `NEXT_REDIRECT` وإنهاء تصيير مقطع المسار (route segment) الذي رُمي فيه.
+
+```tsx filename="app/team/[id]/page.tsx" switcher
+import { redirect } from 'next/navigation'
+
+async function fetchTeam(id: string) {
+  const res = await fetch('https://...')
+  if (!res.ok) return undefined
+  return res.json()
+}
+
+export default async function Profile({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  const team = await fetchTeam(id)
+
+  if (!team) {
+    redirect('/login')
+  }
+
+  // ...
+}
+```
+
+```jsx filename="app/team/[id]/page.js" switcher
+import { redirect } from 'next/navigation'
+
+async function fetchTeam(id) {
+  const res = await fetch('https://...')
+  if (!res.ok) return undefined
+  return res.json()
+}
+
+export default async function Profile({ params }) {
+  const { id } = await params
+  const team = await fetchTeam(id)
+
+  if (!team) {
+    redirect('/login')
+  }
+
+  // ...
+}
+```
+
+> **معلومة مفيدة**: لا تحتاج إلى كتابة `return redirect()` لأنه يستخدم النوع [`never`](https://www.typescriptlang.org/docs/handbook/2/functions.html#never) في TypeScript.
+
+### مكوّن العميل
+
+يمكن استخدام `redirect` مباشرةً في مكوّن العميل.
+
+```tsx filename="components/client-redirect.tsx" switcher
+'use client'
+
+import { redirect, usePathname } from 'next/navigation'
+
+export function ClientRedirect() {
+  const pathname = usePathname()
+
+  if (pathname.startsWith('/admin') && !pathname.includes('/login')) {
+    redirect('/admin/login')
+  }
+
+  return <div>Login Page</div>
+}
+```
+
+```jsx filename="components/client-redirect.jsx" switcher
+'use client'
+
+import { redirect, usePathname } from 'next/navigation'
+
+export function ClientRedirect() {
+  const pathname = usePathname()
+
+  if (pathname.startsWith('/admin') && !pathname.includes('/login')) {
+    redirect('/admin/login')
+  }
+
+  return <div>Login Page</div>
+}
+```
+
+> **معلومة مفيدة**: عند استخدام `redirect` في مكوّن عميل أثناء التحميل الأول للصفحة في التصيير من جهة الخادم (SSR)، تُنفَّذ إعادة التوجيه من جهة الخادم.
+
+يمكن استخدام `redirect` في مكوّن عميل عبر إجراء خادم. وإذا احتجت إلى معالج حدث لإعادة توجيه المستخدم، فيمكنك استخدام الخطّاف [`useRouter`](/docs/app/api-reference/functions/use-router).
+
+```tsx filename="app/client-redirect.tsx" switcher
+'use client'
+
+import { navigate } from './actions'
+
+export function ClientRedirect() {
+  return (
+    <form action={navigate}>
+      <input type="text" name="id" />
+      <button>Submit</button>
+    </form>
+  )
+}
+```
+
+```jsx filename="app/client-redirect.jsx" switcher
+'use client'
+
+import { navigate } from './actions'
+
+export function ClientRedirect() {
+  return (
+    <form action={navigate}>
+      <input type="text" name="id" />
+      <button>Submit</button>
+    </form>
+  )
+}
+```
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { redirect } from 'next/navigation'
+
+export async function navigate(data: FormData) {
+  redirect(`/posts/${data.get('id')}`)
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { redirect } from 'next/navigation'
+
+export async function navigate(data) {
+  redirect(`/posts/${data.get('id')}`)
+}
+```
+
+## الأسئلة الشائعة
+
+### لماذا يستخدم `redirect` الرمزين 307 و308؟
+
+عند استخدام `redirect()` قد تلاحظ أن رموز الحالة المستخدمة هي `307` لإعادة التوجيه المؤقتة، و`308` لإعادة التوجيه الدائمة. وبينما كان الرمز `302` يُستخدم تقليديًا لإعادة التوجيه المؤقتة، و`301` لإعادة التوجيه الدائمة، فإن كثيرًا من المتصفحات كانت تغيّر طريقة الطلب عند إعادة التوجيه من `POST` إلى `GET` عند استخدام `302`، بصرف النظر عن طريقة الطلب الأصلي.
+
+خذ المثال التالي لإعادة توجيه من `/users` إلى `/people`: إذا أرسلت طلب `POST` إلى `/users` لإنشاء مستخدم جديد، والتزمت بإعادة توجيه مؤقتة برمز `302`، فستتغير طريقة الطلب من `POST` إلى `GET`. وهذا غير منطقي، لأنك لإنشاء مستخدم جديد ينبغي أن ترسل طلب `POST` إلى `/people`، لا طلب `GET`.
+
+وإدخال رمز الحالة `307` يعني أن طريقة الطلب تبقى `POST`.
+
+- `302` - إعادة توجيه مؤقتة، تغيّر طريقة الطلب من `POST` إلى `GET`
+- `307` - إعادة توجيه مؤقتة، تحافظ على طريقة الطلب `POST`
+
+تستخدم الدالة `redirect()` الرمز `307` افتراضيًا بدلًا من إعادة التوجيه المؤقتة `302`، أي أن طريقة الطلب تبقى كما هي. وتُعدّ عمليات إرسال نماذج إجراءات الخادم استثناءً: فهي تستخدم استجابة `303` ليتبع المتصفح إعادة التوجيه بطلب `GET`. وعندما يكون JavaScript متاحًا، تُجري إجراءات الخادم تنقلًا من جهة العميل بدلًا من إعادة توجيه HTTP.
+
+[اعرف المزيد](https://developer.mozilla.org/docs/Web/HTTP/Redirections) عن عمليات إعادة التوجيه في HTTP.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات              |
+| --------- | ---------------------- |
+| `v13.0.0` | أُضيف `redirect`.     |

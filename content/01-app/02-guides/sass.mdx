@@ -1,0 +1,136 @@
+---
+title: كيفية استخدام Sass
+nav_title: Sass
+description: نسّق تطبيق Next.js باستخدام Sass.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يوفر Next.js دعمًا مدمجًا للتكامل مع Sass بعد تثبيت الحزمة، وذلك بالامتدادين `.scss` و`.sass`. ويمكنك استخدام Sass على مستوى المكوّن (component) عبر وحدات CSS (CSS Modules) والامتداد `.module.scss` أو `.module.sass`.
+
+أولًا، ثبّت الحزمة [`sass`](https://github.com/sass/sass):
+
+```bash package="pnpm"
+pnpm add -D sass
+```
+
+```bash package="npm"
+npm install --save-dev sass
+```
+
+```bash package="yarn"
+yarn add -D sass
+```
+
+```bash package="bun"
+bun add -D sass
+```
+
+> **معلومة مفيدة**:
+>
+> يدعم Sass [صياغتين مختلفتين](https://sass-lang.com/documentation/syntax)، ولكل منهما امتداده الخاص.
+> يتطلب الامتداد `.scss` أن تستخدم [صياغة SCSS](https://sass-lang.com/documentation/syntax#scss)،
+> بينما يتطلب الامتداد `.sass` أن تستخدم [صياغة المسافات البادئة ("Sass")](https://sass-lang.com/documentation/syntax#the-indented-syntax).
+>
+> إذا لم تكن متأكدًا من الاختيار، فابدأ بالامتداد `.scss` لأنه مجموعة أشمل تحوي CSS كلها (superset)، ولا يتطلب منك تعلّم
+> صياغة المسافات البادئة ("Sass").
+
+### تخصيص خيارات Sass
+
+إذا أردت ضبط خيارات Sass، فاستخدم `sassOptions` في `next.config`.
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  sassOptions: {
+    additionalData: `$var: red;`,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+
+const nextConfig = {
+  sassOptions: {
+    additionalData: `$var: red;`,
+  },
+}
+
+module.exports = nextConfig
+```
+
+#### التنفيذ
+
+يمكنك استخدام الخاصية `implementation` لتحديد تنفيذ Sass الذي سيُستخدم. افتراضيًا يستخدم Next.js الحزمة [`sass`](https://www.npmjs.com/package/sass).
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  sassOptions: {
+    implementation: 'sass-embedded',
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+
+const nextConfig = {
+  sassOptions: {
+    implementation: 'sass-embedded',
+  },
+}
+
+module.exports = nextConfig
+```
+
+### متغيرات Sass
+
+يدعم Next.js متغيرات Sass المُصدَّرة من ملفات وحدات CSS.
+
+على سبيل المثال، عند استخدام متغير Sass المُصدَّر `primaryColor`:
+
+```scss filename="app/variables.module.scss"
+$primary-color: #64ff00;
+
+:export {
+  primaryColor: $primary-color;
+}
+```
+
+<AppOnly>
+
+```jsx filename="app/page.js"
+// maps to root `/` URL
+
+import variables from './variables.module.scss'
+
+export default function Page() {
+  return <h1 style={{ color: variables.primaryColor }}>Hello, Next.js!</h1>
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```jsx filename="pages/_app.js"
+import variables from '../styles/variables.module.scss'
+
+export default function MyApp({ Component, pageProps }) {
+  return (
+    <Layout color={variables.primaryColor}>
+      <Component {...pageProps} />
+    </Layout>
+  )
+}
+```
+
+</PagesOnly>

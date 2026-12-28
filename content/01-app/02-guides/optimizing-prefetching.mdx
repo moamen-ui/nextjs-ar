@@ -1,0 +1,421 @@
+---
+title: تحسين الجلب المسبق
+description: حلّ بيانات URL الخاصة بكل رابط، أو أدرج بيانات الجلسة في App Shell، أو أجّل الأعمال المكلفة إلى مرحلة تنقل لاحقة.
+nav_title: تحسين الجلب المسبق
+related:
+  title: اعرف المزيد
+  description: اعرف المزيد عن الواجهات البرمجية والمفاهيم المستخدمة في هذا الدليل.
+  links:
+    - app/guides/keeping-pages-static
+    - app/api-reference/config/next-config-js/partialPrefetching
+    - app/api-reference/functions/prefetch
+    - app/api-reference/functions/navigation
+---
+
+ينزّل الجلب المسبق (prefetching) ملفات JavaScript وCSS وحمولة RSC الخاصة بمسار (route) قبل أن ينتقل المستخدم إليه، فيستطيع الموجّه تصيير المسار التالي دون انتظار رحلة ذهاب وإياب إلى الخادم. يغطي [دليل الجلب المسبق](/docs/app/guides/prefetching) ما يجلبه App Router مسبقًا افتراضيًا.
+
+مع [Cache Components](/docs/app/getting-started/caching) و[الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/api-reference/config/next-config-js/partialPrefetching)، يحمّل Next.js المخرجات المصيَّرة على الخادم على مراحل، قبل التنقل من جهة العميل وأثناءه. هذه هي [مراحل التنقل](/docs/app/glossary#navigation-stages) الخاصة بالمسار:
+
+1. يحمّل [`<Link>`](/docs/app/api-reference/components/link) الافتراضي [**App Shell**](/docs/app/glossary#app-shell) الخاص بالمسار. ويضم مخرجات المسار الثابتة، وللمسارات التي تقرأ [`cookies()`](/docs/app/api-reference/functions/cookies) أو [`headers()`](/docs/app/api-reference/functions/headers) يضم أيضًا واجهتها الخاصة بالجلسة. وتشترك فيه الروابط المؤدية إلى المسار نفسه.
+2. يحمّل [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch)، أو [`router.prefetch(href, { kind: 'full' })`](/docs/app/api-reference/functions/use-router)، أيضًا المحتوى الثابت أو المخزَّن مؤقتًا الذي يعتمد على [بيانات URL](/docs/app/glossary#url-data) الخاصة بالرابط، مثل [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) و[`params`](/docs/app/api-reference/file-conventions/page#params-optional)، وهي بيانات لا يمكن أن يتضمنها الهيكل المشترك.
+3. عندما يتبع المستخدم الرابط، يصيّر التنقل بقية المسار.
+
+استخدم [`prefetch()`](/docs/app/api-reference/functions/prefetch) و[`navigation()`](/docs/app/api-reference/functions/navigation) لنقل الأعمال المكلفة إلى مرحلة لاحقة. ولإلزام مرحلة ما بالبقاء ثابتة عبر المسار كله، راجع [إبقاء الصفحات ثابتة](/docs/app/guides/keeping-pages-static).
+
+## استخدم مهارة المحسِّن (موصى به)
+
+تطبّق المهارة [`next-partial-prefetching-optimizer`](/docs/app/guides/ai-agents#next-partial-prefetching-optimizer) هذا الدليل بمساعدة وكيل برمجة. فهي تحدد الواجهة التي ينبغي أن تكون جاهزة لرابط مختار في [اختبار `instant()`](/docs/app/guides/testing/playwright#testing-instant-navigations)، وتثبت السلوك الحالي، وتعمل على الاختبار حتى ينجح.
+
+ثبّت المهارة:
+
+```bash filename="Terminal"
+npx skills add vercel/next.js --skill next-partial-prefetching-optimizer
+```
+
+ثم أعطِ الوكيل المصدر والوجهة والواجهة التي ينبغي أن تكون متاحة فورًا:
+
+```prompt
+Make the search results instant when navigating from / to /search?q=react. Use the next-partial-prefetching-optimizer Skill.
+```
+
+فعّل [Cache Components](/docs/app/getting-started/caching) و[`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching) قبل تطبيق هذه التحسينات:
+
+```ts filename="next.config.ts" highlight={4,5}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+}
+
+export default nextConfig
+```
+
+وإذا لم تكن بنية المسار مهيأة بعد للتنقل الفوري، فابدأ بـ[دليل التنقل الفوري](/docs/app/guides/instant-navigation) للتحقق من بنية التخزين المؤقت فيه.
+
+## حلّ بيانات URL وقت الجلب المسبق
+
+اضبط `<Link prefetch={true}>` لحلّ بيانات URL الخاصة بذلك الرابط قبل التنقل. ويجب أن تستخدم الوجهة [الجلب المسبق الجزئي](/docs/app/api-reference/config/next-config-js/partialPrefetching)، سواء فُعّل على مستوى المشروع كله بـ`partialPrefetching` أو لكل مقطع (segment) بـ[`prefetch = 'partial'`](/docs/app/api-reference/file-conventions/route-segment-config/prefetch#partial).
+
+بالنسبة إلى رابط مخصص، استدعِ `router.prefetch(href, { kind: 'full' })` لطلب المرحلة نفسها الخاصة بالرابط. أما استدعاء `router.prefetch(href)` بدون الخيار `kind` فيطلب App Shell فقط.
+
+يرى المستخدم في `/` روابط إلى `/search?q=react` و`/search?q=next`، يفعّل كل منها هذا السلوك بـ`prefetch={true}`:
+
+```tsx filename="app/page.tsx"
+import Link from 'next/link'
+
+export default function Home() {
+  return (
+    <nav>
+      <Link href="/search?q=react" prefetch={true}>
+        React
+      </Link>
+      <Link href="/search?q=next" prefetch={true}>
+        Next.js
+      </Link>
+    </nav>
+  )
+}
+```
+
+القيمة `'auto'` تعادل حذف `prefetch` أو تمرير `undefined`. وفي تعبير شرطي، أرجع `'auto'` للروابط التي ينبغي أن تحتفظ بالجلب المسبق الافتراضي لـ App Shell:
+
+```tsx filename="app/page.tsx"
+<Link href={href} prefetch={isFeatured ? true : 'auto'} />
+```
+
+لا تستخدم `prefetch={false}` إلا عندما تريد تعطيل الجلب المسبق لرابط ما.
+
+تصيّر الصفحة `/search` عنوانًا ثابتًا وقائمة `<Results>` بحسب الاستعلام. وتخزّن الدالة `search()` النتائج مؤقتًا بحسب الاستعلام لتتمكن الطلبات اللاحقة من إعادة استخدامها.
+
+```tsx filename="app/search/page.tsx"
+import { Suspense } from 'react'
+
+export default function SearchPage({ searchParams }: PageProps<'/search'>) {
+  return (
+    <>
+      <h1>Search</h1>
+      <Suspense fallback={<ResultsSkeleton />}>
+        <Results searchParams={searchParams} />
+      </Suspense>
+    </>
+  )
+}
+
+async function Results({
+  searchParams,
+}: {
+  searchParams: PageProps<'/search'>['searchParams']
+}) {
+  const { q } = await searchParams
+  return <ResultList items={await search(q)} />
+}
+
+async function search(q: string) {
+  'use cache'
+  return db.search(q)
+}
+```
+
+بدون `prefetch={true}`، يصيّر App Shell العنصر `<h1>` ويعرض المحتوى البديل (fallback) لـ`<Results>`. ويُحَلّ الاستعلام بعد النقر وتُبثّ النتائج.
+
+ومع `prefetch={true}` على الرابط، يطلب الموجّه جلبًا مسبقًا خاصًا بالرابط يحلّ `<Results>` قبل النقر. تأتي قيمة `q` من عنوان URL الخاص بالرابط، وهو معروف وقت الجلب المسبق، ويوفّر الاستدعاء المخزَّن مؤقتًا `search(q)` النتيجة. وعندما ينقر المستخدم تُصيَّر النتائج فورًا دون عرض المحتوى البديل.
+
+يضمّن Next.js المحتوى الثابت والمخزَّن مؤقتًا في الجلب المسبق إلى أن يصل إلى قراءة غير مخزَّنة مؤقتًا. ثم يضمّن المحتوى البديل من حدّ `<Suspense>` المحيط. وهذا الحدّ موجود بالفعل من [هيكلة المسار للتنقل الفوري](/docs/app/guides/instant-navigation).
+
+يكلّف توليد الجلب المسبق لكل رابط **استدعاءً للخادم عن كل رابط قابل للجلب المسبق**، ولذلك تفعّله اختياريًا في كل رابط على حدة. وفي الصفحات التي يمكن تصيير كل محتواها بشكل ثابت، يخدم Next.js الجلب المسبق من ذاكرة التخزين المؤقت الثابتة بدلًا من ذلك. أما الصفحة التي تصل إلى بيانات غير ثابتة فيُولَّد لها الجلب المسبق في كل مرة، ما لم يكن ذلك الوصول [مؤجَّلًا إلى التنقل](#keep-the-prefetch-static).
+
+> **معلومة مفيدة**: ذاكرة التخزين المؤقت الباردة (أول زيارة، أو بعد انتهاء الصلاحية) تعني أن على الخادم أن يحسب النتيجة المخزَّنة مؤقتًا. وقد يرى المستخدمون مؤشر تحميل في ذلك التنقل الأول. أما التنقلات اللاحقة فتكون فورية ما دامت ذاكرة التخزين المؤقت دافئة.
+
+وكما هو الحال مع `searchParams`، يحتاج `params` إلى حدّ `<Suspense>`، حتى عندما تكون القيم محددة مسبقًا بواسطة [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params). فالمعامل المعروف بشكل ثابت يظل ينتمي إلى URL واحد. ويحلّ الجلب المسبق لكل رابط مع `prefetch={true}` القيم التي لا يغطيها `generateStaticParams`.
+
+## إدراج بيانات الجلسة في الهيكل
+
+يحلّ `prefetch={true}` بيانات URL. أما بيانات الجلسة فتُعالَج بشكل منفصل. فالمسار الذي يقرأ `cookies()` أو `headers()`، بما في ذلك عبر `"use cache: private"`، يحصل على App Shell يتضمن بيانات جلسته، ويُخزَّن مؤقتًا لكل جلسة في العميل ويكون جاهزًا عند التنقل دون جلب مسبق لكل رابط.
+
+يحتاج البحث المعتمد على بيانات الجلسة إلى مدة صلاحية للتخزين المؤقت، كما احتاجتها `search(q)` مع URL. لنأخذ شريط تنقل للوحة معلومات يقرأ ملف تعريف ارتباط (cookie) ثم يبحث عن محتوى بناءً عليه:
+
+```tsx filename="app/dashboard/layout.tsx"
+import { Suspense } from 'react'
+
+export default function DashboardLayout({
+  children,
+}: LayoutProps<'/dashboard'>) {
+  return (
+    <div>
+      <Suspense fallback={<nav>Loading...</nav>}>
+        <UserNav />
+      </Suspense>
+      <main>{children}</main>
+    </div>
+  )
+}
+```
+
+يستطيع تصيير App Shell قراءة بيانات الجلسة. لكن `"use cache"` لا تستطيع استدعاء `cookies()` داخل الدالة المخزَّنة مؤقتًا، لذا استخدم أحد هذين النمطين:
+
+- **الاستخراج والتمرير (Extract and pass)** عندما تكون نتيجة البحث مشتركة بين جلسات كثيرة.
+- **`"use cache: private"`** عندما تكون مرتبطة بجلسة واحدة.
+
+### الاستخراج والتمرير (Extract and pass)
+
+اقرأ ملف تعريف الارتباط خارج الدالة المخزَّنة مؤقتًا ومرّر القيمة إليها وسيطًا. يبقى استدعاء `cookies()` خارج نطاق التخزين المؤقت، ويعبر الوسيط الحدّ، فيكون للدالة المخزَّنة مؤقتًا توقيع حتمي. ويُفهرَس إدخال ذاكرة التخزين المؤقت بهذا الوسيط، وتشترك الجلسات التي لها القيمة نفسها في الإدخال نفسه.
+
+```tsx filename="app/dashboard/user-nav.tsx"
+import { cookies } from 'next/headers'
+
+async function UserNav() {
+  const team = (await cookies()).get('team')?.value
+  const topics = await getTopics(team)
+  return (
+    <nav>
+      {topics.map((topic) => (
+        <a key={topic.id} href={topic.href}>
+          {topic.label}
+        </a>
+      ))}
+    </nav>
+  )
+}
+
+async function getTopics(team: string | undefined) {
+  'use cache'
+  return db.topics.forTeam(team)
+}
+```
+
+عند الزيارة المباشرة، يعرض `<UserNav>` المحتوى البديل إلى أن يُحَلّ البحث. وعند التنقل، يكون App Shell قد حلّه بالفعل، لأن ملف تعريف ارتباط الفريق بيانات جلسة يستطيع الهيكل قراءتها. ولأن الجلسات التي تنتمي إلى الفريق نفسه تشترك في إدخال ذاكرة التخزين المؤقت، فإن حركة الطلبات إلى البيانات الأساسية تتناسب مع عدد الفرق لا مع عدد الجلسات.
+
+وأي شيء لا يحمل توجيه تخزين مؤقت يظل يُبثّ بعد التنقل. فالهيكل لا يضم إلا ما يمكن تجهيزه قبل التنقل، لا الصفحة بأكملها. ولا يتقدم إلا بقدر ما تسمح به بنية التخزين المؤقت.
+
+### `"use cache: private"`
+
+عندما يكون البحث مرتبطًا بجلسة واحدة، استخدم [`"use cache: private"`](/docs/app/api-reference/directives/use-cache-private). فهو يمنح مدة صلاحية تخزين مؤقت لدالة تقرأ ملفات تعريف الارتباط أو الترويسات أو بيانات وقت التشغيل الأخرى مباشرةً. وتُخزَّن النتائج مؤقتًا في المتصفح فقط، ومحصورةً في تلك الجلسة.
+
+```tsx filename="app/dashboard/user-nav.tsx"
+import { cookies } from 'next/headers'
+
+async function UserNav() {
+  const user = await getUser()
+  return <nav>{user.name}</nav>
+}
+
+async function getUser() {
+  'use cache: private'
+  const session = (await cookies()).get('session')?.value
+  return db.users.findBySession(session)
+}
+```
+
+هنا يوجد `cookies()` داخل الدالة المخزَّنة مؤقتًا، وهذا لا يعمل إلا تحت `"use cache: private"`. استخدم النمط نفسه عندما يتعذر استخراج بيانات وقت التشغيل في موضع الاستدعاء. فمثلًا، قد تقارن دالة مساعدة للمصادقة `Date.now()` بتاريخ انتهاء صلاحية رمز، أو قد تقرأ دالة مساعدة للجلسة ملفات تعريف الارتباط داخل شيفرتها.
+
+كل ما داخل النطاق يشترك في مدة الصلاحية نفسها. ضع `"use cache: private"` في أقرب موضع ممكن من الوصول إلى بيانات وقت التشغيل.
+
+## تأجيل الأعمال إلى مرحلة لاحقة
+
+تشترك الروابط المؤدية إلى مسار في App Shell. ويعمل الجلب المسبق لكل رابط عند ظهور `<Link prefetch={true}>` أو عند استدعاء `router.prefetch(href, { kind: 'full' })` يدويًا، ويعمل التنقل عندما ينقر المستخدم. وقد لا يستحق العمل المكلف أن يُولَّد لروابط لا يتبعها المستخدم أبدًا.
+
+الأعمال غير المخزَّنة مؤقتًا مستبعدة بالفعل من الجلب المسبق. أما الأعمال القابلة للتخزين المؤقت، فيصدّر `next/cache` دوالَّ تؤجّل الشيفرة الواقعة تحت كل استدعاء:
+
+- يؤجّل [`prefetch()`](/docs/app/api-reference/functions/prefetch) الشيفرة إلى حين جلب مسبق خاص بالرابط أو تنقل.
+- يؤجّل [`navigation()`](/docs/app/api-reference/functions/navigation) الشيفرة إلى حين التنقل.
+
+في المخطط التالي، يشير الخط المتقطع الرمادي إلى المحتوى البديل لـ Suspense، بينما يشير الأزرق إلى العمل المؤجَّل عند تصييره:
+
+<Image
+  alt="مراحل Shell وPrefetch وNavigation، مع أشرطة تبيّن أن العمل الواقع تحت prefetch() يُصيَّر من الجلب المسبق لكل رابط فصاعدًا، وأن العمل الواقع تحت navigation() لا يُصيَّر إلا أثناء التنقل، بينما تعرض المراحل الأسبق المحتوى البديل لـ Suspense"
+  srcLight="/docs/light/navigation-stage-visual.png"
+  srcDark="/docs/dark/navigation-stage-visual.png"
+  width="1200"
+  height="480"
+/>
+
+لا يسري أثر الدالتين إلا أثناء التصيير في وقت التشغيل، لذا لا تغيّران مسارًا ثابتًا بالكامل. ويؤجّل كل استدعاء المكوّن الذي ينتظره (await) وجميع المكوّنات المتفرعة منه. وتصيّر المراحل الأسبق أقرب محتوى بديل لـ [`<Suspense>`](https://react.dev/reference/react/Suspense)، ثم تحلّ محله الشجرة الفرعية المؤجَّلة عندما تعمل مرحلتها. وخلافًا لـ [`connection()`](/docs/app/api-reference/functions/connection)، لا تستبعد أي من الدالتين الشجرة الفرعية من العرض المسبق الثابت (prerender). راجع [كيف يختلف `navigation()` عن `connection()`](/docs/app/api-reference/functions/navigation#how-navigation-differs-from-connection).
+
+### إبقاء بيانات الجلسة المكلفة خارج App Shell
+
+لنعد إلى لوحة المعلومات. فالترتيب المبني على الجلسة مكلف، وكل `<Link>` افتراضي إلى لوحة المعلومات سيولّده للهيكل. استخدم await مع `prefetch()` فوق الترتيب بحيث لا يحلّه قبل النقر إلا `<Link prefetch={true}>`:
+
+```tsx filename="app/dashboard/recommendations.tsx" highlight={6}
+import { cookies } from 'next/headers'
+import { prefetch } from 'next/cache'
+
+async function Recommendations() {
+  const session = (await cookies()).get('session')?.value
+  await prefetch()
+  const items = await rank(session)
+  return <List items={items} />
+}
+
+async function rank(session?: string) {
+  'use cache: private'
+  return db.recommendations.rank({ session })
+}
+```
+
+تُقرأ الجلسة فوق `prefetch()`، لذلك تظل تُحَلّ في الهيكل. ولا يولّد App Shell الترتيب. ويتضمن `<Link>` الافتراضي المحتوى البديل لـ`<Suspense>`، ثم يحلّ الترتيب محله أثناء التنقل. أما `<Link prefetch={true}>` فيحلّ الترتيب قبل النقر. وتحتفظ `rank` بمدة صلاحية تخزينها المؤقت في الحالتين.
+
+لا يمكن استخدام await مع أي من الدالتين داخل نطاق مخزَّن مؤقتًا، لذلك يوضع التوجيه على دالة تُستدعى تحتها، كما تفعل `rank` هنا.
+
+### الانتظار حتى التنقل
+
+لنتأمل صندوق وارد يستخدم فيه كل محادثة (thread) ظاهرة `<Link prefetch={true}>`. ينبغي أن يتضمن الجلب المسبق موضوع المحادثة، لكن جلب نص كل رسالة قبل أن يفتحها المستخدم سيكون هدرًا للعمل.
+
+صيّر آخر رسالة داخل حدّ `<Suspense>` خاص بها واستخدم await مع `navigation()` قبل تحميلها:
+
+```tsx filename="app/inbox/[threadId]/thread.tsx" highlight={19}
+import { Suspense } from 'react'
+import { navigation } from 'next/cache'
+import { getLatestMessage, getThreadSummary } from '@/lib/mail'
+
+export async function Thread({ threadId }: { threadId: string }) {
+  const thread = await getThreadSummary(threadId)
+
+  return (
+    <article>
+      <h1>{thread.subject}</h1>
+      <Suspense fallback={<p>Loading message...</p>}>
+        <LatestMessage threadId={threadId} />
+      </Suspense>
+    </article>
+  )
+}
+
+async function LatestMessage({ threadId }: { threadId: string }) {
+  await navigation()
+  const message = await getLatestMessage(threadId)
+  return <p>{message.body}</p>
+}
+```
+
+يبقى الاستعلامان كلاهما مخزَّنين مؤقتًا:
+
+```ts filename="lib/mail.ts"
+import { db } from '@/lib/db'
+
+export async function getThreadSummary(threadId: string) {
+  'use cache'
+  return db.thread.findUniqueOrThrow({
+    select: { subject: true },
+    where: { id: threadId },
+  })
+}
+
+export async function getLatestMessage(threadId: string) {
+  'use cache'
+  return db.message.findFirstOrThrow({
+    orderBy: { sentAt: 'desc' },
+    select: { body: true },
+    where: { threadId },
+  })
+}
+```
+
+يتضمن الجلب المسبق لكل رابط موضوع المحادثة المخزَّن مؤقتًا والمحتوى البديل للرسالة. ويُحمَّل نص الرسالة المخزَّن مؤقتًا عندما يفتح المستخدم المحادثة، ثم يبقى متاحًا للزيارات اللاحقة.
+
+ولتحميل نص الرسالة أيضًا لمحادثة يوشك المستخدم على فتحها، رقِّ رابطها عند تمرير المؤشر فوقه باستخدام `prefetch={active ? 'navigation' : true}`، متبعًا نمط [الجلب المسبق عند التمرير بالمؤشر](/docs/app/guides/prefetching#hover-triggered-prefetch). وعندما تعتمد المحادثة على بيانات الطلب، مثل معرّف محادثة لم تُعرَض مسبقًا، فإن كل جلب مسبق مرقّى هو تصيير على الخادم لمستخدم واحد ورابط واحد. راجع [الجلب المسبق للمحتوى المؤجَّل لتنقل محتمل](/docs/app/api-reference/functions/navigation#prefetching-deferred-content-for-a-likely-navigation).
+
+إن ترك الشجرة الفرعية غير مخزَّنة مؤقتًا سيُبقيها خارج الجلب المسبق أيضًا، لكنها ستفقد مدة صلاحية تخزينها المؤقت عند التنقل كذلك. وبالنسبة إلى محتوى `use cache`، فإن مدة [`stale`](/docs/app/api-reference/functions/cacheLife#stale) تبلغ خمس دقائق أو أكثر تتيح للموجّه في جهة العميل إعادة استخدامه بعد أول تنقل. وما دون ذلك، يجلبه كل تنقل من جديد.
+
+### إبقاء الجلب المسبق ثابتًا
+
+عندما تقع كل قراءة لـ`cookies()` و`headers()` و`params` و`searchParams` تحت `navigation()`، فإن جلبًا مسبقًا في وقت التشغيل سينتج المخرجات نفسها التي ينتجها البناء. وبذلك يستطيع Next.js خدمة الجلب المسبق من مخرجات ثابتة. ويمكن لـ CDN تخزين تلك المخرجات مؤقتًا، فلا يحتاج الرابط المؤدي إلى المسار إلى أي حوسبة على الخادم.
+
+لا يمكن للوحة المعلومات أن تتخذ هذا الشكل، لأن `<UserNav>` يقرأ ملف تعريف ارتباط الفريق في الهيكل. أما صفحة منشورات (feed) ذات رأس ثابت فيمكنها ذلك:
+
+```tsx filename="app/feed/page.tsx" highlight={17}
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+import { navigation } from 'next/cache'
+
+export default function Page() {
+  return (
+    <>
+      <FeedHeader /> {/* static, and so is the whole prefetch */}
+      <Suspense fallback={<p>Loading stories...</p>}>
+        <Stories />
+      </Suspense>
+    </>
+  )
+}
+
+async function Stories() {
+  await navigation()
+  const topic = (await cookies()).get('topic')?.value ?? 'all'
+  return <StoryList items={await getStories(topic)} />
+}
+```
+
+قراءة ملف تعريف الارتباط تحت `navigation()` لا تجعل الجلب المسبق لكل رابط يُصيَّر مع كل طلب، لأن هذه القراءة لم تكن لتُحَلّ أثناء الجلب المسبق على أي حال. والأمر نفسه ينطبق على `prefetch()` وApp Shell. فعندما تقع كل قراءة لـ`cookies()` و`headers()` تحت `prefetch()`، يُقدَّم الهيكل من مخرجات ثابتة. وقراءة `params` أو `searchParams` لا تتطلب هيكلًا في وقت التشغيل. فبيانات URL مستبعدة من الهيكل المشترك، لكنها قد تجعل الجلب المسبق لكل رابط يُصيَّر في وقت التشغيل ما لم تقع تحت `navigation()`.
+
+يؤجّل كل استدعاء شجرة فرعية واحدة. ولإلزام المسار كله بمخرجات ثابتة، حتى لا يعيد تغيير لاحق التصيير في وقت الطلب، اضبط [`ensureStatic`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic). ويشرح دليل [إبقاء الصفحات ثابتة](/docs/app/guides/keeping-pages-static) كل مستوى على حدة.
+
+## اختبار المحتوى المجلوب مسبقًا والمؤجَّل
+
+استخدم [`instant()`](/docs/app/guides/testing/playwright#testing-instant-navigations) لفحص واجهة الوجهة المجلوبة مسبقًا. ويغطي دليل Playwright التثبيت وإعداد الاختبار ومحاذير التنقل.
+
+عند [اعتماد الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching#verify-prefetched-ui-with-tests)، شغّل هذا الاختبار قبل تفعيل الميزة ثم أعد تشغيل التأكيدات نفسها بعده. وهذا يحافظ على الواجهة المختارة من الجلب المسبق الكامل القديم بينما ينتقل تنفيذها إلى App Shell أو إلى جلب مسبق خاص بالرابط.
+
+داخل دالة رد النداء (callback)، انقر على الرابط، وانتظر URL الوجهة، وتأكد من المحتوى المتاح. وبعد أن تحرّر دالة رد النداء التنقل، تأكد من أن المحتوى المؤجَّل يُصيَّر في النهاية:
+
+```ts filename="e2e/product-navigation.test.ts" highlight={8-15,18}
+import { expect, test } from '@playwright/test'
+import { instant } from '@next/playwright'
+
+test('prefetches the product summary but not reviews', async ({ page }) => {
+  await page.goto('/products')
+
+  await instant(page, async () => {
+    await page.click('a[href="/products/baseball-cap"]')
+    await page.waitForURL((url) => url.pathname === '/products/baseball-cap')
+
+    await expect(
+      page.getByRole('heading', { name: 'Baseball Cap' })
+    ).toBeVisible()
+    await expect(page.getByTestId('product-summary')).toBeVisible()
+    await expect(page.getByTestId('reviews')).toHaveCount(0)
+  })
+
+  await expect(page.getByTestId('reviews')).toBeVisible()
+})
+```
+
+بينما تعمل دالة رد النداء في `instant()`، يكون المحتوى الديناميكي متوقفًا مؤقتًا. في هذا المثال، يعد ملخص المنتج جزءًا من الواجهة المجلوبة مسبقًا، بينما تنتظر المراجعات التنقل. ويثبت التأكيد الأخير أن المراجعات تُصيَّر بعد تحرير التوقف.
+
+في بيئة التطوير، يُظهر استدعاء `prefetch()` أو `navigation()` خارج `<Suspense>` [Instant Insight](/docs/messages/instant-navigation-stage). ولا يتأثر المسار المعروض مسبقًا بالكامل، لكن الملاحظة تبيّن أن الاستدعاء سيؤجّل المحتوى بدون محتوى بديل إذا احتاج المسار لاحقًا إلى التصيير في وقت التشغيل. وللاستدعاءات في [`generateMetadata()`](/docs/messages/instant-navigation-stage-metadata) و[`generateViewport()`](/docs/messages/instant-navigation-stage-viewport) ملاحظات منفصلة.
+
+## المفاضلات
+
+استخدم `prefetch={true}` في المسارات التي:
+
+- يعتمد جزء من شجرة مكوّناتها على بيانات URL: عنوان URL الكامل أو `searchParams` أو `params` التي لا يحلّها [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params)
+- يكون لذلك الجزء من الشجرة مدة صلاحية تخزين مؤقت معروفة (يمكن التعبير عنها بـ`"use cache"` أو `"use cache: private"`)
+- تبرر حركة زياراتها كلفة استدعاء الخادم لكل رابط
+
+الجلب المسبق للبيانات المخزَّنة مؤقتًا لا يغيّر سلوك حداثتها. وإذا كان بإمكان إحدى عمليات تعديل البيانات أن تحدّثها، فـ[أضف وسمًا (tag) إلى النتيجة المخزَّنة مؤقتًا وأبطلها](/docs/app/getting-started/revalidating).
+
+استغنِ عنه عندما لا يستطيع الجلب المسبق إنتاج واجهة أفضل من App Shell. فكل `<Link prefetch={true}>` ظاهر قد يوقظ خادمًا، ولا تُجدي هذه الكلفة إلا إذا صار جزء أكبر من الصفحة جاهزًا قبل النقر:
+
+- المسار قليل الاعتماد على بيانات URL أو لا يعتمد عليها إطلاقًا. فـ App Shell يجعل التنقل فوريًا بالفعل.
+- المحتوى المعتمد عليها يجب أن يكون حديثًا في كل طلب. فالعرض المسبق يتوقف عند المحتوى البديل نفسه لـ`<Suspense>`، فيرى المستخدم الواجهة نفسها في الحالتين.
+- نادرًا ما يُنتقل إلى المسار. فأنت تدفع عن كل رابط ظاهر، بغض النظر عن معدل النقر عليه.
+
+الجلب المسبق لكل رابط يُنفَّذ بقدر الإمكان ودون ضمان. فهو لا يفيد إلا التنقلات التي يكتمل فيها قبل النقر. وعلى اتصال بطيء، أو في صفحة منشورات فيها روابط كثيرة، أو عند الزيارة المباشرة، قد لا يكون جاهزًا حين ينتقل المستخدم، فيعود التنقل إلى App Shell.
+
+وعندما تظهر روابط كثيرة إلى مسار في وقت واحد، مثل شبكة من البطاقات، فإن كل `<Link prefetch={true}>` يجلب مسبقًا محتوى رابطه عند دخوله منفذ العرض (viewport)، فتولّد الشبكة طلب خادم واحدًا من هذا النوع لكل بطاقة. اجعل الجلب المسبق عند ظهور نية النقر بدلًا من ذلك. فـ[الجلب المسبق عند التمرير بالمؤشر](/docs/app/guides/prefetching#hover-triggered-prefetch) لا يجلب إلا الروابط التي يُرجَّح أن ينقر عليها المستخدم. أما `<Link>` الافتراضي (بدون `prefetch={true}`) فلا يحمّل إلا App Shell، لذلك لا يتحمل هذه الكلفة.
+
+|         | App Shell                                                                                 | الجلب المسبق لكل رابط مع `prefetch={true}`                                                          | التنقل                                           |
+| ------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| النطاق   | واحد لكل مسار                                                                             | واحد لكل `<Link prefetch={true}>` ظاهر                                                          | واحد لكل نقرة                                        |
+| المحتوى | مخرجات المسار المصيَّرة دون بيانات الرابط والعمل الواقع تحت `prefetch()` أو `navigation()` | App Shell مضافًا إليه بيانات URL الخاصة بالرابط والعمل الواقع تحت `prefetch()`، باستثناء العمل الواقع تحت `navigation()` | كل ما تبقى، بما فيه العمل الواقع تحت `navigation()` |
+| الكلفة    | محدودة بعدد المسارات                                                                    | محدودة بعدد الروابط الظاهرة                                                                     | محدودة بعدد التنقلات                               |
+| الدور    | الجلب المسبق الافتراضي                                                                          | مزيد من المحتوى المصيَّر قبل النقر                                                                        | يستكمل المسار                                  |
+
+[تأجيل العمل](#defer-work-to-a-later-stage) يتجنب توليد محتوى لجلب مسبق قد لا يُستخدم أبدًا. والمقابل أن التنقل قد يعرض أقرب محتوى بديل لـ`<Suspense>` أثناء تصيير المحتوى المؤجَّل.
+
+## الخطوات التالية
+
+- [اعتماد الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching) لمعرفة كيف يعمل `<Link>` في ظل النموذج الجديد وكيفية ترحيل التطبيقات القائمة.
+- [`prefetch()`](/docs/app/api-reference/functions/prefetch) و[`navigation()`](/docs/app/api-reference/functions/navigation) لمعرفة السلوك الكامل لكل واجهة برمجية من واجهات مراحل التنقل.
+- [إبقاء الصفحات ثابتة](/docs/app/guides/keeping-pages-static) لإلزام App Shell أو الجلب المسبق أو المسار الكامل بأن يكون ثابتًا باستخدام `ensureStatic`.
+- [دليل التنقل الفوري](/docs/app/guides/instant-navigation) للتحقق من بنية التخزين المؤقت للمسار.

@@ -1,0 +1,688 @@
+---
+title: جلب البيانات
+description: تعلّم كيف تجلب البيانات وتبثّ المحتوى الذي يعتمد عليها.
+related:
+  title: الخطوات التالية
+  description: اعرف المزيد عن أنماط جلب البيانات المتقدمة والميزات المذكورة في هذه الصفحة.
+  links:
+    - app/guides/single-page-applications
+    - app/guides/data-security
+    - app/api-reference/functions/fetch
+    - app/api-reference/file-conventions/loading
+    - app/api-reference/config/next-config-js/logging
+    - app/api-reference/config/next-config-js/taint
+---
+
+ستعرض لك هذه الصفحة كيف تجلب البيانات في [مكوّنات الخادم (Server Components)](#server-components) و[مكوّنات العميل (Client Components)](#client-components)، وكيف [تبثّ](#streaming) المكوّنات التي تعتمد على بيانات غير مخزّنة مؤقتًا.
+
+## جلب البيانات
+
+### مكوّنات الخادم
+
+يمكنك جلب البيانات في مكوّنات الخادم باستخدام أي عملية إدخال/إخراج غير متزامنة، مثل:
+
+1. [واجهة `fetch`](#with-the-fetch-api)
+2. [ORM أو قاعدة بيانات](#with-an-orm-or-database)
+
+#### باستخدام واجهة `fetch`
+
+لجلب البيانات باستخدام واجهة `fetch`، حوّل المكوّن إلى دالة غير متزامنة، ثم استخدم `await` مع استدعاء `fetch`. على سبيل المثال:
+
+```tsx filename="app/blog/page.tsx" switcher
+export default async function Page() {
+  const data = await fetch('https://api.vercel.app/blog')
+  const posts = await data.json()
+  return (
+    <ul>
+      {posts.map((post) => (
+        <li key={post.id}>{post.title}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+```jsx filename="app/blog/page.js" switcher
+export default async function Page() {
+  const data = await fetch('https://api.vercel.app/blog')
+  const posts = await data.json()
+  return (
+    <ul>
+      {posts.map((post) => (
+        <li key={post.id}>{post.title}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - طلبات `fetch` المتطابقة داخل شجرة مكوّنات React [تُحفظ نتائجها (memoization)](/docs/app/glossary#memoization) افتراضيًا، لذا يمكنك جلب البيانات في المكوّن الذي يحتاج إليها بدلًا من تمريرها عبر الخصائص (props) من مكوّن إلى آخر.
+> - طلبات `fetch` لا تُخزَّن مؤقتًا افتراضيًا، وتحجب تصيير الصفحة حتى يكتمل الطلب. استخدم التوجيه [`use cache`](/docs/app/api-reference/directives/use-cache) لتخزين النتائج مؤقتًا، أو غلّف المكوّن الذي يجلب البيانات بـ [`<Suspense>`](/docs/app/getting-started/caching#streaming-uncached-data) لبثّ البيانات الحديثة وقت الطلب. راجع [التخزين المؤقت](/docs/app/getting-started/caching) للتفاصيل.
+> - أثناء التطوير، يمكنك تسجيل استدعاءات `fetch` لتحصل على رؤية أوضح وتسهّل تصحيح الأخطاء. راجع [مرجع `logging`](/docs/app/api-reference/config/next-config-js/logging).
+
+#### باستخدام ORM أو قاعدة بيانات
+
+بما أن مكوّنات الخادم تُصيَّر على الخادم، فلن تُضمَّن بيانات الاعتماد ومنطق الاستعلام في حزمة العميل، وبذلك يمكنك تنفيذ استعلامات قاعدة البيانات بأمان باستخدام ORM أو عميل قاعدة بيانات.
+
+```tsx filename="app/blog/page.tsx" switcher
+import { db, posts } from '@/lib/db'
+
+export default async function Page() {
+  const allPosts = await db.select().from(posts)
+  return (
+    <ul>
+      {allPosts.map((post) => (
+        <li key={post.id}>{post.title}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+```jsx filename="app/blog/page.js" switcher
+import { db, posts } from '@/lib/db'
+
+export default async function Page() {
+  const allPosts = await db.select().from(posts)
+  return (
+    <ul>
+      {allPosts.map((post) => (
+        <li key={post.id}>{post.title}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+ومع ذلك، يجب أن تتأكد من مصادقة الطلبات وتفويضها بشكل صحيح. للاطلاع على أفضل الممارسات في تأمين الوصول إلى البيانات من جهة الخادم، راجع [دليل أمان البيانات](/docs/app/guides/data-security).
+
+### البثّ
+
+عندما تجلب البيانات في مكوّنات الخادم، تُجلب البيانات وتُصيَّر على الخادم مع كل طلب. وإذا كان لديك أي طلبات بيانات بطيئة، فسيُحجب تصيير المسار (route) كله حتى تُجلب كل البيانات.
+
+لتحسين زمن التحميل الأولي وتجربة المستخدم، يمكنك تقسيم الصفحة إلى _أجزاء_ أصغر وإرسالها تدريجيًا من الخادم إلى العميل. يسمى هذا البثّ (streaming). راجع [دليل البثّ](/docs/app/guides/streaming) لنظرة أعمق على طريقة عمل البثّ، بما في ذلك عقد HTTP، واعتبارات البنية التحتية، والمفاضلات في الأداء.
+
+<Image
+  alt="كيف يعمل التصيير على الخادم مع البثّ"
+  srcLight="/docs/light/server-rendering-with-streaming.png"
+  srcDark="/docs/dark/server-rendering-with-streaming.png"
+  width="1600"
+  height="785"
+/>
+
+هناك طريقتان لاستخدام البثّ في تطبيقك:
+
+1. تغليف صفحة بـ [ملف `loading.js`](#with-loadingjs)
+2. تغليف مكوّن بـ [`<Suspense>`](#with-suspense)
+
+> **معلومة مفيدة**: تُعامَل الروبوتات والزواحف (crawlers) معاملة مختلفة عن المتصفحات. ينتظر Next.js حتى ينتهي جلب البيانات، ثم يرسل الصفحة المصيَّرة بالكامل بدلًا من بثّها تدريجيًا. راجع [الروبوتات والزواحف](/docs/app/guides/streaming#bots-and-crawlers).
+
+#### باستخدام `loading.js`
+
+يمكنك إنشاء ملف `loading.js` في المجلد نفسه الذي توجد فيه صفحتك لبثّ **الصفحة بأكملها** أثناء جلب البيانات. على سبيل المثال، لبثّ `app/blog/page.js`، أضف الملف داخل المجلد `app/blog`.
+
+<Image
+  alt="بنية مجلد blog مع ملف loading.js"
+  srcLight="/docs/light/loading-file.png"
+  srcDark="/docs/dark/loading-file.png"
+  width="1600"
+  height="525"
+/>
+
+```tsx filename="app/blog/loading.tsx" switcher
+export default function Loading() {
+  // Define the Loading UI here
+  return <div>Loading...</div>
+}
+```
+
+```jsx filename="app/blog/loading.js" switcher
+export default function Loading() {
+  // Define the Loading UI here
+  return <div>Loading...</div>
+}
+```
+
+عند التنقل، سيرى المستخدم فورًا التخطيط (layout) و[حالة تحميل](#creating-meaningful-loading-states) أثناء تصيير الصفحة. ثم يحل المحتوى الجديد محل حالة التحميل تلقائيًا بمجرد اكتمال التصيير.
+
+<Image
+  alt="واجهة التحميل"
+  srcLight="/docs/light/loading-ui.png"
+  srcDark="/docs/dark/loading-ui.png"
+  width="1600"
+  height="691"
+/>
+
+خلف الكواليس، يكون `loading.js` [متداخلًا داخل `layout.js`](/docs/app/getting-started/project-structure#component-hierarchy)، ويغلّف ملف `page.js` وأي أبناء تحته تلقائيًا بحدّ `<Suspense>`.
+
+<Image
+  alt="نظرة عامة على loading.js"
+  srcLight="/docs/light/loading-overview.png"
+  srcDark="/docs/dark/loading-overview.png"
+  width="1600"
+  height="768"
+/>
+
+ولهذا السبب، فإن التخطيط الذي يصل إلى بيانات غير مخزّنة مؤقتًا أو بيانات وقت التشغيل (مثل `cookies()` أو `headers()` أو طلبات fetch غير المخزّنة مؤقتًا) لا يستخدم `loading.js` الموجود في مقطع المسار (route segment) نفسه محتوى بديلًا. بل يحجب التنقل حتى ينتهي تصيير التخطيط. تمنع [Cache Components](/docs/app/getting-started/caching) ذلك بإرشادك عبر خطأ يظهر وقت البناء.
+
+لإصلاح ذلك، غلّف الوصول غير المخزّن مؤقتًا بحدّ [`<Suspense>`](#with-suspense) خاص به مع محتوى بديل (fallback)، أو انقل جلب البيانات إلى `page.js` حيث يمكن لـ `loading.js` أن يغطّيه. راجع [`loading.js`](/docs/app/api-reference/file-conventions/loading) لمزيد من التفاصيل.
+
+ولهذا السبب، ورغم أن `loading.js` يعمل جيدًا في بثّ مقاطع المسار، يُوصى باستخدام `<Suspense>` أقرب إلى الوصول إلى بيانات وقت التشغيل أو البيانات غير المخزّنة مؤقتًا.
+
+#### باستخدام `<Suspense>`
+
+يتيح لك `<Suspense>` أن تكون أكثر دقة في تحديد أجزاء الصفحة التي تريد بثّها. على سبيل المثال، يمكنك عرض أي محتوى في الصفحة يقع خارج حدّ `<Suspense>` فورًا، وبثّ قائمة مقالات المدونة داخل الحدّ.
+
+```tsx filename="app/blog/page.tsx" switcher
+import { Suspense } from 'react'
+import BlogList from '@/components/BlogList'
+import BlogListSkeleton from '@/components/BlogListSkeleton'
+
+export default function BlogPage() {
+  return (
+    <div>
+      {/* This content will be sent to the client immediately */}
+      <header>
+        <h1>Welcome to the Blog</h1>
+        <p>Read the latest posts below.</p>
+      </header>
+      <main>
+        {/* If there's any dynamic content inside this boundary, it will be streamed in */}
+        <Suspense fallback={<BlogListSkeleton />}>
+          <BlogList />
+        </Suspense>
+      </main>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/blog/page.js" switcher
+import { Suspense } from 'react'
+import BlogList from '@/components/BlogList'
+import BlogListSkeleton from '@/components/BlogListSkeleton'
+
+export default function BlogPage() {
+  return (
+    <div>
+      {/* This content will be sent to the client immediately */}
+      <header>
+        <h1>Welcome to the Blog</h1>
+        <p>Read the latest posts below.</p>
+      </header>
+      <main>
+        {/* If there's any dynamic content inside this boundary, it will be streamed in */}
+        <Suspense fallback={<BlogListSkeleton />}>
+          <BlogList />
+        </Suspense>
+      </main>
+    </div>
+  )
+}
+```
+
+#### إنشاء حالات تحميل ذات معنى
+
+حالة التحميل الفورية هي واجهة بديلة (fallback UI) تُعرض للمستخدم مباشرةً بعد التنقل. للحصول على أفضل تجربة مستخدم، نوصي بتصميم حالات تحميل ذات معنى تساعد المستخدمين على فهم أن التطبيق يستجيب. على سبيل المثال، يمكنك استخدام الهياكل المؤقتة (skeletons) والمؤشرات الدوّارة (spinners)، أو جزء صغير لكنه ذو معنى من الشاشات القادمة مثل صورة الغلاف والعنوان وما إلى ذلك.
+
+أثناء التطوير، يمكنك معاينة حالة التحميل لمكوّناتك وفحصها باستخدام [React Devtools](https://react.dev/learn/react-developer-tools).
+
+### مكوّنات العميل
+
+هناك طريقتان لجلب البيانات في مكوّنات العميل، وذلك باستخدام:
+
+1. [واجهة `use`](https://react.dev/reference/react/use) في React
+2. مكتبة من المجتمع مثل [SWR](https://swr.vercel.app/) أو [React Query](https://tanstack.com/query/latest)
+
+#### بثّ البيانات باستخدام واجهة `use`
+
+يمكنك استخدام [واجهة `use`](https://react.dev/reference/react/use) في React لـ[بثّ](#streaming) البيانات من الخادم إلى العميل. ابدأ بجلب البيانات في مكوّن الخادم، ثم مرّر الوعد (promise) إلى مكوّن العميل كخاصية (prop):
+
+```tsx filename="app/blog/page.tsx" switcher
+import Posts from '@/app/ui/posts'
+import { Suspense } from 'react'
+
+export default function Page() {
+  // Don't await the data fetching function
+  const posts = getPosts()
+
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <Posts posts={posts} />
+    </Suspense>
+  )
+}
+```
+
+```jsx filename="app/blog/page.js" switcher
+import Posts from '@/app/ui/posts'
+import { Suspense } from 'react'
+
+export default function Page() {
+  // Don't await the data fetching function
+  const posts = getPosts()
+
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <Posts posts={posts} />
+    </Suspense>
+  )
+}
+```
+
+ثم، في مكوّن العميل، استخدم واجهة `use` لقراءة الوعد:
+
+```tsx filename="app/ui/posts.tsx" switcher
+'use client'
+import { use } from 'react'
+
+export default function Posts({
+  posts,
+}: {
+  posts: Promise<{ id: string; title: string }[]>
+}) {
+  const allPosts = use(posts)
+
+  return (
+    <ul>
+      {allPosts.map((post) => (
+        <li key={post.id}>{post.title}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+```jsx filename="app/ui/posts.js" switcher
+'use client'
+import { use } from 'react'
+
+export default function Posts({ posts }) {
+  const allPosts = use(posts)
+
+  return (
+    <ul>
+      {allPosts.map((post) => (
+        <li key={post.id}>{post.title}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+في المثال أعلاه، غُلِّف المكوّن `<Posts>` بـ[حدّ `<Suspense>`](https://react.dev/reference/react/Suspense). وهذا يعني أن المحتوى البديل (fallback) سيُعرض أثناء حلّ الوعد. اعرف المزيد عن [البثّ](#streaming).
+
+يمكنك حلّ الوعد على الخادم باستخدام `await` أو في مكوّن العميل باستخدام `use()`. يشرح توثيق React [متى تحلّ الوعد في مكوّن الخادم أو مكوّن العميل](https://react.dev/reference/react/use#resolve-promise-in-server-or-client-component). ولمشاركة وعد واحد مع عدة مكوّنات عميل بدلًا من تمريره كخاصية، وفّره عبر السياق (context). راجع [استخدام `use` في React داخل مزوّد السياق](/docs/app/guides/single-page-applications#using-reacts-use-within-a-context-provider).
+
+#### مكتبات المجتمع
+
+يمكنك استخدام مكتبة من المجتمع مثل [SWR](https://swr.vercel.app/) أو [React Query](https://tanstack.com/query/latest) لجلب البيانات في مكوّنات العميل. لهذه المكتبات قواعدها الخاصة في التخزين المؤقت والبثّ وميزات أخرى. على سبيل المثال، مع SWR:
+
+```tsx filename="app/blog/page.tsx" switcher
+'use client'
+import useSWR from 'swr'
+
+const fetcher = (url) => fetch(url).then((r) => r.json())
+
+export default function BlogPage() {
+  const { data, error, isLoading } = useSWR(
+    'https://api.vercel.app/blog',
+    fetcher
+  )
+
+  if (isLoading) return <div>Loading...</div>
+  if (error) return <div>Error: {error.message}</div>
+
+  return (
+    <ul>
+      {data.map((post: { id: string; title: string }) => (
+        <li key={post.id}>{post.title}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+```jsx filename="app/blog/page.js" switcher
+'use client'
+
+import useSWR from 'swr'
+
+const fetcher = (url) => fetch(url).then((r) => r.json())
+
+export default function BlogPage() {
+  const { data, error, isLoading } = useSWR(
+    'https://api.vercel.app/blog',
+    fetcher
+  )
+
+  if (isLoading) return <div>Loading...</div>
+  if (error) return <div>Error: {error.message}</div>
+
+  return (
+    <ul>
+      {data.map((post) => (
+        <li key={post.id}>{post.title}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching) لمعرفة الجلب المباشر من المتصفح، وتوفير بيانات أولية من مكوّن الخادم، وتنسيق ذاكرة التخزين المؤقت للمكتبة مع ذاكرتي التخزين المؤقت لـ Next.js على الخادم والعميل.
+
+## أمثلة
+
+### الجلب المتسلسل للبيانات
+
+يحدث الجلب المتسلسل للبيانات عندما يعتمد طلب على بيانات طلب آخر.
+
+على سبيل المثال، لا يمكن لـ `<Playlists>` جلب البيانات إلا بعد أن يكتمل `getArtist()` لأنه يحتاج إلى `artistID`:
+
+```tsx filename="app/artist/[username]/page.tsx" switcher
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ username: string }>
+}) {
+  const { username } = await params
+  // Get artist information
+  const artist = await getArtist(username)
+
+  return (
+    <>
+      <h1>{artist.name}</h1>
+      {/* Show fallback UI while the Playlists component is loading */}
+      <Suspense fallback={<div>Loading...</div>}>
+        {/* Pass the artist ID to the Playlists component */}
+        <Playlists artistID={artist.id} />
+      </Suspense>
+    </>
+  )
+}
+
+async function Playlists({ artistID }: { artistID: string }) {
+  // Use the artist ID to fetch playlists
+  const playlists = await getArtistPlaylists(artistID)
+
+  return (
+    <ul>
+      {playlists.map((playlist) => (
+        <li key={playlist.id}>{playlist.name}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+```jsx filename="app/artist/[username]/page.js" switcher
+export default async function Page({ params }) {
+  const { username } = await params
+  // Get artist information
+  const artist = await getArtist(username)
+
+  return (
+    <>
+      <h1>{artist.name}</h1>
+      {/* Show fallback UI while the Playlists component is loading */}
+      <Suspense fallback={<div>Loading...</div>}>
+        {/* Pass the artist ID to the Playlists component */}
+        <Playlists artistID={artist.id} />
+      </Suspense>
+    </>
+  )
+}
+
+async function Playlists({ artistID }) {
+  // Use the artist ID to fetch playlists
+  const playlists = await getArtistPlaylists(artistID)
+
+  return (
+    <ul>
+      {playlists.map((playlist) => (
+        <li key={playlist.id}>{playlist.name}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+في هذا المثال، يتيح `<Suspense>` بثّ قوائم التشغيل بعد تحميل بيانات الفنان. ومع ذلك، تظل الصفحة تنتظر بيانات الفنان قبل عرض أي شيء. لتجنب ذلك، يمكنك تغليف مكوّن الصفحة بأكمله بحدّ `<Suspense>` (على سبيل المثال، باستخدام [ملف `loading.js`](#with-loadingjs)) لعرض حالة تحميل فورًا.
+
+تأكد من أن مصدر بياناتك قادر على حلّ الطلب الأول بسرعة، لأنه يحجب كل ما بعده. وإذا لم تستطع تحسين الطلب أكثر، ففكّر في [تخزين](/docs/app/getting-started/caching) النتيجة مؤقتًا إذا كانت البيانات تتغير نادرًا.
+
+### الجلب المتوازي للبيانات
+
+يحدث الجلب المتوازي للبيانات عندما تُبدأ طلبات البيانات في مسار ما مبكرًا وتنطلق في الوقت نفسه.
+
+افتراضيًا، تُصيَّر [التخطيطات والصفحات](/docs/app/getting-started/layouts-and-pages) على التوازي. لذا يبدأ كل مقطع جلب البيانات في أبكر وقت ممكن.
+
+ومع ذلك، داخل _أي_ مكوّن، يمكن أن تظل عدة طلبات `async`/`await` متسلسلة إذا جاء أحدها بعد الآخر. على سبيل المثال، سيُحجب `getAlbums` حتى يكتمل `getArtist`:
+
+```tsx filename="app/artist/[username]/page.tsx" switcher
+import { getArtist, getAlbums } from '@/app/lib/data'
+
+export default async function Page({ params }) {
+  // These requests will be sequential
+  const { username } = await params
+  const artist = await getArtist(username)
+  const albums = await getAlbums(username)
+  return <div>{artist.name}</div>
+}
+```
+
+ابدأ عدة طلبات باستدعاء `fetch`، ثم انتظرها باستخدام [`Promise.all`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all). تبدأ الطلبات بمجرد استدعاء `fetch`.
+
+```tsx filename="app/artist/[username]/page.tsx" highlight={3,8,24} switcher
+import Albums from './albums'
+
+async function getArtist(username: string) {
+  const res = await fetch(`https://api.example.com/artist/${username}`)
+  return res.json()
+}
+
+async function getAlbums(username: string) {
+  const res = await fetch(`https://api.example.com/artist/${username}/albums`)
+  return res.json()
+}
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ username: string }>
+}) {
+  const { username } = await params
+
+  // Initiate requests
+  const artistData = getArtist(username)
+  const albumsData = getAlbums(username)
+
+  const [artist, albums] = await Promise.all([artistData, albumsData])
+
+  return (
+    <>
+      <h1>{artist.name}</h1>
+      <Albums list={albums} />
+    </>
+  )
+}
+```
+
+```jsx filename="app/artist/[username]/page.js" highlight={3,8,20} switcher
+import Albums from './albums'
+
+async function getArtist(username) {
+  const res = await fetch(`https://api.example.com/artist/${username}`)
+  return res.json()
+}
+
+async function getAlbums(username) {
+  const res = await fetch(`https://api.example.com/artist/${username}/albums`)
+  return res.json()
+}
+
+export default async function Page({ params }) {
+  const { username } = await params
+
+  // Initiate requests
+  const artistData = getArtist(username)
+  const albumsData = getAlbums(username)
+
+  const [artist, albums] = await Promise.all([artistData, albumsData])
+
+  return (
+    <>
+      <h1>{artist.name}</h1>
+      <Albums list={albums} />
+    </>
+  )
+}
+```
+
+> **معلومة مفيدة**: إذا فشل أحد الطلبات عند استخدام `Promise.all`، فستفشل العملية كلها. للتعامل مع ذلك، يمكنك استخدام الدالة [`Promise.allSettled`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled) بدلًا منها.
+
+### إعادة استخدام البيانات باستخدام `React.cache`
+
+للوصول إلى البيانات دون استخدام `fetch`، كاستعلام ORM أو قاعدة بيانات، غلّف الدالة بـ [`React.cache`](https://react.dev/reference/react/cache). عندها يمكن لعدة مكوّنات استدعاء الدالة ضمن الطلب نفسه مع مشاركة نتيجة واحدة:
+
+```ts filename="app/lib/user.ts" switcher
+import { cache } from 'react'
+import { db, eq, users } from '@/lib/db'
+
+export const getUser = cache(async (id: string) => {
+  return db.query.users.findFirst({
+    where: eq(users.id, id),
+  })
+})
+```
+
+```js filename="app/lib/user.js" switcher
+import { cache } from 'react'
+import { db, eq, users } from '@/lib/db'
+
+export const getUser = cache(async (id) => {
+  return db.query.users.findFirst({
+    where: eq(users.id, id),
+  })
+})
+```
+
+يمكن لمكوّنات الخادم استدعاء `getUser()` مباشرةً:
+
+```tsx filename="app/dashboard/page.tsx" switcher
+import { getUser } from '../lib/user'
+
+export default async function DashboardPage() {
+  const user = await getUser('1')
+
+  if (!user) {
+    return null
+  }
+
+  return <h1>Dashboard for {user.name}</h1>
+}
+```
+
+```jsx filename="app/dashboard/page.js" switcher
+import { getUser } from '../lib/user'
+
+export default async function DashboardPage() {
+  const user = await getUser('1')
+
+  if (!user) {
+    return null
+  }
+
+  return <h1>Dashboard for {user.name}</h1>
+}
+```
+
+بما أن `getUser` مغلَّفة بـ `React.cache`، فإن الاستدعاءات بالقيمة نفسها لـ `id` ضمن طلب واحد تُرجع النتيجة المحفوظة نفسها.
+
+> **معلومة مفيدة**: نطاق [`React.cache`](https://react.dev/reference/react/cache#caveats) هو الطلب الحالي فقط. يحصل كل طلب على نطاق حفظ نتائج خاص به دون أي مشاركة بين الطلبات.
+
+### التحميل المسبق للبيانات
+
+عندما يُصيَّر مكوّن بعد عمل حاجب آخر، يبدأ طلب بياناته متأخرًا حتى لو كانت مدخلات الطلب متاحة مسبقًا. يبدأ التحميل المسبق (preloading) الطلب مبكرًا ليعمل على التوازي مع ذلك العمل ويتجنب التسلسل المتتابع للطلبات (waterfall).
+
+لتحميل البيانات مسبقًا، استدعِ دالة جلب البيانات دون `await` قبل العمل الحاجب، ثم استدعِ الدالة نفسها في المكوّن الذي يستهلك النتيجة.
+
+يجب أن تزيل دالة جلب البيانات تكرار الاستدعاءات المتطابقة كي يتمكن المكوّن من إعادة استخدام الطلب الذي بدأ أثناء التحميل المسبق. استخدم إحدى الطرق التالية:
+
+- مع `fetch`، [تُحفظ نتيجة الطلبات المتطابقة تلقائيًا](/docs/app/api-reference/functions/fetch#memoization).
+- مع ORM أو قاعدة بيانات، غلّف دالة جلب البيانات بـ [`React.cache`](#reusing-data-with-reactcache).
+- مع Cache Components، أضف [`'use cache'`](/docs/app/api-reference/directives/use-cache) إلى دالة جلب البيانات. وإذا كانت الدالة تقرأ واجهات API الخاصة بالطلب مثل `cookies()` أو `headers()`، فاستخدم [`'use cache: private'`](/docs/app/api-reference/directives/use-cache-private).
+
+في بيئة الإنتاج، يمكن للاستدعاءات المتطابقة لدالة ذاكرة مؤقتة (Cache Function) خاصة (private) إعادة استخدام النتيجة نفسها ضمن الطلب الواحد. وهذا يتيح لمكوّن إعادة استخدام طلب بدأ أثناء التحميل المسبق دون تخزين النتيجة في ذاكرة تخزين مؤقت على الخادم عبر الطلبات.
+
+أبقِ دالة التحميل المسبق بجانب المكوّن الذي يستهلك البيانات. هذا يسهّل العثور على التبعية إذا نقلت المكوّن أو أزلته:
+
+```tsx filename="app/item/[id]/item.tsx" switcher
+async function getItem(id: string) {
+  const res = await fetch(`https://api.example.com/items/${id}`)
+  return res.json()
+}
+
+export const preload = (id: string) => {
+  void getItem(id)
+}
+
+export default async function Item({ id }: { id: string }) {
+  const item = await getItem(id)
+  return <div>{item.name}</div>
+}
+```
+
+```jsx filename="app/item/[id]/item.js" switcher
+async function getItem(id) {
+  const res = await fetch(`https://api.example.com/items/${id}`)
+  return res.json()
+}
+
+export const preload = (id) => {
+  void getItem(id)
+}
+
+export default async function Item({ id }) {
+  const item = await getItem(id)
+  return <div>{item.name}</div>
+}
+```
+
+استدعِ `preload()` قبل طلب حاجب آخر لبدء تحميل العنصر مبكرًا:
+
+```tsx filename="app/item/[id]/page.tsx" switcher
+import Item, { preload } from './item'
+import { checkIsAvailable } from '@/app/lib/data'
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+
+  preload(id)
+  const isAvailable = await checkIsAvailable(id)
+
+  return isAvailable ? <Item id={id} /> : null
+}
+```
+
+```jsx filename="app/item/[id]/page.js" switcher
+import Item, { preload } from './item'
+import { checkIsAvailable } from '@/app/lib/data'
+
+export default async function Page({ params }) {
+  const { id } = await params
+
+  preload(id)
+  const isAvailable = await checkIsAvailable(id)
+
+  return isAvailable ? <Item id={id} /> : null
+}
+```
+
+يستمر طلب العنصر بينما يعمل `checkIsAvailable()`. وإذا صيَّرت الصفحة `<Item>`، فإن استدعاء `fetch` المطابق يعيد استخدام الطلب الذي بدأه `preload()`.

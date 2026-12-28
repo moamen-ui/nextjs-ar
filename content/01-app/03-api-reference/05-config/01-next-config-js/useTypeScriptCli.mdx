@@ -1,0 +1,62 @@
+---
+title: useTypeScriptCli
+description: شغّل واجهة سطر أوامر TypeScript المحلية في المشروع لفحص الأنواع أثناء عمليات البناء للإنتاج.
+version: experimental
+---
+
+افتراضيًا، يشغّل `next build` الأمر `tsc` المحلي في المشروع بدلًا من تحميل واجهة برمجة مصرِّف TypeScript المكتوبة بلغة JavaScript. وهذا يدعم TypeScript 6 ويتيح استخدام [TypeScript 7](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) ما دامت واجهته البرمجية بلغة JavaScript غير متاحة.
+
+ثبّت TypeScript 7 في مشروعك:
+
+```bash package="pnpm"
+pnpm add -D typescript@^7
+```
+
+```bash package="npm"
+npm install -D typescript@^7
+```
+
+```bash package="yarn"
+yarn add -D typescript@^7
+```
+
+```bash package="bun"
+bun add -D typescript@^7
+```
+
+أداة الفحص عبر سطر الأوامر مفعّلة افتراضيًا. لاستخدام واجهة برمجة مصرِّف TypeScript المكتوبة بلغة JavaScript بدلًا منها، اضبط `experimental.useTypeScriptCli` على `false`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    useTypeScriptCli: false,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    useTypeScriptCli: false,
+  },
+}
+
+module.exports = nextConfig
+```
+
+إذا عطّلته أثناء استخدام TypeScript 7، يتوقف `next build` لأن واجهة برمجة مصرِّف TypeScript المكتوبة بلغة JavaScript غير متاحة.
+
+## السلوك
+
+- يواصل Next.js توليد `next-env.d.ts` وأنواع المسارات، وتطبيق إعدادات `tsconfig` الموصى بها، قبل تشغيل أداة الفحص.
+- تُطبع تشخيصات TypeScript مباشرةً من `tsc`. ولا تُطبَّق مقاطع الشيفرة الخاصة بـ Next.js ولا إعادة كتابة الأخطاء.
+- يُفحص المشروع كاملًا كما يحدده ملف `tsconfig` المضبوط، بما في ذلك ملفات الاختبار و`.next/dev/types` عند تضمينها. ولا يحدّ الخيار [`--debug-build-paths`](/docs/app/api-reference/cli/next#next-build-options) من هذه المجموعة، ويُصدر تحذيرًا عند دمجه مع أداة الفحص عبر سطر الأوامر.
+- يحدد [`typescript.tsconfigPath`](/docs/app/api-reference/config/typescript#custom-tsconfig-path) المشروع الذي يُمرَّر إلى `tsc`.
+- يتخطى [`typescript.ignoreBuildErrors`](/docs/app/api-reference/config/typescript#disabling-typescript-errors-in-production) خطوة فحص الأنواع، بما في ذلك أداة الفحص عبر سطر الأوامر.
+
+اعرف المزيد عن [استخدام TypeScript 7 مع Next.js](/docs/app/api-reference/config/typescript#using-typescript-7).

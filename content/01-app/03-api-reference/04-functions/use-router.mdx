@@ -1,0 +1,265 @@
+---
+title: useRouter
+description: مرجع API للخطّاف useRouter.
+---
+
+يتيح لك الخطّاف (Hook) `useRouter` تغيير المسارات برمجيًا داخل [مكوّنات العميل (Client Components)](/docs/app/getting-started/server-and-client-components).
+
+> **توصية:** استخدم [المكوّن `<Link>`](/docs/app/api-reference/components/link) للتنقل ما لم تكن لديك حاجة محددة لاستخدام `useRouter`.
+
+```tsx filename="app/example-client-component.tsx" switcher
+'use client'
+
+import { useRouter } from 'next/navigation'
+
+export default function Page() {
+  const router = useRouter()
+
+  return (
+    <button type="button" onClick={() => router.push('/dashboard')}>
+      Dashboard
+    </button>
+  )
+}
+```
+
+```jsx filename="app/example-client-component.js" switcher
+'use client'
+
+import { useRouter } from 'next/navigation'
+
+export default function Page() {
+  const router = useRouter()
+
+  return (
+    <button type="button" onClick={() => router.push('/dashboard')}>
+      Dashboard
+    </button>
+  )
+}
+```
+
+## `useRouter()`
+
+### `router.push()`
+
+```ts
+router.push(href: string, {
+  scroll: boolean
+  transitionTypes: string[]
+})
+```
+
+ينفّذ تنقلًا من جهة العميل إلى المسار المحدد. ويضيف مدخلًا جديدًا إلى [مكدّس سجل المتصفح](https://developer.mozilla.org/docs/Web/API/History_API). وتُمرَّر `transitionTypes` الاختيارية إلى [`React.addTransitionType`](https://react.dev/reference/react/addTransitionType) داخل انتقال (Transition) التنقل.
+
+### `router.replace()`
+
+```ts
+router.replace(href: string, {
+  scroll: boolean
+  transitionTypes: string[]
+})
+```
+
+ينفّذ تنقلًا من جهة العميل إلى المسار المحدد دون إضافة مدخل جديد إلى مكدّس سجل المتصفح. وتُمرَّر `transitionTypes` الاختيارية إلى [`React.addTransitionType`](https://react.dev/reference/react/addTransitionType) داخل انتقال (Transition) التنقل.
+
+### `router.refresh()`
+
+```ts
+router.refresh()
+```
+
+يحدّث المسار الحالي: بإرسال طلب جديد إلى الخادم، وإعادة تنفيذ طلبات البيانات، وإعادة تصيير مكوّنات الخادم (Server Components). ويدمج العميل حمولة React Server Component المحدَّثة دون فقدان حالة React من جهة العميل غير المتأثرة (مثل `useState`) ولا حالة المتصفح (مثل موضع التمرير). ويمسح هذا [ذاكرة العميل المؤقتة (Client Cache)](/docs/app/glossary#client-cache) للمسار الحالي، لكنه **لا** يُبطل ذاكرة التخزين المؤقت على الخادم. استخدم [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath) أو [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) لإبطال البيانات المخزّنة مؤقتًا على الخادم.
+
+### `router.prefetch()`
+
+```ts
+router.prefetch(
+  href: string,
+  options?: {
+    kind?: 'auto' | 'shell' | 'full' | 'prefetch' | 'navigation'
+    onInvalidate?: () => void
+  }
+)
+```
+
+يجلب [مسبقًا](/docs/app/getting-started/linking-and-navigating#prefetching) المسار المحدد للحصول على انتقالات أسرع من جهة العميل. ويتحكم الخيار `kind` الاختياري في مقدار ما يُجلب مسبقًا من المسار. ويُستدعى `onInvalidate` الاختياري، وهو دالة رد نداء (callback)، عندما [تصبح البيانات المجلوبة مسبقًا قديمة (stale)](/docs/app/guides/prefetching#extending-or-ejecting-link).
+
+ومع [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/api-reference/config/next-config-js/partialPrefetching)، يطابق كل استدعاء لـ `router.prefetch()` خيار جلب مسبق في `<Link>`:
+
+<div style={{ overflowX: 'auto', width: '100%' }}>
+
+| استدعاء `router.prefetch()`                     | `<Link>` المكافئ                           |
+| ----------------------------------------------- | ------------------------------------------ |
+| `router.prefetch(href)`                         | `<Link href={href}>`                       |
+| `router.prefetch(href, { kind: 'auto' })`       | `<Link href={href}>`                       |
+| `router.prefetch(href, { kind: 'shell' })`      | `<Link href={href} prefetch="shell">`      |
+| `router.prefetch(href, { kind: 'full' })`       | `<Link href={href} prefetch={true}>`       |
+| `router.prefetch(href, { kind: 'prefetch' })`   | `<Link href={href} prefetch="prefetch">`   |
+| `router.prefetch(href, { kind: 'navigation' })` | `<Link href={href} prefetch="navigation">` |
+
+</div>
+
+يجلب الخيار الافتراضي والخياران `'auto'` و`'shell'` مسبقًا [App Shell](/docs/app/glossary#app-shell) الخاص بالمسار. أما الخياران `'full'` و`'prefetch'` فيجلبان مسبقًا أيضًا مرحلة الجلب المسبق لكل رابط، بما في ذلك المحتوى الذي يلي [`await prefetch()`](/docs/app/api-reference/functions/prefetch).
+
+ويجلب الخيار `'navigation'` مسبقًا كذلك المحتوى المؤجَّل بواسطة [`await navigation()`](/docs/app/api-reference/functions/navigation). راجع [الجلب المسبق للمحتوى المؤجَّل لتنقل محتمل](/docs/app/api-reference/functions/navigation#prefetching-deferred-content-for-a-likely-navigation).
+
+### `router.back()`
+
+```ts
+router.back()
+```
+
+ينتقل إلى المسار السابق في مكدّس سجل المتصفح.
+
+### `router.forward()`
+
+```ts
+router.forward()
+```
+
+ينتقل إلى الصفحة التالية في مكدّس سجل المتصفح.
+
+لا يُفعّل `router.back()` و`router.forward()` حركات انتقال العرض (view transition). راجع [انتقالات العرض أثناء التنقل في سجل المتصفح](/docs/app/guides/view-transitions#browser-history-navigation).
+
+### `router.bfcacheId`
+
+معرّف نصي معتم (opaque) يخص مقطع المسار الحالي. يتغير عندما يُنشأ المقطع المحيط حديثًا بتنقل من نوع push أو replace، ويبقى كما هو عند التنقل للخلف/للأمام، وعند `router.refresh()`، وعند التنقل الذي يغيّر معاملات البحث أو الهاش فقط. راجع [`bfcacheId`](#bfcacheid) أدناه لمزيد من التفاصيل.
+
+> **معلومة مفيدة**:
+>
+> - يجب ألا ترسل عناوين URL غير موثوقة أو غير معقّمة إلى `router.push` أو `router.replace`، لأن ذلك قد يعرّض موقعك لثغرات البرمجة عبر المواقع (XSS). فعلى سبيل المثال، ستُنفَّذ عناوين `javascript:` المرسلة إلى `router.push` أو `router.replace` في سياق صفحتك.
+> - يجلب المكوّن `<Link>` المسارات مسبقًا تلقائيًا عندما تصبح مرئية في منفذ العرض (viewport).
+> - قد يعيد `refresh()` النتيجة نفسها إذا كانت طلبات fetch مخزّنة مؤقتًا. كما أن واجهات API الأخرى الخاصة بوقت الطلب، مثل `cookies` و`headers`، قد تغيّر الاستجابة.
+> - يُستدعى `onInvalidate` مرة واحدة على الأكثر لكل طلب جلب مسبق. وهو يشير إلى الوقت الذي قد ترغب فيه في تشغيل جلب مسبق جديد لبيانات المسار المحدَّثة.
+
+### الترحيل من `next/router`
+
+- يجب استيراد الخطّاف `useRouter` من `next/navigation` لا من `next/router` عند استخدام App Router
+- أُزيلت السلسلة النصية `pathname` وحلّ محلها [`usePathname()`](/docs/app/api-reference/functions/use-pathname)
+- أُزيل الكائن `query` وحلّ محله [`useSearchParams()`](/docs/app/api-reference/functions/use-search-params)
+- استُبدل `router.events`. [انظر أدناه.](#router-events)
+
+[اطّلع على دليل الترحيل الكامل](/docs/app/guides/migrating/app-router-migration).
+
+## أمثلة
+
+### أحداث الموجّه
+
+يمكنك الاستماع إلى تغيّرات الصفحة بالجمع بين خطّافات أخرى لمكوّنات العميل مثل `usePathname` و`useSearchParams`.
+
+```jsx filename="app/components/navigation-events.js"
+'use client'
+
+import { useEffect } from 'react'
+import { usePathname, useSearchParams } from 'next/navigation'
+
+export function NavigationEvents() {
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  useEffect(() => {
+    const url = `${pathname}?${searchParams}`
+    console.log(url)
+    // You can now use the current URL
+    // ...
+  }, [pathname, searchParams])
+
+  return null
+}
+```
+
+ويمكن استيراده في تخطيط (layout).
+
+```jsx filename="app/layout.js" highlight={2,10-12}
+import { Suspense } from 'react'
+import { NavigationEvents } from './components/navigation-events'
+
+export default function Layout({ children }) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+
+        <Suspense fallback={null}>
+          <NavigationEvents />
+        </Suspense>
+      </body>
+    </html>
+  )
+}
+```
+
+> **معلومة مفيدة**: يُغلَّف `<NavigationEvents>` بـ [حدّ `Suspense`](/docs/app/api-reference/file-conventions/loading#examples) لأن [`useSearchParams()`](/docs/app/api-reference/functions/use-search-params) يتسبب في التصيير من جهة العميل حتى أقرب حدّ `Suspense` أثناء [العرض المسبق (prerendering)](/docs/app/glossary#prerendering). ويستخدم [محتوى بديلًا فارغًا](/docs/app/guides/streaming#choosing-a-fallback) لأن تسجيل أحداث التنقل لا ينتج مخرجات مرئية. [اعرف المزيد](/docs/app/api-reference/functions/use-search-params#behavior).
+
+### تعطيل التمرير إلى الأعلى
+
+افتراضيًا، ينتقل Next.js بالتمرير إلى أعلى الصفحة عند التنقل إلى مسار جديد. ويمكنك تعطيل هذا السلوك بتمرير `scroll: false` إلى `router.push()` أو `router.replace()`.
+
+```tsx filename="app/example-client-component.tsx" switcher
+'use client'
+
+import { useRouter } from 'next/navigation'
+
+export default function Page() {
+  const router = useRouter()
+
+  return (
+    <button
+      type="button"
+      onClick={() => router.push('/dashboard', { scroll: false })}
+    >
+      Dashboard
+    </button>
+  )
+}
+```
+
+```jsx filename="app/example-client-component.jsx" switcher
+'use client'
+
+import { useRouter } from 'next/navigation'
+
+export default function Page() {
+  const router = useRouter()
+
+  return (
+    <button
+      type="button"
+      onClick={() => router.push('/dashboard', { scroll: false })}
+    >
+      Dashboard
+    </button>
+  )
+}
+```
+
+### `bfcacheId`
+
+`router.bfcacheId` معرّف نصي معتم (opaque) يخص مقطع المسار الحالي. يتغير عندما يُنشأ المقطع المحيط حديثًا بتنقل من نوع push أو replace، ويبقى كما هو عند التنقل للخلف/للأمام، وعند `router.refresh()`، وعند التنقل الذي يغيّر معاملات البحث أو الهاش فقط.
+
+والاستخدام الموصى به هو تمريره بوصفه `key` في React لإلغاء الاحتفاظ بالحالة عند التنقلات الجديدة، مع استعادتها عند التنقل للخلف/للأمام:
+
+```tsx filename="app/example/page.tsx"
+'use client'
+
+import { useRouter } from 'next/navigation'
+
+export default function Page() {
+  const { bfcacheId } = useRouter()
+  return <form key={bfcacheId}>{/* ... */}</form>
+}
+```
+
+عند تفعيل `cacheComponents`، يحتفظ App Router بحالة مكوّنات العميل عبر التنقلات باستخدام React `<Activity>`. وربط مكوّن بمفتاح (key) هو `bfcacheId` يعيد ضبطه عند كل تنقل جديد، مع الإبقاء على حالته عند التنقل للخلف/للأمام في المتصفح. راجع [حفظ حالة الواجهة](/docs/app/guides/preserving-ui-state) لمعرفة عمليات إعادة الضبط الموصى بها لكل نمط.
+
+> **معلومة مفيدة**:
+> بدلًا من `bfcacheId`، فضّل إعادة ضبط الحالة صراحةً في معالج حدث (مثل `onSubmit`) أو اشتقاق مفتاح من بياناتك (مثل معرّف مسودة قادم من الخادم). ولا تستخدم `bfcacheId` إلا كحل أخير، كما عند ترحيل قاعدة شيفرة قائمة.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `v16.5.0` | أُضيف الخيار `kind` إلى `router.prefetch`، بالقيم `'auto'` و`'shell'` و`'full'` و`'prefetch'` و`'navigation'`.               |
+| `v15.4.0` | أُضيفت دالة رد النداء الاختيارية `onInvalidate` إلى `router.prefetch`                                                       |
+| `v13.0.0` | أُضيف `useRouter` من `next/navigation`.                                                                                      |

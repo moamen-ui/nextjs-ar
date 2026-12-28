@@ -1,0 +1,25 @@
+---
+title: runtime
+description: مرجع API للخيار runtime في إعداد مقطع المسار.
+---
+
+يتيح لك الخيار `runtime` اختيار بيئة تشغيل JavaScript المستخدمة في تصيير مسارك.
+
+```tsx filename="layout.tsx | page.tsx | route.ts" switcher
+export const runtime = 'nodejs'
+// 'nodejs'
+```
+
+```js filename="layout.js | page.js | route.js" switcher
+export const runtime = 'nodejs'
+// 'nodejs'
+```
+
+- **`'nodejs'`** (الافتراضي)
+- **`'edge'`** (مهمل)
+
+> **معلومة مفيدة**:
+>
+> - Edge Runtime مهمل. أزل التصدير `runtime` من ملفات المسارات لديك. راجع [إهمال Edge Runtime](/docs/messages/edge-runtime-deprecated).
+> - عند تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، أزل التصدير `runtime`، بما في ذلك `runtime = 'nodejs'`. يستخدم Cache Components بيئة تشغيل Node.js الافتراضية ولا يدعم إعداد مقطع المسار `runtime`. راجع [الترحيل إلى Cache Components](/docs/app/guides/migrating-to-cache-components#runtime--edge).
+> - لا يمكن استخدام هذا الخيار في [الوكيل (Proxy)](/docs/app/api-reference/file-conventions/proxy).

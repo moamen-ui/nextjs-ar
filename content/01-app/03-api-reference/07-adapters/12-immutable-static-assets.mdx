@@ -1,0 +1,62 @@
+---
+title: دعم الأصول الثابتة غير القابلة للتغيير
+description: دعم الأصول الثابتة غير القابلة للتغيير في محوّل (adapter)
+---
+
+راجع [`config.supportsImmutableAssets`](/docs/app/api-reference/config/next-config-js/supportsImmutableAssets) للاطلاع على معلومات هذه الميزة الموجَّهة إلى المستخدم النهائي.
+
+عند تفعيل `config.supportsImmutableAssets`، يُخرج Next.js أصولًا ثابتة غير قابلة للتغيير معنونة بمحتواها (content-addressed) ضمن المسار العام `/_next/static/immutable/*`. ويمكن استخدام هذه البادئة للتمييز بين الأصول الثابتة غير القابلة للتغيير والأصول الثابتة القابلة للتغيير على مستوى CDN.
+
+وقت التشغيل، تُطلب هذه الأصول الثابتة غير القابلة للتغيير دون معامل الاستعلام `?dpl`، ولذلك تقع في مساحة أسماء (namespace) مشتركة بين عمليات النشر. يجب أن تضمن أن هذه الأصول غير قابلة للتغيير، فلا تتغير (حتى بعد نشر جديد) ولا تُحذف (ما دامت هناك عمليات نشر نشطة تستخدمها). قد يستخدم Next.js تجزئة محتوى مقتطعة وأقصر اسمًا للملف، ولذلك تحتوي `outputs.staticFiles[].immutableHash` على تجزئة المحتوى الكاملة التي يمكن استخدامها للتحقق من عدم حدوث تصادم بين التجزئات.
+
+يمكنك استخدام `config.outputHashSalt` لتعيين ملح (salt) لتجزئات المحتوى إذا أردت تدوير التجزئات لأي سبب (مثل اكتشاف تصادم في التجزئة).
+
+لاحظ أنك تحتاج إلى مواصلة دعم الأصول الثابتة القابلة للتغيير (التي قد تتغير بين عمليات النشر ويستمر طلبها مع معامل الاستعلام `?dpl`)، مثل مجلد `public` أو إصدارات Next.js الأقدم.
+
+> **معلومة مفيدة**: مع `output: 'standalone'`، لا تُفعَّل الأصول الثابتة غير القابلة للتغيير إلا عند ضبط محوّل. ويستدعي البناء `onBuildComplete` الخاص بالمحوّل قبل أن يكتب مجلد standalone، فيتمكن المحوّل من نشر الملفات غير القابلة للتغيير. وبدون محوّل، يُتجاهل `config.supportsImmutableAssets` في عمليات بناء standalone.
+
+## تنفيذ المحوّل
+
+عليك تنفيذ ما يلي:
+
+1. في `modifyConfig`، اضبط الخاصية `config.supportsImmutableAssets` على `true` (إن لم يضبطها المستخدم على `false`) للإشارة إلى أنك تدعم نشر الأصول الثابتة غير القابلة للتغيير، و
+2. في `onBuildComplete`، اقرأ الخاصية `outputs.staticFiles[].immutableHash` لتحديد الأصول الثابتة غير القابلة للتغيير التي يجب طلبها دون معامل الاستعلام `?dpl`.
+
+```js filename="my-adapter.js"
+/** @type {import('next').NextAdapter} */
+const adapter = {
+  name: 'my-custom-adapter',
+
+  async modifyConfig(config, { phase }) {
+    if (phase === 'phase-production-build') {
+      config.supportsImmutableAssets =
+        // Default to true, but allow users to opt-out
+        config.supportsImmutableAssets ?? true
+
+      // Optionally, pass a salt for the content hashes
+      // config.outputHashSalt = getSaltForCurrentProject()
+    }
+    return config
+  },
+
+  async onBuildComplete({ outputs }) {
+    for (const output of outputs.staticFiles) {
+      if (output.immutableHash != null) {
+        // This has to be requestable at `output.pathname`
+        // even without the `?dpl` query parameter.
+        uploadOrVerifyImmutableStaticAsset(
+          output.filePath,
+          output.pathname,
+          output.immutableHash
+        )
+      } else {
+        // This is a non-immutable static asset and will be requested with
+        // the `?dpl` query parameter, scoped to the deployment.
+        uploadStaticAsset(output.filePath, output.pathname)
+      }
+    }
+
+    // Process other outputs....
+  },
+}
+```

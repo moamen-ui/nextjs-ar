@@ -1,0 +1,147 @@
+---
+title: المستند المخصص
+description: وسّع ترميز المستند الافتراضي الذي يضيفه Next.js.
+---
+
+يمكن للمكوّن `Document` المخصص تعديل الوسمين `<html>` و`<body>` المستخدمين في تصيير [الصفحة](/docs/pages/building-your-application/routing/pages-and-layouts).
+
+لتجاوز `Document` الافتراضي، أنشئ الملف `pages/_document` كما هو موضح أدناه:
+
+```tsx filename="pages/_document.tsx" switcher
+import { Html, Head, Main, NextScript } from 'next/document'
+
+export default function Document() {
+  return (
+    <Html lang="en">
+      <Head />
+      <body>
+        <Main />
+        <NextScript />
+      </body>
+    </Html>
+  )
+}
+```
+
+```jsx filename="pages/_document.jsx" switcher
+import { Html, Head, Main, NextScript } from 'next/document'
+
+export default function Document() {
+  return (
+    <Html lang="en">
+      <Head />
+      <body>
+        <Main />
+        <NextScript />
+      </body>
+    </Html>
+  )
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - لا يُصيَّر `_document` إلا على الخادم، لذا لا يمكن استخدام معالجات الأحداث مثل `onClick` في هذا الملف.
+> - المكوّنات `<Html>` و`<Head />` و`<Main />` و`<NextScript />` مطلوبة لتُصيَّر الصفحة بصورة صحيحة.
+
+## محاذير
+
+- المكوّن `<Head />` المستخدم في `_document` يختلف عن [`next/head`](/docs/pages/api-reference/components/head). ينبغي ألا يُستخدم المكوّن `<Head />` هنا إلا لأي شيفرة `<head>` مشتركة بين جميع الصفحات. وفي جميع الحالات الأخرى، مثل الوسوم `<title>`، نوصي باستخدام [`next/head`](/docs/pages/api-reference/components/head) في صفحاتك أو مكوّناتك.
+- لن يهيّئ المتصفح مكوّنات React الموجودة خارج `<Main />`. _لا_ تضف منطق التطبيق هنا ولا CSS مخصصًا (مثل `styled-jsx`). وإذا احتجت إلى مكوّنات مشتركة في جميع صفحاتك (مثل قائمة أو شريط أدوات)، فاقرأ [التخطيطات](/docs/pages/building-your-application/routing/pages-and-layouts#layout-pattern) بدلًا من ذلك.
+- لا يدعم `Document` حاليًا [دوال جلب البيانات](/docs/pages/building-your-application/data-fetching) في Next.js مثل [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) أو [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props).
+
+## تخصيص `renderPage`
+
+تخصيص `renderPage` أمر متقدم، ولا يلزم إلا للمكتبات مثل CSS-in-JS لدعم التصيير من جهة الخادم. ولا يلزم مع الدعم المدمج لـ `styled-jsx`.
+
+**لا نوصي باستخدام هذا النمط.** بدلًا من ذلك، فكّر في [اعتماد](/docs/app/guides/migrating/app-router-migration) App Router تدريجيًا، فهو يتيح لك جلب البيانات للصفحات والتخطيطات بسهولة أكبر.
+
+```tsx filename="pages/_document.tsx" switcher
+import Document, {
+  Html,
+  Head,
+  Main,
+  NextScript,
+  DocumentContext,
+  DocumentInitialProps,
+} from 'next/document'
+
+class MyDocument extends Document {
+  static async getInitialProps(
+    ctx: DocumentContext
+  ): Promise<DocumentInitialProps> {
+    const originalRenderPage = ctx.renderPage
+
+    // Run the React rendering logic synchronously
+    ctx.renderPage = () =>
+      originalRenderPage({
+        // Useful for wrapping the whole react tree
+        enhanceApp: (App) => App,
+        // Useful for wrapping in a per-page basis
+        enhanceComponent: (Component) => Component,
+      })
+
+    // Run the parent `getInitialProps`, it now includes the custom `renderPage`
+    const initialProps = await Document.getInitialProps(ctx)
+
+    return initialProps
+  }
+
+  render() {
+    return (
+      <Html lang="en">
+        <Head />
+        <body>
+          <Main />
+          <NextScript />
+        </body>
+      </Html>
+    )
+  }
+}
+
+export default MyDocument
+```
+
+```jsx filename="pages/_document.jsx" switcher
+import Document, { Html, Head, Main, NextScript } from 'next/document'
+
+class MyDocument extends Document {
+  static async getInitialProps(ctx) {
+    const originalRenderPage = ctx.renderPage
+
+    // Run the React rendering logic synchronously
+    ctx.renderPage = () =>
+      originalRenderPage({
+        // Useful for wrapping the whole react tree
+        enhanceApp: (App) => App,
+        // Useful for wrapping in a per-page basis
+        enhanceComponent: (Component) => Component,
+      })
+
+    // Run the parent `getInitialProps`, it now includes the custom `renderPage`
+    const initialProps = await Document.getInitialProps(ctx)
+
+    return initialProps
+  }
+
+  render() {
+    return (
+      <Html lang="en">
+        <Head />
+        <body>
+          <Main />
+          <NextScript />
+        </body>
+      </Html>
+    )
+  }
+}
+
+export default MyDocument
+```
+
+> **معلومة مفيدة**:
+>
+> - لا يُستدعى `getInitialProps` في `_document` أثناء الانتقالات من جهة العميل.
+> - الكائن `ctx` في `_document` مكافئ للكائن المستلم في [`getInitialProps`](/docs/pages/api-reference/functions/get-initial-props#context-object)، مع إضافة `renderPage`.

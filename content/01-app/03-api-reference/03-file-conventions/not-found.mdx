@@ -1,0 +1,242 @@
+---
+title: not-found.js
+description: مرجع API لملف not-found.js.
+---
+
+يوفّر Next.js اصطلاحين للتعامل مع حالات «غير موجود»:
+
+- **`not-found.js`**: يُستخدم عند استدعاء الدالة [`notFound`](/docs/app/api-reference/functions/not-found) في مقطع مسار (route segment).
+- **`global-not-found.js`**: يُستخدم لتعريف صفحة 404 عامة للمسارات غير المطابقة في تطبيقك بأكمله. ويُعالَج هذا على مستوى التوجيه ولا يعتمد على تصيير تخطيط أو صفحة.
+
+## `not-found.js`
+
+يعرض ملف **not-found** واجهة المستخدم عندما ترمي الدالة [`notFound`](/docs/app/api-reference/functions/not-found) داخل مقطع مسار.
+
+قبل بدء البثّ، يُرجع Next.js رمز الحالة `404`. وبعد بدء البثّ يبقى رمز الحالة `200` وتُصيَّر واجهة not-found ضمن الاستجابة. يحقن Next.js الوسم `<meta name="robots" content="noindex" />` في الحالتين. راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes) للتفاصيل.
+
+```tsx filename="app/not-found.tsx" switcher
+import Link from 'next/link'
+
+export default function NotFound() {
+  return (
+    <div>
+      <h2>Not Found</h2>
+      <p>Could not find requested resource</p>
+      <Link href="/">Return Home</Link>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/not-found.js" switcher
+import Link from 'next/link'
+
+export default function NotFound() {
+  return (
+    <div>
+      <h2>Not Found</h2>
+      <p>Could not find requested resource</p>
+      <Link href="/">Return Home</Link>
+    </div>
+  )
+}
+```
+
+في [التسلسل الهرمي للمكوّنات](/docs/app/getting-started/project-structure#component-hierarchy)، يُصيَّر `not-found.js` بين `loading.js` و`page.js`. ويغلّفه حدّ `<Suspense>` القادم من `loading.js` وحدّ الخطأ القادم من `error.js` في المقطع نفسه.
+
+> **معلومة مفيدة**: تتبع واجهة «غير موجود» الافتراضية نظام الألوان في نظام التشغيل عبر `prefers-color-scheme` ولا تقرأ مظهرًا (theme) على مستوى التطبيق (مثل صنف class أو السمة `data-theme` على `<html>`). ولأنها تُصيَّر داخل تخطيطك الجذر، فإن أسرع طريقة لمطابقة مظهر صريح هي إضافة زوج قواعد أعلى تخصيصًا (specificity) في ورقة الأنماط العامة، يقتصر نطاقه على محدِّد مظهرك (theme selector)، مثل `html[data-theme='light'] body` و`html[data-theme='dark'] body`. وللتحكم الكامل في الترميز، قدّم ملف `not-found.js` الخاص بك.
+
+## `global-not-found.js` (تجريبي)
+
+يتيح لك الملف `global-not-found.js` تعريف صفحة 404 لتطبيقك بأكمله. وبخلاف `not-found.js` الذي يعمل على مستوى المسار، يُستخدم هذا الملف عندما لا يطابق عنوان URL المطلوب أي مسار على الإطلاق. وعندها **يتخطى Next.js التصيير** ويُرجع هذه الصفحة العامة مباشرةً.
+
+يتجاوز الملف `global-not-found.js` التصيير المعتاد لتطبيقك، مما يعني أنك ستحتاج إلى استيراد أي أنماط عامة أو خطوط أو تبعيات أخرى تحتاج إليها صفحة 404. ويشمل ذلك مظهرك (theme): لأن `global-not-found.js` يتجاوز تخطيطك، فإن نظام ألوان نظام التشغيل هو الإشارة الوحيدة التي تراها الواجهة الافتراضية، لذا طبّق مظهرك (بصنف class أو بسمة HTML) داخل هذا الملف.
+
+> **معلومة مفيدة**: قد تحسّن نسخة أصغر من أنماطك العامة وعائلة خطوط أبسط أداء هذه الصفحة.
+
+يفيد `global-not-found.js` عندما لا يمكنك بناء صفحة 404 باستخدام مزيج من `layout.js` و`not-found.js`. وقد يحدث هذا في حالتين:
+
+- يحتوي تطبيقك على عدة تخطيطات جذرية (مثل `app/(admin)/layout.tsx` و`app/(shop)/layout.tsx`)، فلا يوجد تخطيط واحد يمكن تركيب صفحة 404 عامة منه.
+- يُعرَّف تخطيطك الجذر باستخدام مقاطع ديناميكية في المستوى الأعلى (مثل `app/[country]/layout.tsx`)، مما يجعل تركيب صفحة 404 متسقة أصعب.
+
+لتفعيله، أضف الراية (flag) `globalNotFound` في `next.config.ts`:
+
+```tsx filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    globalNotFound: true,
+  },
+}
+
+export default nextConfig
+```
+
+ثم أنشئ ملفًا في جذر المجلد `app`: `app/global-not-found.js`:
+
+```tsx filename="app/global-not-found.tsx" switcher
+// Import global styles and fonts
+import './globals.css'
+import { Inter } from 'next/font/google'
+import type { Metadata } from 'next'
+
+const inter = Inter({ subsets: ['latin'] })
+
+export const metadata: Metadata = {
+  title: '404 - Page Not Found',
+  description: 'The page you are looking for does not exist.',
+}
+
+export default function GlobalNotFound() {
+  return (
+    <html lang="en" className={inter.className}>
+      <body>
+        <h1>404 - Page Not Found</h1>
+        <p>This page does not exist.</p>
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/global-not-found.js" switcher
+// Import global styles and fonts
+import './globals.css'
+import { Inter } from 'next/font/google'
+
+const inter = Inter({ subsets: ['latin'] })
+
+export const metadata = {
+  title: '404 - Page Not Found',
+  description: 'The page you are looking for does not exist.',
+}
+
+export default function GlobalNotFound() {
+  return (
+    <html lang="en" className={inter.className}>
+      <body>
+        <h1>404 - Page Not Found</h1>
+        <p>This page does not exist.</p>
+      </body>
+    </html>
+  )
+}
+```
+
+بخلاف `not-found.js`، يجب أن يُرجع هذا الملف مستند HTML كاملًا، يشمل الوسمين `<html>` و`<body>`.
+
+## المرجع
+
+### الخصائص
+
+لا تقبل مكوّنات `not-found.js` أو `global-not-found.js` أي خصائص (props).
+
+> **معلومة مفيدة**:
+>
+> - إضافةً إلى التقاط أخطاء `notFound()` المتوقعة، يعالج الملفان الجذريان `app/not-found.js` و`app/global-not-found.js` أي عناوين URL غير مطابقة في تطبيقك بأكمله. وهذا يعني أن المستخدمين الذين يزورون عنوان URL لا يعالجه تطبيقك ستُعرض لهم الواجهة المصدَّرة.
+> - يرسل Next.js كل ملف `not-found.js` مع كل مسار تحت مقطعه، لا مع الصفحات غير الموجودة فقط، ويحمّل مكوّنات العميل (Client Components) التي يستوردها في تلك الصفحات. وبالنسبة إلى `app/not-found.js` الجذري، فهذا يعني كل صفحة في تطبيقك، لذا فضّل استخدام مكوّنات الخادم (Server Components) و[`<Link>`](/docs/app/api-reference/components/link) هناك بدلًا من واجهة المستخدم التفاعلية.
+
+## أمثلة
+
+### جلب البيانات
+
+افتراضيًا، يكون `not-found` مكوّن خادم. ويمكنك جعله `async` لجلب البيانات وعرضها:
+
+```tsx filename="app/not-found.tsx" switcher
+import Link from 'next/link'
+import { headers } from 'next/headers'
+
+export default async function NotFound() {
+  const headersList = await headers()
+  const domain = headersList.get('host')
+  const data = await getSiteData(domain)
+  return (
+    <div>
+      <h2>Not Found: {data.name}</h2>
+      <p>Could not find requested resource</p>
+      <p>
+        View <Link href="/blog">all posts</Link>
+      </p>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/not-found.jsx" switcher
+import Link from 'next/link'
+import { headers } from 'next/headers'
+
+export default async function NotFound() {
+  const headersList = await headers()
+  const domain = headersList.get('host')
+  const data = await getSiteData(domain)
+  return (
+    <div>
+      <h2>Not Found: {data.name}</h2>
+      <p>Could not find requested resource</p>
+      <p>
+        View <Link href="/blog">all posts</Link>
+      </p>
+    </div>
+  )
+}
+```
+
+إذا كنت تحتاج إلى استخدام خطّافات مكوّنات العميل مثل `usePathname` لعرض محتوى بناءً على المسار، فيجب أن تجلب البيانات من جهة العميل بدلًا من ذلك.
+
+### البيانات الوصفية (Metadata)
+
+يدعم كل من `app/not-found.js` الجذري و`app/global-not-found.js` تصدير الكائن `metadata` أو الدالة [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata) لتخصيص `<title>` و`<meta>` وغيرها من وسوم head لصفحة 404:
+
+> **معلومة مفيدة**: يحقن Next.js تلقائيًا الوسم `<meta name="robots" content="noindex" />` في الصفحات التي تُرجع رمز الحالة 404، بما في ذلك صفحات `global-not-found.js`.
+
+```tsx filename="app/global-not-found.tsx" switcher
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Not Found',
+  description: 'The page you are looking for does not exist.',
+}
+
+export default function GlobalNotFound() {
+  return (
+    <html lang="en">
+      <body>
+        <div>
+          <h1>Not Found</h1>
+          <p>The page you are looking for does not exist.</p>
+        </div>
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/global-not-found.js" switcher
+export const metadata = {
+  title: 'Not Found',
+  description: 'The page you are looking for does not exist.',
+}
+
+export default function GlobalNotFound() {
+  return (
+    <html lang="en">
+      <body>
+        <div>
+          <h1>Not Found</h1>
+          <p>The page you are looking for does not exist.</p>
+        </div>
+      </body>
+    </html>
+  )
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                       |
+| --------- | --------------------------------------------------------------- |
+| `v15.4.0` | تم تقديم `global-not-found.js` (تجريبي).                        |
+| `v13.3.0` | الملف الجذري `app/not-found` يعالج عناوين URL غير المطابقة في التطبيق كله. |
+| `v13.0.0` | تم تقديم `not-found`.                                           |

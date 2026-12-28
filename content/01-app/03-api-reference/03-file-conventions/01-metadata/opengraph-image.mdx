@@ -1,0 +1,617 @@
+---
+title: opengraph-image وtwitter-image
+description: مرجع API لاصطلاحَي ملف صورة Open Graph وصورة Twitter.
+---
+
+يتيح لك اصطلاحا الملف `opengraph-image` و`twitter-image` تعيين صور Open Graph وصور Twitter لمقطع مسار (route segment).
+
+وهما مفيدان لتعيين الصور التي تظهر على الشبكات الاجتماعية وتطبيقات المراسلة عندما يشارك مستخدم رابطًا إلى موقعك.
+
+هناك طريقتان لتعيين صور Open Graph وصور Twitter:
+
+- [استخدام ملفات الصور (.jpg، .png، .gif)](#image-files-jpg-png-gif)
+- [استخدام الشيفرة لتوليد الصور (.js، .ts، .tsx)](#generate-images-using-code-js-ts-tsx)
+
+## الأسبقية مع تصديرات البيانات الوصفية
+
+تنطبق هذه القواعد على ملفات الصور الثابتة والصور المولَّدة معًا، وفقًا لـ[ترتيب البيانات الوصفية](/docs/app/api-reference/functions/generate-metadata#ordering):
+
+- **البيانات الوصفية للصفحة**: إن `openGraph.images` أو `twitter.images` المحددة صراحةً في الصفحة ضمن [كائن `metadata` أو الدالة `generateMetadata`](/docs/app/api-reference/functions/generate-metadata) تتجاوز ملف `opengraph-image` أو `twitter-image` المقابل. ويشمل ذلك الملفات الموجودة في المقطع نفسه والصور الموروثة من المقاطع الأب.
+- **البيانات الوصفية للتخطيط**: يمكن لملف الصورة الموجود في المجلد نفسه مع الصفحة أن يحل محل الصور التي يضبطها تخطيط (layout) في المقطع نفسه أو في مقطع أب. ينطبق هذا عندما تُغفل الصفحة الخاصية `images` المقابلة.
+
+على سبيل المثال، إذا عيّنت الصفحة `app/blog/page.tsx` القيمة `['/custom-og.png']` للحقل `openGraph.images`، فستستخدم الصفحة `/custom-og.png` حتى لو وُجد `app/blog/opengraph-image.png`.
+
+## كيف يحدد Next.js عناوين URL للصور
+
+بعد [اختيار الصورة](#precedence-with-metadata-exports)، يحدد Next.js عنوان URL للوسم `og:image` أو `twitter:image`. وبالنسبة إلى ملفات الصور الثابتة والصور المولَّدة بالشيفرة معًا، يمكن للبيئة أن تحدد عنوان URL الأساسي حتى لو عيّنت [`metadataBase`](/docs/app/api-reference/functions/generate-metadata#metadatabase).
+
+| البيئة                                     | عنوان URL الأساسي لصورة من ملف                                                                         |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| التطوير (`next dev`)                        | `localhost` مع منفذ خادم التطوير.                                                                   |
+| معاينة Vercel (Vercel Preview)، عند توفر عنوان URL للمعاينة | عنوان HTTPS من `VERCEL_BRANCH_URL`، أو `VERCEL_URL` إذا لم يتوفر عنوان الفرع.                 |
+| غير ذلك                                       | قيمة `metadataBase` المضبوطة، ثم عنوان HTTPS من `VERCEL_PROJECT_PRODUCTION_URL`، ثم `localhost`. |
+
+أما عناوين URL النسبية التي تعيّنها صراحةً في `openGraph.images` أو `twitter.images` أو `openGraph.url` أو `alternates.canonical` فتظل تستخدم `metadataBase` المضبوطة لديك.
+
+على سبيل المثال، عيّن `metadataBase` إلى `https://example.com` وشغّل `next dev` على المنفذ الافتراضي. إذا اختار Next.js الملف `app/blog/opengraph-image.png`، فسيستخدم عنوان URL للوسم `og:image` الأصل `http://localhost:3000`. وإذا عيّنت الصفحة `openGraph.images` إلى `['/custom-og.png']` كما في المثال أعلاه، فسيُحلّ `og:image` إلى `https://example.com/custom-og.png`.
+
+## ملفات الصور (.jpg، .png، .gif)
+
+استخدم ملف صورة لتعيين صورة المشاركة لمقطع مسار، وذلك بوضع ملف صورة باسم `opengraph-image` أو `twitter-image` في المقطع.
+
+سيفحص Next.js الملف ويضيف الوسوم المناسبة تلقائيًا إلى العنصر `<head>` في تطبيقك.
+
+| اصطلاح الملف                                 | أنواع الملفات المدعومة            |
+| ----------------------------------------------- | ------------------------------- |
+| [`opengraph-image`](#opengraph-image)           | `.jpg`, `.jpeg`, `.png`, `.gif` |
+| [`twitter-image`](#twitter-image)               | `.jpg`, `.jpeg`, `.png`, `.gif` |
+| [`opengraph-image.alt`](#opengraph-imagealttxt) | `.txt`                          |
+| [`twitter-image.alt`](#twitter-imagealttxt)     | `.txt`                          |
+
+> **معلومة مفيدة**:
+>
+> يجب ألا يتجاوز حجم ملف `twitter-image` [5MB](https://developer.x.com/en/docs/x-for-websites/cards/overview/summary)، ويجب ألا يتجاوز حجم ملف `opengraph-image` [8MB](https://developers.facebook.com/docs/sharing/webmasters/images). وإذا تجاوز حجم ملف الصورة هذين الحدّين، فسيفشل البناء.
+
+### `opengraph-image`
+
+أضف ملف صورة `opengraph-image.(jpg|jpeg|png|gif)` إلى أي مقطع مسار.
+
+```html filename="<head> output"
+<meta property="og:image" content="<generated>" />
+<meta property="og:image:type" content="<generated>" />
+<meta property="og:image:width" content="<generated>" />
+<meta property="og:image:height" content="<generated>" />
+```
+
+### `twitter-image`
+
+أضف ملف صورة `twitter-image.(jpg|jpeg|png|gif)` إلى أي مقطع مسار.
+
+```html filename="<head> output"
+<meta name="twitter:image" content="<generated>" />
+<meta name="twitter:image:type" content="<generated>" />
+<meta name="twitter:image:width" content="<generated>" />
+<meta name="twitter:image:height" content="<generated>" />
+```
+
+### `opengraph-image.alt.txt`
+
+أضف ملفًا مرافقًا `opengraph-image.alt.txt` في مقطع المسار نفسه الذي توجد فيه الصورة `opengraph-image.(jpg|jpeg|png|gif)` ليحمل نصها البديل.
+
+```txt filename="opengraph-image.alt.txt"
+About Acme
+```
+
+```html filename="<head> output"
+<meta property="og:image:alt" content="About Acme" />
+```
+
+### `twitter-image.alt.txt`
+
+أضف ملفًا مرافقًا `twitter-image.alt.txt` في مقطع المسار نفسه الذي توجد فيه الصورة `twitter-image.(jpg|jpeg|png|gif)` ليحمل نصها البديل.
+
+```txt filename="twitter-image.alt.txt"
+About Acme
+```
+
+```html filename="<head> output"
+<meta name="twitter:image:alt" content="About Acme" />
+```
+
+## توليد الصور باستخدام الشيفرة (.js، .ts، .tsx)
+
+بالإضافة إلى استخدام [ملفات الصور الجاهزة](#image-files-jpg-png-gif)، يمكنك **توليد** الصور برمجيًا باستخدام الشيفرة.
+
+ولّد صورة المشاركة لمقطع مسار بإنشاء مسار `opengraph-image` أو `twitter-image` يصدّر دالة بوصفها التصدير الافتراضي.
+
+| اصطلاح الملف   | أنواع الملفات المدعومة |
+| ----------------- | -------------------- |
+| `opengraph-image` | `.js`, `.ts`, `.tsx` |
+| `twitter-image`   | `.js`, `.ts`, `.tsx` |
+
+> **معلومة مفيدة**:
+>
+> - افتراضيًا، تخضع الصور المولَّدة لـ[**التحسين الثابت**](/docs/app/glossary#prerendering) (تُولَّد وقت البناء وتُخزَّن مؤقتًا) ما لم تستخدم [واجهات وقت الطلب](/docs/app/glossary#request-time-apis) أو بيانات غير مخزَّنة مؤقتًا.
+> - يمكنك توليد عدة صور في الملف نفسه باستخدام [`generateImageMetadata`](/docs/app/api-reference/functions/generate-image-metadata).
+> - `opengraph-image.js` و`twitter-image.js` معالجا مسار (Route Handlers) خاصان يُخزَّنان مؤقتًا افتراضيًا ما لم يستخدما [إحدى واجهات وقت الطلب](/docs/app/glossary#request-time-apis) أو خيار [الإعداد الديناميكي](/docs/app/guides/caching-without-cache-components#dynamic).
+
+أسهل طريقة لتوليد صورة هي استخدام واجهة [ImageResponse](/docs/app/api-reference/functions/image-response) من `next/og`.
+
+```tsx filename="app/about/opengraph-image.tsx" switcher
+import { ImageResponse } from 'next/og'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
+// Image metadata
+export const alt = 'About Acme'
+export const size = {
+  width: 1200,
+  height: 630,
+}
+
+export const contentType = 'image/png'
+
+const interSemiBold = await readFile(
+  join(process.cwd(), 'assets/Inter-SemiBold.ttf')
+)
+
+// Image generation
+export default async function Image() {
+  return new ImageResponse(
+    // ImageResponse JSX element
+    <div
+      style={{
+        fontSize: 128,
+        background: 'white',
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      About Acme
+    </div>,
+    // ImageResponse options
+    {
+      // For convenience, we can re-use the exported opengraph-image
+      // size config to also set the ImageResponse's width and height.
+      ...size,
+      fonts: [
+        {
+          name: 'Inter',
+          data: interSemiBold,
+          style: 'normal',
+          weight: 400,
+        },
+      ],
+    }
+  )
+}
+```
+
+```jsx filename="app/about/opengraph-image.js" switcher
+import { ImageResponse } from 'next/og'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
+// Image metadata
+export const alt = 'About Acme'
+export const size = {
+  width: 1200,
+  height: 630,
+}
+
+export const contentType = 'image/png'
+
+const interSemiBold = await readFile(
+  join(process.cwd(), 'assets/Inter-SemiBold.ttf')
+)
+
+// Image generation
+export default async function Image() {
+  return new ImageResponse(
+    // ImageResponse JSX element
+    <div
+      style={{
+        fontSize: 128,
+        background: 'white',
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      About Acme
+    </div>,
+    // ImageResponse options
+    {
+      // For convenience, we can re-use the exported opengraph-image
+      // size config to also set the ImageResponse's width and height.
+      ...size,
+      fonts: [
+        {
+          name: 'Inter',
+          data: interSemiBold,
+          style: 'normal',
+          weight: 400,
+        },
+      ],
+    }
+  )
+}
+```
+
+```html filename="<head> output"
+<meta property="og:image" content="<generated>" />
+<meta property="og:image:alt" content="About Acme" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+```
+
+### الخصائص
+
+تتلقى الدالة المُصدَّرة افتراضيًا الخصائص (props) التالية:
+
+#### `params` (اختياري)
+
+وعد (promise) يُحلّ إلى كائن يحتوي على كائن [معاملات المسار الديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes) من المقطع الجذر نزولًا إلى المقطع الذي يوجد فيه `opengraph-image` أو `twitter-image`.
+
+> **معلومة مفيدة**: إذا استخدمت [`generateImageMetadata`](/docs/app/api-reference/functions/generate-image-metadata)، فستتلقى الدالة أيضًا الخاصية `id`، وهي وعد يُحلّ إلى قيمة `id` من أحد العناصر التي أرجعتها `generateImageMetadata`.
+
+```tsx filename="app/shop/[slug]/opengraph-image.tsx" switcher
+export default async function Image({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  // ...
+}
+```
+
+```jsx filename="app/shop/[slug]/opengraph-image.js" switcher
+export default async function Image({ params }) {
+  const { slug } = await params
+  // ...
+}
+```
+
+| المسار                                      | عنوان URL         | `params`                           |
+| ------------------------------------------ | ----------- | ---------------------------------- |
+| `app/shop/opengraph-image.js`              | `/shop`     | `undefined`                        |
+| `app/shop/[slug]/opengraph-image.js`       | `/shop/1`   | `Promise<{ slug: '1' }>`           |
+| `app/shop/[tag]/[item]/opengraph-image.js` | `/shop/1/2` | `Promise<{ tag: '1', item: '2' }>` |
+
+### القيمة المُرجعة
+
+يجب أن تُرجع الدالة المُصدَّرة افتراضيًا كائن `Response`.
+
+> **معلومة مفيدة**: `ImageResponse` يحقق نوع القيمة المُرجعة هذا.
+
+### تصديرات الإعداد
+
+يمكنك اختياريًا إعداد البيانات الوصفية للصورة بتصدير المتغيرات `alt` و`size` و`contentType` من المسار `opengraph-image` أو `twitter-image`.
+
+| الخيار                        | النوع                                                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [`alt`](#alt)                 | `string`                                                                                                        |
+| [`size`](#size)               | `{ width: number; height: number }`                                                                             |
+| [`contentType`](#contenttype) | `string` - [نوع MIME للصورة](https://developer.mozilla.org/docs/Web/HTTP/Basics_of_HTTP/MIME_types#image_types) |
+
+#### `alt`
+
+```tsx filename="opengraph-image.tsx | twitter-image.tsx" switcher
+export const alt = 'My images alt text'
+
+export default function Image() {}
+```
+
+```jsx filename="opengraph-image.js | twitter-image.js" switcher
+export const alt = 'My images alt text'
+
+export default function Image() {}
+```
+
+```html filename="<head> output"
+<meta property="og:image:alt" content="My images alt text" />
+```
+
+#### `size`
+
+```tsx filename="opengraph-image.tsx | twitter-image.tsx" switcher
+export const size = { width: 1200, height: 630 }
+
+export default function Image() {}
+```
+
+```jsx filename="opengraph-image.js | twitter-image.js" switcher
+export const size = { width: 1200, height: 630 }
+
+export default function Image() {}
+```
+
+```html filename="<head> output"
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+```
+
+#### `contentType`
+
+```tsx filename="opengraph-image.tsx | twitter-image.tsx" switcher
+export const contentType = 'image/png'
+
+export default function Image() {}
+```
+
+```jsx filename="opengraph-image.js | twitter-image.js" switcher
+export const contentType = 'image/png'
+
+export default function Image() {}
+```
+
+```html filename="<head> output"
+<meta property="og:image:type" content="image/png" />
+```
+
+#### إعداد مقطع المسار (Route Segment Config)
+
+`opengraph-image` و`twitter-image` هما [معالجا مسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) متخصصان يمكنهما استخدام خيارات [إعداد مقطع المسار](/docs/app/api-reference/file-conventions/route-segment-config) نفسها التي تستخدمها الصفحات والتخطيطات.
+
+### أمثلة
+
+#### استخدام بيانات خارجية
+
+يستخدم هذا المثال الكائن `params` وبيانات خارجية لتوليد الصورة.
+
+> **معلومة مفيدة**:
+> افتراضيًا، ستخضع هذه الصورة المولَّدة للتحسين الثابت. يمكنك ضبط [`options`](/docs/app/api-reference/functions/fetch) الخاصة بكل `fetch` على حدة، أو [خيارات](/docs/app/guides/caching-without-cache-components#route-segment-config-revalidate) مقاطع المسار، لتغيير هذا السلوك.
+
+```tsx filename="app/posts/[slug]/opengraph-image.tsx" switcher
+import { ImageResponse } from 'next/og'
+
+export const alt = 'About Acme'
+export const size = {
+  width: 1200,
+  height: 630,
+}
+export const contentType = 'image/png'
+
+export default async function Image({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  const post = await fetch(`https://.../posts/${slug}`).then((res) =>
+    res.json()
+  )
+
+  return new ImageResponse(
+    <div
+      style={{
+        fontSize: 48,
+        background: 'white',
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {post.title}
+    </div>,
+    {
+      ...size,
+    }
+  )
+}
+```
+
+```jsx filename="app/posts/[slug]/opengraph-image.js" switcher
+import { ImageResponse } from 'next/og'
+
+export const alt = 'About Acme'
+export const size = {
+  width: 1200,
+  height: 630,
+}
+export const contentType = 'image/png'
+
+export default async function Image({ params }) {
+  const { slug } = await params
+  const post = await fetch(`https://.../posts/${slug}`).then((res) =>
+    res.json()
+  )
+
+  return new ImageResponse(
+    <div
+      style={{
+        fontSize: 48,
+        background: 'white',
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {post.title}
+    </div>,
+    {
+      ...size,
+    }
+  )
+}
+```
+
+#### استخدام بيئة تشغيل Node.js مع أصول محلية
+
+تستخدم هذه الأمثلة بيئة تشغيل Node.js لجلب صورة محلية من نظام الملفات وتمريرها إلى السمة `src` للعنصر `<img>`، إما على هيئة سلسلة base64 أو `ArrayBuffer`. حدّد موضع الأصل المحلي نسبةً إلى جذر المشروع، لا نسبةً إلى الملف المصدري للمثال.
+
+لا يعتمد الأصل على بيانات الطلب، لذا اقرأه مرة واحدة على مستوى الوحدة (module scope). راجع [القيم المتوقعة](/docs/app/getting-started/caching#predictable-values).
+
+```tsx filename="app/opengraph-image.tsx" switcher
+import { ImageResponse } from 'next/og'
+import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
+
+const logoData = await readFile(join(process.cwd(), 'logo.png'), 'base64')
+const logoSrc = `data:image/png;base64,${logoData}`
+
+export default async function Image() {
+  return new ImageResponse(
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <img src={logoSrc} height="100" />
+    </div>
+  )
+}
+```
+
+```jsx filename="app/opengraph-image.js" switcher
+import { ImageResponse } from 'next/og'
+import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
+
+const logoData = await readFile(join(process.cwd(), 'logo.png'), 'base64')
+const logoSrc = `data:image/png;base64,${logoData}`
+
+export default async function Image() {
+  return new ImageResponse(
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <img src={logoSrc} height="100" />
+    </div>
+  )
+}
+```
+
+لا يُعدّ تمرير `ArrayBuffer` إلى السمة `src` للعنصر `<img>` جزءًا من مواصفة HTML. يدعمه محرك التصيير الذي يستخدمه `next/og`، لكن لأن تعريفات TypeScript تتبع المواصفة، فستحتاج إلى التوجيه `@ts-expect-error` أو ما يشبهه لاستخدام هذه [الميزة](https://github.com/vercel/satori/issues/606#issuecomment-2144000453).
+
+```tsx filename="app/opengraph-image.tsx" switcher
+import { ImageResponse } from 'next/og'
+import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
+
+const logoData = await readFile(join(process.cwd(), 'logo.png'))
+const logoSrc = Uint8Array.from(logoData).buffer
+
+export default async function Image() {
+  return new ImageResponse(
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {/* @ts-expect-error Satori accepts ArrayBuffer/typed arrays for <img src> at runtime */}
+      <img src={logoSrc} height="100" />
+    </div>
+  )
+}
+```
+
+```jsx filename="app/opengraph-image.js" switcher
+import { ImageResponse } from 'next/og'
+import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
+
+const logoData = await readFile(join(process.cwd(), 'logo.png'))
+const logoSrc = Uint8Array.from(logoData).buffer
+
+export default async function Image() {
+  return new ImageResponse(
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <img src={logoSrc} height="100" />
+    </div>
+  )
+}
+```
+
+## استكشاف الأخطاء وإصلاحها
+
+### عدم استخدام صورة مبنية على ملف
+
+إذا كانت صفحة تستخدم صورة مختلفة عن ملف `opengraph-image` أو `twitter-image` الموجود معها:
+
+1. افحص وسم meta الذي تصيّره الصفحة، `og:image` أو `twitter:image`، لمعرفة عنوان URL للصورة المختارة. فقد يظل مسار صورة مبني على ملف يقدّم صورة حتى لو كانت البيانات الوصفية للصفحة تشير إلى غيرها.
+2. تحقق من وجود `openGraph.images` أو `twitter.images` في [تصدير البيانات الوصفية](#precedence-with-metadata-exports) للصفحة، بما في ذلك الخصائص المنسوخة من كائنات مشتركة.
+3. احذف الخاصية `images` المقابلة بالكامل لاستخدام الملف الموجود معها.
+
+> **معلومة مفيدة**: تعيين `images` إلى `[]` أو `null` أو `undefined` يظل يتجاوز الصورة المبنية على ملف. وبالنسبة إلى Twitter، فإن `[]` وحدها تمنع أيضًا الرجوع الاحتياطي إلى صور Open Graph المحدَّدة.
+
+### اختفاء صورة موروثة
+
+عندما يعرّف مسار ابن `openGraph` أو `twitter` دون `images` وليس لديه ملف صورة موجود معه، فقد يفقد الصور الموروثة. راجع [دمج البيانات الوصفية](/docs/app/api-reference/functions/generate-metadata#merging) لمعرفة كيفية الاحتفاظ بالحقول الموروثة.
+
+### استخدام صورة في مقطع شامل (catch-all)
+
+لا يمكن وضع ملفات `opengraph-image` و`twitter-image` داخل مقطع [شامل (catch-all)](/docs/app/api-reference/file-conventions/dynamic-routes#catch-all-segments) (`[...slug]`) أو [شامل اختياري (optional catch-all)](/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments) (`[[...slug]]`). يجب أن يكون المقطع الشامل آخر مقطع في المسار، ولذلك لا يمكن أبدًا مطابقة مسار صورة مثل `/blog/[...slug]/opengraph-image`. ويُبلّغ Next.js عن خطأ لهذه الملفات.
+
+بدلًا من ذلك، قدّم الصورة من [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route) خارج المقطع الشامل، وأشِر إليها من [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata):
+
+```tsx filename="app/og/[...slug]/route.tsx" switcher
+import { ImageResponse } from 'next/og'
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ slug: string[] }> }
+) {
+  const { slug } = await params
+
+  return new ImageResponse(
+    <div style={{ fontSize: 64, display: 'flex' }}>{slug.join(' / ')}</div>,
+    { width: 1200, height: 630 }
+  )
+}
+```
+
+```jsx filename="app/og/[...slug]/route.js" switcher
+import { ImageResponse } from 'next/og'
+
+export async function GET(request, { params }) {
+  const { slug } = await params
+
+  return new ImageResponse(
+    <div style={{ fontSize: 64, display: 'flex' }}>{slug.join(' / ')}</div>,
+    { width: 1200, height: 630 }
+  )
+}
+```
+
+```tsx filename="app/blog/[...slug]/page.tsx" switcher
+import type { Metadata } from 'next'
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string[] }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const image = `/og/${slug.map(encodeURIComponent).join('/')}`
+
+  return {
+    openGraph: { images: [image] },
+    twitter: { images: [image] },
+  }
+}
+```
+
+```jsx filename="app/blog/[...slug]/page.js" switcher
+export async function generateMetadata({ params }) {
+  const { slug } = await params
+  const image = `/og/${slug.map(encodeURIComponent).join('/')}`
+
+  return {
+    openGraph: { images: [image] },
+    twitter: { images: [image] },
+  }
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                              |
+| --------- | ---------------------------------------------------- |
+| `v16.0.0` | أصبحت `params` الآن وعدًا يُحلّ إلى كائن |
+| `v13.3.0` | أُضيفت `opengraph-image` و`twitter-image`.    |

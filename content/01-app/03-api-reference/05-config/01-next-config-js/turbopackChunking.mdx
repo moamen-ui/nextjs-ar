@@ -1,0 +1,236 @@
+---
+title: turbopackChunking
+description: اضبط كيفية تقسيم Turbopack شيفرة JavaScript من جهة العميل ومن جهة الخادم إلى أجزاء (chunks) في الإنتاج.
+version: experimental
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+<AppOnly>
+
+يتيح لك `experimental.turbopackChunking` ضبط مقسِّم شيفرة JavaScript
+في Turbopack للإنتاج. وتتيح لك هذه الخيارات تغيير الافتراضات التي يبنيها المقسِّم على سلوك
+المستخدمين، وتعديل عتبات الحجم الخام التي يستخدمها، وتفعيل الميزة التجريبية
+المسماة أجزاء المكوّنات (component chunks).
+
+</AppOnly>
+
+<PagesOnly>
+
+يتيح لك `experimental.turbopackChunking` ضبط مقسِّم شيفرة JavaScript
+في Turbopack للإنتاج. وتتيح لك هذه الخيارات تغيير الافتراضات التي يبنيها المقسِّم على سلوك
+المستخدمين وتعديل عتبات الحجم الخام التي يستخدمها.
+
+</PagesOnly>
+
+افتراضيًا يُضبط تقسيم Turbopack على النحو التالي:
+
+<AppOnly>
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig = {
+  experimental: {
+    turbopackChunking: {
+      minChunkSize: 20000,
+      maxChunkCountPerGroup: 40,
+      maxMergeChunkSize: 80000,
+      maxChunkSize: 400000,
+      minServerChunkSize: 1600,
+      maxMergeServerChunkSize: 40000,
+      maxServerChunkSize: 4000000,
+      minComponentChunkSize: 8000,
+      generateComponentChunks: false,
+    },
+  },
+} satisfies NextConfig
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    turbopackChunking: {
+      minChunkSize: 20000,
+      maxChunkCountPerGroup: 40,
+      maxMergeChunkSize: 80000,
+      maxChunkSize: 400000,
+      minServerChunkSize: 1600,
+      maxMergeServerChunkSize: 40000,
+      maxServerChunkSize: 4000000,
+      minComponentChunkSize: 8000,
+      generateComponentChunks: false,
+    },
+  },
+}
+
+module.exports = nextConfig
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig = {
+  experimental: {
+    turbopackChunking: {
+      minChunkSize: 20000,
+      maxChunkCountPerGroup: 40,
+      maxMergeChunkSize: 80000,
+      maxChunkSize: 400000,
+      minServerChunkSize: 1600,
+      maxMergeServerChunkSize: 40000,
+      maxServerChunkSize: 4000000,
+    },
+  },
+} satisfies NextConfig
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    turbopackChunking: {
+      minChunkSize: 20000,
+      maxChunkCountPerGroup: 40,
+      maxMergeChunkSize: 80000,
+      maxChunkSize: 400000,
+      minServerChunkSize: 1600,
+      maxMergeServerChunkSize: 40000,
+      maxServerChunkSize: 4000000,
+    },
+  },
+}
+
+module.exports = nextConfig
+```
+
+</PagesOnly>
+
+## عتبات الحجم
+
+تتحكم الخيارات التالية في مدى حرص Turbopack على دمج الأجزاء من جهة العميل، وفي الحجم الذي يُسمح للجزء
+أن يصل إليه. الأحجام بالبايت من الشيفرة غير المضغوطة. وعند تفعيل التصغير (minification)
+(وهو الافتراضي) يصغّر Turbopack كل وحدة قبل التقسيم، لذا تُقاس الأحجام على الشيفرة المصغّرة؛
+وإلا فتُقاس على الشيفرة غير المصغّرة.
+
+- **`minChunkSize`** (الافتراضي `20000`): سيتجنب Turbopack إنشاء أكثر
+  من جزء واحد أصغر من هذا الحجم، وذلك بدمج الأجزاء الصغيرة في أجزاء أكبر.
+  ورفع هذا الرقم ينتج أجزاء أقل وأكبر. أما خفضه
+  فينتج أجزاء أكثر وأصغر.
+- **`maxChunkCountPerGroup`** (الافتراضي `40`): لن يُخرج Turbopack أكثر من
+  هذا العدد من الأجزاء لكل مجموعة أجزاء (chunk group) (مثل مسار أو استيراد ديناميكي). وخفض
+  هذا الرقم يؤدي إلى دمج أشد وإلى طلبات شبكة أقل
+  لكل صفحة. أما رفعه فينتج أجزاء أصغر ويزيد احتمال
+  العثور في ذاكرة التخزين المؤقت (cache hit) عند التنقل.
+- **`maxMergeChunkSize`** (الافتراضي `80000`): لا يدمج Turbopack أبدًا جزءًا
+  أكبر من هذا الحجم مع أجزاء أخرى. ويمنع هذا تكرار الشيفرة في الأجزاء الكبيرة
+  عبر عدة أجزاء ناتجة كبيرة.
+- **`maxChunkSize`** (الافتراضي `400000`): الحد الأقصى للحجم المقدَّر
+  لجزء JavaScript من جهة العميل، ويُطبَّق قدر الإمكان (best-effort). لا يدمج Turbopack الأجزاء أبدًا في أجزاء أكبر
+  من هذا الحجم، ويقسّم الأجزاء التي تتجاوزه بمفردها إلى أجزاء أصغر.
+  ويرتّب وحداتها بحسب المعرّف ويفضّل التقسيم حيث تختلف المسارات
+  أكثر (مثلًا بين حزمتين)، مما يُبقي التقسيم حتميًا ويساعد على
+  تجنب تغيّر أجزاء غير ذات صلة. وللبقاء تحت الحد قد ينشئ
+  أجزاء أصغر من `minChunkSize` أو أجزاء أكثر من `maxChunkCountPerGroup`. ووحدة
+  واحدة أكبر من هذا الحجم تنتج مع ذلك جزءًا أكبر. ويجب أن تكون قيمته
+  3 أضعاف `minChunkSize` على الأقل، ويجب ألا تكون قيمة `maxMergeChunkSize` أكبر منه.
+  وإلا يزيد Turbopack قيمة `maxChunkSize` أو يخفض قيمة
+  `maxMergeChunkSize` وفقًا لذلك، ويعرض تحذيرًا. اضبطه على `0` لتعطيل
+  الحد.
+
+المفاضلة في دمج الأجزاء هي أنه يحسّن الأداء عند تحميل الصفحة الأول
+على حساب أداء التنقل. وذلك لأن كل طلب شبكة إضافي مكلف، غير أن الأجزاء الأصغر أرجح أن
+يُعاد استخدامها عبر الصفحات.
+
+> **معلومة مفيدة**: العتبات الافتراضية و`requestCost`، بما فيها عتبات أجزاء الخادم
+> أدناه، مضبوطة للشيفرة المصغّرة. وإذا عطّلت التصغير فإن الافتراضات نفسها
+> تُقاس على الشيفرة غير المصغّرة، مما ينتج أجزاء أكثر وأصغر.
+
+## أجزاء الخادم
+
+تنطبق عتبات الحجم أعلاه على JavaScript من جهة العميل فقط. أما JavaScript من جهة الخادم فيستخدم
+عتبات منفصلة:
+
+- **`minServerChunkSize`** (الافتراضي `1600`): سيتجنب Turbopack إنشاء أكثر من جزء خادم واحد
+  لـ Node.js أصغر من هذا الحجم، وذلك بدمج الأجزاء الصغيرة في أجزاء أكبر، ما لم
+  يكن للحد الأقصى لحجم الجزء الأسبقية.
+- **`maxMergeServerChunkSize`** (الافتراضي `40000`): لا يدمج Turbopack أبدًا جزء خادم لـ Node.js
+  أكبر من هذا الحجم مع أجزاء أخرى.
+- **`maxServerChunkSize`** (الافتراضي `4000000`): مثل `maxChunkSize`، لكن لأجزاء JavaScript
+  من جهة الخادم (Node.js وedge) بدلًا من أجزاء العميل. وفي Node.js يجب أن يكون 3 أضعاف
+  `minServerChunkSize` على الأقل، ويجب ألا تكون قيمة `maxMergeServerChunkSize` أكبر منه. وإلا يزيد Turbopack
+  قيمة `maxServerChunkSize` أو يخفض قيمة `maxMergeServerChunkSize` وفقًا لذلك، ويعرض
+  تحذيرًا. اضبطه على `0` لتعطيل حد الحجم الأقصى.
+
+لا يُطبَّق `minServerChunkSize` و`maxMergeServerChunkSize` على Edge Runtime. إذ يستخدم Edge
+حدًا أدنى قدره 8 KB، ويستخدم قيمة `maxServerChunkSize` الفعلية حدًا للدمج. وإذا كان حده الأقصى
+مفعّلًا لكنه أقل من 3 أضعاف ذلك الحد الأدنى (24 KB)، فإنه يُزاد مع عرض تحذير.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    turbopackChunking: {
+      minServerChunkSize: 4000,
+      maxMergeServerChunkSize: 80000,
+    },
+  },
+}
+
+module.exports = nextConfig
+```
+
+<AppOnly>
+
+## أجزاء المكوّنات
+
+إنتاج أجزاء المكوّنات ميزة تجريبية تهدف إلى منحك فوائد تحميل الصفحة الأول
+في الأجزاء المدمجة دون التضحية بإمكانية إعادة الاستخدام. تتيح هذه الميزة لبيئة
+التشغيل أن تختار ديناميكيًا بين تحميل جزء مدمج كملف واحد، أو
+تحميل أجزاء المكوّنات التي لا تملكها بعد فقط. وإضافة إلى ذلك، لا يُعاد تنزيل الأجزاء التي
+سبق تحميلها ضمن جزء مدمج.
+
+وهذا يتجنب إعادة تنزيل JavaScript التي يملكها المتصفح أصلًا عند التنقل.
+
+- **`generateComponentChunks`** (الافتراضي `false`): عند تفعيله، يُخرج كل جزء إنتاج
+  مدمج أجزاء المكوّنات المكوِّنة له إلى جانبه، بحيث
+  تستطيع بيئة تشغيل المتصفح جلب أجزاء المكوّنات منفردة.
+- **`minComponentChunkSize`** (الافتراضي `8000`): تُدمج أجزاء المكوّنات الأصغر من
+  هذا الحجم في مكوّن واحد بدلًا من إخراجها منفردة،
+  لتجنب إنتاج أجزاء صغيرة جدًا كثيرة.
+
+</AppOnly>
+
+## الأساليب الاستدلالية
+
+تغيّر هذه الخيارات الافتراضات التي يبنيها المقسِّم عند تقدير
+جدوى دمج جزأين.
+
+- **`clusters`** (مصفوفة من مصفوفات `RegExp`، مثل
+  `[[/^\/dashboard/, /^\/settings/]]`): مجموعات من المسارات تُزار معًا عادةً،
+  وتُطابَق مع اسم المسار (pathname). يفترض Turbopack أن
+  التنقلات يُرجَّح أن تبقى داخل المجموعة، لذا يزداد ميله إلى دمج الأجزاء
+  المشتركة بين مسارات المجموعة.
+- **`firstPageLoadPriority`** (رقم بين `0` و`1`): مقدار الوزن الذي يُعطى
+  لفائدة دمج الأجزاء في تحميل صفحة واحدة. القيم الأعلى
+  تزيد الميل إلى الدمج. وإذا لم تكن لديك قيمة أفضل، فإن معدل الارتداد (bounce rate)
+  في موقعك تقدير جيد.
+- **`priorityRoutes`** (مصفوفة من `RegExp`): المسارات التي كثيرًا ما تكون
+  أول صفحة يصل إليها الزائر (مثل الصفحة الرئيسية). تُدمج حزم العميل الخاصة بها
+  بقدر أكبر لتقليل تكلفة الطلبات لمسار واحد، على حساب
+  طلبات إضافية عند التنقل إلى صفحات أخرى.
+- **`priorityBoost`** (الافتراضي `1.5`): مُضاعِف لاحتمال الطلب الواحد
+  في مسارات `priorityRoutes`. القيم الأعلى تدمج حزم تلك المسارات
+  بقدر أكبر.
+- **`requestCost`** (الافتراضي `80000`): التكلفة المقدَّرة لطلب
+  إضافي، بالبايت من الشيفرة غير المضغوطة. القيم الأكبر
+  تنحاز إلى أجزاء أقل وأكبر وطلبات أقل إجمالًا.

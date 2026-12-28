@@ -1,0 +1,21 @@
+---
+title: middleware.js
+description: مرجع API لملف middleware.js (مهمل، وأُعيدت تسميته إلى proxy.js).
+version: draft
+related:
+  title: اعرف المزيد عن الوكيل (Proxy)
+  links:
+    - app/api-reference/file-conventions/proxy
+---
+
+أصبح اصطلاح الملف `middleware.js` **مهملًا** في Next.js 16 وأُعيدت تسميته إلى [`proxy.js`](/docs/app/api-reference/file-conventions/proxy).
+
+تبقى جميع الوظائف كما هي، وإنما تغيّر اسما الملف والتصدير فقط. راجع قسم [الترحيل إلى Proxy](/docs/app/api-reference/file-conventions/proxy#migration-to-proxy) لمعرفة كيفية الترحيل.
+
+يمكنك الترحيل تلقائيًا بتشغيل:
+
+```bash
+npx @next/codemod@canary middleware-to-proxy .
+```
+
+للاطلاع على التوثيق الكامل، راجع [مرجع API لـ `proxy.js`](/docs/app/api-reference/file-conventions/proxy).

@@ -1,0 +1,163 @@
+---
+title: كيف تهيّئ PostCSS في Next.js
+nav_title: PostCSS
+description: وسّع إعدادات PostCSS والإضافات التي يضيفها Next.js بإعداداتك وإضافاتك الخاصة.
+---
+
+## السلوك الافتراضي
+
+يستخدم Next.js أداة PostCSS لتصريف CSS ضمن [دعمه المدمج لـ CSS](/docs/app/getting-started/css).
+
+بعد التثبيت مباشرةً ودون أي إعداد، يصرّف Next.js ملفات CSS مع التحويلات التالية:
+
+- يضيف [Autoprefixer](https://github.com/postcss/autoprefixer) تلقائيًا بادئات المتصفحات (vendor prefixes) إلى قواعد CSS (وصولًا إلى IE11).
+- تُصحَّح [أخطاء Flexbox بين المتصفحات](https://github.com/philipwalton/flexbugs) لتعمل وفق [المواصفة](https://www.w3.org/TR/css-flexbox-1/).
+- تُصرَّف ميزات CSS الجديدة تلقائيًا لتتوافق مع Internet Explorer 11:
+  - [الخاصية `all`](https://developer.mozilla.org/docs/Web/CSS/all)
+  - [خصائص الفصل (Break)](https://developer.mozilla.org/docs/Web/CSS/break-after)
+  - [الخاصية `font-variant`](https://developer.mozilla.org/docs/Web/CSS/font-variant)
+  - [خصائص المسافات (Gap)](https://developer.mozilla.org/docs/Web/CSS/gap)
+  - [نطاقات استعلامات الوسائط (Media Query Ranges)](https://developer.mozilla.org/docs/Web/CSS/Media_Queries/Using_media_queries#Syntax_improvements_in_Level_4)
+
+افتراضيًا، **لا تُصرَّف** [CSS Grid](https://www.w3.org/TR/css-grid-1/) و[الخصائص المخصصة (Custom Properties)](https://developer.mozilla.org/docs/Web/CSS/var) (متغيرات CSS) لدعم IE11.
+
+لتصريف [CSS Grid Layout](https://developer.mozilla.org/docs/Web/CSS/grid) لـ IE11، يمكنك وضع التعليق التالي في أعلى ملف CSS:
+
+```css
+/* autoprefixer grid: autoplace */
+```
+
+يمكنك أيضًا تفعيل دعم IE11 لـ [CSS Grid Layout](https://developer.mozilla.org/docs/Web/CSS/grid)
+في مشروعك بالكامل عبر ضبط autoprefixer بالإعداد الموضح أدناه (مطوي).
+راجع ["تخصيص الإضافات"](#customizing-plugins) أدناه للمزيد من المعلومات.
+
+<details>
+  <summary>انقر لعرض الإعداد الذي يفعّل CSS Grid Layout</summary>
+
+```json filename="postcss.config.json"
+{
+  "plugins": [
+    "postcss-flexbugs-fixes",
+    [
+      "postcss-preset-env",
+      {
+        "autoprefixer": {
+          "flexbox": "no-2009",
+          "grid": "autoplace"
+        },
+        "stage": 3,
+        "features": {
+          "custom-properties": false
+        }
+      }
+    ]
+  ]
+}
+```
+
+</details>
+
+لا تُصرَّف متغيرات CSS لأنه [لا يمكن فعل ذلك بأمان](https://github.com/MadLittleMods/postcss-css-variables#caveats).
+وإذا كان لا بد من استخدام المتغيرات، ففكّر في استخدام شيء مثل [متغيرات Sass](https://sass-lang.com/documentation/variables) التي يزيلها [Sass](https://sass-lang.com/) أثناء التصريف.
+
+## تخصيص المتصفحات المستهدفة
+
+يتيح لك Next.js ضبط المتصفحات المستهدفة (لـ [Autoprefixer](https://github.com/postcss/autoprefixer) وميزات CSS المصرَّفة) عبر [Browserslist](https://github.com/browserslist/browserslist).
+
+لتخصيص browserslist، أنشئ المفتاح `browserslist` في ملف `package.json` هكذا:
+
+```json filename="package.json"
+{
+  "browserslist": [">0.3%", "not dead", "not op_mini all"]
+}
+```
+
+يمكنك استخدام أداة [browsersl.ist](https://browsersl.ist/?q=%3E0.3%25%2C+not+ie+11%2C+not+dead%2C+not+op_mini+all) لترى بصريًا المتصفحات التي تستهدفها.
+
+## وحدات CSS (CSS Modules)
+
+لا حاجة إلى أي إعداد لدعم وحدات CSS. ولتفعيل وحدات CSS لملف ما، غيّر امتداد الملف إلى `.module.css`.
+
+يمكنك معرفة المزيد عن [دعم Next.js لوحدات CSS هنا](/docs/app/getting-started/css).
+
+## تخصيص الإضافات
+
+> **تحذير**: عندما تعرّف ملف إعداد PostCSS مخصصًا، يعطّل Next.js **بالكامل** [السلوك الافتراضي](#default-behavior).
+> احرص على ضبط جميع الميزات التي تحتاج إلى تصريفها يدويًا، بما في ذلك [Autoprefixer](https://github.com/postcss/autoprefixer).
+> كما يجب أن تثبّت يدويًا أي إضافات (plugins) واردة في إعدادك المخصص، أي `npm install postcss-flexbugs-fixes postcss-preset-env`.
+
+لتخصيص إعدادات PostCSS، أنشئ ملف `postcss.config.json` في جذر مشروعك.
+
+هذا هو الإعداد الافتراضي الذي يستخدمه Next.js:
+
+```json filename="postcss.config.json"
+{
+  "plugins": [
+    "postcss-flexbugs-fixes",
+    [
+      "postcss-preset-env",
+      {
+        "autoprefixer": {
+          "flexbox": "no-2009"
+        },
+        "stage": 3,
+        "features": {
+          "custom-properties": false
+        }
+      }
+    ]
+  ]
+}
+```
+
+> **معلومة مفيدة**: يسمح Next.js أيضًا بتسمية الملف `.postcssrc.json`، أو بقراءة الإعدادات من المفتاح `postcss` في `package.json`.
+
+ويمكن أيضًا ضبط PostCSS بملف `postcss.config.js`، وهو مفيد عندما تريد تضمين الإضافات بشروط بحسب البيئة:
+
+```js filename="postcss.config.js"
+module.exports = {
+  plugins:
+    process.env.NODE_ENV === 'production'
+      ? [
+          'postcss-flexbugs-fixes',
+          [
+            'postcss-preset-env',
+            {
+              autoprefixer: {
+                flexbox: 'no-2009',
+              },
+              stage: 3,
+              features: {
+                'custom-properties': false,
+              },
+            },
+          ],
+        ]
+      : [
+          // No transformations in development
+        ],
+}
+```
+
+> **معلومة مفيدة**: يسمح Next.js أيضًا بتسمية الملف `.postcssrc.js`.
+
+**لا تستخدم `require()`** لاستيراد إضافات PostCSS. يجب تمرير الإضافات كسلاسل نصية.
+
+> **معلومة مفيدة**: إذا كان `postcss.config.js` لديك يحتاج إلى دعم أدوات أخرى غير Next.js في المشروع نفسه، فعليك استخدام الصيغة المتوافقة القائمة على الكائنات بدلًا من ذلك:
+>
+> ```js
+> module.exports = {
+>   plugins: {
+>     'postcss-flexbugs-fixes': {},
+>     'postcss-preset-env': {
+>       autoprefixer: {
+>         flexbox: 'no-2009',
+>       },
+>       stage: 3,
+>       features: {
+>         'custom-properties': false,
+>       },
+>     },
+>   },
+> }
+> ```

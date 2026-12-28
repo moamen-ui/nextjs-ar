@@ -1,0 +1,21 @@
+---
+title: expireTime
+description: خصّص مدة انتهاء stale-while-revalidate للصفحات التي تفعّل ISR.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يمكنك تحديد مدة انتهاء `stale-while-revalidate` مخصصة تستهلكها شبكات CDN في ترويسة `Cache-Control` للصفحات التي تفعّل ISR.
+
+افتح `next.config.js` وأضف إعداد `expireTime`:
+
+```js filename="next.config.js"
+module.exports = {
+  // one hour in seconds
+  expireTime: 3600,
+}
+```
+
+الآن عند إرسال ترويسة `Cache-Control`، ستُحسب مدة الانتهاء بحسب فترة إعادة التحقق المحددة.
+
+فمثلًا، إذا كانت فترة إعادة التحقق لمسار ما 15 دقيقة ومدة الانتهاء ساعة واحدة، فستكون ترويسة `Cache-Control` المولّدة `s-maxage=900, stale-while-revalidate=2700`، بحيث يمكن أن تبقى قديمة (stale) مدة تقل 15 دقيقة عن مدة الانتهاء المضبوطة.

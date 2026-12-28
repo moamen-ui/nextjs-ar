@@ -1,0 +1,595 @@
+---
+title: useRouter
+description: تعرّف على واجهة API الخاصة بموجّه Next.js، وكيفية الوصول إلى نسخة الموجّه في صفحتك باستخدام خطّاف useRouter.
+---
+
+إذا أردت الوصول إلى [كائن `router`](#router-object) داخل أي مكوّن دالّي في تطبيقك، فيمكنك استخدام خطّاف `useRouter`، وإليك المثال التالي:
+
+```jsx
+import { useRouter } from 'next/router'
+
+function ActiveLink({ children, href }) {
+  const router = useRouter()
+  const style = {
+    marginRight: 10,
+    color: router.asPath === href ? 'red' : 'black',
+  }
+
+  const handleClick = (e) => {
+    e.preventDefault()
+    router.push(href)
+  }
+
+  return (
+    <a href={href} onClick={handleClick} style={style}>
+      {children}
+    </a>
+  )
+}
+
+export default ActiveLink
+```
+
+> `useRouter` هو [خطّاف React](https://react.dev/learn#using-hooks)، أي أنه لا يمكن استخدامه مع الأصناف (classes). يمكنك إما استخدام [withRouter](#withrouter) أو تغليف الصنف داخل مكوّن دالّي.
+
+## كائن `router`
+
+فيما يلي تعريف كائن `router` الذي يُرجعه كلٌّ من [`useRouter`](#top) و[`withRouter`](#withrouter):
+
+- `pathname`: `String` - المسار الذي يأتي بعد `/pages` لملف المسار (route) الحالي. ولذلك لا يشمل `basePath` ولا `locale` ولا الشرطة المائلة اللاحقة (`trailingSlash: true`).
+- `query`: `Object` - سلسلة الاستعلام محوَّلة إلى كائن، وتشمل معاملات [المسار الديناميكي](/docs/pages/building-your-application/routing/dynamic-routes). ويكون كائنًا فارغًا أثناء العرض المسبق إذا كانت الصفحة لا تستخدم [التصيير من جهة الخادم](/docs/pages/building-your-application/data-fetching/get-server-side-props). قيمته الافتراضية `{}`
+- `asPath`: `String` - المسار كما يظهر في المتصفح، ويشمل معاملات البحث ويراعي إعداد `trailingSlash`. ولا يشمل `basePath` ولا `locale`.
+- `isFallback`: `boolean` - يبيّن ما إذا كانت الصفحة الحالية في [وضع fallback](/docs/pages/api-reference/functions/get-static-paths#fallback-true).
+- `basePath`: `String` - قيمة [basePath](/docs/app/api-reference/config/next-config-js/basePath) النشطة (إن كان مفعّلًا).
+- `locale`: `String` - اللغة المحلية (locale) النشطة (إن كانت مفعّلة).
+- `locales`: `String[]` - جميع اللغات المحلية المدعومة (إن كانت مفعّلة).
+- `defaultLocale`: `String` - اللغة المحلية الافتراضية الحالية (إن كانت مفعّلة).
+- `domainLocales`: `Array<{domain, defaultLocale, locales}>` - أي لغات محلية مرتبطة بنطاقات تم إعدادها.
+- `isReady`: `boolean` - يبيّن ما إذا كانت حقول الموجّه محدَّثة على جهة العميل وجاهزة للاستخدام. يجب استخدامه داخل دوال `useEffect` فقط، لا للتصيير الشرطي على الخادم. راجع الوثائق ذات الصلة لحالة الاستخدام مع [الصفحات المحسّنة تلقائيًا تحسينًا ثابتًا](/docs/pages/building-your-application/rendering/automatic-static-optimization)
+- `isPreview`: `boolean` - يبيّن ما إذا كان التطبيق حاليًا في [وضع المعاينة](/docs/pages/guides/preview-mode).
+
+> قد يؤدي استخدام الحقل `asPath` إلى عدم تطابق بين العميل والخادم إذا صُيّرت الصفحة باستخدام التصيير من جهة الخادم أو [التحسين الثابت التلقائي](/docs/pages/building-your-application/rendering/automatic-static-optimization). تجنّب استخدام `asPath` حتى تصبح قيمة الحقل `isReady` هي `true`.
+
+يتضمن `router` الدوال التالية:
+
+### router.push
+
+تتعامل مع الانتقالات على جهة العميل، وهذه الدالة مفيدة في الحالات التي لا يكفي فيها [`next/link`](/docs/pages/api-reference/components/link).
+
+```js
+router.push(url, as, options)
+```
+
+- `url`: `UrlObject | String` - عنوان URL الذي ستنتقل إليه (راجع [وثائق وحدة URL في Node.js](https://nodejs.org/api/url.html#legacy-urlobject) لمعرفة خصائص `UrlObject`).
+- `as`: `UrlObject | String` - مُزخرِف اختياري للمسار الذي سيظهر في شريط عنوان URL بالمتصفح. قبل Next.js 9.5.3 كان يُستخدم للمسارات الديناميكية.
+- `options` - كائن اختياري بخيارات الإعداد التالية:
+  - `scroll` - قيمة منطقية اختيارية، تتحكم في التمرير إلى أعلى الصفحة بعد التنقل. قيمتها الافتراضية `true`
+  - [`shallow`](/docs/pages/building-your-application/routing/linking-and-navigating#shallow-routing): تحديث مسار الصفحة الحالية دون إعادة تشغيل [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) أو [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props) أو [`getInitialProps`](/docs/pages/api-reference/functions/get-initial-props). قيمته الافتراضية `false`
+  - `locale` - سلسلة نصية اختيارية، تحدد اللغة المحلية (locale) للصفحة الجديدة
+
+> لا تحتاج إلى استخدام `router.push` لعناوين URL الخارجية. [window.location](https://developer.mozilla.org/docs/Web/API/Window/location) أنسب لتلك الحالات.
+
+الانتقال إلى `pages/about.js`، وهو مسار محدَّد مسبقًا:
+
+```jsx
+import { useRouter } from 'next/router'
+
+export default function Page() {
+  const router = useRouter()
+
+  return (
+    <button type="button" onClick={() => router.push('/about')}>
+      Click me
+    </button>
+  )
+}
+```
+
+الانتقال إلى `pages/post/[pid].js`، وهو مسار ديناميكي:
+
+```jsx
+import { useRouter } from 'next/router'
+
+export default function Page() {
+  const router = useRouter()
+
+  return (
+    <button type="button" onClick={() => router.push('/post/abc')}>
+      Click me
+    </button>
+  )
+}
+```
+
+إعادة توجيه المستخدم إلى `pages/login.js`، وهو مفيد للصفحات التي تقع خلف [المصادقة](/docs/pages/guides/authentication):
+
+```jsx
+import { useEffect } from 'react'
+import { useRouter } from 'next/router'
+
+// Here you would fetch and return the user
+const useUser = () => ({ user: null, loading: false })
+
+export default function Page() {
+  const { user, loading } = useUser()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (!(user || loading)) {
+      router.push('/login')
+    }
+  }, [user, loading])
+
+  return <p>Redirecting...</p>
+}
+```
+
+#### إعادة تعيين الحالة بعد التنقل
+
+عند الانتقال إلى الصفحة نفسها في Next.js، **لا** يُعاد تعيين حالة الصفحة افتراضيًا، لأن React لا تُزيل المكوّن (unmount) ما لم يتغير المكوّن الأب.
+
+```jsx filename="pages/[slug].js"
+import Link from 'next/link'
+import { useState } from 'react'
+import { useRouter } from 'next/router'
+
+export default function Page(props) {
+  const router = useRouter()
+  const [count, setCount] = useState(0)
+  return (
+    <div>
+      <h1>Page: {router.query.slug}</h1>
+      <p>Count: {count}</p>
+      <button onClick={() => setCount(count + 1)}>Increase count</button>
+      <Link href="/one">one</Link> <Link href="/two">two</Link>
+    </div>
+  )
+}
+```
+
+في المثال أعلاه، **لن** يؤدي التنقل بين `/one` و`/two` إلى إعادة تعيين العدّاد. إذ يبقى `useState` محفوظًا بين عمليات التصيير لأن مكوّن React الأعلى مستوى، `Page`، هو نفسه.
+
+إذا لم تكن تريد هذا السلوك، فلديك خياران:
+
+- تأكد يدويًا من تحديث كل حالة باستخدام `useEffect`. في المثال أعلاه، قد يبدو ذلك كما يلي:
+
+  ```jsx
+  useEffect(() => {
+    setCount(0)
+  }, [router.query.slug])
+  ```
+
+- استخدم `key` في React لـ[إخبار React بإعادة تركيب المكوّن](https://react.dev/learn/rendering-lists#keeping-list-items-in-order-with-key). ولتطبيق ذلك على جميع الصفحات، يمكنك استخدام تطبيق مخصص (custom app):
+
+  ```jsx filename="pages/_app.js"
+  import { useRouter } from 'next/router'
+
+  export default function MyApp({ Component, pageProps }) {
+    const router = useRouter()
+    return <Component key={router.asPath} {...pageProps} />
+  }
+  ```
+
+#### مع كائن URL
+
+يمكنك استخدام كائن URL بالطريقة نفسها التي تستخدمه بها مع [`next/link`](/docs/pages/api-reference/components/link#passing-a-url-object). ويعمل مع المعاملين `url` و`as` معًا:
+
+```jsx
+import { useRouter } from 'next/router'
+
+export default function ReadMore({ post }) {
+  const router = useRouter()
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        router.push({
+          pathname: '/post/[pid]',
+          query: { pid: post.id },
+        })
+      }}
+    >
+      Click here to read more
+    </button>
+  )
+}
+```
+
+إذا حذفت `pathname`، يُطبَّق الاستعلام على عنوان URL المعروض في المتصفح ([`asPath`](#router-object)) بدلًا من مسار الصفحة الحالية (`pathname`). وهذا يُبقي [عمليات إعادة الكتابة](/docs/pages/api-reference/config/next-config-js/rewrites) (rewrites) سليمة: ففي صفحة تُقدَّم عبر إعادة كتابة، يحافظ التنقل الذي يغيّر الاستعلام فقط على عنوان URL الذي طلبه الزائر بدلًا من كشف وجهة إعادة الكتابة.
+
+وتختلف القيمتان أيضًا عندما تُقنّع عنوان URL (mask) بنفسك باستخدام المعامل `as`. مرّر `pathname` صراحةً في هذه الحالة، وإلا طُبّق الاستعلام على عنوان URL المُقنَّع وقد يقود إلى صفحة مختلفة:
+
+```jsx
+// On the `/` page, with the URL masked as `/p/1`
+router.push({ pathname: '/', query: { photoId: 2 } }, '/p/2', { shallow: true })
+```
+
+### router.replace
+
+على غرار الخاصية `replace` في [`next/link`](/docs/pages/api-reference/components/link)، تمنع `router.replace` إضافة عنوان URL جديد إلى مكدّس `history`.
+
+```js
+router.replace(url, as, options)
+```
+
+- واجهة API الخاصة بـ `router.replace` مطابقة تمامًا لواجهة API الخاصة بـ [`router.push`](#routerpush).
+
+اطّلع على المثال التالي:
+
+```jsx
+import { useRouter } from 'next/router'
+
+export default function Page() {
+  const router = useRouter()
+
+  return (
+    <button type="button" onClick={() => router.replace('/home')}>
+      Click me
+    </button>
+  )
+}
+```
+
+### router.prefetch
+
+تجلب الصفحات مسبقًا لتسريع الانتقالات على جهة العميل. هذه الدالة مفيدة فقط للتنقلات التي لا تستخدم [`next/link`](/docs/pages/api-reference/components/link)، لأن `next/link` يتولى الجلب المسبق للصفحات تلقائيًا.
+
+> هذه ميزة للإنتاج فقط. لا يجلب Next.js الصفحات مسبقًا أثناء التطوير.
+
+```js
+router.prefetch(url, as, options)
+```
+
+- `url` - عنوان URL المراد جلبه مسبقًا، ويشمل المسارات الصريحة (مثل `/dashboard`) والمسارات الديناميكية (مثل `/product/[id]`)
+- `as` - مُزخرِف اختياري لـ `url`. قبل Next.js 9.5.3 كان يُستخدم لجلب المسارات الديناميكية مسبقًا.
+- `options` - كائن اختياري بالحقول المسموح بها التالية:
+  - `locale` - يتيح تحديد لغة محلية (locale) مختلفة عن النشطة. إذا كانت `false`، فيجب أن يتضمن `url` اللغة المحلية لأن اللغة النشطة لن تُستخدم.
+
+لنفترض أن لديك صفحة تسجيل دخول، وبعد تسجيل الدخول تعيد توجيه المستخدم إلى لوحة التحكم. في هذه الحالة يمكننا جلب لوحة التحكم مسبقًا لتسريع الانتقال، كما في المثال التالي:
+
+```jsx
+import { useCallback, useEffect } from 'react'
+import { useRouter } from 'next/router'
+
+export default function Login() {
+  const router = useRouter()
+  const handleSubmit = useCallback((e) => {
+    e.preventDefault()
+
+    fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({/* Form data */}),
+    }).then((res) => {
+      // Do a fast client-side transition to the already prefetched dashboard page
+      if (res.ok) router.push('/dashboard')
+    })
+  }, [])
+
+  useEffect(() => {
+    // Prefetch the dashboard page
+    router.prefetch('/dashboard')
+  }, [router])
+
+  return (
+    <form onSubmit={handleSubmit}>
+      {/* Form fields */}
+      <button type="submit">Login</button>
+    </form>
+  )
+}
+```
+
+### router.beforePopState
+
+في بعض الحالات (مثل استخدام [خادم مخصص](/docs/pages/guides/custom-server))، قد ترغب في الاستماع إلى [popstate](https://developer.mozilla.org/docs/Web/API/Window/popstate_event) وتنفيذ شيء ما قبل أن يتصرف الموجّه بناءً عليه.
+
+```js
+router.beforePopState(cb)
+```
+
+- `cb` - الدالة التي تُنفَّذ عند أحداث `popstate` الواردة. تستقبل الدالة حالة الحدث ككائن يحمل الخصائص التالية:
+  - `url`: `String` - المسار الخاص بالحالة الجديدة. وهو عادةً اسم `page`
+  - `as`: `String` - عنوان URL الذي سيظهر في المتصفح
+  - `options`: `Object` - خيارات إضافية يرسلها [router.push](#routerpush)
+
+إذا أرجعت `cb` القيمة `false`، فلن يتعامل موجّه Next.js مع `popstate`، وستكون مسؤولًا عن التعامل معه في هذه الحالة. راجع [تعطيل التوجيه القائم على نظام الملفات](/docs/pages/guides/custom-server#disabling-file-system-routing).
+
+يمكنك استخدام `beforePopState` لتعديل الطلب، أو لفرض تحديث بالتصيير من جهة الخادم، كما في المثال التالي:
+
+```jsx
+import { useEffect } from 'react'
+import { useRouter } from 'next/router'
+
+export default function Page() {
+  const router = useRouter()
+
+  useEffect(() => {
+    router.beforePopState(({ url, as, options }) => {
+      // I only want to allow these two routes!
+      if (as !== '/' && as !== '/other') {
+        // Have SSR render bad routes as a 404.
+        window.location.href = as
+        return false
+      }
+
+      return true
+    })
+  }, [router])
+
+  return <p>Welcome to the page</p>
+}
+```
+
+### router.back
+
+تعود خطوة إلى الوراء في السجل. وتعادل النقر على زر الرجوع في المتصفح. وتنفّذ `window.history.back()`.
+
+```jsx
+import { useRouter } from 'next/router'
+
+export default function Page() {
+  const router = useRouter()
+
+  return (
+    <button type="button" onClick={() => router.back()}>
+      Click here to go back
+    </button>
+  )
+}
+```
+
+### router.reload
+
+تعيد تحميل عنوان URL الحالي. وتعادل النقر على زر التحديث في المتصفح. وتنفّذ `window.location.reload()`.
+
+```jsx
+import { useRouter } from 'next/router'
+
+export default function Page() {
+  const router = useRouter()
+
+  return (
+    <button type="button" onClick={() => router.reload()}>
+      Click here to reload
+    </button>
+  )
+}
+```
+
+### router.events
+
+يمكنك الاستماع إلى أحداث مختلفة تحدث داخل موجّه Next.js. فيما يلي قائمة بالأحداث المدعومة:
+
+- `routeChangeStart(url, { shallow })` - يُطلَق عند بدء تغيّر المسار
+- `routeChangeComplete(url, { shallow })` - يُطلَق عند اكتمال تغيّر المسار
+- `routeChangeError(err, url, { shallow })` - يُطلَق عند حدوث خطأ أثناء تغيير المسارات، أو عند إلغاء تحميل مسار
+  - `err.cancelled` - يشير إلى ما إذا كان التنقل قد أُلغي
+- `beforeHistoryChange(url, { shallow })` - يُطلَق قبل تغيير سجل المتصفح
+- `hashChangeStart(url, { shallow })` - يُطلَق عندما يوشك الجزء hash على التغيّر دون تغيّر الصفحة
+- `hashChangeComplete(url, { shallow })` - يُطلَق بعد تغيّر الجزء hash دون تغيّر الصفحة
+
+> **معلومة مفيدة**: `url` هنا هو عنوان URL المعروض في المتصفح، ويشمل [`basePath`](/docs/app/api-reference/config/next-config-js/basePath).
+
+على سبيل المثال، للاستماع إلى حدث الموجّه `routeChangeStart`، افتح الملف `pages/_app.js` أو أنشئه واشترك في الحدث، هكذا:
+
+```jsx
+import { useEffect } from 'react'
+import { useRouter } from 'next/router'
+
+export default function MyApp({ Component, pageProps }) {
+  const router = useRouter()
+
+  useEffect(() => {
+    const handleRouteChange = (url, { shallow }) => {
+      console.log(
+        `App is changing to ${url} ${
+          shallow ? 'with' : 'without'
+        } shallow routing`
+      )
+    }
+
+    router.events.on('routeChangeStart', handleRouteChange)
+
+    // If the component is unmounted, unsubscribe
+    // from the event with the `off` method:
+    return () => {
+      router.events.off('routeChangeStart', handleRouteChange)
+    }
+  }, [router])
+
+  return <Component {...pageProps} />
+}
+```
+
+> نستخدم [تطبيقًا مخصصًا (Custom App)](/docs/pages/building-your-application/routing/custom-app) (`pages/_app.js`) في هذا المثال للاشتراك في الحدث لأنه لا يُزال (unmount) عند التنقل بين الصفحات، لكن يمكنك الاشتراك في أحداث الموجّه في أي مكوّن داخل تطبيقك.
+
+يجب تسجيل أحداث الموجّه عند تركيب المكوّن ([useEffect](https://react.dev/reference/react/useEffect) أو [componentDidMount](https://react.dev/reference/react/Component#componentdidmount) / [componentWillUnmount](https://react.dev/reference/react/Component#componentwillunmount))، أو مباشرةً في الشيفرة (imperatively) عند وقوع حدث.
+
+إذا أُلغي تحميل مسار (مثلًا بالنقر على رابطين بسرعة متتالية)، فسيُطلَق `routeChangeError`. وسيحتوي `err` الممرَّر على الخاصية `cancelled` بقيمة `true`، كما في المثال التالي:
+
+```jsx
+import { useEffect } from 'react'
+import { useRouter } from 'next/router'
+
+export default function MyApp({ Component, pageProps }) {
+  const router = useRouter()
+
+  useEffect(() => {
+    const handleRouteChangeError = (err, url) => {
+      if (err.cancelled) {
+        console.log(`Route to ${url} was cancelled!`)
+      }
+    }
+
+    router.events.on('routeChangeError', handleRouteChangeError)
+
+    // If the component is unmounted, unsubscribe
+    // from the event with the `off` method:
+    return () => {
+      router.events.off('routeChangeError', handleRouteChangeError)
+    }
+  }, [router])
+
+  return <Component {...pageProps} />
+}
+```
+
+## التصدير `next/compat/router`
+
+هذا هو خطّاف `useRouter` نفسه، لكن يمكن استخدامه في المجلدين `app` و`pages` معًا.
+
+ويختلف عن `next/router` في أنه لا يرمي خطأً عندما لا يكون Pages Router مركّبًا، بل يكون نوع قيمته المُرجعة `NextRouter | null`.
+وهذا يتيح للمطورين تحويل المكوّنات لتدعم العمل في `app` و`pages` معًا أثناء انتقالهم إلى موجّه `app`.
+
+مكوّن كان يبدو سابقًا هكذا:
+
+```jsx
+import { useRouter } from 'next/router'
+const MyComponent = () => {
+  const { isReady, query } = useRouter()
+  // ...
+}
+```
+
+سيُسبب خطأً عند تحويله إلى `next/compat/router`، لأنه لا يمكن تفكيك (destructure) القيمة `null`. وبدلًا من ذلك، سيتمكن المطورون من الاستفادة من خطّافات جديدة:
+
+```jsx
+import { useEffect } from 'react'
+import { useRouter } from 'next/compat/router'
+import { useSearchParams } from 'next/navigation'
+const MyComponent = () => {
+  const router = useRouter() // may be null or a NextRouter instance
+  const searchParams = useSearchParams()
+  useEffect(() => {
+    if (router && !router.isReady) {
+      return
+    }
+    // In `app/`, searchParams will be ready immediately with the values, in
+    // `pages/` it will be available after the router is ready.
+    const search = searchParams.get('search')
+    // ...
+  }, [router, searchParams])
+  // ...
+}
+```
+
+سيعمل هذا المكوّن الآن في المجلدين `pages` و`app` معًا. وعندما لا يعود المكوّن مستخدمًا في `pages`، يمكنك إزالة الإشارات إلى الموجّه compat:
+
+```jsx
+import { useSearchParams } from 'next/navigation'
+const MyComponent = () => {
+  const searchParams = useSearchParams()
+  // As this component is only used in `app/`, the compat router can be removed.
+  const search = searchParams.get('search')
+  // ...
+}
+```
+
+### استخدام `useRouter` خارج سياق Next.js في pages
+
+حالة استخدام أخرى محددة هي تصيير المكوّنات خارج سياق تطبيق Next.js، مثل داخل `getServerSideProps` في المجلد `pages`. في هذه الحالة يمكن استخدام الموجّه compat لتجنّب الأخطاء:
+
+```jsx
+import { renderToString } from 'react-dom/server'
+import { useRouter } from 'next/compat/router'
+const MyComponent = () => {
+  const router = useRouter() // may be null or a NextRouter instance
+  // ...
+}
+export async function getServerSideProps() {
+  const renderedComponent = renderToString(<MyComponent />)
+  return {
+    props: {
+      renderedComponent,
+    },
+  }
+}
+```
+
+## أخطاء ESLint المحتملة
+
+بعض الدوال المتاحة في كائن `router` تُرجع وعدًا (promise). إذا كانت قاعدة ESLint [no-floating-promises](https://typescript-eslint.io/rules/no-floating-promises) مفعّلة لديك، ففكّر في تعطيلها إما على مستوى المشروع كله أو للسطر المتأثر.
+
+وإذا كان تطبيقك يحتاج إلى هذه القاعدة، فعليك إما استخدام `void` مع الوعد، أو استخدام دالة `async` مع `await` للوعد ثم استخدام void مع استدعاء الدالة. **لا ينطبق هذا عند استدعاء الدالة من داخل معالج `onClick`**.
+
+الدوال المتأثرة هي:
+
+- `router.push`
+- `router.replace`
+- `router.prefetch`
+
+### حلول محتملة
+
+```jsx
+import { useEffect } from 'react'
+import { useRouter } from 'next/router'
+
+// Here you would fetch and return the user
+const useUser = () => ({ user: null, loading: false })
+
+export default function Page() {
+  const { user, loading } = useUser()
+  const router = useRouter()
+
+  useEffect(() => {
+    // disable the linting on the next line - This is the cleanest solution
+    // eslint-disable-next-line no-floating-promises
+    router.push('/login')
+
+    // void the Promise returned by router.push
+    if (!(user || loading)) {
+      void router.push('/login')
+    }
+    // or use an async function, await the Promise, then void the function call
+    async function handleRouteChange() {
+      if (!(user || loading)) {
+        await router.push('/login')
+      }
+    }
+    void handleRouteChange()
+  }, [user, loading])
+
+  return <p>Redirecting...</p>
+}
+```
+
+## withRouter
+
+إذا لم يكن [`useRouter`](#router-object) الأنسب لك، فيمكن لـ `withRouter` أيضًا إضافة [كائن `router`](#router-object) نفسه إلى أي مكوّن.
+
+### الاستخدام
+
+```jsx
+import { withRouter } from 'next/router'
+
+function Page({ router }) {
+  return <p>{router.pathname}</p>
+}
+
+export default withRouter(Page)
+```
+
+### TypeScript
+
+لاستخدام مكوّنات الأصناف مع `withRouter`، يجب أن يقبل المكوّن الخاصية router:
+
+```tsx
+import React from 'react'
+import { withRouter, NextRouter } from 'next/router'
+
+interface WithRouterProps {
+  router: NextRouter
+}
+
+interface MyComponentProps extends WithRouterProps {}
+
+class MyComponent extends React.Component<MyComponentProps> {
+  render() {
+    return <p>{this.props.router.pathname}</p>
+  }
+}
+
+export default withRouter(MyComponent)
+```

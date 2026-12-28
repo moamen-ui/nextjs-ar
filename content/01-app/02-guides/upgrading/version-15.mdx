@@ -1,0 +1,671 @@
+---
+title: كيفية الترقية إلى الإصدار 15
+nav_title: الإصدار 15
+description: رقِّ تطبيق Next.js الخاص بك من الإصدار 14 إلى 15.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+## الترقية من 14 إلى 15
+
+للتحديث إلى الإصدار 15 من Next.js، يمكنك استخدام أداة تعديل الشيفرة (codemod) المسماة `upgrade`:
+
+```bash package="pnpm"
+pnpm dlx @next/codemod@canary upgrade latest
+```
+
+```bash package="npm"
+npx @next/codemod@canary upgrade latest
+```
+
+```bash package="yarn"
+yarn dlx @next/codemod@canary upgrade latest
+```
+
+```bash package="bun"
+bunx @next/codemod@canary upgrade latest
+```
+
+إذا كنت تفضّل القيام بذلك يدويًا، فتأكد من تثبيت أحدث إصدارات Next وReact:
+
+```bash package="pnpm"
+pnpm add next@latest react@latest react-dom@latest eslint-config-next@latest
+```
+
+```bash package="npm"
+npm install next@latest react@latest react-dom@latest eslint-config-next@latest
+```
+
+```bash package="yarn"
+yarn add next@latest react@latest react-dom@latest eslint-config-next@latest
+```
+
+```bash package="bun"
+bun add next@latest react@latest react-dom@latest eslint-config-next@latest
+```
+
+> **معلومة مفيدة**:
+>
+> - إذا ظهر لك تحذير بخصوص التبعيات النظيرة (peer dependencies)، فقد تحتاج إلى تحديث `react` و`react-dom` إلى الإصدارات المقترحة، أو استخدام الراية (flag) `--force` أو `--legacy-peer-deps` لتجاهل التحذير. لن يكون ذلك ضروريًا عندما يصبح كل من Next.js 15 وReact 19 مستقرَّين.
+
+## React 19
+
+<AppOnly>
+
+- أصبح الحد الأدنى لإصدار `react` و`react-dom` هو 19.
+
+</AppOnly>
+
+<PagesOnly>
+
+- يدعم Pages Router كلًّا من React 18 وReact 19، لذا فإن ترقية `react` و`react-dom` إلى الإصدار 19 اختيارية.
+
+</PagesOnly>
+
+- استُبدل `useFormState` بـ `useActionState`. لا يزال الخطّاف (Hook) `useFormState` متاحًا في React 19، لكنه مهمل وسيُزال في إصدار مستقبلي. يُنصح باستخدام `useActionState`، وهو يوفّر خصائص إضافية مثل قراءة الحالة `pending` مباشرةً. [اعرف المزيد](https://react.dev/reference/react/useActionState).
+- أصبح `useFormStatus` يتضمن مفاتيح إضافية مثل `data` و`method` و`action`. إذا كنت لا تستخدم React 19، فالمفتاح `pending` وحده متاح. [اعرف المزيد](https://react.dev/reference/react-dom/hooks/useFormStatus).
+- اقرأ المزيد في [دليل الترقية إلى React 19](https://react.dev/blog/2024/04/25/react-19-upgrade-guide).
+
+> **معلومة مفيدة**: إذا كنت تستخدم TypeScript، فتأكد من ترقية `@types/react` و`@types/react-dom` إلى أحدث إصداراتهما أيضًا.
+
+<AppOnly>
+
+## واجهات الطلب غير المتزامنة (Async Request APIs) (تغيير كاسر للتوافق)
+
+أصبحت واجهات وقت الطلب التي كانت متزامنة سابقًا، والتي تعتمد على معلومات الطلب، **غير متزامنة** الآن:
+
+- [`cookies`](/docs/app/api-reference/functions/cookies)
+- [`headers`](/docs/app/api-reference/functions/headers)
+- [`draftMode`](/docs/app/api-reference/functions/draft-mode)
+- `params` في [`layout.js`](/docs/app/api-reference/file-conventions/layout) و[`page.js`](/docs/app/api-reference/file-conventions/page) و[`route.js`](/docs/app/api-reference/file-conventions/route) و[`default.js`](/docs/app/api-reference/file-conventions/default) و[`opengraph-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image) و[`twitter-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image) و[`icon`](/docs/app/api-reference/file-conventions/metadata/app-icons) و[`apple-icon`](/docs/app/api-reference/file-conventions/metadata/app-icons).
+- `searchParams` في [`page.js`](/docs/app/api-reference/file-conventions/page)
+
+لتخفيف عبء الترحيل، تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#150) لأتمتة العملية، ويمكن الوصول إلى هذه الواجهات بشكل متزامن بصورة مؤقتة.
+
+### `cookies`
+
+#### الاستخدام الموصى به (غير المتزامن)
+
+```tsx
+import { cookies } from 'next/headers'
+
+// Before
+const cookieStore = cookies()
+const token = cookieStore.get('token')
+
+// After
+const cookieStore = await cookies()
+const token = cookieStore.get('token')
+```
+
+#### الاستخدام المتزامن المؤقت
+
+```tsx filename="app/page.tsx" switcher
+import { cookies, type UnsafeUnwrappedCookies } from 'next/headers'
+
+// Before
+const cookieStore = cookies()
+const token = cookieStore.get('token')
+
+// After
+const cookieStore = cookies() as unknown as UnsafeUnwrappedCookies
+// will log a warning in dev
+const token = cookieStore.get('token')
+```
+
+```jsx filename="app/page.js" switcher
+import { cookies } from 'next/headers'
+
+// Before
+const cookieStore = cookies()
+const token = cookieStore.get('token')
+
+// After
+const cookieStore = cookies()
+// will log a warning in dev
+const token = cookieStore.get('token')
+```
+
+### `headers`
+
+#### الاستخدام الموصى به (غير المتزامن)
+
+```tsx
+import { headers } from 'next/headers'
+
+// Before
+const headersList = headers()
+const userAgent = headersList.get('user-agent')
+
+// After
+const headersList = await headers()
+const userAgent = headersList.get('user-agent')
+```
+
+#### الاستخدام المتزامن المؤقت
+
+```tsx filename="app/page.tsx" switcher
+import { headers, type UnsafeUnwrappedHeaders } from 'next/headers'
+
+// Before
+const headersList = headers()
+const userAgent = headersList.get('user-agent')
+
+// After
+const headersList = headers() as unknown as UnsafeUnwrappedHeaders
+// will log a warning in dev
+const userAgent = headersList.get('user-agent')
+```
+
+```jsx filename="app/page.js" switcher
+import { headers } from 'next/headers'
+
+// Before
+const headersList = headers()
+const userAgent = headersList.get('user-agent')
+
+// After
+const headersList = headers()
+// will log a warning in dev
+const userAgent = headersList.get('user-agent')
+```
+
+### `draftMode`
+
+#### الاستخدام الموصى به (غير المتزامن)
+
+```tsx
+import { draftMode } from 'next/headers'
+
+// Before
+const { isEnabled } = draftMode()
+
+// After
+const { isEnabled } = await draftMode()
+```
+
+#### الاستخدام المتزامن المؤقت
+
+```tsx filename="app/page.tsx" switcher
+import { draftMode, type UnsafeUnwrappedDraftMode } from 'next/headers'
+
+// Before
+const { isEnabled } = draftMode()
+
+// After
+// will log a warning in dev
+const { isEnabled } = draftMode() as unknown as UnsafeUnwrappedDraftMode
+```
+
+```jsx filename="app/page.js" switcher
+import { draftMode } from 'next/headers'
+
+// Before
+const { isEnabled } = draftMode()
+
+// After
+// will log a warning in dev
+const { isEnabled } = draftMode()
+```
+
+### `params` و`searchParams`
+
+#### تخطيط (layout) غير متزامن
+
+```tsx filename="app/layout.tsx" switcher
+// Before
+type Params = { slug: string }
+
+export function generateMetadata({ params }: { params: Params }) {
+  const { slug } = params
+}
+
+export default async function Layout({
+  children,
+  params,
+}: {
+  children: React.ReactNode
+  params: Params
+}) {
+  const { slug } = params
+}
+
+// After
+type Params = Promise<{ slug: string }>
+
+export async function generateMetadata({ params }: { params: Params }) {
+  const { slug } = await params
+}
+
+export default async function Layout({
+  children,
+  params,
+}: {
+  children: React.ReactNode
+  params: Params
+}) {
+  const { slug } = await params
+}
+```
+
+```jsx filename="app/layout.js" switcher
+// Before
+export function generateMetadata({ params }) {
+  const { slug } = params
+}
+
+export default async function Layout({ children, params }) {
+  const { slug } = params
+}
+
+// After
+export async function generateMetadata({ params }) {
+  const { slug } = await params
+}
+
+export default async function Layout({ children, params }) {
+  const { slug } = await params
+}
+```
+
+#### تخطيط (layout) متزامن
+
+```tsx filename="app/layout.tsx" switcher
+// Before
+type Params = { slug: string }
+
+export default function Layout({
+  children,
+  params,
+}: {
+  children: React.ReactNode
+  params: Params
+}) {
+  const { slug } = params
+}
+
+// After
+import { use } from 'react'
+
+type Params = Promise<{ slug: string }>
+
+export default function Layout(props: {
+  children: React.ReactNode
+  params: Params
+}) {
+  const params = use(props.params)
+  const slug = params.slug
+}
+```
+
+```jsx filename="app/layout.js" switcher
+// Before
+export default function Layout({ children, params }) {
+  const { slug } = params
+}
+
+// After
+import { use } from 'react'
+
+export default function Layout(props) {
+  const params = use(props.params)
+  const slug = params.slug
+}
+
+```
+
+#### صفحة غير متزامنة
+
+```tsx filename="app/page.tsx" switcher
+// Before
+type Params = { slug: string }
+type SearchParams = { [key: string]: string | string[] | undefined }
+
+export function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Params
+  searchParams: SearchParams
+}) {
+  const { slug } = params
+  const { query } = searchParams
+}
+
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Params
+  searchParams: SearchParams
+}) {
+  const { slug } = params
+  const { query } = searchParams
+}
+
+// After
+type Params = Promise<{ slug: string }>
+type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>
+
+export async function generateMetadata(props: {
+  params: Params
+  searchParams: SearchParams
+}) {
+  const params = await props.params
+  const searchParams = await props.searchParams
+  const slug = params.slug
+  const query = searchParams.query
+}
+
+export default async function Page(props: {
+  params: Params
+  searchParams: SearchParams
+}) {
+  const params = await props.params
+  const searchParams = await props.searchParams
+  const slug = params.slug
+  const query = searchParams.query
+}
+```
+
+```jsx filename="app/page.js" switcher
+// Before
+export function generateMetadata({ params, searchParams }) {
+  const { slug } = params
+  const { query } = searchParams
+}
+
+export default function Page({ params, searchParams }) {
+  const { slug } = params
+  const { query } = searchParams
+}
+
+// After
+export async function generateMetadata(props) {
+  const params = await props.params
+  const searchParams = await props.searchParams
+  const slug = params.slug
+  const query = searchParams.query
+}
+
+export default async function Page(props) {
+  const params = await props.params
+  const searchParams = await props.searchParams
+  const slug = params.slug
+  const query = searchParams.query
+}
+```
+
+#### صفحة متزامنة
+
+```tsx filename="app/page.tsx" switcher
+'use client'
+
+// Before
+type Params = { slug: string }
+type SearchParams = { [key: string]: string | string[] | undefined }
+
+export default function Page({
+  params,
+  searchParams,
+}: {
+  params: Params
+  searchParams: SearchParams
+}) {
+  const { slug } = params
+  const { query } = searchParams
+}
+
+// After
+import { use } from 'react'
+
+type Params = Promise<{ slug: string }>
+type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>
+
+export default function Page(props: {
+  params: Params
+  searchParams: SearchParams
+}) {
+  const params = use(props.params)
+  const searchParams = use(props.searchParams)
+  const slug = params.slug
+  const query = searchParams.query
+}
+```
+
+```jsx filename="app/page.js" switcher
+// Before
+export default function Page({ params, searchParams }) {
+  const { slug } = params
+  const { query } = searchParams
+}
+
+// After
+import { use } from "react"
+
+export default function Page(props) {
+  const params = use(props.params)
+  const searchParams = use(props.searchParams)
+  const slug = params.slug
+  const query = searchParams.query
+}
+
+```
+
+#### معالجات المسار (Route Handlers)
+
+```tsx filename="app/api/route.ts" switcher
+// Before
+type Params = { slug: string }
+
+export async function GET(request: Request, segmentData: { params: Params }) {
+  const params = segmentData.params
+  const slug = params.slug
+}
+
+// After
+type Params = Promise<{ slug: string }>
+
+export async function GET(request: Request, segmentData: { params: Params }) {
+  const params = await segmentData.params
+  const slug = params.slug
+}
+```
+
+```js filename="app/api/route.js" switcher
+// Before
+export async function GET(request, segmentData) {
+  const params = segmentData.params
+  const slug = params.slug
+}
+
+// After
+export async function GET(request, segmentData) {
+  const params = await segmentData.params
+  const slug = params.slug
+}
+```
+
+## إعداد `runtime` (تغيير كاسر للتوافق)
+
+كان [إعداد المقطع](/docs/app/api-reference/file-conventions/route-segment-config/runtime) `runtime` يدعم سابقًا القيمة `experimental-edge` بالإضافة إلى `edge`. يشير الإعدادان إلى الشيء نفسه، ولتبسيط الخيارات سيظهر الآن خطأ إذا استُخدمت القيمة `experimental-edge`. لإصلاح ذلك، حدّث إعداد `runtime` إلى `edge`. تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#app-dir-runtime-config-experimental-edge) لفعل ذلك تلقائيًا.
+
+## طلبات `fetch`
+
+لم تعد [طلبات `fetch`](/docs/app/api-reference/functions/fetch) تُخزَّن مؤقتًا افتراضيًا.
+
+لتفعيل التخزين المؤقت لطلبات `fetch` محددة، يمكنك تمرير الخيار `cache: 'force-cache'`.
+
+```js filename="app/layout.js"
+export default async function RootLayout() {
+  const a = await fetch('https://...') // Not Cached
+  const b = await fetch('https://...', { cache: 'force-cache' }) // Cached
+
+  // ...
+}
+```
+
+لتفعيل التخزين المؤقت لجميع طلبات `fetch` في تخطيط (layout) أو صفحة، يمكنك استخدام [خيار إعداد المقطع](/docs/app/api-reference/file-conventions/route-segment-config) التالي: `export const fetchCache = 'default-cache'`. وإذا حدّدت طلبات `fetch` فردية خيار `cache`، فسيُستخدم ذلك الخيار بدلًا منه.
+
+```js filename="app/layout.js"
+// Since this is the root layout, all fetch requests in the app
+// that don't set their own cache option will be cached.
+export const fetchCache = 'default-cache'
+
+export default async function RootLayout() {
+  const a = await fetch('https://...') // Cached
+  const b = await fetch('https://...', { cache: 'no-store' }) // Not cached
+
+  // ...
+}
+```
+
+## معالجات المسار (Route Handlers)
+
+لم تعد دوال `GET` في [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) تُخزَّن مؤقتًا افتراضيًا. لتفعيل التخزين المؤقت لدوال `GET`، يمكنك استخدام [خيار إعداد المسار](/docs/app/api-reference/file-conventions/route-segment-config) مثل `export const dynamic = 'force-static'` في ملف معالج المسار.
+
+```js filename="app/api/route.js"
+export const dynamic = 'force-static'
+
+export async function GET() {}
+```
+
+## ذاكرة العميل المؤقتة (Client Cache)
+
+عند التنقل بين الصفحات عبر `<Link>` أو `useRouter`، لم يعد يُعاد استخدام مقاطع [الصفحة](/docs/app/api-reference/file-conventions/page) من [ذاكرة العميل المؤقتة](/docs/app/glossary#client-cache). ومع ذلك، لا يزال يُعاد استخدامها عند التنقل للخلف وللأمام في المتصفح، وفي التخطيطات (layouts) المشتركة.
+
+لتفعيل التخزين المؤقت لمقاطع الصفحة، يمكنك استخدام خيار الإعداد [`staleTimes`](/docs/app/api-reference/config/next-config-js/staleTimes):
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
+  },
+}
+
+module.exports = nextConfig
+```
+
+لا تزال [التخطيطات (layouts)](/docs/app/api-reference/file-conventions/layout) و[حالات التحميل](/docs/app/api-reference/file-conventions/loading) تُخزَّن مؤقتًا ويُعاد استخدامها عند التنقل.
+
+</AppOnly>
+
+## `next/font`
+
+أُزيلت الحزمة `@next/font` لصالح [`next/font`](/docs/app/api-reference/components/font) المدمج. تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#built-in-next-font) لإعادة تسمية الاستيرادات بأمان وبشكل تلقائي.
+
+```js filename="app/layout.js"
+// Before
+import { Inter } from '@next/font/google'
+
+// After
+import { Inter } from 'next/font/google'
+```
+
+## bundlePagesRouterDependencies
+
+أصبح `experimental.bundlePagesExternals` مستقرًا وأُعيدت تسميته إلى `bundlePagesRouterDependencies`.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Before
+  experimental: {
+    bundlePagesExternals: true,
+  },
+
+  // After
+  bundlePagesRouterDependencies: true,
+}
+
+module.exports = nextConfig
+```
+
+## serverExternalPackages
+
+أصبح `experimental.serverComponentsExternalPackages` مستقرًا وأُعيدت تسميته إلى `serverExternalPackages`.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Before
+  experimental: {
+    serverComponentsExternalPackages: ['package-name'],
+  },
+
+  // After
+  serverExternalPackages: ['package-name'],
+}
+
+module.exports = nextConfig
+```
+
+## Speed Insights
+
+أُزيل الرصد التلقائي (auto instrumentation) لـ Speed Insights في Next.js 15.
+
+لمواصلة استخدام Speed Insights، اتبع دليل [البدء السريع لـ Vercel Speed Insights](https://vercel.com/docs/speed-insights/quickstart).
+
+## الموقع الجغرافي في `NextRequest`
+
+أُزيلت الخاصيتان `geo` و`ip` من `NextRequest` لأن هاتين القيمتين يوفّرهما مزوّد الاستضافة لديك. تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#150) لأتمتة هذا الترحيل.
+
+إذا كنت تستخدم Vercel، فيمكنك بدلًا من ذلك استخدام الدالتين `geolocation` و`ipAddress` من [`@vercel/functions`](https://vercel.com/docs/functions/functions-api-reference/vercel-functions-package):
+
+```ts filename="middleware.ts"
+import { geolocation } from '@vercel/functions'
+import type { NextRequest } from 'next/server'
+
+export function middleware(request: NextRequest) {
+  const { city } = geolocation(request)
+
+  // ...
+}
+```
+
+```ts filename="middleware.ts"
+import { ipAddress } from '@vercel/functions'
+import type { NextRequest } from 'next/server'
+
+export function middleware(request: NextRequest) {
+  const ip = ipAddress(request)
+
+  // ...
+}
+```
+
+## استكشاف الأخطاء وإصلاحها
+
+### فشل التثبيت بعد الترقية إلى React 19
+
+- [ ] إذا رفضت التبعيات النظيرة (peer dependencies) لحزمة أخرى الإصدار React 19، فأعد `react` و`react-dom` وأنواعهما و`react-is` (إن وُجدت) إلى الإصدارات السابقة، بشرط أن يدعمها إصدار Next.js المستهدف والموجّه (router) المستخدم.
+- [ ] استعد تجاوزات أنواع React أو قرارات تحليل الإصدارات (resolutions) التي أضافتها الترقية في `package.json` أو `pnpm-workspace.yaml`، أو أزلها.
+- [ ] إذا قطع التثبيتُ أمرَ الترقية، فأعد المحاولة بالهدف نفسه تمامًا مع الخيار `--skip-react-upgrade` للحفاظ على التبعيات التي أصلحتها. وإذا كان Next.js يطابق الهدف بالفعل، فثبّت التبعيات وشغّل أي أدوات codemod تم تخطيها، واحدة تلو الأخرى. ثم شغّل فحوصات التطبيق.
+
+### فشل التثبيت بعد الترقية إلى ESLint 9
+
+- [ ] إذا رفضت التبعيات النظيرة (peer dependencies) لحزمة أخرى الإصدار ESLint 9، فاستعد الإصدارات المتوافقة السابقة من `eslint` و`eslint-config-next` و`@next/eslint-plugin-next` (إن وُجدت)، مع إعدادات الفحص (lint) السابقة.
+- [ ] إذا قطع التثبيتُ أمرَ الترقية، فأعد المحاولة بالهدف نفسه تمامًا مع الخيار `--skip-eslint-upgrade` للحفاظ على التبعية التي أصلحتها. وإذا كان Next.js يطابق الهدف بالفعل، فثبّت التبعيات وشغّل أي أدوات codemod تم تخطيها، واحدة تلو الأخرى. أكمل يدويًا أي ترحيل مطلوب لإعدادات الفحص، ثم شغّل فحوصات lint الخاصة بالتطبيق.
+
+## راجع قائمة التحقق من الترحيل
+
+بعد تطبيق التغييرات المناسبة لتطبيقك، راجع بنود العمل التالية قبل
+أن تعتبر الترحيل مكتملًا:
+
+- [ ] تستوفي تبعيات React وأنواعها متطلبات React 19 للموجّه (router) الذي يستخدمه التطبيق.
+- [ ] تستخدم استيرادات الخطوط `next/font` بدلًا من `@next/font`.
+- [ ] تستخدم الإعدادات الحالية `bundlePagesExternals` و`serverComponentsExternalPackages` أسماءها المستقرة الموثّقة مع الحفاظ على إعدادات الحزم.
+- [ ] تستخدم الشيفرة المعتمدة على `geo` و`ip` في `NextRequest` مصدرًا مناسبًا لمزوّد الاستضافة الفعلي.
+- [ ] التطبيقات التي اعتمدت على الرصد التلقائي لـ Speed Insights لديها تكامل صريح إذا كانت لا تزال بحاجة إليه.
+- [ ] تنجح الفحوصات المدعومة في التطبيق ويعمل سلوك وقت التشغيل المتأثر كما ينبغي. ويظل الترحيل غير مكتمل ما دام أي فحص مطلوب يفشل.
+
+<AppOnly>
+
+- [ ] رُحّل الوصول إلى واجهات الطلب غير المتزامنة (Async Request APIs)، بما في ذلك الدوال المساعدة المتأثرة والشيفرة التي تستدعيها. عالج تعليقات الأخطاء التي تضيفها أداة codemod وعمليات التحويل `UnsafeUnwrapped` بدلًا من اعتبارها إصلاحات مكتملة.
+- [ ] لم تعد إعدادات `runtime` للمقاطع تستخدم `experimental-edge`.
+
+</AppOnly>

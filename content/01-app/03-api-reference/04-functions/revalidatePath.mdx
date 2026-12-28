@@ -1,0 +1,273 @@
+---
+title: revalidatePath
+description: مرجع API للدالة revalidatePath.
+related:
+  links:
+    - app/guides/server-actions
+---
+
+يتيح لك `revalidatePath` إبطال [البيانات المخزَّنة مؤقتًا](/docs/app/getting-started/caching) عند الطلب لمسار محدد.
+
+## الاستخدام
+
+يمكن استدعاء `revalidatePath` في دوال الخادم وفي معالجات المسار (Route Handlers).
+
+لا يمكن استدعاء `revalidatePath` في مكوّنات العميل أو في Proxy، لأنه يعمل في بيئات الخادم فقط.
+
+> **معلومة مفيدة**:
+>
+> - **دوال الخادم**: تحدّث الواجهة فورًا (إذا كان المستخدم يعرض المسار المتأثر). وهي تتسبب حاليًا أيضًا في تحديث جميع الصفحات التي زارها المستخدم سابقًا عند التنقل إليها مرة أخرى. هذا السلوك مؤقت وسيُعدَّل مستقبلًا ليقتصر على المسار المحدد.
+> - **معالجات المسار**: تضع علامة على المسار لإعادة التحقق منه. وتجري إعادة التحقق عند الزيارة التالية للمسار المحدد. أي أن استدعاء `revalidatePath` مع مقطع مسار ديناميكي لن يطلق فورًا عددًا كبيرًا من عمليات إعادة التحقق دفعة واحدة. ولا يحدث الإبطال إلا عند الزيارة التالية للمسار.
+
+## المعاملات
+
+```tsx
+revalidatePath(path: string, type?: 'page' | 'layout'): void;
+```
+
+### `path`
+
+سلسلة نصية بطول يصل إلى 1024 حرفًا. وهي حساسة لحالة الأحرف، والشرطة المائلة الأخيرة اختيارية بصرف النظر عن إعداد [`trailingSlash`](/docs/app/api-reference/config/next-config-js/trailingSlash).
+
+ما يشير إليه `path` يعتمد على تمرير [`type`](#type) من عدمه:
+
+- **بدون `type`**: مسار URL حرفي، مثل `/product/123`، لتحديث [صفحة واحدة](#revalidating-a-specific-path). أَغفِل [مجموعات المسارات](#using-revalidatepath-with-route-groups) لأنها ليست جزءًا من الـ URL. ومع [إعادة الكتابة (rewrites)](#using-revalidatepath-with-rewrites) استخدم مسار الوجهة.
+- **مع `type`**: مسار ملف الصفحة أو التخطيط (layout) المستهدف داخل `app`، مثل `/product/[slug]`، لتحديث [جميع الصفحات المطابقة](#revalidating-a-page-path). ضمّن أي مقاطع ديناميكية و[مجموعات مسارات](#using-revalidatepath-with-route-groups)، مثل `/(shop)/product/[slug]`. ولا تُلحق `/page` أو `/layout`.
+
+### `type`
+
+اختياري. `'page'` أو `'layout'`، وهو ملف المسار الذي يشير إليه `path`:
+
+- **`'page'`**: الصفحة الواقعة عند `path`. ولا تُبطَل الصفحات الواقعة تحتها.
+- **`'layout'`**: التخطيط الواقع عند `path`، وجميع التخطيطات والصفحات المتداخلة تحته.
+
+`type` مطلوب عندما يحتوي `path` على مقطع ديناميكي، مثل `/product/[slug]`. وبدونه لا يكون للاستدعاء أي أثر. أَغفِل `type` لتحديث مسار URL حرفي واحد.
+
+## القيمة المُرجعة
+
+لا يُرجع `revalidatePath` أي قيمة.
+
+## ما الذي يمكن إبطاله
+
+يمكن أن يشير المعامل path إلى صفحات أو تخطيطات أو معالجات مسار:
+
+- **الصفحات**: تُبطل الصفحة المحددة
+- **التخطيطات**: تُبطل التخطيط (الملف `layout.tsx` في ذلك المقطع)، وجميع التخطيطات المتداخلة تحته، وجميع الصفحات الواقعة تحتها
+- **معالجات المسار**: تُبطل البيانات المخزَّنة مؤقتًا التي يُوصَل إليها داخل معالجات المسار. فمثلًا `revalidatePath("/api/data")` يُبطل معالج GET هذا:
+
+```ts filename="app/api/data/route.ts"
+export async function GET() {
+  const data = await fetch('https://api.vercel.app/blog', {
+    cache: 'force-cache',
+  })
+
+  return Response.json(await data.json())
+}
+```
+
+## استخدام `revalidatePath` مع إعادة الكتابة
+
+عند استخدام [إعادة الكتابة (rewrites)](/docs/app/api-reference/config/next-config-js/rewrites)، يجب أن تمرّر مسار **الوجهة** (موقع ملف المسار الفعلي)، لا مسار المصدر الظاهر في شريط عنوان المتصفح.
+
+فمثلًا، إذا كانت لديك إعادة كتابة من `/blog` إلى `/news`:
+
+```js filename="next.config.js"
+module.exports = {
+  async rewrites() {
+    return [
+      {
+        source: '/blog',
+        destination: '/news',
+      },
+    ]
+  },
+}
+```
+
+فلإعادة التحقق من هذه الصفحة، استخدم مسار الوجهة:
+
+```ts
+// Correct: use the destination path
+revalidatePath('/news')
+
+// Incorrect: the source path won't match the cache entry
+revalidatePath('/blog')
+```
+
+والسبب أن `revalidatePath` يعمل على بنية ملفات المسارات، لا على الـ URL الذي يراه المستخدمون. إذ تُوسَم إدخالات ذاكرة التخزين المؤقت بحسب ملف المسار الذي يصيّرها.
+
+## استخدام `revalidatePath` مع مجموعات المسارات
+
+[مجموعات المسارات](/docs/app/api-reference/file-conventions/route-groups) تُحذف من الـ URL، لكنها جزء من بنية ملفات المسارات. وعند تمرير `type`، يكون `path` هو مسار ملف الصفحة أو التخطيط المستهدف داخل `app` دون اسم الملف، لذا ضمّن أي مجموعات مسارات في هذا المسار. وإذا أغفلت مجموعة، فلن تُبطَل تلك الصفحة أو ذلك التخطيط.
+
+فمثلًا، مع بنية الملفات هذه:
+
+```txt
+app
+└── (shop)
+    └── product
+        └── [slug]
+            ├── layout.tsx
+            ├── page.tsx
+            └── reviews
+                └── page.tsx
+```
+
+```ts
+// Correct: include the route group when passing `type`
+revalidatePath('/(shop)/product/[slug]', 'layout')
+revalidatePath('/(shop)/product/[slug]', 'page')
+
+// Incorrect: without the route group, these don't invalidate the layout or page above
+revalidatePath('/product/[slug]', 'layout')
+revalidatePath('/product/[slug]', 'page')
+
+// Correct: a literal path without `type` is matched against the URL,
+// so it does not include the route group
+revalidatePath('/product/shoes')
+```
+
+## العلاقة مع `revalidateTag` و`updateTag`
+
+لـ `revalidatePath` و[`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) و[`updateTag`](/docs/app/api-reference/functions/updateTag) أغراض مختلفة:
+
+- **`revalidatePath`**: تُبطل مسار صفحة أو تخطيط محددًا
+- **`revalidateTag`**: تعلّم البيانات ذات الوسوم المحددة على أنها **قديمة (stale)**. وتسري على جميع الصفحات التي تستخدم تلك الوسوم
+- **`updateTag`**: تُنهي صلاحية البيانات ذات الوسوم المحددة. وتسري على جميع الصفحات التي تستخدم تلك الوسوم
+
+عند استدعاء `revalidatePath`، لا يحصل على بيانات جديدة في الزيارة التالية إلا المسار المحدد. أما الصفحات الأخرى التي تستخدم وسوم البيانات نفسها فتستمر في تقديم البيانات المخزَّنة مؤقتًا إلى أن يُعاد التحقق من تلك الوسوم بعينها أيضًا:
+
+```tsx
+// Page A: /blog
+const posts = await fetch('https://api.vercel.app/blog', {
+  next: { tags: ['posts'] },
+})
+
+// Page B: /dashboard
+const recentPosts = await fetch('https://api.vercel.app/blog?limit=5', {
+  next: { tags: ['posts'] },
+})
+```
+
+بعد استدعاء `revalidatePath('/blog')`:
+
+- **الصفحة A (/blog)**: تعرض بيانات جديدة (أُعيد تصييرها)
+- **الصفحة B (/dashboard)**: لا تزال تعرض بيانات قديمة (لم يُبطَل الوسم 'posts' في ذاكرة التخزين المؤقت)
+
+اعرف الفرق بين [`revalidateTag` و`updateTag`](/docs/app/api-reference/functions/updateTag#differences-from-revalidatetag).
+
+### بناء أدوات مساعدة لإعادة التحقق
+
+`revalidatePath` و`updateTag` أداتان متكاملتان كثيرًا ما تُستخدمان معًا في دوال مساعدة لضمان اتساق شامل للبيانات في أنحاء تطبيقك:
+
+```ts
+'use server'
+
+import { revalidatePath, updateTag } from 'next/cache'
+
+export async function updatePost() {
+  await updatePostInDatabase()
+
+  revalidatePath('/blog') // Refresh the blog page
+  updateTag('posts') // Refresh all pages using 'posts' tag
+}
+```
+
+يضمن هذا النمط بقاء الصفحة المحددة وأي صفحات أخرى تستخدم البيانات نفسها متسقة.
+
+## أمثلة
+
+### إعادة التحقق من مسار محدد
+
+```ts
+import { revalidatePath } from 'next/cache'
+revalidatePath('/blog/post-1')
+```
+
+يُبطل هذا مسارًا محددًا واحدًا لإعادة التحقق عند الزيارة التالية للصفحة.
+
+### إعادة التحقق من مسار صفحة (Page)
+
+```ts
+import { revalidatePath } from 'next/cache'
+revalidatePath('/blog/[slug]', 'page')
+// if the page is inside a route group, the group must be included
+revalidatePath('/(main)/blog/[slug]', 'page')
+```
+
+يُبطل هذا أي مسار يطابق ملف `page` المعطى لإعادة التحقق عند الزيارة التالية للصفحة. وهو _لا_ يُبطل الصفحات الواقعة تحت الصفحة المحددة. فمثلًا، `/blog/[slug]` لن يُبطل `/blog/[slug]/[author]`.
+
+### إعادة التحقق من مسار تخطيط (Layout)
+
+```ts
+import { revalidatePath } from 'next/cache'
+revalidatePath('/blog/[slug]', 'layout')
+// if the layout is inside a route group, the group must be included
+revalidatePath('/(main)/blog/[slug]', 'layout')
+```
+
+يُبطل هذا أي مسار يطابق ملف `layout` المعطى لإعادة التحقق عند الزيارة التالية للصفحة. وسيؤدي ذلك إلى إبطال الصفحات الواقعة تحته التي تستخدم التخطيط نفسه وإعادة التحقق منها عند الزيارة التالية. فمثلًا، في الحالة أعلاه سيُبطَل `/blog/[slug]/[another]` أيضًا ويُعاد التحقق منه عند الزيارة التالية.
+
+### إعادة التحقق من جميع البيانات
+
+```ts
+import { revalidatePath } from 'next/cache'
+
+revalidatePath('/', 'layout')
+```
+
+يمسح هذا [ذاكرة العميل المؤقتة](/docs/app/glossary#client-cache)، ويُبطل جميع البيانات المخزَّنة مؤقتًا لإعادة التحقق عند الزيارة التالية للصفحة.
+
+### دالة الخادم
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { revalidatePath } from 'next/cache'
+
+export default async function submit() {
+  await submitForm()
+  revalidatePath('/')
+}
+```
+
+### معالج المسار
+
+```ts filename="app/api/revalidate/route.ts" switcher
+import { revalidatePath } from 'next/cache'
+import type { NextRequest } from 'next/server'
+
+export async function GET(request: NextRequest) {
+  const path = request.nextUrl.searchParams.get('path')
+
+  if (path) {
+    revalidatePath(path)
+    return Response.json({ revalidated: true, now: Date.now() })
+  }
+
+  return Response.json({
+    revalidated: false,
+    now: Date.now(),
+    message: 'Missing path to revalidate',
+  })
+}
+```
+
+```js filename="app/api/revalidate/route.js" switcher
+import { revalidatePath } from 'next/cache'
+
+export async function GET(request) {
+  const path = request.nextUrl.searchParams.get('path')
+
+  if (path) {
+    revalidatePath(path)
+    return Response.json({ revalidated: true, now: Date.now() })
+  }
+
+  return Response.json({
+    revalidated: false,
+    now: Date.now(),
+    message: 'Missing path to revalidate',
+  })
+}
+```

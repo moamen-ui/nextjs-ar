@@ -1,0 +1,179 @@
+---
+title: 'use cache: private'
+description: 'تعرّف على كيفية استخدام التوجيه "use cache: private" للتخزين المؤقت للدوال التي تصل إلى واجهات الطلب وقت التشغيل.'
+related:
+  title: ذو صلة
+  description: اطّلع على مراجع API ذات الصلة.
+  links:
+    - app/api-reference/directives/use-cache
+    - app/api-reference/config/next-config-js/cacheComponents
+    - app/api-reference/functions/cacheLife
+    - app/api-reference/functions/cacheTag
+---
+
+يتيح التوجيه `'use cache: private'` للدوال الوصول إلى واجهات الطلب وقت التشغيل مثل `cookies()` و`headers()` و`searchParams` داخل نطاق مخزَّن مؤقتًا. في الإنتاج، يمكن للاستدعاءات المتطابقة داخل الطلب الواحد إعادة استخدام النتيجة نفسها، لكن Next.js لا يخزّنها في ذاكرة تخزين مؤقت على الخادم بين الطلبات. وفي التطوير، يخزّنها Next.js في الذاكرة، مفهرَسةً بملفات تعريف الارتباط (cookies) والترويسات الخاصة بالطلب، ويقدّمها للطلب المطابق التالي بينما تُولَّد نتيجة جديدة في الخلفية.
+
+يمكن للموجّه في جهة العميل (client router) أن يحتفظ بالمخرجات المصيَّرة في ذاكرة المتصفح طوال مدة [`stale`](/docs/app/api-reference/functions/cacheLife#client-cache-behavior) المضبوطة عبر `cacheLife`. ولا تبقى ذاكرة التخزين المؤقت في جهة العميل هذه بعد إعادة تحميل الصفحة.
+
+استخدم `'use cache: private'` في الحالات التالية:
+
+- تريد تخزين دالة مؤقتًا وهي تصل أصلًا إلى بيانات وقت التشغيل، ولا يكون من العملي إعادة هيكلتها [بنقل الوصول إلى بيانات وقت التشغيل إلى الخارج وتمرير القيم وسائطَ](/docs/app/getting-started/caching#working-with-runtime-apis).
+- تحتاج إلى استبعاد البيانات الخاصة بالطلب من ذاكرات التخزين المؤقت على الخادم التي تبقى بين طلبات الإنتاج.
+
+تعمل دوال الذاكرة المؤقتة الخاصة (Private Cache Functions) وقت الطلب، وتُستبعد من توليد [الهيكل الثابت (static shell)](/docs/app/getting-started/caching#prerendering). لبدء دالة ذاكرة مؤقتة خاصة قبل أن يحتاج مكوّن إلى نتيجتها، راجع [التحميل المسبق للبيانات](/docs/app/getting-started/fetching-data#preloading-data).
+
+**لا** يمكن ضبط معالجات تخزين مؤقت مخصصة مع `'use cache: private'`.
+
+للمقارنة بين توجيهات التخزين المؤقت المختلفة، راجع [الفرق بين `use cache: remote` و`use cache` و`use cache: private`](/docs/app/api-reference/directives/use-cache-remote#how-use-cache-remote-differs-from-use-cache-and-use-cache-private).
+
+## الاستخدام
+
+لاستخدام `'use cache: private'`، فعّل الراية (flag) [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في ملف `next.config.ts`:
+
+```tsx filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+}
+
+export default nextConfig
+```
+
+```jsx filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  cacheComponents: true,
+}
+
+module.exports = nextConfig
+```
+
+ثم أضف `'use cache: private'` إلى دالتك مع ضبط `cacheLife`.
+
+### مثال أساسي
+
+في هذا المثال، نوضح أنه يمكنك الوصول إلى ملفات تعريف الارتباط (cookies) داخل نطاق `'use cache: private'`:
+
+```tsx filename="app/product/[id]/page.tsx" switcher
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+import { cacheLife, cacheTag } from 'next/cache'
+
+export async function generateStaticParams() {
+  return [{ id: '1' }]
+}
+
+export default async function ProductPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+
+  return (
+    <div>
+      <ProductDetails id={id} />
+      <Suspense fallback={<div>Loading recommendations...</div>}>
+        <Recommendations productId={id} />
+      </Suspense>
+    </div>
+  )
+}
+
+async function Recommendations({ productId }: { productId: string }) {
+  const recommendations = await getRecommendations(productId)
+
+  return (
+    <div>
+      {recommendations.map((rec) => (
+        <ProductCard key={rec.id} product={rec} />
+      ))}
+    </div>
+  )
+}
+
+async function getRecommendations(productId: string) {
+  'use cache: private'
+  cacheTag(`recommendations-${productId}`)
+  cacheLife({ stale: 60 })
+
+  // Access cookies within private cache functions
+  const sessionId = (await cookies()).get('session-id')?.value || 'guest'
+
+  return getPersonalizedRecommendations(productId, sessionId)
+}
+```
+
+```jsx filename="app/product/[id]/page.js" switcher
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+import { cacheLife, cacheTag } from 'next/cache'
+
+export async function generateStaticParams() {
+  return [{ id: '1' }]
+}
+
+export default async function ProductPage({ params }) {
+  const { id } = await params
+
+  return (
+    <div>
+      <ProductDetails id={id} />
+      <Suspense fallback={<div>Loading recommendations...</div>}>
+        <Recommendations productId={id} />
+      </Suspense>
+    </div>
+  )
+}
+
+async function Recommendations({ productId }) {
+  const recommendations = await getRecommendations(productId)
+
+  return (
+    <div>
+      {recommendations.map((rec) => (
+        <ProductCard key={rec.id} product={rec} />
+      ))}
+    </div>
+  )
+}
+
+async function getRecommendations(productId) {
+  'use cache: private'
+  cacheTag(`recommendations-${productId}`)
+  cacheLife({ stale: 60 })
+
+  // Access cookies within private cache functions
+  const sessionId = (await cookies()).get('session-id')?.value || 'guest'
+
+  return getPersonalizedRecommendations(productId, sessionId)
+}
+```
+
+> **معلومة مفيدة**: يجب أن تكون مدة `stale` 30 ثانية على الأقل كي يعمل الجلب المسبق لكل رابط، و5 دقائق على الأقل كي يُضمَّن المحتوى في [App Shell](/docs/app/glossary#app-shell) الخاص بالمسار. راجع [سلوك العرض المسبق في `cacheLife`](/docs/app/api-reference/functions/cacheLife#prerendering-behavior) للتفاصيل.
+
+### ضبط مدة الصلاحية (stale time) في العميل
+
+تُسهم دوال الذاكرة المؤقتة الخاصة بمدة `stale` المضبوطة فيها في [ذاكرة العميل المؤقتة (Client Cache)](/docs/app/glossary#client-cache) الخاصة بالمسار. إذا كانت الدالة تحتاج فقط إلى إزالة التكرار ضمن نطاق الطلب، فاستخدم `cacheLife({ stale: Infinity })` لمنعها من خفض مدة الصلاحية للمسار.
+
+يستخدم Next.js أقصر مدة صلاحية بين إدخالات التخزين المؤقت للمسار، لذا قد تفرض ذاكرة تخزين مؤقت أخرى أو إعداد آخر للمسار قيمة محدودة رغم ذلك. ولا يؤدي ضبط `stale` على `Infinity` إلى تخزين النتيجة الخاصة على الخادم بين طلبات الإنتاج. استخدم قيمة محدودة عندما ينبغي للموجّه في جهة العميل أن يعيد التحقق من المخرجات المخصصة للمستخدم بعد فترة معروفة.
+
+## واجهات الطلب المسموح بها في ذاكرات التخزين المؤقت الخاصة
+
+يمكن استخدام الواجهات التالية الخاصة بالطلب داخل دوال `'use cache: private'`:
+
+| API            | مسموح في `use cache` | مسموح في `'use cache: private'` |
+| -------------- | ---------------------- | --------------------------------- |
+| `cookies()`    | لا                     | نعم                               |
+| `headers()`    | لا                     | نعم                               |
+| `searchParams` | لا                     | نعم                               |
+| `connection()` | لا                     | لا                                |
+
+> **ملاحظة:** الواجهة [`connection()`](https://nextjs.org/docs/app/api-reference/functions/connection) ممنوعة في كل من `use cache` و`'use cache: private'` لأنها توفّر معلومات خاصة بالاتصال لا يمكن تخزينها مؤقتًا بأمان.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                              |
+| --------- | -------------------------------------------------------------------- |
+| `v16.0.0` | يُفعَّل `"use cache: private"` مع ميزة Cache Components. |

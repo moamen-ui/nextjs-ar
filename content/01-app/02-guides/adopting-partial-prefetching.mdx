@@ -1,0 +1,578 @@
+---
+title: اعتماد الجلب المسبق الجزئي (Partial Prefetching)
+nav_title: اعتماد الجلب المسبق الجزئي
+description: تعلّم كيف تفعّل الجلب المسبق الجزئي (Partial Prefetching) وما الذي يتغير في `<Link>`.
+related:
+  title: الخطوات التالية
+  description: اعرف المزيد عن الجلب المسبق والتنقلات الفورية.
+  links:
+    - app/guides/instant-navigation
+    - app/guides/optimizing-prefetching
+    - app/api-reference/config/next-config-js/partialPrefetching
+    - app/api-reference/file-conventions/route-segment-config/prefetch
+---
+
+يغيّر [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/glossary#partial-prefetching) ما ينزّله `<Link>` لمسار (route) يستخدم Cache Components. عند تفعيل الجلب المسبق الجزئي، يجلب `<Link>` مسبقًا [App Shell](/docs/app/glossary#app-shell) الخاص بالمسار: أي محتواه الثابت والمحتوى المخزَّن مؤقتًا الذي لا يعتمد على عنوان URL. يبني Next.js App Shell واحدًا لكل مسار ويعيد استخدامه لكل رابط يشير إلى ذلك المسار، بدلًا من جلب كل رابط مسبقًا على حدة كما كان يفعل سابقًا.
+
+لجلب ما يتجاوز App Shell مسبقًا، يمكن للرابط أن يفعّل [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) (per-link prefetching) باستخدام [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch). عندها يمكن للجلب المسبق أن يجهّز المحتوى المخزَّن مؤقتًا الخاص بعنوان URL، أي المحتوى الذي يعتمد على `params` أو `searchParams` أو عنوان URL الكامل.
+
+وأثناء ذلك، يعرض Next.js في وضع التطوير ملاحظات (insights) عن [التنقل الفوري](/docs/app/guides/instant-navigation)، ويسمّي فيها الرابط أو المسار الذي ينبغي تغييره.
+
+> **معلومة مفيدة**: لا يعمل الجلب المسبق الجزئي إلا عند تفعيل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents).
+
+## استخدم مهارة الاعتماد (موصى به)
+
+تقود المهارة [`next-partial-prefetching-adoption`](/docs/app/guides/ai-agents#next-partial-prefetching-adoption) عملية الاعتماد هذه بواسطة وكيل برمجة (coding agent). فهي تراجع استدعاءات `<Link prefetch={true}>` لديك، وتلتقط واجهة المستخدم المجلوبة مسبقًا لتحافظ عليها باستخدام [اختبارات `instant()`](#verify-prefetched-ui-with-tests) عند توفر بيئة اختبار للإنتاج، ثم تفعّل الراية (flag) وتفحص كل مسار بحثًا عن الملاحظات التي يغطيها هذا الدليل.
+
+ثبّت المهارة:
+
+```bash filename="Terminal"
+npx skills add vercel/next.js --skill next-partial-prefetching-adoption
+```
+
+ثم أعطِ الوكيل هذا الموجّه النصي (prompt):
+
+```prompt
+Adopt Partial Prefetching in this project using the next-partial-prefetching-adoption skill.
+```
+
+## أو اعتمده يدويًا
+
+لاعتماد الجلب المسبق الجزئي في تطبيق قائم يدويًا:
+
+1. [راجع عمليات الجلب المسبق الكامل الحالية](#migrate-existing-full-prefetches) واختر أي جزء من كل وجهة ينبغي أن يستمر جلبه مسبقًا. يمكنك استخدام [اختبارات `instant()`](#verify-prefetched-ui-with-tests) لإضافة تغطية ضد التراجعات.
+2. [فعّل `partialPrefetching`](#enable-partial-prefetching). وفي عمليات الترحيل الأكبر، يمكنك [الاعتماد تدريجيًا](#adopting-incrementally) مع إبقاء الراية العامة معطّلة. تحدد ملاحظة [البيانات الديناميكية أثناء الجلب المسبق](/docs/messages/instant-link-prefetch-partial) كل وجهة لا تزال تستخدم الجلب المسبق الكامل القديم.
+3. [انقل بيانات URL خلف Suspense](#move-url-data-behind-suspense)، وبذلك تعالج ملاحظة [بيانات URL خارج Suspense](/docs/messages/instant-shell-url-data).
+4. اختياريًا، [اجلب بيانات URL مسبقًا](#prefetching-url-data) في المسارات التي لا يكفي فيها البثّ بعد التنقل.
+
+تظهر الملاحظتان في وضع التطوير فقط ولا تحجبان البناء أبدًا. وتظهران في طبقة التطوير (dev overlay) مع بطاقات إصلاح (fix cards) فيها رابط إلى صفحة التوثيق الخاصة بكل إصلاح. وإذا لم يكن مسار ما جاهزًا للاعتماد، فصدّر [`instant = false`](/docs/app/api-reference/file-conventions/route-segment-config/instant) من صفحته أو تخطيطه (layout) لاستثناء المسار من التحقق الخاص بالتنقل الفوري، ثم عُد إليه لاحقًا.
+
+## تفعيل الجلب المسبق الجزئي
+
+> **معلومة مفيدة**: في تطبيق قائم، راجع واجهة المستخدم التي يقدّمها [`<Link prefetch={true}>`](#migrate-existing-full-prefetches) قبل تفعيل الجلب المسبق الجزئي. تستخدم هذه الروابط الجلب المسبق الكامل القديم، وتفعيل الجلب المسبق الجزئي يغيّر سلوكها.
+
+فعّل [`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching) في `next.config.ts`:
+
+```ts filename="next.config.ts" highlight={5}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+}
+
+export default nextConfig
+```
+
+بعد تفعيل الراية، تجلب الروابط التي تستخدم السلوك الافتراضي أو `prefetch="auto"` أو `prefetch={true}` مسبقًا App Shell الخاص بالوجهة. ويمكن للرابط الذي يستخدم `prefetch={true}` أيضًا أن يجهّز المحتوى المخزَّن مؤقتًا الخاص بعنوان URL، لكنه لم يعد يتضمن المحتوى الديناميكي غير المخزَّن مؤقتًا الذي كان يأتي مع الجلب المسبق الكامل القديم. يمكن للمشاريع الجديدة تفعيل الراية دون هذه المراجعة لأنه ليس لديها عمليات جلب مسبق كامل قديمة تحتاج إلى ترحيل.
+
+> **معلومة مفيدة**: عند تفعيل `cacheComponents` دون تحديد قيمة لـ`partialPrefetching`، يسجّل Next.js تحذيرًا يطلب منك ضبطها على `true` أو `false`. اضبطها على `false` فقط للإبقاء على سلوك الجلب المسبق السابق أثناء عملك على هذا الدليل. ستُفعَّل الميزتان في كل مكان في الإصدار الرئيسي التالي، وستُزال الخيارات.
+
+## ما الذي يتغير في `<Link>`
+
+| خاصية `<Link>`                      | قبل (الافتراضي في Cache Components)                            | بعد الجلب المسبق الجزئي                                                                                                                                |
+| ----------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<Link href="/x">`                  | كان يجلب مسبقًا تصيير الصفحة المخزَّن مؤقتًا.                  | يجلب مسبقًا App Shell المشترك للمسار `/x`.                                                                                                             |
+| `<Link href="/x" prefetch>`         | كان يجلب مسبقًا تصيير الصفحة المخزَّن مؤقتًا **وأيضًا** أي محتوى ديناميكي. | يجلب مسبقًا App Shell، إضافةً إلى المحتوى المخزَّن مؤقتًا الخاص بعنوان URL عبر [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) عندما يقرؤه `/x`. |
+| `<Link href="/x" prefetch={false}>` | كان يعطّل الجلب المسبق لهذا الرابط.                              | دون تغيير. لا يزال معطّلًا.                                                                                                                            |
+
+يُشارَك App Shell بين كل الروابط التي تشير إلى مسار معيّن، بصرف النظر عن المعاملات الديناميكية (params)، لذا فإن تصيير عدة `<Link>` تشير إلى الوجهة نفسها لا يضاعف العمل.
+
+## ترحيل عمليات الجلب المسبق الكامل الحالية
+
+قبل الجلب المسبق الجزئي، كان `<Link>` الذي تكون قيمة `prefetch` الفعلية فيه `true` يجلب الوجهة كاملة مسبقًا، بما في ذلك المحتوى الديناميكي غير المخزَّن مؤقتًا. ويشمل ذلك `prefetch={true}` والخاصية `prefetch` المجرّدة وخصائص المكوّنات المغلِّفة (wrappers) أو الخصائص الشرطية التي تؤول قيمتها إلى `true`. أما القيمة الافتراضية `prefetch="auto"` و`prefetch={false}` فلا تستخدمان الجلب المسبق الكامل القديم.
+
+قد يتضمن الجلب المسبق الكامل القديم واجهة مستخدم أكثر مما يحتاج إليه التنقل. ففي معظم الحالات، ينبغي أن يكون المحتوى الأساسي في أعلى الوجهة متاحًا قبل التنقل، بينما يمكن بثّ المحتوى الثانوي أو المتغير بكثرة بعد ذلك.
+
+> **معلومة مفيدة**: لا تربط الدالتان `cookies()` و`headers()` الجلب المسبق بعنوان URL. فهما تختلفان باختلاف الجلسة لا الرابط، لذا يظل App Shell يحمل محتوى الجلسة. ووحدهما `params` و`searchParams` من [بيانات URL](/docs/app/glossary#url-data)، التي تختلف من رابط إلى آخر ولا يمكن تضمينها في App Shell المشترك.
+
+### التحقق من واجهة المستخدم المجلوبة مسبقًا بالاختبارات
+
+للتحقق من الترحيل برمجيًا، يمكن لاختبار [`instant()`](/docs/app/guides/testing/playwright#testing-instant-navigations) أن يلتقط واجهة المستخدم التي ينبغي أن تبقى متاحة من جلب مسبق كامل قائم. اختبر الرابط المصدر نفسه بدقة، لأن الروابط المختلفة إلى الوجهة نفسها قد تستخدم إعدادات جلب مسبق مختلفة:
+
+```ts filename="e2e/product-navigation.test.ts" highlight={7-16}
+import { expect, test } from '@playwright/test'
+import { instant } from '@next/playwright'
+
+test('preserves the prefetched product summary', async ({ page }) => {
+  await page.goto('/products')
+
+  await instant(page, async () => {
+    const link = page.getByRole('link', { name: 'Baseball Cap' })
+    await expect(link).toBeVisible()
+    await link.click()
+    await page.waitForURL((url) => url.pathname === '/products/baseball-cap')
+
+    await expect(
+      page.getByRole('heading', { name: 'Baseball Cap' })
+    ).toBeVisible()
+    await expect(page.getByTestId('product-summary')).toBeVisible()
+  })
+})
+```
+
+شغّل هذا الاختبار المرجعي على نسخة بناء للإنتاج مع تعطيل `partialPrefetching`، لأن الجلب المسبق التلقائي لا يعمل في `next dev`. ثم أعد تشغيل الاختبار نفسه بعد اعتماد الوجهة. إذا فشل، فهذا يعني أن واجهة المستخدم المحددة لم تعد تُجلب مسبقًا. خزّن مؤقتًا البيانات أو الشجرة الفرعية القابلة لإعادة الاستخدام التي ينبغي أن تبقى متاحة، ثم احتفظ بالاختبار الناجح كتغطية ضد التراجعات.
+
+### المحتوى الثابت أو المخزَّن مؤقتًا
+
+المخرجات موجودة بالفعل في App Shell. أزل `prefetch={true}` الذي أصبح زائدًا:
+
+```tsx filename="app/nav.tsx"
+// Before
+<Link href="/about" prefetch={true}>About</Link>
+// After
+<Link href="/about">About</Link>
+```
+
+### المحتوى غير المخزَّن مؤقتًا
+
+خزّنه مؤقتًا باستخدام `use cache` ليُضمَّن في App Shell، ثم أزل `prefetch={true}` من الروابط:
+
+```tsx filename="app/products/page.tsx" switcher
+// Before
+export default async function Page() {
+  const res = await fetch('https://api.example.com/products')
+  return <ProductList products={await res.json()} />
+}
+```
+
+```jsx filename="app/products/page.js" switcher
+// Before
+export default async function Page() {
+  const res = await fetch('https://api.example.com/products')
+  return <ProductList products={await res.json()} />
+}
+```
+
+```tsx filename="app/products/page.tsx" switcher
+// After - cached, so the App Shell carries it
+async function getProducts() {
+  'use cache'
+  const res = await fetch('https://api.example.com/products')
+  return res.json()
+}
+
+export default async function Page() {
+  return <ProductList products={await getProducts()} />
+}
+```
+
+```jsx filename="app/products/page.js" switcher
+// After - cached, so the App Shell carries it
+async function getProducts() {
+  'use cache'
+  const res = await fetch('https://api.example.com/products')
+  return res.json()
+}
+
+export default async function Page() {
+  return <ProductList products={await getProducts()} />
+}
+```
+
+> **معلومة مفيدة**: يحمل App Shell المحتوى المخزَّن مؤقتًا الذي لا يقل وقت [`stale`](/docs/app/api-reference/functions/cacheLife#stale) فيه عن 5 دقائق، وهذا ينطبق على ملف إعداد التخزين المؤقت (profile) `default` المستخدم أعلاه وعلى كل ملفات الإعداد الجاهزة ما عدا `seconds`. أما المحتوى الأقصر عمرًا فيُبثّ بعد التنقل. راجع [سلوك العرض المسبق](/docs/app/api-reference/functions/cacheLife#prerendering-behavior).
+
+### محتوى الجلسة
+
+المحتوى الذي يقع خلف [`cookies()`](/docs/app/api-reference/functions/cookies) أو [`headers()`](/docs/app/api-reference/functions/headers) يختلف باختلاف الجلسة لا الرابط، و[تُجهَّز بيانات الجلسة ضمن App Shell](/docs/app/guides/optimizing-prefetching#include-session-data-in-the-shell)، لذا يظل محتوى الجلسة المخزَّن مؤقتًا مُضمَّنًا. اقرأ قيمة الجلسة خارج الدالة المخزَّنة مؤقتًا ومرّرها إليها، ثم أزل `prefetch={true}` من الروابط:
+
+```tsx filename="app/dashboard/page.tsx" switcher
+// Before
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+
+async function TeamTopics() {
+  const team = (await cookies()).get('team')?.value
+  const topics = await db.topics.forTeam(team)
+  return <TopicList topics={topics} />
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <TeamTopics />
+    </Suspense>
+  )
+}
+```
+
+```jsx filename="app/dashboard/page.js" switcher
+// Before
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+
+async function TeamTopics() {
+  const team = (await cookies()).get('team')?.value
+  const topics = await db.topics.forTeam(team)
+  return <TopicList topics={topics} />
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <TeamTopics />
+    </Suspense>
+  )
+}
+```
+
+```tsx filename="app/dashboard/page.tsx" switcher
+// After - the lookup is cached behind the session value
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+
+async function getTopics(team: string | undefined) {
+  'use cache'
+  return db.topics.forTeam(team)
+}
+
+async function TeamTopics() {
+  const team = (await cookies()).get('team')?.value
+  return <TopicList topics={await getTopics(team)} />
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <TeamTopics />
+    </Suspense>
+  )
+}
+```
+
+```jsx filename="app/dashboard/page.js" switcher
+// After - the lookup is cached behind the session value
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+
+async function getTopics(team) {
+  'use cache'
+  return db.topics.forTeam(team)
+}
+
+async function TeamTopics() {
+  const team = (await cookies()).get('team')?.value
+  return <TopicList topics={await getTopics(team)} />
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <TeamTopics />
+    </Suspense>
+  )
+}
+```
+
+### بيانات URL
+
+[بيانات URL](/docs/app/glossary#url-data) (`params` و`searchParams`) تختلف من رابط إلى آخر، لذا لا يمكن تضمين المحتوى الذي يعتمد عليها في App Shell المشترك، ويُبثّ بعد التنقل من خلف حدّ `<Suspense>` الخاص به. تحتفظ الروابط بـ`prefetch={true}`، ويغطي [جلب بيانات URL مسبقًا](#prefetching-url-data) كيفية جلب المحتوى مسبقًا قبل النقر.
+
+### المحتوى اللحظي
+
+المحتوى اللحظي (real-time) المجلوب مسبقًا سيكون قد أصبح قديمًا وقت النقر، فلا يوجد ما ينبغي الحفاظ عليه. أزل `prefetch={true}` ودع المحتوى يُبثّ من خلف حدّ `<Suspense>` الخاص به.
+
+| الوجهة                                                                            | التوصية                                                                   |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [ثابتة بالكامل، أو محتواها مخزَّن مؤقتًا بالفعل](#static-or-cached-content)         | أزل `prefetch={true}` الذي أصبح زائدًا.                                   |
+| [كانت تقدّم محتوى غير مخزَّن مؤقتًا تريد إبقاءه جاهزًا قبل النقر](#uncached-content) | خزّنه مؤقتًا باستخدام `use cache`، ثم أزل `prefetch={true}`.              |
+| [كانت تقدّم محتوى يعتمد على `cookies()` أو `headers()`](#session-content)           | خزّن مؤقتًا الاستعلام المعتمد على قيمة الجلسة، ثم أزل `prefetch={true}`.        |
+| [تقرأ بيانات URL، أو لديها محتوى مخزَّن مؤقتًا يعتمد عليها](#url-data)             | أبقِ `prefetch={true}` لتجهيز المحتوى قبل النقر.                            |
+| [تقدّم محتوى لحظيًا يجب أن يبقى حديثًا مع كل طلب](#real-time-content)             | أزل `prefetch={true}` ودع المحتوى يُبثّ.                                  |
+
+## الاعتماد التدريجي
+
+لا يلزم أن يتم الاعتماد في تغيير واحد. يغيّر [`prefetch = 'partial'`](/docs/app/api-reference/file-conventions/route-segment-config/prefetch) طريقة جلب الروابط إلى مسار واحد مسبقًا، لذا يمكنك، مع إبقاء الراية العامة معطّلة، اعتماد كل وجهة ونشرها على حدة.
+
+قبل أن تفعّل وجهةٌ ما الجلب المسبق الجزئي، ينفّذ `prefetch={true}` الجلب المسبق الكامل القديم. والتنقل عبر أحد هذه الروابط في وضع التطوير يُظهر ملاحظة [البيانات الديناميكية أثناء الجلب المسبق](/docs/messages/instant-link-prefetch-partial)، مسمّيةً الوجهة ومشيرةً إلى إصلاحاتها:
+
+<FixCardGrid>
+  <FixCard
+    group="upgrade"
+    title="فعّل الجلب المسبق الجزئي"
+    href="/docs/messages/instant-link-prefetch-partial#opt-into-partial-prefetching"
+    snippets={[
+      { text: '// page.tsx or layout.tsx' },
+      { text: "export const prefetch = 'partial'", highlight: true },
+    ]}
+  />
+  <FixCard
+    group="disable"
+    title="استخدم الجلب المسبق الافتراضي"
+    href="/docs/messages/instant-link-prefetch-partial#use-the-default-prefetch"
+    snippets={[
+      { text: '<Link href="/dashboard">', highlight: true },
+      { text: '  Dashboard' },
+      { text: '</Link>' },
+    ]}
+  />
+</FixCardGrid>
+
+كل بطاقة قابلة للنقر وتفتح صفحة فيها الأنماط وأمثلة الشيفرة والمفاضلات.
+
+1. ابدأ بوجهة واحدة. حافظ على واجهة المستخدم المقصود جلبها مسبقًا، وحدّث روابط `prefetch={true}` الخاصة بها باستخدام [الأنماط الواردة أعلاه](#migrate-existing-full-prefetches). ثم أضف `export const prefetch = 'partial'` إلى صفحتها أو تخطيطها، فتختفي الملاحظة من كل رابط يشير إلى المسار:
+
+   ```tsx filename="app/dashboard/page.tsx" switcher
+   // Before
+   export default function Page() {
+     return <Dashboard />
+   }
+   ```
+
+   ```jsx filename="app/dashboard/page.js" switcher
+   // Before
+   export default function Page() {
+     return <Dashboard />
+   }
+   ```
+
+   ```tsx filename="app/dashboard/page.tsx" switcher
+   // After - adopted without the global flag
+   export const prefetch = 'partial'
+
+   export default function Page() {
+     return <Dashboard />
+   }
+   ```
+
+   ```jsx filename="app/dashboard/page.js" switcher
+   // After - adopted without the global flag
+   export const prefetch = 'partial'
+
+   export default function Page() {
+     return <Dashboard />
+   }
+   ```
+
+   > **معلومة مفيدة**: إذا كانت الصفحة أو التخطيط يستدعي [`prefetch()`](/docs/app/api-reference/functions/prefetch) أصلًا، فاستورده باسم آخر، مثل `import { prefetch as prefetchStage } from 'next/cache'`، حتى لا يتعارض مع التصدير `prefetch`.
+
+2. انشر التغيير. تحمّل الروابط المشيرة إلى الوجهة المعتمَدة App Shell، وتستمر الملاحظة في الظهور للوجهات التي لم تصل إليها بعد.
+3. كرّر ذلك حتى تُعتمد كل وجهة ضمن النطاق، ثم [فعّل الراية](#enable-partial-prefetching).
+
+   > **معلومة مفيدة**: تفعيل الراية يبدأ أيضًا [ترقية App Shells للمعاملات غير المدرجة](/docs/app/guides/incremental-static-regeneration-cache-components)، وهو ما لا تفعله عمليات التصدير الخاصة بكل مسار. في المسارات التي تستخدم `generateStaticParams`، تؤدي أول زيارة لكل عنوان URL لم يُرجعه إلى تصيير في الخلفية وكتابة في ذاكرة ISR المؤقتة.
+
+أصبحت عمليات التصدير `prefetch = 'partial'` الخاصة بكل مسار زائدة الآن. أزلها دفعة واحدة باستخدام أداة تعديل الشيفرة (codemod) [`remove-partial-prefetch`](/docs/app/guides/upgrading/codemods#remove-partial-prefetch)، التي تحذف `export const prefetch = 'partial'` من كل `page` و`layout`:
+
+```bash filename="Terminal"
+npx @next/codemod@canary remove-partial-prefetch ./app
+```
+
+> **معلومة مفيدة**: مرّر `./src/app` في مشروع يستخدم `src/`. المسار الخاطئ يعرض `0 ok` بدلًا من أن يفشل، لذا تحقق من عدد الملفات.
+
+تزيل أداة codemod القيمة `'partial'` فقط، وتترك القيم الأخرى مثل `prefetch = 'force-disabled'` كما هي.
+
+## نقل بيانات URL خلف Suspense
+
+عند تفعيل الراية، يتحقق Next.js من كل App Shell أثناء تنقلك في وضع التطوير. يُشارَك App Shell بين كل الروابط إلى المسار، لذا لا يمكن أن يحتوي على بيانات تخص عنوان URL واحدًا. وقراءة [`params`](/docs/app/api-reference/file-conventions/page#params-optional) أو [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) خارج حدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) تربط الهيكل (shell) بعنوان URL الخاص بالرابط، وتُظهر ملاحظة [بيانات URL خارج Suspense](/docs/messages/instant-shell-url-data)، مسمّيةً المسار ومشيرةً إلى إصلاحاته:
+
+<FixCardGrid>
+  <FixCard
+    group="stream"
+    title="غلّفه بـSuspense أو انقله إليه"
+    href="/docs/messages/instant-shell-url-data#wrap-in-or-move-into-suspense"
+    snippets={[
+      { text: '<Suspense fallback={…}>', highlight: true },
+      { text: '  <Details params={params} />' },
+      { text: '</Suspense>', highlight: true },
+    ]}
+  />
+  <FixCard
+    group="block"
+    title="اسمح بمسار حاجب"
+    href="/docs/messages/instant-shell-url-data#allow-blocking-route"
+    snippets={[
+      { text: '// page.tsx or layout.tsx' },
+      { text: 'export const instant = false', highlight: true },
+    ]}
+  />
+</FixCardGrid>
+
+لا تحجب الملاحظة البناء أبدًا، لذا يمكن إجراء هذه المراجعة في أي وقت بعد تفعيل الراية. حمّل كل مسار في `next dev` للتحقق منها.
+
+الإصلاح هو إبقاء الأجزاء من المسار التي لا تعتمد على عنوان URL خارج الحدّ، ونقل قراءة `params` أو `searchParams` إلى مكوّن ابن (child) مغلَّف بـ`<Suspense>`:
+
+```tsx filename="app/products/[slug]/page.tsx" switcher
+// Before - awaiting params at the top ties the App Shell to one URL
+export default async function Page({ params }: PageProps<'/products/[slug]'>) {
+  const { slug } = await params
+  const product = await getProduct(slug)
+  return (
+    <ProductLayout>
+      <Details product={product} />
+    </ProductLayout>
+  )
+}
+```
+
+```jsx filename="app/products/[slug]/page.js" switcher
+// Before - awaiting params at the top ties the App Shell to one URL
+export default async function Page({ params }) {
+  const { slug } = await params
+  const product = await getProduct(slug)
+  return (
+    <ProductLayout>
+      <Details product={product} />
+    </ProductLayout>
+  )
+}
+```
+
+```tsx filename="app/products/[slug]/page.tsx" switcher
+// After - pass the promise down without awaiting it
+import { Suspense } from 'react'
+import { ProductDetails } from './product-details'
+
+export default function Page({ params }: PageProps<'/products/[slug]'>) {
+  return (
+    <ProductLayout>
+      <Suspense fallback={<DetailsSkeleton />}>
+        <ProductDetails params={params} />
+      </Suspense>
+    </ProductLayout>
+  )
+}
+```
+
+```jsx filename="app/products/[slug]/page.js" switcher
+// After - pass the promise down without awaiting it
+import { Suspense } from 'react'
+import { ProductDetails } from './product-details'
+
+export default function Page({ params }) {
+  return (
+    <ProductLayout>
+      <Suspense fallback={<DetailsSkeleton />}>
+        <ProductDetails params={params} />
+      </Suspense>
+    </ProductLayout>
+  )
+}
+```
+
+ينتظر المكوّن الابن الوعد (promise) داخل الحدّ:
+
+```tsx filename="app/products/[slug]/product-details.tsx" switcher
+export async function ProductDetails({
+  params,
+}: Pick<PageProps<'/products/[slug]'>, 'params'>) {
+  const { slug } = await params
+  const product = await getProduct(slug)
+  return <Details product={product} />
+}
+```
+
+```jsx filename="app/products/[slug]/product-details.js" switcher
+export async function ProductDetails({ params }) {
+  const { slug } = await params
+  const product = await getProduct(slug)
+  return <Details product={product} />
+}
+```
+
+يبقى كل ما هو خارج الحدّ في App Shell المشترك، ولا يُصيَّر إلا الجزء الخاص بعنوان URL مع كل تنقل. حمّل المسار أو تنقّل إليه مرة أخرى للتأكد من اختفاء الملاحظة ومن أن الصفحة لا تزال تعرض واجهة مستخدم ذات معنى.
+
+> **معلومة مفيدة**: قراءة `params` أو `searchParams` داخل [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata) تظهر بدلًا من ذلك في ملاحظة [بيانات URL في `generateMetadata()`](/docs/messages/blocking-prerender-metadata-runtime).
+
+## جلب بيانات URL مسبقًا
+
+المحتوى الذي يعتمد على [بيانات URL](/docs/app/glossary#url-data) (`params` و`searchParams`) لا يمكن تضمينه في App Shell المشترك، لذا يُبثّ بعد التنقل. يجهّزه [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) قبل النقر في الروابط التي تستخدم `prefetch={true}`، مقابل استدعاء خادم لكل رابط قابل للجلب المسبق. ولإتاحة تجهيز المحتوى وقت الجلب المسبق، خزّنه مؤقتًا خلف القراءة باستخدام [`use cache`](/docs/app/api-reference/directives/use-cache). مثال لصفحة بحث تقرأ `searchParams`:
+
+```tsx filename="app/search/page.tsx" switcher
+// Before - the results stream in after navigation
+import { Suspense } from 'react'
+
+async function getResults(query: string) {
+  const res = await fetch(`https://api.example.com/search?q=${query}`)
+  return res.json()
+}
+
+async function Results({
+  searchParams,
+}: Pick<PageProps<'/search'>, 'searchParams'>) {
+  const { q } = await searchParams
+  return <ResultList results={await getResults(q)} />
+}
+
+export default function Page({ searchParams }: PageProps<'/search'>) {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <Results searchParams={searchParams} />
+    </Suspense>
+  )
+}
+```
+
+```jsx filename="app/search/page.js" switcher
+// Before - the results stream in after navigation
+import { Suspense } from 'react'
+
+async function getResults(query) {
+  const res = await fetch(`https://api.example.com/search?q=${query}`)
+  return res.json()
+}
+
+async function Results({ searchParams }) {
+  const { q } = await searchParams
+  return <ResultList results={await getResults(q)} />
+}
+
+export default function Page({ searchParams }) {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <Results searchParams={searchParams} />
+    </Suspense>
+  )
+}
+```
+
+```tsx filename="app/search/page.tsx" switcher
+// After - the results are cached and prefetched behind the resolved searchParams
+import { Suspense } from 'react'
+
+async function getResults(query: string) {
+  'use cache'
+  const res = await fetch(`https://api.example.com/search?q=${query}`)
+  return res.json()
+}
+
+async function Results({
+  searchParams,
+}: Pick<PageProps<'/search'>, 'searchParams'>) {
+  const { q } = await searchParams
+  return <ResultList results={await getResults(q)} />
+}
+
+export default function Page({ searchParams }: PageProps<'/search'>) {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <Results searchParams={searchParams} />
+    </Suspense>
+  )
+}
+```
+
+```jsx filename="app/search/page.js" switcher
+// After - the results are cached and prefetched behind the resolved searchParams
+import { Suspense } from 'react'
+
+async function getResults(query) {
+  'use cache'
+  const res = await fetch(`https://api.example.com/search?q=${query}`)
+  return res.json()
+}
+
+async function Results({ searchParams }) {
+  const { q } = await searchParams
+  return <ResultList results={await getResults(q)} />
+}
+
+export default function Page({ searchParams }) {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <Results searchParams={searchParams} />
+    </Suspense>
+  )
+}
+```
+
+يوضّح [دليل تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching) متى تستحق الفائدة هذه الكلفة، ويشرح أنماط التخزين المؤقت المرتبطة بقراءة بيانات وقت التشغيل.

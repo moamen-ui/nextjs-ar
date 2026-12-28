@@ -1,0 +1,588 @@
+---
+title: cacheHandlers
+description: اضبط معالجات ذاكرة تخزين مؤقت مخصصة لتوجيهات use cache في Next.js.
+related:
+  title: ذو صلة
+  description: اطّلع على مراجع API ذات الصلة.
+  links:
+    - app/api-reference/directives/use-cache
+    - app/api-reference/directives/use-cache-remote
+    - app/api-reference/directives/use-cache-private
+    - app/api-reference/config/next-config-js/cacheLife
+---
+
+يتيح لك الإعداد `cacheHandlers` تعريف تنفيذات تخزين مؤقت مخصصة لكل من [`'use cache'`](/docs/app/api-reference/directives/use-cache) و[`'use cache: remote'`](/docs/app/api-reference/directives/use-cache-remote). وهذا يمكّنك من تخزين المكوّنات والدوال المخزّنة مؤقتًا في خدمات خارجية أو تخصيص سلوك التخزين المؤقت. أما [`'use cache: private'`](/docs/app/api-reference/directives/use-cache-private) فغير قابل للضبط.
+
+## متى تستخدم معالجات ذاكرة التخزين المؤقت المخصصة
+
+**معظم التطبيقات لا تحتاج إلى معالجات ذاكرة تخزين مؤقت مخصصة.** تعمل ذاكرة التخزين المؤقت الافتراضية داخل الذاكرة بشكل جيد في حالة الاستخدام المعتادة.
+
+صُممت المعالجات المخصصة للسيناريوهات المتقدمة التي تحتاج فيها إما إلى مشاركة ذاكرة التخزين المؤقت بين عدة نسخ، أو إلى تغيير مكان تخزينها. فمثلًا، يمكنك ضبط معالج `remote` مخصص لتخزين خارجي (مثل مخزن مفتاح-قيمة)، ثم تستخدم `'use cache'` في شيفرتك للتخزين المؤقت داخل الذاكرة و`'use cache: remote'` للتخزين الخارجي، مما يتيح استراتيجيات تخزين مؤقت مختلفة داخل التطبيق نفسه.
+
+**مشاركة ذاكرة التخزين المؤقت بين النسخ**
+
+ذاكرة التخزين المؤقت الافتراضية داخل الذاكرة معزولة في كل عملية Next.js. وإذا كنت تشغّل عدة خوادم أو حاويات، فستكون لكل نسخة ذاكرة تخزين مؤقت خاصة بها لا تُشارَك مع غيرها وتضيع عند إعادة التشغيل.
+
+وتتيح لك المعالجات المخصصة التكامل مع أنظمة تخزين مشتركة (مثل Redis أو Memcached أو DynamoDB) يمكن لجميع نسخ Next.js لديك الوصول إليها.
+
+**تغيير نوع التخزين**
+
+قد ترغب في تخزين ذاكرة التخزين المؤقت بطريقة تختلف عن النهج الافتراضي داخل الذاكرة. يمكنك تنفيذ معالج مخصص لتخزينها على القرص أو في قاعدة بيانات أو في خدمة تخزين مؤقت خارجية. ومن الأسباب: الاستمرارية بعد إعادة التشغيل، أو تقليل استهلاك الذاكرة، أو التكامل مع بنية تحتية قائمة.
+
+## الاستخدام
+
+لضبط معالجات ذاكرة التخزين المؤقت المخصصة:
+
+1. عرّف معالجك في ملف منفصل، وراجع [الأمثلة](#examples) لتفاصيل التنفيذ.
+2. أشر إلى مسار الملف في ملف إعداد Next لديك
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheHandlers: {
+    default: require.resolve('./cache-handlers/default-handler.js'),
+    remote: require.resolve('./cache-handlers/remote-handler.js'),
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+module.exports = {
+  cacheHandlers: {
+    default: require.resolve('./cache-handlers/default-handler.js'),
+    remote: require.resolve('./cache-handlers/remote-handler.js'),
+  },
+}
+```
+
+### أنواع المعالجات
+
+- **`default`**: يستخدمه التوجيه `'use cache'`
+- **`remote`**: يستخدمه التوجيه `'use cache: remote'`
+
+إذا لم تضبط `cacheHandlers`، فإن Next.js يستخدم ذاكرة تخزين مؤقت داخل الذاكرة من نوع LRU (الأقل استخدامًا مؤخرًا، Least Recently Used) لكل من `default` و`remote`. ويمكنك الاطلاع على [التنفيذ الافتراضي](https://github.com/vercel/next.js/blob/canary/packages/next/src/server/lib/cache-handlers/default.ts) بوصفه مرجعًا.
+
+يمكنك أيضًا تعريف معالجات إضافية مسمّاة (مثل `sessions` و`analytics`) والإشارة إليها بـ `'use cache: <name>'`.
+
+لاحظ أن `'use cache: private'` لا يستخدم معالجات ذاكرة التخزين المؤقت ولا يمكن تخصيصه.
+
+## النوع CacheEntry
+
+يخزّن معالج ذاكرة التخزين المؤقت كائنات `CacheEntry` ويُرجعها. ويُصدَّر هذا النوع والنوع `CacheHandler` كلاهما من `next/cache`:
+
+```ts
+import type { CacheHandler, CacheEntry } from 'next/cache'
+```
+
+للإدخال البنية التالية:
+
+```ts
+interface CacheEntry {
+  value: ReadableStream<Uint8Array>
+  tags: string[]
+  stale: number
+  timestamp: number
+  expire: number
+  revalidate: number
+}
+```
+
+| الخاصية      | النوع                        | الوصف                                                        |
+| ------------ | ---------------------------- | ------------------------------------------------------------ |
+| `value`      | `ReadableStream<Uint8Array>` | البيانات المخزّنة مؤقتًا بوصفها مجرى بيانات يُستخدم مرة واحدة. |
+| `tags`       | `string[]`                   | وسوم ذاكرة التخزين المؤقت (دون الوسوم الضمنية).               |
+| `stale`      | `number`                     | المدة بالثواني لاعتبار البيانات قديمة من جهة العميل.          |
+| `timestamp`  | `number`                     | وقت إنشاء الإدخال (طابع زمني بالمللي ثانية).                   |
+| `expire`     | `number`                     | المدة التي يُسمح خلالها باستخدام الإدخال (بالثواني).           |
+| `revalidate` | `number`                     | المدة التي تسبق وجوب إعادة التحقق من الإدخال (بالثواني).       |
+
+## مجرى قيمة الإدخال
+
+يكتب كل معالج الإدخالات عبر [`set()`](#set) ويقدّمها عبر [`get()`](#get). وتتعامل الدالتان مع القيمة المُسلسَلة للإدخال، التي تصل بوصفها [`ReadableStream<Uint8Array>`](https://developer.mozilla.org/docs/Web/API/ReadableStream). وهناك خاصيتان لهذا المجرى تقيّدان كل تنفيذ:
+
+- **لا يمكن قراءته إلا مرة واحدة.** استهلكه في [`set()`](#set)، وابنِ مجرى جديدًا فوق بياناتك المخزّنة في كل استدعاء لـ [`get()`](#get). فالمجرى الذي قُرئ من قبل لا يستطيع خدمة قارئ ثانٍ: فإما أنه لا يُسلّم أي بيانات، أو يرمي خطأ إذا كان القارئ الأول لا يزال يحتفظ بقفله.
+- **يتبع الطلب الذي أنتج الإدخال.** لا تحتفظ به بعد أن يُحَلّ `set()`. فالمجرى يحمل مرجعًا إلى ذلك الطلب، لذا فالاحتفاظ به يُبقي ذاكرة الطلب محجوزة إلى أن يُطرَد إدخالك. وينطبق الأمر نفسه على الوعد `pendingEntry`. ويحتفظ Next.js بنسخته الخاصة من القيمة للتصيير، لذا فمعالجك حر في استهلاك المجرى الذي يستقبله.
+
+وطريقة حفظك للبيانات متروكة لك. فتخزين المجرى مؤقتًا في الذاكرة ثم كتابته، أو توجيهه إلى مخزنك مع وصول الأجزاء، كلاهما مقبول، ما دمت تستهلكه مرة واحدة بالضبط. وتستحق الإدخالات الكبيرة التوجيه المباشر: فقد تُسلسَل الصفحة إلى عدد كبير من البايتات، ويمكن لخلفية شبيهة بـ S3 قبولها دون أن يحتفظ معالجك بنسخة ثانية.
+
+وهناك حالتان أخريان ينبغي التخطيط لهما:
+
+- **التفريع.** إذا كان على إدخال واحد أن يصل إلى وجهتين، مثل مخزن محلي وآخر بعيد، فاستخدم [`.tee()`](https://developer.mozilla.org/docs/Web/API/ReadableStream/tee) واستهلك الفرعين قبل أن يُحَلّ `set()`. وليس `tee` وسيلة للاحتفاظ بالقيمة. فالفرع المخزَّن يخدم القراءة التالية فعلًا، لكنه يحتفظ بالمجرى المصدر وأجزائه المخزنة مؤقتًا والطلب الذي أنتجها، ولا شيء من ذلك يظهر في الحجم الذي يحتسبه مخزنك.
+- **القيم المقطوعة.** قد يفشل المجرى بخطأ في منتصف التصيير، فتبقى بيدك قيمة غير مكتملة. قرّر هل تحتفظ بها أم تتخلص منها. والتخلص منها أكثر أمانًا، لأن القيمة غير المكتملة تنتج صفحة غير مكتملة. وهذا منفصل عن إدخال تخزين كُتب جزئيًا، وهو ما يغطيه [التعامل مع الأخطاء](#error-handling).
+
+## مرجع API
+
+يجب أن ينفّذ معالج ذاكرة التخزين المؤقت الواجهة `CacheHandler` بالدوال الخمس التالية.
+
+### `set()`
+
+تخزّن إدخال ذاكرة تخزين مؤقت لمفتاح التخزين المحدد.
+
+```ts
+set(cacheKey: string, pendingEntry: Promise<CacheEntry>): Promise<void>
+```
+
+| المعامل        | النوع                 | الوصف                                       |
+| -------------- | --------------------- | ------------------------------------------- |
+| `cacheKey`     | `string`              | المفتاح الفريد الذي يُخزَّن الإدخال تحته.    |
+| `pendingEntry` | `Promise<CacheEntry>` | وعد يُحَلّ إلى إدخال ذاكرة التخزين المؤقت.   |
+
+تُرجع `Promise<void>`.
+
+قد يكون الإدخال لا يزال قيد التوليد عند استدعاء `set()`، لذا انتظر `pendingEntry` أولًا. ثم استهلك مجرى القيمة واحفظ ما يسلّمه، كما هو موضح في [مجرى قيمة الإدخال](#the-entry-value-stream).
+
+يخزّن المثال أدناه المجرى مؤقتًا في الذاكرة، وهو الخيار الأبسط والصحيح لمخزن داخل الذاكرة. ويمكن لمعالج بعيد أن يوجّه `entry.value` إلى عملية رفع بدلًا من ذلك.
+
+```js
+const cacheHandler = {
+  async set(cacheKey, pendingEntry) {
+    // Wait for the entry to be ready
+    const entry = await pendingEntry
+
+    // Consume the stream, then keep the data rather than the stream
+    const value = new Uint8Array(await new Response(entry.value).arrayBuffer())
+
+    // Store in your cache system
+    cache.set(cacheKey, { ...entry, value })
+  },
+}
+```
+
+### `get()`
+
+تسترجع إدخال ذاكرة تخزين مؤقت لمفتاح التخزين المحدد.
+
+```ts
+get(cacheKey: string, softTags: string[]): Promise<CacheEntry | undefined>
+```
+
+| المعامل    | النوع      | الوصف                                                                                          |
+| ---------- | ---------- | ---------------------------------------------------------------------------------------------- |
+| `cacheKey` | `string`   | المفتاح الفريد لإدخال ذاكرة التخزين المؤقت.                                                    |
+| `softTags` | `string[]` | وسوم ضمنية مشتقة من عنوان المسار (route path). راجع [الوسوم الضمنية](#soft-tags) لمعرفة كيفية استخدامها. |
+
+تُرجع كائن `CacheEntry` إن وُجد إدخال مخزَّن، أو `undefined` إن لم يوجد.
+
+ينبغي أن تسترجع الدالة `get` لديك إدخال ذاكرة التخزين المؤقت من المخزن وتُرجع `undefined` عندما لا يوجد شيء مخزَّن.
+
+لا تحتاج إلى فحص عمر الإدخال، إذ يقارن Next.js القيمة `timestamp` بالقيمة `expire` الخاصة بالإدخال في كل قراءة ويعامل الإدخال الأقدم من اللازم على أنه غير موجود (miss). ويطبّق الفحص نفسه على `revalidate` عندما تكون النتيجة على وشك الكتابة في ذاكرة تخزين مؤقت أخرى للخادم، ويُبقي الإدخالات مدة أطول قليلًا على خادم التطوير لتبقى عمليات إعادة التحميل سريعة. ولا يكرر فحص العمر الذي تجريه أنت إلا الأول من هذه الفحوص.
+
+وما يهمك من هذين التوقيتين هو ما يفعله Next.js بالإدخال الذي تُرجعه:
+
+- بعد **`expire`**، يُتخلص من الإدخال ويُعاد توليد القيمة.
+- بعد **`revalidate`** وفي حدود `expire`، يُقدَّم الإدخال ويُولَّد إدخال جديد في الخلفية.
+
+إسقاط الإدخالات قبل ذلك خيار تحدده سياستك وليس شرطًا. و[المعالج المدمج](https://github.com/vercel/next.js/blob/canary/packages/next/src/server/lib/cache-handlers/default.ts) يُسقط الإدخالات عند `revalidate` لأن تجهيز بديل جهد ضائع حين يُرجَّح أن يُطرد إدخال داخل الذاكرة قبل أن يقرأه أحد. أما المخزن المشترك فليست لديه هذه المشكلة، ويمكنه التقديم حتى `expire`.
+
+لكن الطرد (eviction) من مسؤوليتك. لا يحذف Next.js شيئًا من مخزنك أبدًا، لذا استخدم آلية تستعيد الإدخالات التي لا يقرؤها أحد مرة أخرى: مدة بقاء (TTL) مشتقة من `expire`، أو LRU محدود الحجم مثل الموجود في المعالج المدمج. وفحص عمر الإدخال أثناء تقديمه ليس طردًا، لأنه لا يصل إلا إلى المفاتيح التي لا تزال تُقرأ.
+
+الإبطال (invalidation) منفصل عن التوقيتين كليهما. فعندما يخبرك وسم بأن إدخالًا قديم، لديك خياران:
+
+- أرجع `undefined`. فيُعدّ الإدخال مفقودًا، ويعيد Next.js توليده الآن.
+- أرجع الإدخال مع `revalidate: -1`. فيقدّمه Next.js ويعيد التوليد في الخلفية، لأن `revalidate` السالبة تقع دائمًا في الماضي.
+
+راجع [الوسوم الضمنية](#soft-tags) و[تنسيق الوسوم الموزّع](#distributed-tag-coordination) لمعرفة مصدر هذه الإبطالات.
+
+غلّف بياناتك المخزّنة بمجرى جديد في كل مرة يُعثر فيها على الإدخال (hit)، ولا تستخدم أبدًا المجرى الذي استقبلته في `set()`.
+
+```js
+const cacheHandler = {
+  async get(cacheKey, softTags) {
+    const entry = cache.get(cacheKey)
+    if (!entry) return undefined
+
+    // No age check: Next.js compares `timestamp` against `expire` itself.
+    // `entry.value` holds the stored bytes, so wrap them in a fresh stream
+    return {
+      ...entry,
+      value: new ReadableStream({
+        start(controller) {
+          controller.enqueue(entry.value)
+          controller.close()
+        },
+      }),
+    }
+  },
+}
+```
+
+### `refreshTags()`
+
+تُستدعى مرة واحدة لكل طلب، قبل أول قراءة من ذاكرة التخزين المؤقت لنوع هذا المعالج، ليتمكن المعالج من مزامنة حالة الوسوم من خدمة خارجية.
+
+```ts
+refreshTags(): Promise<void>
+```
+
+تُرجع `Promise<void>`.
+
+بالنسبة إلى ذاكرات التخزين المؤقت داخل الذاكرة، يمكن ألا تفعل شيئًا. أما الموزّعة، فاستخدمها لقراءة حالة الوسوم من خدمة خارجية أو قاعدة بيانات، لتعرف هذه النسخة بالإبطالات التي أجرتها النسخ الأخرى قبل أن تقدّم أي شيء من مخزنها. والطلب الذي لا يقرأ شيئًا من هذا المعالج لا يستدعيها أبدًا.
+
+```js
+const cacheHandler = {
+  async refreshTags() {
+    // For in-memory cache, no action needed
+    // For distributed cache, sync tag state from external service
+  },
+}
+```
+
+### `getExpiration()`
+
+تحصل على أقصى طابع زمني لإعادة التحقق لمجموعة من الوسوم.
+
+```ts
+getExpiration(tags: string[]): Promise<number>
+```
+
+| المعامل | النوع      | الوصف                                  |
+| ------- | ---------- | -------------------------------------- |
+| `tags`  | `string[]` | مصفوفة الوسوم المراد فحص انتهائها.     |
+
+تُرجع:
+
+- `0` إذا لم يُعَد التحقق من أي من الوسوم قط
+- طابعًا زمنيًا (بالمللي ثانية) يمثل أحدث إعادة تحقق
+- `Infinity` للإشارة إلى أنه ينبغي فحص الوسوم الضمنية في الدالة `get` بدلًا من ذلك
+
+إذا كنت لا تتتبع الطوابع الزمنية لإعادة التحقق من الوسوم، فأرجع `0`. وإلا فابحث عن أحدث طابع زمني لإعادة التحقق عبر جميع الوسوم المقدَّمة. وأرجع `Infinity` إذا كنت تفضّل معالجة فحص الوسوم الضمنية في الدالة `get`.
+
+```js
+const cacheHandler = {
+  async getExpiration(tags) {
+    // Return 0 if not tracking tag revalidation
+    return 0
+
+    // Or return the most recent revalidation timestamp
+    // return Math.max(...tags.map(tag => tagTimestamps.get(tag) || 0));
+  },
+}
+```
+
+### `updateTags()`
+
+تُستدعى عند إعادة التحقق من الوسوم أو انتهاء صلاحيتها.
+
+```ts
+updateTags(tags: string[], durations?: { expire?: number }): Promise<void>
+```
+
+| المعامل     | النوع                 | الوصف                                                                                    |
+| ----------- | --------------------- | ---------------------------------------------------------------------------------------- |
+| `tags`      | `string[]`            | مصفوفة الوسوم المراد تحديثها.                                                            |
+| `durations` | `{ expire?: number }` | موجودة عند إعادة التحقق المبنية على ملف إعداد (profile)؛ وتحمل ثواني `expire` الخاصة بالملف. |
+
+ينبغي أن يحدّث معالجك حالته الداخلية لتمييز هذه الوسوم على أنها مُبطَلة.
+
+ووجود `durations` من عدمه يخبرك بنوع الإبطال:
+
+- **غائبة**: أبطِل فورًا. ينبغي ألا تُقدَّم الإدخالات التي تحمل هذه الوسوم مرة أخرى. و`updateTag()` و`revalidateTag()` بوسيط واحد يسلكان هذا المسار، ويتوقع المستدعي ألا تعثر قراءته التالية على الإدخال (miss).
+- **موجودة**: تصبح الوسوم قديمة الآن، لكن الإدخالات التي تحملها قد تُقدَّم أثناء تحديثها في الخلفية، إلى أن تمر `durations.expire` ثانية. و`revalidateTag(tag, 'max')` يسلك هذا المسار.
+
+تُرجع `Promise<void>`.
+
+ينبغي أن يسجّل معالجك وقت إبطال كل وسم. يقارن [`get()`](#get) تلك الأوقات بالقيمة `timestamp` الخاصة بالإدخال، ويفعل [`getExpiration()`](#getexpiration) الشيء نفسه مع [الوسوم الضمنية](#soft-tags). والوسوم الضمنية لا تُخزَّن في `tags` الخاصة بالإدخال، لذا فحذف الإدخالات التي تحمل وسمًا لا يغطي [`revalidatePath()`](/docs/app/api-reference/functions/revalidatePath).
+
+```js
+const cacheHandler = {
+  async updateTags(tags, durations) {
+    const now = Date.now()
+    for (const tag of tags) {
+      const timestamps = tagTimestamps.get(tag) ?? {}
+      if (durations) {
+        // Serve while refreshing, and expire after `durations.expire` seconds
+        timestamps.stale = now
+        if (durations.expire !== undefined) {
+          timestamps.expired = now + durations.expire * 1000
+        }
+      } else {
+        // Expire immediately
+        timestamps.expired = now
+      }
+      tagTimestamps.set(tag, timestamps)
+    }
+  },
+}
+```
+
+## الوسوم الضمنية
+
+الوسوم الضمنية (Soft Tags) وسوم لا تعيّنها بنفسك، بل يولّدها Next.js تلقائيًا بناءً على عنوان المسار. فكل مقطع في العنوان يحصل على وسم تخطيط (layout)، إضافةً إلى المسار الأخير (leaf route) نفسه. فمثلًا، يولّد المسار `/blog/hello` وسومًا ضمنية لـ `/layout` و`/blog/layout` و`/blog/hello/layout` و`/blog/hello`. وتُسبق هذه الوسوم داخليًا بالبادئة `_N_T_`.
+
+تتيح الوسوم الضمنية للدالة [`revalidatePath()`](/docs/app/api-reference/functions/revalidatePath) العمل عبر نظام التخزين المؤقت نفسه القائم على الوسوم. فعند استدعاء `revalidatePath('/blog/hello')`، تُبطل جميع إدخالات ذاكرة التخزين المؤقت المرتبطة بالوسوم الضمنية لذلك المسار.
+
+وفي واجهة معالج ذاكرة التخزين المؤقت، تُمرَّر الوسوم الضمنية إلى الدالة [`get()`](#get) بوصفها المعامل `softTags`. وينبغي أن يفحص معالجك ما إذا كان أي وسم ضمني قد أُبطل (عبر `getExpiration()` أو بالمقارنة المباشرة للطوابع الزمنية) بعد `timestamp` الخاص بإدخال ذاكرة التخزين المؤقت.
+
+وإذا كان الإبطال أحدث من الإدخال، فأبلغ بأن الإدخال قديم باستخدام أحد الخيارين الموضحين في [`get()`](#get). ويستخدم المعالج المدمج كليهما: فيُرجع `undefined` لوسم منتهي الصلاحية، و`revalidate: -1` لوسم قديم.
+
+## تنسيق الوسوم الموزّع
+
+عند تشغيل عدة نسخ من Next.js، يجب تنسيق إبطال الوسوم بين النسخ. فالمعالج الافتراضي داخل الذاكرة لا يتتبع الوسوم إلا محليًا، لذا فاستدعاء `revalidateTag()` على نسخة واحدة لا يؤثر في غيرها.
+
+لتنسيق الوسوم بين النسخ:
+
+1. تُستدعى **`updateTags()`** عند استدعاء `revalidateTag()`. وينبغي أن يكتب معالجك الطابع الزمني للإبطال في تخزين مشترك.
+2. تعمل **`refreshTags()`** مرة واحدة لكل طلب، قبل أول قراءة من هذا المعالج. وينبغي أن يقرأ معالجك أحداث الإبطال الأخيرة من التخزين المشترك ويحدّث حالة الوسوم المحلية لديه.
+3. تُرجع **`getExpiration()`** أحدث طابع زمني لإعادة التحقق عبر جميع الوسوم المقدَّمة. والتنفيذ الافتراضي يُرجع `Math.max(...timestamps, 0)`.
+
+فيما يلي مثال يستخدم Redis لتنسيق الوسوم الموزّع:
+
+```js filename="cache-handlers/distributed-tags.js"
+const { createClient } = require('redis')
+
+const client = createClient({ url: process.env.REDIS_URL })
+client.connect()
+
+// Local cache of tag timestamps, synced via refreshTags
+const localTagTimestamps = new Map()
+
+module.exports = {
+  // ... get() and set() methods ...
+
+  async refreshTags() {
+    // Sync tag invalidation timestamps from Redis
+    // Using a dedicated set to track tag keys avoids scanning the keyspace
+    const tagKeys = await client.sMembers('revalidated-tags')
+    if (tagKeys.length > 0) {
+      const values = await client.mGet(tagKeys.map((k) => `tag:${k}`))
+      for (let i = 0; i < tagKeys.length; i++) {
+        localTagTimestamps.set(tagKeys[i], Number(values[i]))
+      }
+    }
+  },
+
+  async getExpiration(tags) {
+    const timestamps = tags.map((tag) => localTagTimestamps.get(tag) || 0)
+    return Math.max(...timestamps, 0)
+  },
+
+  async updateTags(tags, durations) {
+    const now = Date.now()
+    const pipeline = client.multi()
+    for (const tag of tags) {
+      pipeline.set(`tag:${tag}`, String(now))
+      pipeline.sAdd('revalidated-tags', tag)
+      localTagTimestamps.set(tag, now)
+    }
+    await pipeline.exec()
+  },
+}
+```
+
+للاطلاع على شرح كامل لبنية الوسوم (بما في ذلك الوسوم الضمنية واعتبارات تعدد النسخ)، راجع [كيف تعمل إعادة التحقق](/docs/app/guides/how-revalidation-works).
+
+## معالجة الأخطاء
+
+ينبغي تنفيذ عمليات ذاكرة التخزين المؤقت بأسلوب دفاعي:
+
+- **فشل `set()`**: تظل الاستجابة تُقدَّم للمستخدم لأن `set()` يُستدعى بشكل غير متزامن بعد أن يكون مجرى الاستجابة قد بدأ بالتدفق فعلًا. ويضيع إدخال ذاكرة التخزين المؤقت، ويؤدي الطلب التالي إلى تصيير جديد. ومع ذلك التقط أخطاءك بنفسك: فـ `set()` المرفوض ينضم إلى أعمال إعادة التحقق المعلّقة للطلب، حيث يظهر بوصفها مهمة خلفية فاشلة لا خطأ تصيير.
+- **فشل `get()`**: ينبغي أن يلتقط معالجك الأخطاء الداخلية ويُرجع `undefined` (إشارة "عدم العثور في ذاكرة التخزين المؤقت"، أي cache miss). ولا يغلّف إطار العمل `get()` بـ try/catch، لذا فالاستثناء غير المعالج الصادر من `get()` سينتشر بوصفه خطأ تصيير.
+- **الكتابات الجزئية**: إذا كُتب إدخال ذاكرة تخزين مؤقت جزئيًا ثم قُرئ، فالسلوك غير معرّف. استخدم كتابات ذرية أو نمط الكتابة ثم إعادة التسمية لتجنب تقديم إدخالات جزئية.
+
+## أمثلة
+
+توضح الأمثلة أدناه كيف يفي المعالج بعقد API. وهي تترك جانبًا الطرد والتعامل مع الأخطاء وتنسيق النسخ المتعددة، وكلها أمور يجب أن يضيفها معالج الإنتاج. و[المثال `cache-handler-redis`](https://github.com/vercel/next.js/tree/canary/examples/cache-handler-redis) تنفيذ أكمل بـ Redis لواجهتي التخزين المؤقت كلتيهما، ويسرد ملف README الخاص به معالجات المجتمع التي تغطي حالات أكثر.
+
+### معالج داخل الذاكرة للتعلّم وتصحيح الأخطاء
+
+يحتفظ هذا المعالج بالإدخالات في `Map`، مما يجعله مكانًا تسجّل فيه ما يخزّنه Next.js وكيف تُبطله الوسوم، أو تفحص ذلك. وهو يعمل داخل كل عملية على حدة ولا يطرد شيئًا. أما [المعالج المدمج](https://github.com/vercel/next.js/blob/canary/packages/next/src/server/lib/cache-handlers/default.ts) فهو أيضًا داخل الذاكرة، ويضيف LRU محدود الحجم وتعاملًا مع الأخطاء.
+
+```js filename="cache-handlers/memory-handler.js"
+// Entries hold the serialized bytes, never the stream they arrived on
+const cache = new Map()
+const pendingSets = new Map()
+// Tag invalidation times in milliseconds: { stale, expired }
+const tagTimestamps = new Map()
+
+function streamFromBytes(bytes) {
+  return new ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes)
+      controller.close()
+    },
+  })
+}
+
+module.exports = {
+  async get(cacheKey, softTags) {
+    // Wait for any pending set operation to complete
+    const pendingPromise = pendingSets.get(cacheKey)
+    if (pendingPromise) {
+      await pendingPromise
+    }
+
+    const entry = cache.get(cacheKey)
+    if (!entry) {
+      return undefined
+    }
+
+    // No age check: Next.js compares `timestamp` against `expire` itself.
+    // Soft tags are checked by Next.js through `getExpiration()`.
+    // This `Map` also has no eviction, which a real handler needs.
+    let revalidate = entry.revalidate
+    for (const tag of entry.tags) {
+      const { stale = 0, expired = 0 } = tagTimestamps.get(tag) ?? {}
+      if (expired > entry.timestamp && expired <= Date.now()) {
+        return undefined
+      }
+      if (stale > entry.timestamp) {
+        revalidate = -1
+      }
+    }
+
+    // Every hit gets its own stream over the stored bytes
+    return { ...entry, revalidate, value: streamFromBytes(entry.value) }
+  },
+
+  async set(cacheKey, pendingEntry) {
+    // Create a promise to track this set operation
+    let resolvePending
+    const pendingPromise = new Promise((resolve) => {
+      resolvePending = resolve
+    })
+    pendingSets.set(cacheKey, pendingPromise)
+
+    try {
+      // Wait for the entry to be ready
+      const entry = await pendingEntry
+
+      // An in-memory store buffers the stream. Storing the stream itself, or
+      // a branch of it, keeps the request that produced the entry alive.
+      const value = new Uint8Array(
+        await new Response(entry.value).arrayBuffer()
+      )
+
+      cache.set(cacheKey, { ...entry, value })
+    } finally {
+      resolvePending()
+      pendingSets.delete(cacheKey)
+    }
+  },
+
+  async refreshTags() {
+    // Tag state lives in this process, so there is nothing to sync
+  },
+
+  async getExpiration(tags) {
+    return Math.max(
+      ...tags.map((tag) => tagTimestamps.get(tag)?.expired ?? 0),
+      0
+    )
+  },
+
+  async updateTags(tags, durations) {
+    const now = Date.now()
+    for (const tag of tags) {
+      const timestamps = tagTimestamps.get(tag) ?? {}
+      if (durations) {
+        // Serve while refreshing, and expire after `durations.expire` seconds
+        timestamps.stale = now
+        if (durations.expire !== undefined) {
+          timestamps.expired = now + durations.expire * 1000
+        }
+      } else {
+        // Expire immediately
+        timestamps.expired = now
+      }
+      tagTimestamps.set(tag, timestamps)
+    }
+  },
+}
+```
+
+### نمط التخزين الخارجي
+
+يجب على معالج مدعوم بـ Redis أو قاعدة بيانات أن يسلسل كل إدخال. فأفرغ المجرى في `set()`، وأعد بناء مجرى من البايتات المخزّنة في `get()`:
+
+```js filename="cache-handlers/redis-handler.js"
+const { createClient } = require('redis')
+
+const client = createClient({ url: process.env.REDIS_URL })
+client.connect()
+
+module.exports = {
+  async get(cacheKey, softTags) {
+    // Retrieve from Redis
+    const stored = await client.get(cacheKey)
+    if (!stored) return undefined
+
+    // Deserialize the entry
+    const data = JSON.parse(stored)
+
+    // Reconstruct the ReadableStream from stored data
+    return {
+      value: new ReadableStream({
+        start(controller) {
+          controller.enqueue(Buffer.from(data.value, 'base64'))
+          controller.close()
+        },
+      }),
+      tags: data.tags,
+      stale: data.stale,
+      timestamp: data.timestamp,
+      expire: data.expire,
+      revalidate: data.revalidate,
+    }
+  },
+
+  async set(cacheKey, pendingEntry) {
+    const entry = await pendingEntry
+
+    // Read the stream to get the data
+    const reader = entry.value.getReader()
+    const chunks = []
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        chunks.push(value)
+      }
+    } finally {
+      reader.releaseLock()
+    }
+
+    // Combine chunks and serialize for Redis storage
+    const data = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)))
+
+    await client.set(
+      cacheKey,
+      JSON.stringify({
+        value: data.toString('base64'),
+        tags: entry.tags,
+        stale: entry.stale,
+        timestamp: entry.timestamp,
+        expire: entry.expire,
+        revalidate: entry.revalidate,
+      }),
+      // `EX` needs a positive integer.
+      // By definition `expire: Infinity` ("never expire")
+      // maps to no TTL at all, so omit `EX` and let Redis persist the key.
+      Number.isFinite(entry.expire)
+        ? { EX: Math.max(1, Math.ceil(entry.expire)) }
+        : {}
+    )
+  },
+
+  // refreshTags(), getExpiration(), and updateTags() also need shared state.
+  // See Distributed Tag Coordination for that half of the handler.
+}
+```
+
+## دعم المنصات
+
+| خيار النشر                                                          | مدعوم             |
+| ------------------------------------------------------------------- | ----------------- |
+| [خادم Node.js](/docs/app/getting-started/deploying#nodejs-server)   | نعم               |
+| [حاوية Docker](/docs/app/getting-started/deploying#docker)          | نعم               |
+| [التصدير الثابت](/docs/app/getting-started/deploying#static-export) | لا                |
+| [المحوّلات (Adapters)](/docs/app/getting-started/deploying#adapters)           | بحسب المنصة       |
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------------------------- |
+| `v16.0.0` | استقر `cacheHandlers` ونُقل من `experimental.cacheHandlers` إلى الخيار `cacheHandlers` في المستوى الأعلى. |

@@ -1,0 +1,368 @@
+---
+title: redirects
+description: أضف عمليات إعادة توجيه إلى تطبيق Next.js الخاص بك.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+تتيح لك عمليات إعادة التوجيه (redirects) توجيه مسار طلب وارد إلى مسار وجهة مختلف.
+
+لاستخدام إعادة التوجيه يمكنك استخدام المفتاح `redirects` في `next.config.js`:
+
+```js filename="next.config.js"
+module.exports = {
+  redirects() {
+    return [
+      {
+        source: '/about',
+        destination: '/',
+        permanent: true,
+      },
+    ]
+  },
+}
+```
+
+يمكن تعريف `redirects` على أنه دالة متزامنة أو غير متزامنة (async). ويجب أن تُرجع، أو تُحلّ إلى، مصفوفة من الكائنات ذات الخصائص `source` و`destination` و`permanent`:
+
+- `source` هو [نمط المسار](#path-matching) الذي تجري مطابقته مع الطلب الوارد.
+- `destination` هو المسار الذي تريد التوجيه إليه.
+- `permanent` بقيمة `true` أو `false` - إذا كانت `true` فسيُستخدم رمز الحالة 308 الذي يوجّه العملاء/محركات البحث إلى الاحتفاظ بإعادة التوجيه في ذاكرة التخزين المؤقت إلى الأبد، وإذا كانت `false` فسيُستخدم رمز الحالة 307 وهو مؤقت ولا يُخزَّن مؤقتًا.
+
+> **لماذا يستخدم Next.js الرمزين 307 و308؟** تقليديًا كان الرمز 302 يُستخدم لإعادة التوجيه المؤقتة، والرمز 301 لإعادة التوجيه الدائمة، لكن كثيرًا من المتصفحات كانت تغيّر طريقة طلب إعادة التوجيه إلى `GET` أيًّا كانت الطريقة الأصلية. فمثلًا، إذا أرسل المتصفح طلبًا `POST /v1/users` فأعاد رمز الحالة `302` مع الموقع `/v2/users`، فقد يكون الطلب التالي `GET /v2/users` بدلًا من `POST /v2/users` المتوقع. ويستخدم Next.js رمزي الحالة 307 لإعادة التوجيه المؤقتة و308 لإعادة التوجيه الدائمة للحفاظ صراحةً على طريقة الطلب المستخدمة.
+
+- `basePath`: `false` أو `undefined` - إذا كانت false فلن يُضمَّن `basePath` عند المطابقة، ويمكن استخدامها لعمليات إعادة التوجيه الخارجية فقط.
+- `locale`: `false` أو `undefined` - تحدد ما إذا كان ينبغي عدم تضمين اللغة المحلية (locale) عند المطابقة.
+- `has` مصفوفة من [كائنات has](#header-cookie-and-query-matching) ذات الخصائص `type` و`key` و`value`.
+- `missing` مصفوفة من [كائنات missing](#header-cookie-and-query-matching) ذات الخصائص `type` و`key` و`value`.
+
+تُفحص عمليات إعادة التوجيه قبل نظام الملفات الذي يشمل الصفحات وملفات `/public`.
+
+عند استخدام Pages Router، لا تُطبَّق عمليات إعادة التوجيه على التوجيه من جهة العميل (`Link` و`router.push`) ما لم يكن [الوكيل (Proxy)](/docs/app/api-reference/file-conventions/proxy) موجودًا ويطابق المسار.
+
+عند تطبيق إعادة التوجيه، تُمرَّر أي قيم استعلام (query) واردة في الطلب إلى وجهة إعادة التوجيه. فمثلًا، انظر إلى إعداد إعادة التوجيه التالي:
+
+```js
+{
+  source: '/old-blog/:path*',
+  destination: '/blog/:path*',
+  permanent: false
+}
+```
+
+> **معلومة مفيدة**: تذكّر أن تضع الشرطة المائلة `/` قبل النقطتين `:` في معاملات المسار ضمن المسارين `source` و`destination`، وإلا فسيُعامل المسار على أنه سلسلة نصية حرفية وتُعرّض نفسك لخطر حدوث إعادة توجيه لا نهائية.
+
+عند طلب `/old-blog/post-1?hello=world`، سيُعاد توجيه العميل إلى `/blog/post-1?hello=world`.
+
+## مطابقة المسار
+
+تطابق عمليات إعادة التوجيه المسار `source` دون تمييز بين الأحرف الكبيرة والصغيرة، وليس في `next.config.js` خيار مستقر لجعلها حساسة لحالة الأحرف. فمثلًا، إعادة التوجيه من `/About` إلى `/about` تطابق `/about` أيضًا، فتُعيد الوجهةُ التوجيهَ إلى نفسها. وتطابق [إعادة الكتابة (rewrites)](/docs/app/api-reference/config/next-config-js/rewrites#path-matching) و[الترويسات (headers)](/docs/app/api-reference/config/next-config-js/headers#path-matching) المسار `source` بالطريقة نفسها.
+
+ولمطابقة تهجئة واحدة بعينها، مثل إعادة توجيه تغيّر حالة الأحرف فقط، استخدم [إعادة توجيه في الوكيل (Proxy)](/docs/app/guides/redirecting#nextresponseredirect-in-proxy) بدلًا من قاعدة `next.config.js`. وافحص `request.nextUrl.pathname === '/About'` قبل إعادة التوجيه كي يتابع المسار بالأحرف الصغيرة إلى الصفحة.
+
+المطابقات على المسارات مسموحة، فمثلًا `/old-blog/:slug` سيطابق `/old-blog/first-post` (دون مسارات متداخلة):
+
+```js filename="next.config.js"
+module.exports = {
+  redirects() {
+    return [
+      {
+        source: '/old-blog/:slug',
+        destination: '/news/:slug', // Matched parameters can be used in the destination
+        permanent: true,
+      },
+    ]
+  },
+}
+```
+
+النمط `/old-blog/:slug` يطابق `/old-blog/first-post` و`/old-blog/post-1` لكنه لا يطابق `/old-blog/a/b` (دون مسارات متداخلة). والأنماط مثبّتة عند البداية: فالنمط `/old-blog/:slug` لن يطابق `/archive/old-blog/first-post`.
+
+يمكنك استخدام المعدّلات (modifiers) على المعاملات: `*` (صفر أو أكثر)، `+` (واحد أو أكثر)، `?` (صفر أو واحد). فمثلًا يطابق `/blog/:slug*` كلًّا من `/blog` و`/blog/a` و`/blog/a/b/c`.
+
+اقرأ المزيد من التفاصيل في توثيق [path-to-regexp](https://github.com/pillarjs/path-to-regexp).
+
+### مطابقة المسار بحرف بدل
+
+لمطابقة مسار بحرف بدل يمكنك استخدام `*` بعد المعامل، فمثلًا `/blog/:slug*` سيطابق `/blog/a/b/c/d/hello-world`:
+
+```js filename="next.config.js"
+module.exports = {
+  redirects() {
+    return [
+      {
+        source: '/blog/:slug*',
+        destination: '/news/:slug*', // Matched parameters can be used in the destination
+        permanent: true,
+      },
+    ]
+  },
+}
+```
+
+### مطابقة المسار بتعبير نمطي
+
+لمطابقة مسار بتعبير نمطي يمكنك وضع التعبير النمطي بين قوسين بعد المعامل، فمثلًا `/post/:slug(\\d{1,})` سيطابق `/post/123` لكنه لن يطابق `/post/abc`:
+
+```js filename="next.config.js"
+module.exports = {
+  redirects() {
+    return [
+      {
+        source: '/post/:slug(\\d{1,})',
+        destination: '/news/:slug', // Matched parameters can be used in the destination
+        permanent: false,
+      },
+    ]
+  },
+}
+```
+
+تُستخدم الأحرف `(` و`)` و`{` و`}` و`:` و`*` و`+` و`?` في مطابقة المسار بالتعبيرات النمطية، لذا عند استخدامها في `source` بوصفها قيمًا غير خاصة يجب تهريبها (escape) بإضافة `\\` قبلها:
+
+```js filename="next.config.js"
+module.exports = {
+  redirects() {
+    return [
+      {
+        // this will match `/english(default)/something` being requested
+        source: '/english\\(default\\)/:slug',
+        destination: '/en-us/:slug',
+        permanent: false,
+      },
+    ]
+  },
+}
+```
+
+## مطابقة الترويسة وملف تعريف الارتباط والاستعلام
+
+لمطابقة إعادة توجيه فقط عندما تطابق قيم الترويسة أو ملف تعريف الارتباط (cookie) أو الاستعلام الحقل `has` أو لا تطابق الحقل `missing`، يمكن استخدام هذين الحقلين. ويجب أن يطابق `source` وجميع عناصر `has` معًا، وألا يطابق أي عنصر من عناصر `missing`، حتى تُطبَّق إعادة التوجيه.
+
+يمكن أن تحتوي عناصر `has` و`missing` على الحقول التالية:
+
+- `type`: `String` - يجب أن يكون `header` أو `cookie` أو `host` أو `query`.
+- `key`: `String` - المفتاح من النوع المحدد الذي تجري المطابقة معه.
+- `value`: `String` أو `undefined` - القيمة المراد فحصها، وإذا كانت undefined فستطابق أي قيمة. ويمكن استخدام سلسلة شبيهة بالتعبير النمطي لالتقاط جزء محدد من القيمة، مثلًا إذا استُخدمت القيمة `first-(?<paramName>.*)` مع `first-second` فسيمكن استخدام `second` في الوجهة بالصيغة `:paramName`.
+
+```js filename="next.config.js"
+module.exports = {
+  redirects() {
+    return [
+      // if the header `x-redirect-me` is present,
+      // this redirect will be applied
+      {
+        source: '/:path((?!another-page$).*)',
+        has: [
+          {
+            type: 'header',
+            key: 'x-redirect-me',
+          },
+        ],
+        permanent: false,
+        destination: '/another-page',
+      },
+      // if the header `x-do-not-redirect` is present,
+      // this redirect will NOT be applied
+      {
+        source: '/:path((?!another-page$).*)',
+        missing: [
+          {
+            type: 'header',
+            key: 'x-do-not-redirect',
+          },
+        ],
+        permanent: false,
+        destination: '/another-page',
+      },
+      // if the source, query, and cookie are matched,
+      // this redirect will be applied
+      {
+        source: '/specific/:path*',
+        has: [
+          {
+            type: 'query',
+            key: 'page',
+            // the page value will not be available in the
+            // destination since value is provided and doesn't
+            // use a named capture group e.g. (?<page>home)
+            value: 'home',
+          },
+          {
+            type: 'cookie',
+            key: 'authorized',
+            value: 'true',
+          },
+        ],
+        permanent: false,
+        destination: '/another/:path*',
+      },
+      // if the header `x-authorized` is present and
+      // contains a matching value, this redirect will be applied
+      {
+        source: '/',
+        has: [
+          {
+            type: 'header',
+            key: 'x-authorized',
+            value: '(?<authorized>yes|true)',
+          },
+        ],
+        permanent: false,
+        destination: '/home?authorized=:authorized',
+      },
+      // if the host is `example.com`,
+      // this redirect will be applied
+      {
+        source: '/:path((?!another-page$).*)',
+        has: [
+          {
+            type: 'host',
+            value: 'example.com',
+          },
+        ],
+        permanent: false,
+        destination: '/another-page',
+      },
+    ]
+  },
+}
+```
+
+### عمليات إعادة التوجيه مع دعم basePath
+
+عند الاستفادة من [دعم `basePath`](/docs/app/api-reference/config/next-config-js/basePath) مع عمليات إعادة التوجيه، يُضاف `basePath` تلقائيًا بادئةً لكل `source` و`destination` ما لم تضف `basePath: false` إلى إعادة التوجيه:
+
+```js filename="next.config.js"
+module.exports = {
+  basePath: '/docs',
+
+  redirects() {
+    return [
+      {
+        source: '/with-basePath', // automatically becomes /docs/with-basePath
+        destination: '/another', // automatically becomes /docs/another
+        permanent: false,
+      },
+      {
+        // does not add /docs since basePath: false is set
+        source: '/without-basePath',
+        destination: 'https://example.com',
+        basePath: false,
+        permanent: false,
+      },
+    ]
+  },
+}
+```
+
+### عمليات إعادة التوجيه مع دعم i18n
+
+<AppOnly>
+
+عند تنفيذ عمليات إعادة التوجيه مع التدويل في App Router، يمكنك تضمين اللغات المحلية في عمليات إعادة التوجيه في `next.config.js`، لكن فقط على شكل مسارات مكتوبة مباشرةً في الشيفرة.
+
+أما للتعامل الديناميكي مع اللغة المحلية أو لكل طلب، فاستخدم [مقاطع المسار الديناميكية والوكيل (proxy)](/docs/app/guides/internationalization)، إذ يمكنه إعادة التوجيه بحسب لغة المستخدم المفضلة.
+
+```js filename="next.config.js"
+module.exports = {
+  redirects() {
+    return [
+      {
+        // Manually handle locale prefixes for App Router
+        source: '/en/old-path',
+        destination: '/en/new-path',
+        permanent: false,
+      },
+      {
+        // Redirect for all locales using a parameter
+        source: '/:locale/old-path',
+        destination: '/:locale/new-path',
+        permanent: false,
+      },
+      {
+        // Redirect from one locale to another
+        source: '/de/old-path',
+        destination: '/en/new-path',
+        permanent: false,
+      },
+      {
+        // Catch-all redirect for multiple locales
+        source: '/:locale(en|fr|de)/:path*',
+        destination: '/:locale/new-section/:path*',
+        permanent: false,
+      },
+    ]
+  },
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+عند الاستفادة من [دعم `i18n`](/docs/pages/guides/internationalization) مع عمليات إعادة التوجيه، تُضاف تلقائيًا بادئة إلى كل `source` و`destination` للتعامل مع `locales` المضبوطة ما لم تضف `locale: false` إلى إعادة التوجيه. وإذا استُخدمت `locale: false` فيجب أن تضع بادئة لغة محلية قبل `source` و`destination` لتجري مطابقتها بصورة صحيحة.
+
+```js filename="next.config.js"
+module.exports = {
+  i18n: {
+    locales: ['en', 'fr', 'de'],
+    defaultLocale: 'en',
+  },
+
+  redirects() {
+    return [
+      {
+        source: '/with-locale', // automatically handles all locales
+        destination: '/another', // automatically passes the locale on
+        permanent: false,
+      },
+      {
+        // does not handle locales automatically since locale: false is set
+        source: '/nl/with-locale-manual',
+        destination: '/nl/another',
+        locale: false,
+        permanent: false,
+      },
+      {
+        // this matches '/' since `en` is the defaultLocale
+        source: '/en',
+        destination: '/en/another',
+        locale: false,
+        permanent: false,
+      },
+      // it's possible to match all locales even when locale: false is set
+      {
+        source: '/:locale/page',
+        destination: '/en/newpage',
+        permanent: false,
+        locale: false,
+      },
+      {
+        // this gets converted to /(en|fr|de)/(.*) so will not match the top-level
+        // `/` or `/fr` routes like /:path* would
+        source: '/(.*)',
+        destination: '/another',
+        permanent: false,
+      },
+    ]
+  },
+}
+```
+
+</PagesOnly>
+
+في بعض الحالات النادرة، قد تحتاج إلى تعيين رمز حالة مخصص ليعيد عملاء HTTP الأقدم التوجيه بصورة صحيحة. في هذه الحالات يمكنك استخدام الخاصية `statusCode` بدلًا من الخاصية `permanent`، لكن ليس الاثنتين معًا. ولضمان التوافق مع IE11، تُضاف الترويسة `Refresh` تلقائيًا مع رمز الحالة 308.
+
+## عمليات إعادة توجيه أخرى
+
+- داخل [مسارات API (API Routes)](/docs/pages/building-your-application/routing/api-routes) و[معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route)، يمكنك إعادة التوجيه بناءً على الطلب الوارد.
+- داخل [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) و[`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props)، يمكنك إعادة توجيه صفحات محددة وقت الطلب.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات            |
+| --------- | ------------------ |
+| `v13.3.0` | أُضيف `missing`.   |
+| `v10.2.0` | أُضيف `has`.       |
+| `v9.5.0`  | أُضيف `redirects`. |

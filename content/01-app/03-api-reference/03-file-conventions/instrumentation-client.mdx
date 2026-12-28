@@ -1,0 +1,274 @@
+---
+title: instrumentation-client.js
+description: تعرّف على كيفية إضافة الرصد (instrumentation) من جهة العميل لتتبّع أداء الواجهة الأمامية لتطبيق Next.js ومراقبته.
+---
+
+يتيح لك الملف `instrumentation-client.js|ts` إضافة شيفرة المراقبة والتحليلات وغيرها من الآثار الجانبية التي تعمل قبل أن يصبح تطبيقك تفاعليًا. وهذا مفيد لإعداد تتبّع الأداء ومراقبة الأخطاء وإضافة ملفات polyfill أو أي أدوات أخرى لقابلية المراقبة (observability) من جهة العميل.
+
+لاستخدامه، ضع الملف في **جذر** تطبيقك أو داخل المجلد `src`.
+
+## الاستخدام
+
+بخلاف [الرصد من جهة الخادم](/docs/app/guides/instrumentation)، لا تحتاج إلى تصدير أي دوال محددة. يمكنك كتابة شيفرة المراقبة مباشرةً في الملف:
+
+```ts filename="instrumentation-client.ts" switcher
+// Set up performance monitoring
+performance.mark('app-init')
+
+// Initialize analytics
+console.log('Analytics initialized')
+
+// Set up error tracking
+window.addEventListener('error', (event) => {
+  // Send to your error tracking service
+  reportError(event.error)
+})
+```
+
+```js filename="instrumentation-client.js" switcher
+// Set up performance monitoring
+performance.mark('app-init')
+
+// Initialize analytics
+console.log('Analytics initialized')
+
+// Set up error tracking
+window.addEventListener('error', (event) => {
+  // Send to your error tracking service
+  reportError(event.error)
+})
+```
+
+**معالجة الأخطاء:** استخدم كتل try-catch حول شيفرة الرصد لضمان مراقبة متينة. وهذا يمنع فشل أي عملية تتبّع منفردة من التأثير على بقية ميزات الرصد.
+
+## تتبّع التنقل في الموجّه
+
+يمكنك تصدير `onRouterTransitionStart` لمراقبة بداية عمليات التنقل في App Router:
+
+```ts filename="instrumentation-client.ts"
+export function onRouterTransitionStart(
+  url: string,
+  navigationType: 'push' | 'replace' | 'traverse'
+) {
+  console.log(url, navigationType)
+}
+```
+
+معلومات انتقال الموجّه الإضافية تجريبية. فعّلها لتستقبل وسيطًا ثالثًا هو `event`:
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    instrumentationClientRouterTransitionEvents: true,
+  },
+}
+
+export default nextConfig
+```
+
+يتضمن الحدث البيانات الوصفية للانتقال وسياق المصدر المعروفين عند بدء عملية التنقل:
+
+```ts filename="instrumentation-client.ts" switcher
+import type { RouterTransitionStartEvent, RouterTransitionType } from 'next'
+
+export function onRouterTransitionStart(
+  url: string,
+  navigationType: RouterTransitionType,
+  { id, timestamp, fromRoutes, prefetchIntent }: RouterTransitionStartEvent
+) {
+  console.log(id, timestamp, url, navigationType, fromRoutes, prefetchIntent)
+}
+```
+
+```js filename="instrumentation-client.js" switcher
+export function onRouterTransitionStart(url, navigationType, event) {
+  console.log(
+    event.id,
+    event.timestamp,
+    url,
+    navigationType,
+    event.fromRoutes,
+    event.prefetchIntent
+  )
+}
+```
+
+تستقبل `onRouterTransitionStart` ما يلي:
+
+- `url: string` - عنوان URL الذي يجري التنقل إليه
+- `navigationType: 'push' | 'replace' | 'traverse'` - نوع التنقل
+- `event.id` - معرّف مبهم تشترك فيه أحداث هذا الانتقال
+- `event.timestamp` - طابع زمني بنظام Unix بالمللي ثانية يلتقطه إطار العمل
+- `event.fromRoutes` - أنماط المسارات المرئية قبل التنقل. يأتي مسار `children` الأساسي أولًا، تليه الفتحات المتوازية (parallel slots) بترتيب ثابت
+- `event.prefetchIntent` - في حالة التنقل عبر الروابط، يبيّن هل طلب الرابط الذي نُقر عليه الجلب المسبق الكامل (`full`)، أم استخدم الجلب المسبق التلقائي (`auto`)، أم لم يطلب جلبًا مسبقًا (`none`). وفي عمليات التنقل التي لا يرتبط بها رابط (استدعاء `router.push()`/`router.replace()` برمجيًا، أو الرجوع/التقدّم في المتصفح) تكون القيمة `null`، إذ لا ينطبق هنا أي قصد للجلب المسبق عبر الرابط
+
+تستخدم عناصر المسارات أنماطًا شبيهة بأنماط نظام الملفات، لذا فقد يُبلَّغ عن التنقل بعيدًا عن `/blog/hello` على أنه `/blog/[slug]`.
+
+تُعزل أخطاء الخطّافات (hooks) ولا تؤثر على التنقل ولا على الخطّافات الأخرى.
+
+## اعتبارات الأداء
+
+أبقِ شيفرة الرصد خفيفة.
+
+يراقب Next.js زمن التهيئة في وضع التطوير وسيسجّل تحذيرات إذا استغرق أكثر من 16 مللي ثانية، مما قد يؤثر على سلاسة تحميل الصفحة.
+
+## توقيت التنفيذ
+
+يُنفَّذ الملف `instrumentation-client.js` عند نقطة محددة من دورة حياة التطبيق:
+
+1. **بعد** تحميل مستند HTML
+2. **قبل** بدء الترطيب (hydration) في React
+3. **قبل** أن تصبح تفاعلات المستخدم ممكنة
+
+وهذا التوقيت يجعله مثاليًا لإعداد تتبّع الأخطاء والتحليلات ومراقبة الأداء التي تحتاج إلى التقاط أحداث دورة حياة التطبيق المبكرة.
+
+لا يُضمن أن يكتمل قبل الترطيب إلا الشيفرة المتزامنة في المستوى الأعلى. أما العمل غير المتزامن الذي يبدأ هنا (`Promise` أو `import()` أو `await` في المستوى الأعلى) فلا يُنتظر، وقد يكتمل بعد أن يبدأ الترطيب، لذا تعامل معه على أنه «أطلق وانسَ». وعندما يجب أن يكون شيء ما جاهزًا قبل تشغيل مكوّناتك، استخدم أحد الأنماط المتزامنة في [Polyfills](#polyfills).
+
+## انظر أيضًا
+
+يمكن لإضافات `next.config.js` (مثل المغلِّفات كـ `withSentry`) أن تسجّل وحدة رصد خاصة بها من جهة العميل عبر الخيار [`instrumentationClientInject`](/docs/app/api-reference/config/next-config-js/instrumentationClientInject). تعمل الوحدات المحقونة قبل هذا الملف بحسب ترتيبها في المصفوفة، ويمكنها تصدير خطّاف بدء انتقال الموجّه نفسه. وينبغي أن تواصل شيفرة التطبيق استخدام اصطلاح هذا الملف مباشرةً.
+
+## أمثلة
+
+### تتبّع الأخطاء
+
+هيّئ تتبّع الأخطاء قبل أن يبدأ React، وأضف مسارات تنقل (breadcrumbs) لتوفير سياق أفضل لتصحيح الأخطاء.
+
+```ts filename="instrumentation-client.ts" switcher
+import Monitor from './lib/monitoring'
+
+Monitor.initialize()
+
+export function onRouterTransitionStart(url: string) {
+  Monitor.pushEvent({
+    message: `Navigation to ${url}`,
+    category: 'navigation',
+  })
+}
+```
+
+```js filename="instrumentation-client.js" switcher
+import Monitor from './lib/monitoring'
+
+Monitor.initialize()
+
+export function onRouterTransitionStart(url) {
+  Monitor.pushEvent({
+    message: `Navigation to ${url}`,
+    category: 'navigation',
+  })
+}
+```
+
+### تتبّع التحليلات
+
+هيّئ التحليلات وتتبّع أحداث التنقل ببيانات وصفية مفصّلة لتحليل سلوك المستخدم.
+
+```ts filename="instrumentation-client.ts" switcher
+import { analytics } from './lib/analytics'
+
+analytics.init()
+
+export function onRouterTransitionStart(url: string, navigationType: string) {
+  analytics.track('page_navigation', {
+    url,
+    type: navigationType,
+    timestamp: Date.now(),
+  })
+}
+```
+
+```js filename="instrumentation-client.js" switcher
+import { analytics } from './lib/analytics'
+
+analytics.init()
+
+export function onRouterTransitionStart(url, navigationType) {
+  analytics.track('page_navigation', {
+    url,
+    type: navigationType,
+    timestamp: Date.now(),
+  })
+}
+```
+
+### مراقبة الأداء
+
+تتبّع زمن الوصول إلى التفاعل (Time to Interactive) وأداء التنقل باستخدام Performance Observer API وعلامات الأداء (performance marks).
+
+```ts filename="instrumentation-client.ts" switcher
+const startTime = performance.now()
+
+const observer = new PerformanceObserver(
+  (list: PerformanceObserverEntryList) => {
+    for (const entry of list.getEntries()) {
+      if (entry instanceof PerformanceNavigationTiming) {
+        console.log('Time to Interactive:', entry.loadEventEnd - startTime)
+      }
+    }
+  }
+)
+
+observer.observe({ entryTypes: ['navigation'] })
+
+export function onRouterTransitionStart(url: string) {
+  performance.mark(`nav-start-${url}`)
+}
+```
+
+```js filename="instrumentation-client.js" switcher
+const startTime = performance.now()
+
+const observer = new PerformanceObserver((list) => {
+  for (const entry of list.getEntries()) {
+    if (entry instanceof PerformanceNavigationTiming) {
+      console.log('Time to Interactive:', entry.loadEventEnd - startTime)
+    }
+  }
+})
+
+observer.observe({ entryTypes: ['navigation'] })
+
+export function onRouterTransitionStart(url) {
+  performance.mark(`nav-start-${url}`)
+}
+```
+
+### Polyfills
+
+كما ورد في [توقيت التنفيذ](#execution-timing)، لا تعمل قبل الترطيب إلا الشيفرة المتزامنة في المستوى الأعلى هنا، لذا فقد يكتمل `import()` الشرطي أو `await` في المستوى الأعلى بعد أن يكون الترطيب قد بدأ بالفعل.
+
+لضمان تطبيق polyfill قبل تشغيل مكوّناتك، استورده استيرادًا ثابتًا وطبّقه بشكل متزامن بعد اكتشاف الميزة. ولأن الاستيراد ثابت، يصل polyfill إلى كل زائر:
+
+```ts filename="instrumentation-client.ts"
+import ResizeObserverPolyfill from './lib/polyfills/resize-observer'
+
+if (!window.ResizeObserver) {
+  window.ResizeObserver = ResizeObserverPolyfill
+}
+```
+
+تجنّب تحميل polyfill عبر `import()` شرطي هنا. فالاستيراد من نوع «أطلق وانسَ»، لذا قد يُطبَّق polyfill بعد أن يبدأ الترطيب فعلًا، وقد يكون ذلك متأخرًا جدًا بالنسبة إلى مكوّناتك:
+
+```ts filename="instrumentation-client.ts"
+// Avoid: the dynamic import is fire-and-forget, so `ResizeObserver`
+// may still be undefined when your components run.
+if (!window.ResizeObserver) {
+  import('./lib/polyfills/resize-observer').then((mod) => {
+    window.ResizeObserver = mod.default
+  })
+}
+```
+
+وفيما يخص ما يُحمَّل عند الطلب، فضّل تطبيق polyfill في الشيفرة التي تستخدم الميزة. راجع [ملفات polyfill مخصصة](/docs/architecture/supported-browsers#custom-polyfills) لهذه الاستراتيجية وغيرها.
+
+يحقن Next.js بالفعل مجموعة أساسية من [polyfills الشائعة الاستخدام](/docs/architecture/supported-browsers#polyfills) (مثل `fetch` و`URL` و`Object.assign`) للمتصفحات التي تحتاج إليها، لذا لا تحتاج إلى إضافة polyfills إلا للميزات الواقعة خارج هذه المجموعة الأساسية.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                  |
+| --------- | ------------------------------------------ |
+| `v16.3.0` | تم تقديم حدث بدء انتقال الموجّه التجريبي   |
+| `v15.3`   | تم تقديم `instrumentation-client`          |

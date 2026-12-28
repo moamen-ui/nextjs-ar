@@ -1,0 +1,620 @@
+---
+title: ضمان التنقلات الفورية
+description: تعلّم كيف تبني تطبيقك بحيث يجلب مسبقًا ويعرض مسبقًا محتوى أكثر، فتحصل على تحميل فوري للصفحات وتنقلات فورية من جهة العميل.
+nav_title: التنقل الفوري
+related:
+  title: اعرف المزيد
+  description: استكشف واجهة instant الكاملة والتخزين المؤقت وإعادة التحقق.
+  links:
+    - app/api-reference/file-conventions/route-segment-config/instant
+    - app/guides/testing/playwright
+    - app/guides/devtools
+    - app/guides/optimizing-prefetching
+    - app/getting-started/caching
+    - app/getting-started/revalidating
+    - app/guides/interactive-apps
+    - app/api-reference/functions/use-link-status
+    - app/guides/prefetching
+---
+
+يرشدك هذا الدليل إلى فهم التنقلات الفورية، وكتابة مسار ينتقل إليه المستخدم فورًا، ومعاينة ما يوجد في واجهة المستخدم الأولية، وتثبيت هذا السلوك باختبارات شاملة (end-to-end).
+
+## ماذا تعني كلمة "فوري"
+
+يكون التنقل **فوريًا** عندما يستطيع المتصفح البدء بتصيير الصفحة الجديدة لحظة نقر المستخدم، بحيث يظهر المحتوى الثابت والمخزَّن مؤقتًا والمحتوى البديل (fallback) على الفور، بينما يبثّ الخادم بقية المحتوى إلى هذه المحتويات البديلة.
+
+> **معلومة مفيدة**: يفترض هذا التعريف أن ذاكرات التخزين المؤقت ممتلئة مسبقًا (warm). أما الذاكرات الفارغة (cold) فما زالت تتطلب من الخادم أن يحسب النتيجة المخزَّنة مرة واحدة، لذا قد ينتظر أول تنقل إلى مسار ما رغم ذلك.
+
+قد تنتج الزيارة المباشرة والتنقل من جهة العميل إلى المسار نفسه واجهة أولية مختلفة. تحصل **الزيارات المباشرة** على [**الهيكل الثابت (static shell)**](/docs/app/glossary#static-shell) بصيغة HTML، عادةً من CDN. أما **التنقلات من جهة العميل** فتعيد التصيير فقط تحت التخطيط الذي يشترك فيه المسار الحالي ومسار الوجهة، ولذلك لا يمكن استخدام الواجهة البديلة التي يعرّفها حدّ `<Suspense>` فوق تلك النقطة أثناء الانتقال.
+
+يعتمد ظهور الصفحة الجديدة فورًا على حدود `<Suspense>` والتخزين المؤقت الموجودة تحت التخطيط المشترك.
+
+<details>
+<summary>لماذا ينتج تحميل الصفحة والتنقل من جهة العميل واجهة أولية مختلفة</summary>
+
+عند تحميل الصفحة، تُصيَّر الصفحة بأكملها من جذر المستند. يعمل كل مكوّن على الخادم، ويلتقط أقرب حدّ `<Suspense>` في الشجرة الكاملة أي شيء يُعلَّق (suspend).
+
+وعند التنقل من جهة العميل بين `/store/shoes` و`/store/hats`، لا يعاد تصيير سوى المكوّنات الواقعة تحت التخطيط `/store`. فحدّ `<Suspense>` في التخطيط الجذر يغطي كل شيء عند تحميل الصفحة، لكنه في هذا التنقل يقع فوق نطاق إعادة التصيير فلا يعمل.
+
+وهذا أيضًا سبب اختلاف سلوك الخطّافات من جهة العميل. يُعلَّق `useSearchParams()` أثناء العرض المسبق لأن معاملات البحث غير متاحة وقت البناء. لكن عند التنقل من جهة العميل، يملك الموجّه المعاملات بالفعل من العنوان (URL) فيُحلّ الخطّاف بشكل متزامن. وبذلك يمكن للمكوّن نفسه أن يُصيَّر فورًا عند التنقل من جهة العميل، لكنه يقف خلف محتوى بديل عند تحميل الصفحة.
+
+</details>
+
+عند استخدام `prefetch={true}`، يحلّ الجلب المسبق لكل رابط بيانات عنوان الرابط (`searchParams` و`params`) قبل التنقل. اجعل المسار فوريًا أولًا باستخدام App Shell الخاص به. فالجلب المسبق لكل رابط لا يصلح مسارًا يحجب التنقل من دونه. راجع [تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching) لمعرفة الأنماط.
+
+## بداية سريعة
+
+للحصول على أكبر فائدة من التنقل الفوري، عليك تفعيل [Cache Components](/docs/app/guides/migrating-to-cache-components) و[الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/guides/adopting-partial-prefetching)، ثم اتباع [أخطاء التحقق](#validate-instant-navigation) التي تظهر:
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+}
+
+export default nextConfig
+```
+
+ولمساعدتك على أتمتة هذه العملية باستخدام وكيل برمجة، هناك مهارة (Skill) لكل جزء: [next-cache-components-adoption](https://www.skills.sh/vercel/next.js/next-cache-components-adoption) و[next-partial-prefetching-adoption](https://www.skills.sh/vercel/next.js/next-partial-prefetching-adoption). وإذا أردت تفعيل كل شيء، فأعطِ وكيلك هذا الموجّه النصي (prompt):
+
+```prompt
+Adopt Cache Components and Partial Prefetching in this app so its navigations become instant. There is a Skill for each migration.
+
+1. Before you change anything, explain to me in plain terms what Instant Navigation is and what adopting it will change.
+
+2. Install the Skills you need, then verify your changes against a running dev server with next-dev-loop and agent-browser as you go:
+   - next-cache-components-adoption: https://www.skills.sh/vercel/next.js/next-cache-components-adoption
+   - next-partial-prefetching-adoption: https://www.skills.sh/vercel/next.js/next-partial-prefetching-adoption
+   - next-dev-loop: https://www.skills.sh/vercel/next.js/next-dev-loop
+
+3. Each Skill leaves decisions to me, like how much of the work lands in each pull request. Put those questions to me and wait for my answers instead of deciding on my behalf. Adopt Cache Components first, then Partial Prefetching, following the workflow each Skill lays out. Don't rush to a passing build.
+
+4. When you finish a step, show me a table of the routes you touched and what changed on each, and talk me through what it means for the app. Keep it to the outcome, not the implementation details.
+```
+
+يغطي بقية هذا الدليل الأدوات التي تستخدمها عمليات الترحيل هذه، وينقل تنقلًا محجوبًا خطوةً خطوة إلى أن يصبح فوريًا، ويفحص ما يصل إلى الواجهة الأولية، ويثبّت النتيجة باختبارات شاملة.
+
+## الأدوات
+
+### بناء الهيكل الثابت
+
+مع Cache Components، تمنح **توجيهات التخزين المؤقت** (`"use cache"` وصيغها الأخرى) عمرًا لنتيجة الدالة غير المتزامنة، وهذا ما يتيح لـ Next.js تضمينها في الهيكل الثابت.
+
+> **معلومة مفيدة**: [`"use cache: private"`](/docs/app/api-reference/directives/use-cache-private) صيغة مخصصة لتخزين نتائج الدوال التي تقرأ واجهات وقت التشغيل مثل `cookies()` و`headers()` مؤقتًا. تُخزَّن النتيجة في المتصفح فقط وليس على الخادم. **ولا يمكن أن تكون جزءًا من الهيكل الثابت.** راجع [`"use cache: private"`](/docs/app/guides/optimizing-prefetching#use-cache-private) في دليل تحسين الجلب المسبق لمعرفة كيف يقترن بالجلب المسبق.
+
+يعلن **`<Suspense>`** عن واجهة بديلة للأجزاء من الشجرة التي تقرأ بيانات غير مخزَّنة مؤقتًا أو واجهات وقت التشغيل مثل `cookies()` و`headers()`؛ ويُبثّ المحتوى إلى الواجهة البديلة عندما يصبح جاهزًا.
+
+يستطيع Next.js أيضًا توليد [**App Shell**](/docs/app/glossary#app-shell) لكل مسار، يُصيَّر أثناء التنقلات من جهة العميل بينما يُبثّ بقية المحتوى. ويستخدم الجلب المسبق الجزئي الـ App Shell بوصفه الجلب المسبق الافتراضي للمكوّن `<Link>`. ويمكن لرابط يحمل `prefetch={true}` أن يحلّ أيضًا المحتوى المخزَّن مؤقتًا الذي يعتمد على بيانات عنوان ذلك الرابط.
+
+#### عندما يُعلَّق المحتوى البديل
+
+يتبع المحتوى البديل في `<Suspense>` قواعد العرض المسبق نفسها التي تتبعها بقية شجرة المكوّنات. فهو يُعلَّق إذا قرأ بيانات غير مخزَّنة مؤقتًا، أو استدعى `cookies()` أو `headers()`، أو قرأ العنوان الكامل. عندئذٍ يبحث React عن حدّ `<Suspense>` التالي الأعلى في الشجرة. وعند التنقل من جهة العميل، لا يمكن عرض محتوى بديل إلا من الحدود الواقعة تحت [التخطيط المشترك](#what-instant-means).
+
+استخدم رسالة تحميل أو هيكلًا مؤقتًا (skeleton) يمكن تصييره فورًا. ويمكن وضع البيانات المخزَّنة مؤقتًا مباشرةً في المحتوى البديل. وإذا كان جزء من المحتوى البديل يحتاج إلى انتظار البيانات، فغلّف ذلك الجزء بحدّ `<Suspense>` خاص به. وينطبق هذا أيضًا على [`loading.js`](/docs/app/api-reference/file-conventions/loading)، الذي يستخدمه Next.js محتوى بديلًا لمقطع المسار.
+
+على سبيل المثال، تتضمن رسالة التحميل أدناه مصطلح البحث. ويتيح الحدّ الداخلي لـ Next.js عرض "Loading results..." قبل أن يتوفر `searchParams`.
+
+```tsx filename="app/search/page.tsx" highlight={8-10}
+import { Suspense } from 'react'
+import { SearchResults } from './search-results'
+
+export default function Page({ searchParams }: PageProps<'/search'>) {
+  return (
+    <Suspense
+      fallback={
+        <Suspense fallback={<p>Loading results...</p>}>
+          <SearchMessage searchParams={searchParams} />
+        </Suspense>
+      }
+    >
+      <SearchResults searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+type SearchParams = PageProps<'/search'>['searchParams']
+
+async function SearchMessage({ searchParams }: { searchParams: SearchParams }) {
+  const { q } = await searchParams
+  const term = Array.isArray(q) ? q[0] : q
+  return <p>Loading results{term && ` for ${term}`}...</p>
+}
+```
+
+يمكن للـ App Shell إعادة استخدام "Loading results..." عبر الروابط. ومع [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) (`prefetch={true}`)، يستطيع Next.js تضمين "Loading results for shoes..." في الجلب المسبق للمسار `/search?q=shoes`.
+
+### جلب بيانات العنوان مسبقًا لرابط
+
+في ظل [الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching)، يجلب كل `<Link>` مرئي مسبقًا الـ App Shell الخاص بالوجهة افتراضيًا. وتشترك الروابط المؤدية إلى المسار نفسه في App Shell واحد بدلًا من إطلاق طلب App Shell منفصل لكل رابط.
+
+ولجلب محتوى الصفحة مسبقًا إلى جانب الهيكل لرابط محدد، اضبط [`prefetch={true}`](/docs/app/api-reference/components/link#prefetch):
+
+```tsx
+<Link href="/checkout" prefetch>
+  Checkout
+</Link>
+```
+
+وعند تفعيل الجلب المسبق الجزئي، يُدخل `prefetch={true}` الرابط أيضًا في [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching)، الذي يحلّ بيانات العنوان الخاصة بكل رابط (`params` و`searchParams` والعنوان الكامل) قبل النقر.
+
+### التحقق من التنقل الفوري
+
+**افتراضيًا** (`validationLevel: 'warning'`)، تتحقق تطبيقات Cache Components من كل مقطع Page وDefault في أثناء التطوير. ويكشف التحقق ما يمنع التنقلات إلى مقطع ما من أن تكون فورية: أي التنقلات ستُحجب، وأين يغيب حدّ `<Suspense>`، وأي البيانات تصل إلى المستخدم دون تخزين مؤقت.
+
+ولإلغاء التحقق التلقائي والتحقق فقط من المقاطع التي تصدّر `instant` صراحةً، اضبط [`validationLevel`](/docs/app/api-reference/file-conventions/route-segment-config/instant#configuring-validation-defaults) على `'manual-warning'`:
+
+```ts filename="next.config.ts" highlight={7}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  experimental: {
+    instantInsights: {
+      validationLevel: 'manual-warning',
+    },
+  },
+}
+
+export default nextConfig
+```
+
+<details>
+<summary>كيف يحاكي التحقق تنقلات مختلفة</summary>
+
+لكل مسار يخضع للتحقق، يفحص Next.js كلًّا من تحميل الصفحة الأولي والتنقلات من جهة العميل عند نقاط مختلفة في تسلسل المسار الهرمي.
+
+وبالنسبة إلى مسار مثل `/shop/[slug]`، يفحص التحقق ما يلي:
+
+- **تحميل الصفحة**: تُصيَّر الشجرة الكاملة من الجذر. ويلتقط `<Suspense>` في التخطيط الجذر كل شيء.
+- **التنقل من جهة العميل** (مثلًا من `/shop/shoes` إلى `/shop/hats`): يكون التخطيط `/shop` مركّبًا بالفعل ولا يعاد تصيير سوى الصفحة التي تحته. ولا يغطي حدّ `<Suspense>` في التخطيط الجذر هذا التنقل.
+
+يُتحقق من كل حالة على حدة. فحدّ `<Suspense>` الذي يغطي مسار تنقل قد لا يغطي مسارًا آخر. ولهذا قد تجتاز الصفحة فحص تحميل الصفحة وتفشل في التنقلات من جهة العميل، ولهذا يصعب اكتشاف هذه المشكلات يدويًا كلما زاد عدد المسارات.
+
+</details>
+
+### اختبره في CI
+
+توفّر الحزمة `@next/playwright` الدالة المساعدة [`instant()`](/docs/app/guides/testing/playwright#testing-instant-navigations) التي تحصر تأكيداتك (assertions) في واجهة المستخدم المتاحة فورًا عند التنقل، فتظهر حالات التراجع في CI. راجع [منع التراجعات باختبارات e2e](#prevent-regressions-with-e2e-tests) لمعرفة النمط.
+
+### فحص حالات التحميل
+
+يجمّد **Navigation Inspector** في Next.js DevTools الصفحة عند حالة التحميل الأولية، فيعرض الهيكل الثابت في الزيارات المباشرة والوجهة المجلوبة مسبقًا في التنقلات من جهة العميل. استخدم المفتش لترى مقدار المحتوى ذي المعنى الذي يصل إلى الهيكل.
+
+اقرنه بلوحة Suspense في React DevTools لترى بدقة أي حدّ يغطي أي جزء من الصفحة. راجع [معاينة حالات التحميل باستخدام Next.js DevTools](#visualize-loading-states-with-the-nextjs-devtools) لمعرفة سير العمل.
+
+راجع [تحسين الهيكل الثابت](/docs/app/guides/optimizing-the-static-shell) لمعرفة الأنماط التي تقلل تغطية المحتوى البديل وتجعل واجهة مكتملة أكبر متاحة فورًا.
+
+## صفحة ينتقل إليها المستخدم فورًا
+
+لرؤية هذه اللبنات الأساسية أثناء العمل، تخيّل تطبيق متجر صغيرًا. لكل منتج صفحته الخاصة على `/store/[slug]`، ويمكن الوصول إليها من الصفحة الرئيسية ومن صفحات المنتجات الأخرى. والهدف أن يكون التنقل إلى المنتجات وفيما بينها فوريًا.
+
+تجلب صفحة المنتج جزأين من البيانات: تفاصيل المنتج (الاسم والسعر) والمخزون الحي.
+
+- لا يوجد `generateStaticParams`، أي أن `slug` لا يُعرف إلا وقت الطلب
+- يستخدم كلا المكوّنين `await` على `params` للحصول على `slug`، وهذا يتسبب في التعليق. ولكلٍّ منهما حدّ `<Suspense>` خاص به
+- **معلومات المنتج** نادرًا ما تتغير، وتُستعلم من قاعدة البيانات باستخدام دالة مخزَّنة مؤقتًا
+- **المخزون** يجب أن يكون محدَّثًا في كل طلب. واستعلام قاعدة البيانات داخل حدّ `<Suspense>`
+
+```tsx filename="app/store/[slug]/page.tsx" highlight={7-12,31}
+import { Suspense } from 'react'
+import { db } from '@/lib/db'
+
+export default function ProductPage(props: PageProps<'/store/[slug]'>) {
+  return (
+    <div>
+      <Suspense fallback={<p>Loading product...</p>}>
+        <ProductInfo params={props.params} />
+      </Suspense>
+      <Suspense fallback={<p>Checking availability...</p>}>
+        <Inventory params={props.params} />
+      </Suspense>
+    </div>
+  )
+}
+
+type Params = PageProps<'/store/[slug]'>['params']
+
+async function ProductInfo({ params }: { params: Params }) {
+  const { slug } = await params
+  const product = await getProduct(slug)
+  return (
+    <>
+      <h1>{product.name}</h1>
+      <p>${product.price}</p>
+    </>
+  )
+}
+
+async function getProduct(slug: string) {
+  'use cache'
+  return db.products.findBySlug(slug)
+}
+
+async function Inventory({ params }: { params: Params }) {
+  const { slug } = await params
+  const item = await db.inventory.findBySlug(slug)
+  return <p>{item.count} in stock</p>
+}
+```
+
+يتحقق Cache Components من هذا المسار تلقائيًا في أثناء التطوير. وإذا كان هناك ما قد يحجب تنقلًا، فإن طبقة التطوير (dev overlay) تُظهر ملاحظة (insight) من نوع **blocking-route** تسمّي المكوّن المسبب وتشير إلى هذه الإصلاحات:
+
+<FixCardGrid>
+  <FixCard
+    group="cache"
+    title="خزّن المكوّن أو البيانات مؤقتًا"
+    href="/docs/messages/blocking-prerender-dynamic#cache-the-component-or-data"
+    snippets={[
+      { text: 'async function Posts() {' },
+      { text: '  "use cache"', highlight: true },
+      { text: '  return <List items={…} />' },
+    ]}
+  />
+  <FixCard
+    group="stream"
+    title="غلّفه بـ Suspense أو انقله إلى داخله"
+    href="/docs/messages/blocking-prerender-dynamic#wrap-in-or-move-into-suspense"
+    snippets={[
+      { text: '<Suspense fallback={…}>', highlight: true },
+      { text: '  <DataChild />' },
+      { text: '</Suspense>', highlight: true },
+    ]}
+  />
+</FixCardGrid>
+
+> **معلومة مفيدة**: تؤدي كل بطاقة إصلاح إلى شرح تفصيلي يتضمن الأنماط ونماذج الشيفرة والمفاضلات. انقر بطاقة لتتعمق، أو استخدم **Copy prompt** لتسليم الإصلاح إلى وكيلك. راجع [سير العمل مع الذكاء الاصطناعي](#ai-workflow) للاطلاع على حلقة العمل.
+
+يعمل التحقق مع كل تحميل للصفحة باستخدام الطلب الحقيقي من متصفحك، لذا تُفحص المعاملات الديناميكية مثل `[slug]` مقابل القيم الفعلية أثناء تنقلك.
+
+### صفحات مكوّنات العميل
+
+يتصرف التنقل السلس (soft navigation) إلى صفحة تبدأ بـ `"use client"` مثل الانتقال في تطبيق الصفحة الواحدة، دون تصيير على الخادم وقت التنقل، وهذا يجعله فوريًا. ولا تتضمن طبقة التطوير هذا الخيار في بطاقات الإصلاح لأن له تبعات أكبر من الأساليب الموصى بها، التي تُبقي الصفحة ضمن نموذج مكوّنات الخادم. استخدم `"use client"` عندما تكون الصفحة تفاعلية بالكامل ويجب أن تكون مكوّن عميل.
+
+> **معلومة مفيدة**: لا يتجاوز `"use client"` التحقق من الهيكل الثابت. فالخطّافات مثل `useSearchParams()` ما زالت تحتاج إلى حدّ `<Suspense>`.
+
+## معاينة حالات التحميل باستخدام Next.js DevTools
+
+استخدم **Navigation Inspector** في Next.js DevTools لترى ما يظهر أثناء تحميل الصفحات والتنقلات من جهة العميل قبل أن تصل البيانات الديناميكية عبر البثّ. عاين حالات التحميل لتتحقق من المحتوى الذي يظهر فورًا ومن الأماكن التي ينبغي أن تضع فيها حدود `<Suspense>`.
+
+> **معلومة مفيدة**: عندما يتجاوز `next dev` [ذاكرات الخادم المؤقتة](/docs/messages/cache-bypass-in-dev)، فإنه يتخطى التحقق من التنقل الفوري. ولن ترى أخطاء التحقق ولا ملاحظاته لذلك الطلب. وبالنسبة إلى اختبارات Playwright، راجع [اعتراض الطلبات في التطوير](/docs/app/guides/testing/playwright#request-interception-in-development).
+
+إذا كان المؤشر يغطي جزءًا من تطبيقك، فـ[انقل الشارة](/docs/app/guides/devtools#move-the-badge) إلى زاوية أخرى.
+
+تكمّل ذلك [لوحة Suspense في React DevTools](https://react.dev/learn/react-developer-tools): فهي تسرد حدود `<Suspense>` في الشجرة وتتيح لك تبديل كل حدّ بين حالة المحتوى البديل وحالة الاكتمال، فترى بدقة أي حدّ يغطي أي جزء من الصفحة.
+
+{/* TODO: screenshot — React DevTools Suspense panel listing boundaries with toggle controls */}
+
+يتوفر Navigation Inspector عند تفعيل Cache Components:
+
+```ts filename="next.config.ts" highlight={4}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+}
+
+export default nextConfig
+```
+
+افتح Next.js DevTools وحدّد **Navigation Inspector**، ثم فعّل **Pause on navigations**. تعرض اللوحة **Waiting for navigation...** وعندما يكون المفتاح مفعَّلًا، فإن التحديث التالي للصفحة أو النقر التالي على رابط يجمّد الصفحة لتتمكن من فحص الهيكل.
+
+حدّث صفحة المنتج. يعرض المفتش **Loading shell** موسومًا بـ **Page load** مع العنوان المستهدف. يظهر كلا المحتويين البديلين: "Loading product..." و"Checking availability...". لا يحتوي هذا المسار على `generateStaticParams`، لذا لا يتضمن الهيكل الثابت تفاصيل المنتج، حتى في زيارة متكررة.
+
+<div
+  style={{
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '0.5rem',
+  }}
+>
+  <Image
+    alt="لوحة Navigation Inspector تعرض 'Loading shell' موسومًا بـ 'Page load' مع العنوان المستهدف"
+    srcLight="/docs/light/inspector-load.png"
+    srcDark="/docs/dark/inspector-load.png"
+    width="472"
+    height="389"
+  />
+  <span style={{ fontSize: '0.875rem', opacity: 0.7 }}>
+    بعد تحديث الصفحة.
+  </span>
+</div>
+
+انقر **Resume** لترى تفاصيل المنتج والمخزون.
+
+انقر الآن رابطًا يحمل `prefetch={true}` من `/store/shoes` إلى `/store/hats`. يظهر اسم المنتج وسعره بينما ما يزال المخزون يعرض "Checking availability...". ويسم المفتش التنقل الملتقط من جهة العميل بـ **Client nav** ويسرد مساري المصدر والوجهة.
+
+<div
+  style={{
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '0.5rem',
+  }}
+>
+  <Image
+    alt="لوحة Navigation Inspector تعرض 'Loading shell' موسومًا بـ 'Client nav' مع مساري المصدر والوجهة"
+    srcLight="/docs/light/inspector-client.png"
+    srcDark="/docs/dark/inspector-client.png"
+    width="481"
+    height="395"
+  />
+  <span style={{ fontSize: '0.875rem', opacity: 0.7 }}>
+    بعد تنقل من جهة العميل.
+  </span>
+</div>
+
+إذا أدى النقر على الرابط إلى إغلاق اللوحة، فأعد فتح **Navigation Inspector**. أوقف **Pause on navigations** لتحميل المخزون وإيقاف تجميد التنقلات اللاحقة. ويعمل هذا أيضًا إذا عرضت اللوحة **Waiting for navigation...** بدلًا من **Resume**.
+
+> **معلومة مفيدة**: قد ينتج تحميل الصفحة والتنقل من جهة العميل هياكل مختلفة. فالخطّافات من جهة العميل مثل `useSearchParams` تُعلَّق عند تحميل الصفحات (لأن معاملات البحث غير معروفة وقت البناء) لكنها تُحلّ بشكل متزامن عند التنقلات من جهة العميل (لأن الموجّه يملك المعاملات بالفعل). ولتحديث DOM قبل الرسم الأول، راجع [منع الوميض قبل الترطيب (hydration)](/docs/app/guides/preventing-flash-before-hydration).
+
+### فحص حالات التحميل بأتمتة المتصفح
+
+عند تفعيل Cache Components، يمكنك استخدام [`instant()` من `@next/playwright`](/docs/app/guides/testing/playwright#testing-instant-navigations) على خادم `next dev` قيد التشغيل. توقف هذه الدالة مؤقتًا التنقل نفسه الذي يوقفه المفتش، وتستأنفه عندما تنتهي دالة رد النداء (callback).
+
+ولفحص تنقل من جهة العميل، افتح صفحة المصدر أولًا، ثم انقر رابطها داخل `instant()`. وينتظر Next.js حتى ينتهي الجلب المسبق لذلك الرابط. في مثال المتجر، يستخدم رابط Hats القيمة `prefetch={true}` مع تفعيل الجلب المسبق الجزئي، لذا يظهر اسم المنتج وسعره بينما ما يزال المخزون قيد التحميل. أما `<Link>` الافتراضي إلى المسار نفسه فيعرض كلا المحتويين البديلين. واستدعاء `page.goto('/store/hats')` داخل دالة رد النداء بدلًا من ذلك يفحص الهيكل الثابت عند تحميل الصفحة.
+
+يوضح هذا ما يستطيع الرابط عرضه مع جلب مسبق مكتمل. ولقياس ما إذا كان الجلب المسبق قد انتهى فعلًا قبل أن ينقر المستخدم، راقب الرابط في بناء إنتاجي مخصص للاختبار دون إيقاف التنقل.
+
+## منع التراجعات باختبارات e2e
+
+يكشف التحقق المشكلات البنيوية أثناء التطوير، لكن مع نمو قاعدة الشيفرة لا تستطيع الفحوص البنيوية أن تخبرك إلا بأن الهيكل موجود. ولا تستطيع أن تخبرك ما إذا كان المحتوى الصحيح فيه. وتسد اختبارات e2e هذه الفجوة: فهي تتحقق مما يراه المستخدم فعلًا عند اكتمال التنقل، فتكتشف التراجعات قبل إطلاقها.
+
+استخدم [`instant()` من `@next/playwright`](/docs/app/guides/testing/playwright#testing-instant-navigations) لاختبار مسار المنتج أعلاه.
+
+يمكن الوصول إلى المسار بطريقتين، وقد يغطي حدّ `<Suspense>` إحداهما دون الأخرى:
+
+- **تحميل الصفحة الأولي**: استخدم `page.goto()` لاختبار الواجهة الثابتة القادمة من استجابة المستند.
+- **التنقل من جهة العميل**: انقر `<Link>` لاختبار واجهة الوجهة المجلوبة مسبقًا. ويمكن لـ[الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) أن يضيف محتوى خاصًا بالطلب إلى هذه الواجهة.
+
+```typescript filename="e2e/navigation.test.ts" highlight={6-18,29-41}
+import { test, expect } from '@playwright/test'
+import { instant } from '@next/playwright'
+
+test.describe('Product page (/store/[slug])', () => {
+  test('is instant on an initial page load', async ({ page, baseURL }) => {
+    await instant(
+      page,
+      async () => {
+        await page.goto('/store/hats')
+        await expect(
+          page.getByText('Loading product...').filter({ visible: true })
+        ).toBeVisible()
+        await expect(
+          page.getByText('In stock').filter({ visible: true })
+        ).toHaveCount(0)
+      },
+      { baseURL }
+    )
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(
+      'Baseball Cap'
+    )
+    await expect(
+      page.getByText('In stock').filter({ visible: true })
+    ).toBeVisible()
+  })
+
+  test('is instant on a client navigation', async ({ page }) => {
+    await page.goto('/store/shoes')
+    await instant(page, async () => {
+      await page
+        .locator('a[href="/store/hats"]')
+        .filter({ visible: true })
+        .click()
+      await page.waitForURL((url) => url.pathname === '/store/hats')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(
+        'Baseball Cap'
+      )
+      await expect(
+        page.getByText('In stock').filter({ visible: true })
+      ).toHaveCount(0)
+    })
+    await expect(
+      page.getByText('In stock').filter({ visible: true })
+    ).toBeVisible()
+  })
+})
+```
+
+لا يحتوي مسار المثال على `generateStaticParams`، لذا يقع عنوان المنتج خارج الهيكل الثابت الأولي. افحص المحتوى البديل للمنتج داخل نطاق التحميل الأولي، وافحص العنوان بعد انتهائه. أما في التنقل من جهة العميل، فيجعل الجلب المسبق لكل رابط عنوان المنتج متاحًا داخل النطاق.
+
+راجع دليل Playwright لمعرفة [التثبيت](/docs/app/guides/testing/playwright#installing-the-helper) و[إعداد الإنتاج](/docs/app/guides/testing/playwright#production-builds) و[تحديثات معاملات البحث](/docs/app/guides/testing/playwright#search-parameter-updates).
+
+## إصلاح تنقل محجوب
+
+تخيّل مسارًا آخر هو `/products/[slug]`، يجلب بيانات المنتج من واجهة API عامة ويعرض إلى جانبها قائمة منتجات مميزة:
+
+```tsx filename="app/products/[slug]/page.tsx"
+export default async function ProductPage(
+  props: PageProps<'/products/[slug]'>
+) {
+  const featured = await getFeatured()
+  const { slug } = await props.params
+  const res = await fetch(`https://next-recipe-api.vercel.dev/products/${slug}`)
+  const product = await res.json()
+
+  return (
+    <div>
+      <FeaturedSection items={featured} />
+      <h1>{product.name}</h1>
+      <p>${product.price}</p>
+      <p>{product.description}</p>
+    </div>
+  )
+}
+
+async function getFeatured() {
+  const res = await fetch('https://next-recipe-api.vercel.dev/products?limit=3')
+  return res.json()
+}
+```
+
+يحجب استدعاءان لـ `fetch()` التنقل عند المستوى الأعلى: جلب القائمة المميزة دون تخزين مؤقت، وجلب المنتج بحسب slug (وهو ينتظر `params` أيضًا). وسيظهر كلاهما على هيئة خطأ في التحقق من التنقل الفوري، واحدًا تلو الآخر.
+
+### الخطوة 1: انقل العمل المعتمد على slug إلى Suspense
+
+يكشف التحقق أولًا جلب المنتج بحسب slug.
+
+<div
+  style={{
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '0.5rem',
+  }}
+>
+  <Image
+    alt="ملاحظة في طبقة التطوير لمسار يحجب التنقل (blocking-route)، تعرض الوصول إلى بيانات غير مخزَّنة مؤقتًا في app/products/[slug]/page.tsx مع بطاقات الإصلاح Stream وCache وBlock"
+    srcLight="/docs/light/instant-insight.png"
+    srcDark="/docs/dark/instant-insight.png"
+    width="960"
+    height="760"
+  />
+</div>
+
+استخرج العمل المعتمد على slug إلى مكوّن فرعي وغلّفه بـ `<Suspense>`:
+
+```tsx filename="app/products/[slug]/page.tsx" highlight={21-23}
+import { Suspense } from 'react'
+
+async function ProductInfo({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const res = await fetch(`https://next-recipe-api.vercel.dev/products/${slug}`)
+  const product = await res.json()
+  return (
+    <>
+      <h1>{product.name}</h1>
+      <p>${product.price}</p>
+      <p>{product.description}</p>
+    </>
+  )
+}
+
+export default async function ProductPage(
+  props: PageProps<'/products/[slug]'>
+) {
+  const featured = await getFeatured()
+  return (
+    <div>
+      <FeaturedSection items={featured} />
+      <Suspense fallback={<p>Loading product...</p>}>
+        <ProductInfo params={props.params} />
+      </Suspense>
+    </div>
+  )
+}
+```
+
+الآن يُعلَّق `await props.params` وجلب المنتج معًا. يزول خطأ جلب المنتج، وينتقل التحقق إلى العائق التالي.
+
+### الخطوة 2: خزّن جلب القائمة المميزة مؤقتًا
+
+يُطلق التحقق الآن تنبيهًا بشأن `getFeatured()`.
+
+<div
+  style={{
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '0.5rem',
+  }}
+>
+  <Image
+    alt="ملاحظة في طبقة التطوير لجلب getFeatured() غير المخزَّن مؤقتًا، مع بطاقات الإصلاح Stream وCache وBlock"
+    srcLight="/docs/light/instant-insight-4.png"
+    srcDark="/docs/dark/instant-insight-4.png"
+    width="960"
+    height="760"
+  />
+</div>
+
+أضف التوجيه `"use cache"` إلى دالة الجلب:
+
+```tsx filename="app/products/[slug]/page.tsx"
+async function getFeatured() {
+  'use cache'
+  const res = await fetch('https://next-recipe-api.vercel.dev/products?limit=3')
+  return res.json()
+}
+```
+
+تُخزَّن النتيجة مؤقتًا على مستوى الجلب. وتُرسَل القائمة المميزة مع App Shell.
+
+> **معلومة مفيدة**: في عمليات النشر بلا خادم (serverless)، لا يستمر التخزين المؤقت في الذاكرة باستخدام `"use cache"` عبر النسخ المختلفة. فكّر في استخدام [`"use cache: remote"`](/docs/app/api-reference/directives/use-cache-remote) للتخزين المؤقت الدائم.
+
+ينجح التحقق. افتح DevTools وجرّب تنقلًا من جهة العميل. يظهر القسم المميز فورًا، ويظهر **"Loading product..."** في المكان الذي ستُبثّ إليه تفاصيل المنتج.
+
+### حسّن حالات التحميل تدريجيًا
+
+{/* TODO: diagram — before/after illustration showing a single high-up Suspense boundary being refined down to smaller boundaries closer to the data */}
+
+نجاح التحقق يعني أن التنقل فوري. ولا يعني أن حالات التحميل جيدة. فقد يستوفي حدّ `<Suspense>` الموضوع عاليًا في الشجرة (كأن يغلّف الصفحة كلها) شرط التحقق، لكنه يستبدل معظم الصفحة بمحتوى بديل واحد عند كل تنقل.
+
+أفضل حالات التحميل هي التي تُبقي أكبر قدر ممكن من المحتوى الحقيقي المخزَّن مؤقتًا ظاهرًا، ولا تعرض محتوى بديلًا إلا حيث تكون البيانات قيد الجلب فعلًا. فصفحة المنتج التي تُبقي رأس الصفحة والصورة والوصف ظاهرة، ولا يقع خلف المحتوى البديل سوى السعر والتوفر، تبدو أسرع من هيكل مؤقت يغطي الصفحة كلها، حتى مع زمن التحميل الإجمالي نفسه.
+
+استخدم [DevTools](#visualize-loading-states-with-the-nextjs-devtools) لترى ما يراه مستخدموك، أو راجع [سير العمل مع الذكاء الاصطناعي](#ai-workflow) لأتمتة الحلقة باستخدام وكيل.
+
+## سير العمل مع الذكاء الاصطناعي
+
+بصورة عامة، يحسّن الوكيل تنقلًا واحدًا على النحو التالي:
+
+- **الملاحظة**: يقرأ ملاحظات التحقق ويختار التنقل الدقيق وواجهة المستخدم التي ينبغي أن تظهر فورًا.
+- **الاختبار**: يتأكد من أن الواجهة المستهدفة تُصيَّر بشكل طبيعي، ثم يكتب اختبار `instant()` ويتحقق من أنه يفشل قبل تغيير المسار.
+- **الإصلاح**: تسمّي أخطاء التحقق مكوّنًا محددًا وتقترح إصلاحًا (`use cache` أو `<Suspense>`). يطبّق الوكيل الإصلاح ويعيد تشغيل التحقق.
+- **التحقق**: يشغّل الاختبار على بناء شبيه بالإنتاج ويُبقي الاختبار الناجح حارسًا ضد التراجعات.
+
+لا يحتاج الوكيل إلى فهم نموذج التخزين المؤقت كاملًا، بل فقط إلى اتباع الملاحظات والأخطاء إلى أن تزول. لكنه يحتاج إلى معرفة نيّتك الخاصة بتطبيقك. أخبره بما ينبغي أن يظهر فورًا، وبما يمكن أن يصل عبر البث، وبما يجب أن يبقى محدَّثًا. وعندما لا يكون قرار التخزين المؤقت واضحًا، أبقِ البيانات محدَّثة خلف `<Suspense>` بدلًا من تخمين مدة صلاحية للتخزين المؤقت.
+
+وبالنسبة إلى [تحسين حالات التحميل تدريجيًا](#iterate-on-loading-states)، يفيد موجّه نصي مثل "اعرض أكبر قدر من المحتوى، وقلّل ما يلزم وضعه خلف مؤشر تحميل" في دفع الحدود إلى الأسفل.
+
+عادةً ما يلجأ الوكلاء العاملون على مسار Cache Components إلى ثلاث وسائل:
+
+- **الدفع إلى الأسفل**: استخراج عمليات الإدخال والإخراج (I/O) إلى مكوّن ابن مغلَّف بـ Suspense، فيبقى الأب ثابتًا وترتفع العناصر الشقيقة الثابتة إلى الهيكل.
+- **التخزين المؤقت**: اقتران `'use cache'` مع [`cacheLife`](/docs/app/api-reference/functions/cacheLife) لتعيين ملف إعداد (profile) يحدد مدة حداثة البيانات.
+- **الجلب المسبق لكل رابط** (للتنقل فقط): عندما يقرأ المسار بيانات العنوان (`searchParams` أو `params`)، أدخله في [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) ليحلّ إطار العمل تلك البيانات وقت الجلب المسبق للرابط. أما بيانات الجلسة من `cookies()` أو `headers()` فتصل إلى App Shell أصلًا من دونه.
+
+ينبغي أن تقترن كل إعادة هيكلة بلقطتين، قبلها وبعدها، للتحقق من أن التغيير تحقق فعلًا. فاللقطات المتطابقة المظهر تعني أن إعادة الهيكلة لم تُطبَّق.
+
+وليرى الوكلاء ما تصيّره تغييراتهم فعلًا، اقرن هذا بـ [agent-browser](https://github.com/vercel-labs/agent-browser). فعند تفعيل React DevTools يعرض شجرة المكوّنات وأي حدود `<Suspense>` ما زالت معلّقة، فيستطيع الوكيل إجراء تغيير، والتقاط لقطة للهيكل، وفحص ما تحقق، ثم التعديل. راجع [الرؤية في وقت التشغيل](/docs/app/guides/ai-agents#runtime-visibility) في دليل وكلاء الذكاء الاصطناعي لمعرفة الإعداد.
+
+تجمع المهارة [`next-cache-components-optimizer`](/docs/app/guides/ai-agents#next-cache-components-optimizer) هذه الحلقة في حزمة واحدة. فهي تتأكد من أن الواجهة المستهدفة تُصيَّر بشكل طبيعي، وتكتب اختبار `instant()` يفشل قبل الإصلاح، ثم تعمل عليه حتى ينجح على بناء شبيه بالإنتاج، وتسلّمه حارسًا ضد التراجعات. استخدمها للتحميل الأولي، أي التنقل الكامل (hard navigation)، أو للتنقل من جهة العميل، أي التنقل السلس، أو لكليهما.
+
+## إلغاء التحقق
+
+ليس كل تخطيط أو صفحة يمكن أو ينبغي أن يكون فوريًا. وعندما لا يستحق الإصلاح البنيوي العناء، أو عندما لا يكون المسار أولوية للتنقل الفوري، اضبط التحقق على أحد نطاقين.
+
+تُظهر طبقة التطوير هذا في صورة الإصلاح **Block** إلى جانب كل ملاحظة:
+
+<FixCardGrid>
+  <FixCard
+    group="block"
+    title="اسمح بمسار يحجب التنقل"
+    href="/docs/messages/blocking-prerender-dynamic#allow-blocking-route"
+    snippets={[
+      { text: '// page.tsx or layout.tsx' },
+      { text: 'export const instant = false', highlight: true },
+    ]}
+  />
+</FixCardGrid>
+
+اضبط `instant = false` في ملف الصفحة أو التخطيط. يُخرج هذا المقطع من ملاحظات التحقق. وقد يظل التنقل إلى المقطع فوريًا إذا كانت بنيته تدعم ذلك؛ لكن إطار العمل لن يعرض ملاحظات بشأنه. وتبقى التنقلات بين المقاطع الشقيقة الواقعة تحته خاضعة للتحقق.
+
+```tsx filename="app/dashboard/layout.tsx"
+export const instant = false
+```
+
+مع ضبط `false` في `/dashboard/layout.tsx`، لن يشير التحقق بعد الآن إلى التنقلات إلى `/dashboard` من الخارج؛ أما التنقلات بين `/dashboard/a` و`/dashboard/b` فما زالت تُفحص.
+
+تبقى الصفحات الأبناء خاضعة للتحقق افتراضيًا. ولإخراج صفحة ابن من التحقق، صدّر `instant = false` من تلك الصفحة. وإذا كانت مكوّن عميل، فاستخدم [غلاف صفحة من مكوّنات الخادم](/docs/app/api-reference/file-conventions/route-segment-config/instant#client-component-pages).
+
+بالنسبة إلى المقاطع المُخرَجة من التحقق، يُحجب التنقل إلى أن يستجيب الخادم. وإذا كان المحتوى يعتمد على ملفات تعريف الارتباط (cookies) أو الترويسات لكن له عمرًا معروفًا في التخزين المؤقت، فإن تخزينه مؤقتًا باستخدام [`use cache: private`](/docs/app/api-reference/directives/use-cache-private) يتيح للـ App Shell أن يحمله قبل النقر بدلًا من الإخراج من التحقق، بشرط أن يكون زمن [`stale`](/docs/app/api-reference/functions/cacheLife#stale) الخاص به 5 دقائق على الأقل.
+
+## الخطوات التالية
+
+- [اعتماد الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching) للاطلاع على الإعدادات الافتراضية الموصى بها لـ `<Link>` ومسار اعتماد خطوة بخطوة
+- [مرجع `instant`](/docs/app/api-reference/file-conventions/route-segment-config/instant) للاطلاع على الإعدادات الكاملة
+- [تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching) عندما تعتمد أجزاء من مسارك على بيانات العنوان (`searchParams` أو `params`) وينبغي أن تُحلّ قبل التنقل
+- [التخزين المؤقت](/docs/app/getting-started/caching) لمعرفة خلفية `use cache` وSuspense والعرض المسبق الجزئي (Partial Prerendering)
+- [إعادة التحقق](/docs/app/getting-started/revalidating) لمعرفة كيف تنتهي صلاحية البيانات المخزَّنة مؤقتًا باستخدام `cacheLife` و`updateTag`

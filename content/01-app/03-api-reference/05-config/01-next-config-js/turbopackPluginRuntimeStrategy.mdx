@@ -1,0 +1,60 @@
+---
+title: turbopackPluginRuntimeStrategy
+description: اختر كيف ينفّذ Turbopack تقييم Node.js لمحمّلات webpack وBabel وPostCSS.
+version: experimental
+related:
+  links:
+    - app/api-reference/config/next-config-js/turbopack
+---
+
+يحدد الخيار `experimental.turbopackPluginRuntimeStrategy` ما إذا كان Turbopack ينفّذ تقييم Node.js في عمليات فرعية (child processes) أم في خيوط عاملة (worker threads). افتراضيًا يستخدم Turbopack العمليات الفرعية.
+
+```ts filename="next.config.ts" switcher highlight={5}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    turbopackPluginRuntimeStrategy: 'workerThreads',
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher highlight={4}
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    turbopackPluginRuntimeStrategy: 'workerThreads',
+  },
+}
+
+module.exports = nextConfig
+```
+
+تنفّذ بيئة التشغيل هذه الأدوات المبنية على Node.js، ومنها [محمّلات webpack (loaders)](/docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders) وBabel وPostCSS.
+
+## المرجع
+
+| القيمة             | الافتراضي | الوصف                                                                                                                                                                              |
+| ------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'auto'`           | لا        | يستخدم الخيوط العاملة في إصدارات Node.js غير المتأثرة، ويعود بصمت إلى `'childProcesses'` في الإصدارات المتأثرة.                                                                     |
+| `'workerThreads'`  | لا        | يفرض تنفيذ تقييم Node.js في خيوط عاملة داخل عملية Next.js، حتى في إصدارات Node.js المتأثرة. وقد يقلل ذلك استهلاك الذاكرة والمعالج مقارنةً بالعمليات الفرعية.                        |
+| `'childProcesses'` | نعم       | يفرض تنفيذ تقييم Node.js في مجموعة من العمليات الفرعية.                                                                                                                            |
+
+## التوافق مع Node.js
+
+في إصدارات Node.js التالية، قد يتسبب [خلل](https://github.com/nodejs/node/issues/65100) في إنهاء Next.js بصورة غير متوقعة عند استخدام الخيوط العاملة:
+
+- Node.js 24.13.1 والإصدارات اللاحقة في سلسلة 24.x.
+- Node.js 25.4.0 والإصدارات اللاحقة في سلسلة 25.x.
+- إصدارات Node.js 26 السابقة للإصدار 26.14.0.
+- الإصدارات التمهيدية من Node.js 27 السابقة للإصدار 27.0.0-alpha.0.1.0.
+
+مع `'auto'`، يعود Next.js إلى `'childProcesses'` في هذه الإصدارات دون طباعة تحذير. اضبط `'workerThreads'` لفرض الخيوط العاملة وتجاوز هذه الحماية، أو استخدم القيمة الافتراضية `'childProcesses'` لاستخدام العمليات الفرعية دائمًا. وإذا كنت قد ضبطت سابقًا `'forceWorkerThreads'`، فاستبدل بها `'workerThreads'`.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                 |
+| --------- | ------------------------------------------------------------------------- |
+| `v16.4.0` | إضافة خيار الإعداد `experimental.turbopackPluginRuntimeStrategy`.         |

@@ -1,0 +1,184 @@
+---
+title: الربط والتنقل
+description: تعرّف على كيفية عمل التنقل في Next.js، وكيفية استخدام المكوّن Link والخطّاف `useRouter`.
+---
+
+يتيح لك موجّه Next.js إجراء انتقالات بين الصفحات من جهة العميل، على غرار تطبيق الصفحة الواحدة.
+
+ويوفّر Next.js مكوّن React اسمه `Link` لإجراء هذا الانتقال من جهة العميل.
+
+```jsx
+import Link from 'next/link'
+
+function Home() {
+  return (
+    <ul>
+      <li>
+        <Link href="/">Home</Link>
+      </li>
+      <li>
+        <Link href="/about">About Us</Link>
+      </li>
+      <li>
+        <Link href="/blog/hello-world">Blog Post</Link>
+      </li>
+    </ul>
+  )
+}
+
+export default Home
+```
+
+يستخدم المثال أعلاه عدة روابط. يربط كل منها مسارًا (`href`) بصفحة معروفة:
+
+- `/` → `pages/index.js`
+- `/about` → `pages/about.js`
+- `/blog/hello-world` → `pages/blog/[slug].js`
+
+يُجلب أي `<Link />` يظهر في منفذ العرض (viewport)، في البداية أو عبر التمرير، جلبًا مسبقًا (prefetching) افتراضيًا، بما في ذلك البيانات المقابلة له، للصفحات التي تستخدم [التوليد الثابت](/docs/pages/building-your-application/data-fetching/get-static-props). أما البيانات المقابلة للمسارات [المصيَّرة على الخادم](/docs/pages/building-your-application/data-fetching/get-server-side-props) فتُجلب _فقط عند_ النقر على `<Link />`.
+
+## الربط بمسارات ديناميكية
+
+يمكنك أيضًا استخدام الاستيفاء (interpolation) لإنشاء المسار، وهو مفيد مع [مقاطع المسارات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes). على سبيل المثال، لعرض قائمة من المقالات مُرِّرت إلى المكوّن بوصفها خاصية (prop):
+
+```jsx
+import Link from 'next/link'
+
+function Posts({ posts }) {
+  return (
+    <ul>
+      {posts.map((post) => (
+        <li key={post.id}>
+          <Link href={`/blog/${encodeURIComponent(post.slug)}`}>
+            {post.title}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export default Posts
+```
+
+> يُستخدم [`encodeURIComponent`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent) في المثال لإبقاء المسار متوافقًا مع ترميز utf-8.
+
+وبدلًا من ذلك، يمكنك استخدام كائن URL:
+
+```jsx
+import Link from 'next/link'
+
+function Posts({ posts }) {
+  return (
+    <ul>
+      {posts.map((post) => (
+        <li key={post.id}>
+          <Link
+            href={{
+              pathname: '/blog/[slug]',
+              query: { slug: post.slug },
+            }}
+          >
+            {post.title}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export default Posts
+```
+
+الآن، بدلًا من استخدام الاستيفاء لإنشاء المسار، نستخدم كائن URL في `href` حيث:
+
+- `pathname` هو اسم الصفحة في المجلد `pages`، وهو `/blog/[slug]` في هذه الحالة.
+- `query` كائن يحتوي على المقطع الديناميكي، وهو `slug` في هذه الحالة.
+
+## حقن الموجّه (router)
+
+للوصول إلى [الكائن `router`](/docs/pages/api-reference/functions/use-router#router-object) في مكوّن React، يمكنك استخدام [`useRouter`](/docs/pages/api-reference/functions/use-router) أو [`withRouter`](/docs/pages/api-reference/functions/use-router#withrouter).
+
+نوصي عمومًا باستخدام [`useRouter`](/docs/pages/api-reference/functions/use-router).
+
+## التوجيه الأمري (Imperative Routing)
+
+ينبغي أن يغطي [`next/link`](/docs/pages/api-reference/components/link) معظم احتياجاتك في التوجيه، لكن يمكنك أيضًا إجراء تنقلات من جهة العميل بدونه؛ اطّلع على [توثيق `next/router`](/docs/pages/api-reference/functions/use-router).
+
+يوضح المثال التالي كيفية إجراء تنقلات أساسية بين الصفحات باستخدام [`useRouter`](/docs/pages/api-reference/functions/use-router):
+
+```jsx
+import { useRouter } from 'next/router'
+
+export default function ReadMore() {
+  const router = useRouter()
+
+  return (
+    <button onClick={() => router.push('/about')}>
+      Click here to read more
+    </button>
+  )
+}
+```
+
+## التوجيه السطحي (Shallow Routing)
+
+<details>
+  <summary>أمثلة</summary>
+
+- [التوجيه السطحي](https://github.com/vercel/next.js/tree/canary/examples/with-shallow-routing)
+
+</details>
+
+يتيح لك التوجيه السطحي تغيير URL دون تشغيل دوال جلب البيانات مرة أخرى، ويشمل ذلك [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props) و[`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) و[`getInitialProps`](/docs/pages/api-reference/functions/get-initial-props).
+
+ستستقبل `pathname` و`query` المحدَّثين عبر [الكائن `router`](/docs/pages/api-reference/functions/use-router#router-object) (الذي يضيفه [`useRouter`](/docs/pages/api-reference/functions/use-router) أو [`withRouter`](/docs/pages/api-reference/functions/use-router#withrouter))، دون فقدان الحالة (state).
+
+لتفعيل التوجيه السطحي، اضبط الخيار `shallow` على `true`. تأمّل المثال التالي:
+
+```jsx
+import { useEffect } from 'react'
+import { useRouter } from 'next/router'
+
+// Current URL is '/'
+function Page() {
+  const router = useRouter()
+
+  useEffect(() => {
+    // Always do navigations after the first render
+    router.push('/?counter=10', undefined, { shallow: true })
+  }, [])
+
+  useEffect(() => {
+    // The counter changed!
+  }, [router.query.counter])
+}
+
+export default Page
+```
+
+سيُحدَّث URL إلى `/?counter=10` ولن تُستبدل الصفحة، إذ لا تتغير إلا حالة المسار.
+
+يمكنك أيضًا مراقبة تغييرات URL عبر [`componentDidUpdate`](https://react.dev/reference/react/Component#componentdidupdate) كما هو موضح أدناه:
+
+```jsx
+componentDidUpdate(prevProps) {
+  const { pathname, query } = this.props.router
+  // verify props have changed to avoid an infinite loop
+  if (query.counter !== prevProps.router.query.counter) {
+    // fetch data based on the new query
+  }
+}
+```
+
+### محاذير
+
+يعمل التوجيه السطحي **فقط** مع تغييرات URL داخل الصفحة الحالية. فعلى سبيل المثال، لنفترض أن لدينا صفحة أخرى اسمها `pages/about.js`، وأنك نفّذت التالي:
+
+```js
+router.push('/?counter=10', '/about?counter=10', { shallow: true })
+```
+
+ولأن هذه صفحة جديدة، فستُزال الصفحة الحالية وتُحمَّل الجديدة ويُنتظر جلب البيانات، رغم أننا طلبنا التوجيه السطحي.
+
+عند استخدام التوجيه السطحي مع الوكيل (Proxy)، لن يُضمن أن تطابق الصفحة الجديدة الصفحة الحالية كما كان يحدث سابقًا دون Proxy. ويعود ذلك إلى أن Proxy قادر على إعادة الكتابة (rewrite) ديناميكيًا، ولا يمكن التحقق من ذلك في جهة العميل دون جلب بيانات، وهو ما يُتخطى مع التوجيه السطحي؛ لذا يجب دائمًا التعامل مع تغيير المسار السطحي على أنه سطحي.

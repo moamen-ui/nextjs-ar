@@ -1,0 +1,302 @@
+---
+title: مسرد Next.js
+nav_title: المسرد
+description: مسرد للمصطلحات الشائعة المستخدمة في Next.js.
+---
+
+يعرّف هذا المسرد المصطلحات الشائعة المستخدمة في توثيق Next.js، ومنها المصطلحات المتعلقة بالتوجيه والتصيير والتخزين المؤقت.
+
+# A
+
+## App Router
+
+الموجّه الذي قدّمه Next.js في الإصدار 13، وهو مبني على مكوّنات خادم React (React Server Components). يعتمد على التوجيه القائم على نظام الملفات، ويدعم التخطيطات (layouts) والتوجيه المتداخل وحالات التحميل ومعالجة الأخطاء وغيرها. اعرف المزيد في [توثيق App Router](/docs/app).
+
+## App Shell
+
+عرض مسبق (prerender) لكل مسار يحتوي على أجزاء الصفحة التي لا تعتمد على بيانات URL. يُضمَّن المحتوى المخزَّن مؤقتًا إذا كان وقت [`stale`](/docs/app/api-reference/functions/cacheLife#stale) الخاص به 5 دقائق على الأقل، لأن الهيكل يُعاد استخدامه مدة أطول مما يبقى المحتوى الأقصر عمرًا حديثًا. أما المسارات التي تقرأ `cookies()` أو `headers()` فتنتج هيكلًا يتضمن أيضًا بيانات الجلسة، ويُخزَّن مؤقتًا لكل جلسة على العميل. يُستخدم حمولةً افتراضية للجلب المسبق أثناء التنقل على جهة العميل، وكحالة تحميل عندما لا يكون [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) جاهزًا، وكمحتوى بديل (fallback) لـ [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components).
+
+# B
+
+## Build time (وقت البناء)
+
+المرحلة التي يُصرَّف فيها تطبيقك. أثناء وقت البناء، يحوّل Next.js شيفرتك إلى ملفات محسّنة للإنتاج، ويولّد الصفحات الثابتة، ويجهّز الأصول للنشر. راجع [مرجع واجهة سطر الأوامر `next build`](/docs/app/api-reference/cli/next#next-build-options).
+
+# C
+
+## Cache Components
+
+ميزة تتيح التخزين المؤقت على مستوى المكوّنات والدوال باستخدام [التوجيه (directive) `"use cache"`](/docs/app/api-reference/directives/use-cache). تتيح لك Cache Components المزج بين المحتوى الثابت والمخزَّن مؤقتًا والديناميكي في مسار واحد، وذلك بالعرض المسبق (prerendering) لهيكل HTML ثابت (static shell) يُقدَّم فورًا، بينما يُبَثّ المحتوى الديناميكي عندما يصبح جاهزًا. اضبط مدة التخزين المؤقت باستخدام [`cacheLife()`](/docs/app/api-reference/functions/cacheLife)، وضع وسومًا على البيانات المخزَّنة مؤقتًا باستخدام [`cacheTag()`](/docs/app/api-reference/functions/cacheTag)، وأبطِلها عند الطلب باستخدام [`updateTag()`](/docs/app/api-reference/functions/updateTag). اعرف المزيد في [دليل Cache Components](/docs/app/getting-started/caching).
+
+## Catch-all Segments (المقاطع الشاملة)
+
+مقاطع مسار ديناميكية يمكنها مطابقة عدة أجزاء من عنوان URL باستخدام الصياغة `[...folder]/page.js`. تلتقط هذه المقاطع جميع مقاطع عنوان URL المتبقية، وهي مفيدة لتنفيذ ميزات مثل مواقع التوثيق أو مستعرضات الملفات. اعرف المزيد في [مقاطع المسار الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes#catch-all-segments).
+
+## Client Bundles (حزم العميل)
+
+حزم JavaScript التي تُرسَل إلى المتصفح. يقسّم Next.js هذه الحزم تلقائيًا بناءً على [الرسم البياني للوحدات](#module-graph) لتقليل حجم الحمولة الأولى وتحميل الشيفرة اللازمة فقط لكل صفحة.
+
+## Client Component (مكوّن العميل)
+
+مكوّن React يعمل في المتصفح. في Next.js، يمكن أيضًا تصيير مكوّنات العميل على الخادم أثناء توليد الصفحة الأولي. يمكنها استخدام الحالة والآثار ومعالجات الأحداث وواجهات المتصفح البرمجية، ويُعلَّم عليها بـ [التوجيه `"use client"`](#use-client-directive) في أعلى الملف. اعرف المزيد في [مكوّنات الخادم ومكوّنات العميل](/docs/app/getting-started/server-and-client-components).
+
+## Client-side navigation (التنقل على جهة العميل)
+
+أسلوب تنقل يُحدَّث فيه محتوى الصفحة ديناميكيًا دون إعادة تحميل الصفحة بالكامل. يستخدم Next.js التنقل على جهة العميل مع [المكوّن `<Link>`](/docs/app/api-reference/components/link)، فتبقى التخطيطات المشتركة تفاعلية وتُحفظ حالة المتصفح. اعرف المزيد في [الربط والتنقل](/docs/app/getting-started/linking-and-navigating#client-side-transitions).
+
+## Client Cache (ذاكرة العميل المؤقتة)
+
+ذاكرة تخزين مؤقت في المتصفح، تبقى في الذاكرة (in-memory)، وتخزّن [حمولة RSC (RSC Payload)](#rsc-payload) للمسارات التي زرتها والمسارات التي جُلبت مسبقًا. أثناء [التنقل على جهة العميل](#client-side-navigation)، يقدّم Next.js فورًا [التخطيطات](#layout) و[حالات التحميل](#loading-ui) المخزَّنة مؤقتًا دون طلب إلى الخادم. لا تُخزَّن الصفحات مؤقتًا افتراضيًا، لكن يُعاد استخدامها عند التنقل للخلف والأمام في المتصفح.
+
+تُمسح ذاكرة العميل المؤقتة عند تحديث الصفحة. ويمكن إبطالها برمجيًا باستخدام [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) أو [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath) أو [`updateTag`](/docs/app/api-reference/functions/updateTag) أو [`router.refresh`](/docs/app/api-reference/functions/use-router) أو [`cookies.set`](/docs/app/api-reference/functions/cookies) أو [`cookies.delete`](/docs/app/api-reference/functions/cookies).
+
+يمكنك ضبط مدة ذاكرة العميل المؤقتة بشكل عام باستخدام [`staleTimes`](/docs/app/api-reference/config/next-config-js/staleTimes)، أو لكل مسار عبر الخاصية `stale` في [`cacheLife`](/docs/app/api-reference/functions/cacheLife#client-cache-behavior) (وهو الموصى به).
+
+## Code Splitting (تقسيم الشيفرة)
+
+عملية تقسيم تطبيقك إلى أجزاء JavaScript أصغر بحسب المسارات. فبدلًا من تحميل كل الشيفرة مقدمًا، تُحمَّل فقط الشيفرة اللازمة للمسار الحالي، مما يقلل وقت التحميل الأولي. ينفّذ Next.js تقسيم الشيفرة تلقائيًا بحسب المسارات. اعرف المزيد في [دليل تحزيم الحزم](/docs/app/guides/package-bundling).
+
+# D
+
+## Dynamic rendering (التصيير الديناميكي)
+
+عندما يُصيَّر مكوّن وقت الطلب بدلًا من [وقت البناء](#build-time). يصبح المكوّن ديناميكيًا عندما يستخدم [واجهات وقت الطلب (Request-time APIs)](#request-time-apis).
+
+## Dynamic route segments (مقاطع المسار الديناميكية)
+
+[مقاطع مسار (route segments)](#route-segment) تُولَّد من البيانات وقت الطلب. تُنشأ بوضع اسم المجلد بين أقواس مربعة (مثل `[slug]`)، وتتيح لك إنشاء مسارات من بيانات ديناميكية مثل منشورات المدونة أو صفحات المنتجات. اعرف المزيد في [مقاطع المسار الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes).
+
+# E
+
+## Environment Variables (متغيرات البيئة)
+
+قيم إعداد يمكن الوصول إليها وقت البناء أو وقت الطلب. في Next.js، تُكشف المتغيرات التي تبدأ بالبادئة `NEXT_PUBLIC_` للمتصفح، بينما تتاح غيرها على جهة الخادم فقط. اعرف المزيد في [متغيرات البيئة](/docs/app/guides/environment-variables).
+
+## Error Boundary (حدّ الخطأ)
+
+مكوّن React يلتقط أخطاء JavaScript في شجرة مكوّناته الأبناء ويعرض واجهة بديلة (fallback UI). في Next.js، أنشئ [ملف `error.js`](/docs/app/api-reference/file-conventions/error) ليغلّف مقطع المسار تلقائيًا بحدّ خطأ (Error Boundary). اعرف المزيد في [معالجة الأخطاء](/docs/app/getting-started/error-handling).
+
+# F
+
+## Font Optimization (تحسين الخطوط)
+
+تحسين الخطوط تلقائيًا باستخدام [`next/font`](/docs/app/api-reference/components/font). يستضيف Next.js الخطوط ذاتيًا، ويلغي انزياح التخطيط (layout shift)، ويطبّق أفضل ممارسات الأداء. يعمل مع Google Fonts وملفات الخطوط المحلية. اعرف المزيد في [الخطوط](/docs/app/getting-started/fonts).
+
+## File-system caching (التخزين المؤقت في نظام الملفات)
+
+ميزة في Turbopack تخزّن نواتج المصرِّف على القرص بين مرات التشغيل، فتقلل العمل المكرر عبر أوامر `next dev` أو `next build` للحصول على أوقات تصريف أسرع بكثير. اعرف المزيد في [التخزين المؤقت في نظام الملفات في Turbopack](/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache).
+
+# H
+
+## Hydration (الترطيب)
+
+عملية React لإرفاق معالجات الأحداث بـ DOM لجعل HTML الثابت المصيَّر على الخادم تفاعليًا. أثناء الترطيب، يوفّق React بين الترميز المصيَّر على الخادم وشيفرة JavaScript على جهة العميل. اعرف المزيد في [مكوّنات الخادم والعميل](/docs/app/getting-started/server-and-client-components#how-do-server-and-client-components-work-in-nextjs).
+
+# I
+
+## Import Aliases (أسماء الاستيراد المستعارة)
+
+تعيينات مسارات مخصصة توفّر مراجع مختصرة للمجلدات كثيرة الاستخدام. تقلل أسماء الاستيراد المستعارة تعقيد الاستيرادات النسبية وتجعل الشيفرة أكثر قابلية للقراءة والصيانة. اعرف المزيد في [الاستيراد المطلق وأسماء مسارات الوحدات المستعارة](/docs/app/getting-started/installation#set-up-absolute-imports-and-module-path-aliases).
+
+## Incremental Static Regeneration (ISR) (إعادة التوليد الثابت التدريجي)
+
+تقنية تتيح لك تحديث المحتوى الثابت دون إعادة بناء الموقع بالكامل. تتيح لك ISR استخدام التوليد الثابت لكل صفحة على حدة مع إعادة التحقق من الصفحات في الخلفية كلما وصلت حركة المرور. اعرف المزيد في [دليل ISR](/docs/app/guides/incremental-static-regeneration) أو، عند استخدام Cache Components، [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components).
+
+> **معلومة مفيدة**: في Next.js، تُعرف ISR أيضًا باسم [إعادة التحقق (Revalidation)](#revalidation).
+
+## Intercepting Routes (المسارات الاعتراضية)
+
+نمط توجيه يتيح تحميل مسار من جزء آخر في تطبيقك داخل التخطيط الحالي. مفيد لعرض المحتوى (مثل النوافذ المنبثقة) دون أن يغيّر المستخدم سياقه، مع إبقاء عنوان URL قابلًا للمشاركة. اعرف المزيد في [المسارات الاعتراضية](/docs/app/api-reference/file-conventions/intercepting-routes).
+
+## Image Optimization (تحسين الصور)
+
+تحسين الصور تلقائيًا باستخدام [المكوّن `<Image>`](/docs/app/api-reference/components/image). يحسّن Next.js الصور عند الطلب، ويقدّمها بصيغ حديثة مثل WebP، ويعالج التحميل الكسول والأحجام المتجاوبة تلقائيًا. اعرف المزيد في [الصور](/docs/app/getting-started/images).
+
+# L
+
+## Layout (التخطيط)
+
+واجهة مستخدم مشتركة بين عدة صفحات. تحافظ التخطيطات على الحالة وتبقى تفاعلية ولا يُعاد تصييرها عند التنقل. تُعرَّف بتصدير مكوّن React من [ملف `layout.js`](/docs/app/api-reference/file-conventions/layout). اعرف المزيد في [التخطيطات والصفحات](/docs/app/getting-started/layouts-and-pages).
+
+## Loading UI (واجهة التحميل)
+
+واجهة بديلة تُعرض أثناء تحميل [مقطع مسار](#route-segment). تُنشأ بإضافة [ملف `loading.js`](/docs/app/api-reference/file-conventions/loading) إلى مجلد، فيغلّف الصفحة تلقائيًا في [حدّ Suspense](#suspense-boundary). اعرف المزيد في [واجهة التحميل](/docs/app/api-reference/file-conventions/loading).
+
+# M
+
+## Module Graph (الرسم البياني للوحدات)
+
+رسم بياني لتبعيات الملفات في تطبيقك. كل ملف (وحدة) عقدة، وتشكّل علاقات الاستيراد والتصدير الحواف. يحلل Next.js هذا الرسم البياني لتحديد أفضل استراتيجيات التحزيم وتقسيم الشيفرة. اعرف المزيد في [مكوّنات الخادم والعميل](/docs/app/getting-started/server-and-client-components#reducing-js-bundle-size).
+
+## Metadata (البيانات الوصفية)
+
+معلومات عن الصفحة تستخدمها المتصفحات ومحركات البحث، مثل العنوان والوصف وصور Open Graph. في Next.js، عرّف البيانات الوصفية باستخدام [التصدير `metadata`](/docs/app/api-reference/functions/generate-metadata) أو [الدالة `generateMetadata`](/docs/app/api-reference/functions/generate-metadata) في ملفات التخطيط أو الصفحة. اعرف المزيد في [البيانات الوصفية وصور OG](/docs/app/getting-started/metadata-and-og-images).
+
+## Memoization (حفظ النتائج)
+
+حفظ القيمة المُرجَعة من دالة بحيث يؤدي استدعاء الدالة نفسها عدة مرات أثناء تمريرة تصيير واحدة (طلب واحد) إلى تنفيذها مرة واحدة فقط. في Next.js، تُحفظ نتائج طلبات `GET` الخاصة بـ `fetch` ذات عنوان URL والخيارات نفسها تلقائيًا عبر مكوّنات الخادم والتخطيطات والصفحات و`generateMetadata`/`generateStaticParams` (لكن ليس في [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) لأنها ليست جزءًا من شجرة مكوّنات React).
+
+وللعمليات غير `fetch`، استخدم الدالة [`cache`](https://react.dev/reference/react/cache) في React. اعرف المزيد في [مرجع API الخاص بـ `fetch`](/docs/app/api-reference/functions/fetch).
+
+## Middleware (البرمجية الوسيطة)
+
+راجع [Proxy](#proxy).
+
+# N
+
+## Navigation stages (مراحل التنقل)
+
+النقاط التي يصبح فيها العمل المصيَّر على الخادم متاحًا أثناء التنقل على جهة العميل. مع [الجلب المسبق الجزئي (Partial Prefetching)](#partial-prefetching)، تكون المراحل هي [App Shell](#app-shell) والجلب المسبق لكل رابط والتنقل نفسه. اعرف المزيد في مراجع API الخاصة بـ [`ensureStatic`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic) و[`prefetch()`](/docs/app/api-reference/functions/prefetch) و[`navigation()`](/docs/app/api-reference/functions/navigation).
+
+## Not Found (غير موجود)
+
+مكوّن خاص يُعرض عندما لا يكون المسار موجودًا أو عند استدعاء [الدالة `notFound()`](/docs/app/api-reference/functions/not-found). يُنشأ بإضافة [ملف `not-found.js`](/docs/app/api-reference/file-conventions/not-found) إلى مجلد app. اعرف المزيد في [معالجة الأخطاء](/docs/app/getting-started/error-handling#not-found).
+
+# P
+
+## Private Folders (المجلدات الخاصة)
+
+مجلدات تبدأ بشرطة سفلية (مثل `_components`) وتُستبعد من نظام التوجيه. تُستخدم هذه المجلدات لتنظيم الشيفرة والأدوات المشتركة دون إنشاء مسارات يمكن الوصول إليها. اعرف المزيد في [المجلدات الخاصة](/docs/app/getting-started/project-structure#private-folders).
+
+## Page (الصفحة)
+
+واجهة مستخدم فريدة لمسار ما. تُعرَّف بتصدير مكوّن React من [ملف `page.js`](/docs/app/api-reference/file-conventions/page) داخل المجلد `app`. اعرف المزيد في [التخطيطات والصفحات](/docs/app/getting-started/layouts-and-pages).
+
+## Parallel Routes (المسارات المتوازية)
+
+نمط يتيح تصيير عدة صفحات داخل التخطيط نفسه في وقت واحد أو بشروط. تُنشأ المسارات المتوازية باستخدام فتحات (slots) مسماة بالاصطلاح `@folder`، وهي مفيدة للوحات المعلومات والنوافذ المنبثقة والتخطيطات المعقدة. اعرف المزيد في [المسارات المتوازية](/docs/app/api-reference/file-conventions/parallel-routes).
+
+## Partial Prefetching (الجلب المسبق الجزئي)
+
+استراتيجية جلب مسبق لمسارات [Cache Components](#cache-components) يجلب فيها `<Link>` مسبقًا [App Shell](#app-shell) لكل مسار افتراضيًا بدلًا من الصفحة الكاملة. فعّلها باستخدام [`partialPrefetching: true`](/docs/app/api-reference/config/next-config-js/partialPrefetching) في `next.config.ts`. اعرف المزيد في [دليل اعتماد الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching).
+
+## Partial Prerendering (PPR) (العرض المسبق الجزئي)
+
+تحسين للتصيير يجمع بين العرض المسبق والتصيير الديناميكي في مسار واحد. يُقدَّم الهيكل الثابت فورًا بينما يُبَثّ المحتوى الديناميكي عندما يصبح جاهزًا، فتحصل على أفضل ما في استراتيجيتي التصيير. اعرف المزيد في [Cache Components](/docs/app/getting-started/caching).
+
+## Prefetching (الجلب المسبق)
+
+تحميل مسار في الخلفية قبل أن ينتقل إليه المستخدم. يجلب Next.js مسبقًا تلقائيًا المسارات المرتبطة بالمكوّن [`<Link>`](/docs/app/api-reference/components/link) عندما تدخل منفذ العرض (viewport)، فيبدو التنقل فوريًا. اعرف المزيد في [دليل الجلب المسبق](/docs/app/guides/prefetching).
+
+## Prerendering (العرض المسبق)
+
+عندما يُصيَّر مكوّن وقت [البناء](#build-time) أو في الخلفية أثناء [إعادة التحقق](#revalidation). والناتج هو HTML و[حمولة RSC (RSC Payload)](#rsc-payload)، ويمكن تخزينهما مؤقتًا وتقديمهما من CDN. العرض المسبق هو الافتراضي للمكوّنات التي لا تستخدم [واجهات وقت الطلب](#request-time-apis).
+
+## Proxy (الوكيل)
+
+ملف ([`proxy.js`](/docs/app/api-reference/file-conventions/proxy)) ينفّذ شيفرة على الخادم قبل اكتمال الطلب. يُستخدم لتنفيذ منطق على جهة الخادم مثل التسجيل وإعادات التوجيه وإعادات الكتابة (rewrites). كان يُعرف سابقًا باسم البرمجية الوسيطة (Middleware). اعرف المزيد في [دليل Proxy](/docs/app/getting-started/proxy).
+
+# R
+
+## Redirect (إعادة التوجيه)
+
+إرسال المستخدمين من عنوان URL إلى آخر. في Next.js، يمكن ضبط إعادات التوجيه في [`next.config.js`](/docs/app/api-reference/config/next-config-js/redirects) أو إرجاعها من [Proxy](/docs/app/api-reference/file-conventions/proxy) أو تشغيلها برمجيًا باستخدام [الدالة `redirect()`](/docs/app/api-reference/functions/redirect). اعرف المزيد في [إعادة التوجيه](/docs/app/guides/redirecting).
+
+## Request-time APIs (واجهات وقت الطلب)
+
+دوال تصل إلى بيانات خاصة بالطلب، مما يجعل المكوّن ينتقل إلى [التصيير الديناميكي](#dynamic-rendering). وتشمل:
+
+- [`cookies()`](/docs/app/api-reference/functions/cookies) - للوصول إلى ملفات تعريف الارتباط (cookies) في الطلب
+- [`headers()`](/docs/app/api-reference/functions/headers) - للوصول إلى ترويسات الطلب
+- [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) - للوصول إلى معاملات استعلام URL
+- [`draftMode()`](/docs/app/api-reference/functions/draft-mode) - لتفعيل وضع المسودة أو التحقق منه
+
+## Runtime rendering (التصيير وقت التشغيل)
+
+راجع [التصيير الديناميكي](#dynamic-rendering).
+
+## Revalidation (إعادة التحقق)
+
+عملية تحديث البيانات المخزَّنة مؤقتًا. يمكن أن تكون مبنية على الوقت (باستخدام [`cacheLife()`](/docs/app/api-reference/functions/cacheLife) لضبط مدة التخزين المؤقت) أو عند الطلب (باستخدام [`cacheTag()`](/docs/app/api-reference/functions/cacheTag) لوسم البيانات، ثم [`updateTag()`](/docs/app/api-reference/functions/updateTag) لإبطالها). اعرف المزيد في [التخزين المؤقت وإعادة التحقق](/docs/app/getting-started/caching).
+
+## Rewrite (إعادة الكتابة)
+
+ربط مسار طلب وارد بمسار وجهة مختلف دون تغيير عنوان URL في المتصفح. تُضبط في [`next.config.js`](/docs/app/api-reference/config/next-config-js/rewrites) أو تُرجَع من [Proxy](/docs/app/api-reference/file-conventions/proxy). مفيدة لتمرير الطلبات (proxying) إلى خدمات خارجية أو إلى عناوين URL قديمة.
+
+## Route Groups (مجموعات المسارات)
+
+طريقة لتنظيم المسارات دون التأثير في بنية عنوان URL. تُنشأ بوضع اسم المجلد بين قوسين (مثل `(marketing)`)، وتساعد مجموعات المسارات على تنظيم المسارات المترابطة وتتيح [تخطيطات](#layout) خاصة بكل مجموعة. اعرف المزيد في [مجموعات المسارات](/docs/app/api-reference/file-conventions/route-groups).
+
+## Route Handler (معالج المسار)
+
+دالة تعالج طلبات HTTP لمسار معين، وتُعرَّف في [ملف `route.js`](/docs/app/api-reference/file-conventions/route). تستخدم معالجات المسار (Route Handlers) واجهتي Request وResponse في الويب، ويمكنها معالجة الطرق `GET` و`POST` و`PUT` و`PATCH` و`DELETE` و`HEAD` و`OPTIONS`. اعرف المزيد في [معالجات المسار](/docs/app/getting-started/route-handlers).
+
+## Route Segment (مقطع المسار)
+
+جزء من مسار عنوان URL (بين شرطتين مائلتين) يُعرَّف بمجلد في المجلد `app`. يمثّل كل مجلد مقطعًا في بنية عنوان URL. اعرف المزيد في [بنية المشروع](/docs/app/getting-started/project-structure).
+
+## RSC Payload (حمولة RSC)
+
+حمولة مكوّن خادم React (React Server Component Payload) هي تمثيل ثنائي مضغوط لشجرة مكوّنات خادم React المصيَّرة. تحتوي على النتيجة المصيَّرة لمكوّنات الخادم، وعناصر نائبة لمكوّنات العميل، والخصائص (props) الممرَّرة بينها. اعرف المزيد في [مكوّنات الخادم والعميل](/docs/app/getting-started/server-and-client-components#how-do-server-and-client-components-work-in-nextjs).
+
+# S
+
+## Server Component (مكوّن الخادم)
+
+نوع المكوّن الافتراضي في App Router. تُصيَّر مكوّنات الخادم على الخادم، ويمكنها جلب البيانات مباشرةً، ولا تضيف إلى حزمة JavaScript الخاصة بالعميل. ولا يمكنها استخدام الحالة أو واجهات المتصفح البرمجية. اعرف المزيد في [مكوّنات الخادم ومكوّنات العميل](/docs/app/getting-started/server-and-client-components).
+
+## Server Action (إجراء الخادم)
+
+[دالة خادم (Server Function)](#server-function) تُمرَّر إلى مكوّن عميل كخاصية أو تُربط بإجراء نموذج (form action). تُستخدم إجراءات الخادم (Server Actions) عادةً لإرسال النماذج وتعديل البيانات. اعرف المزيد في [إجراءات الخادم وتعديل البيانات](/docs/app/guides/server-actions).
+
+## Server Function (دالة الخادم)
+
+دالة غير متزامنة تعمل على الخادم، ويُعلَّم عليها بـ [التوجيه `"use server"`](/docs/app/api-reference/directives/use-server). يمكن استدعاء دوال الخادم من مكوّنات العميل. وعندما تُمرَّر كخاصية إلى مكوّن عميل أو تُربط بإجراء نموذج، تسمى [إجراءات الخادم (Server Actions)](#server-action). اعرف المزيد في [دوال خادم React](https://react.dev/reference/rsc/server-functions).
+
+## Static Export (التصدير الثابت)
+
+وضع نشر يولّد موقعًا ثابتًا بالكامل من ملفات HTML وCSS وJavaScript. يُفعَّل بضبط `output: 'export'` في `next.config.js`. يمكن استضافة التصدير الثابت على أي خادم ملفات ثابتة دون خادم Node.js. اعرف المزيد في [التصدير الثابت](/docs/app/guides/static-exports).
+
+## Static rendering (التصيير الثابت)
+
+راجع [العرض المسبق (Prerendering)](#prerendering).
+
+## Static Assets (الأصول الثابتة)
+
+ملفات مثل الصور والخطوط ومقاطع الفيديو وغيرها من الوسائط تُقدَّم مباشرةً دون معالجة. تُخزَّن الأصول الثابتة عادةً في المجلد `public` ويُشار إليها بمساراتها النسبية. اعرف المزيد في [الأصول الثابتة](/docs/app/api-reference/file-conventions/public-folder).
+
+## Static Shell (الهيكل الثابت)
+
+بنية HTML المعروضة مسبقًا للصفحة، وتُقدَّم فورًا إلى المتصفح. مع [العرض المسبق الجزئي (Partial Prerendering)](#partial-prerendering-ppr)، يشمل الهيكل الثابت كل المحتوى القابل للتصيير تصييرًا ثابتًا، إضافةً إلى المحتوى البديل لـ [حدود Suspense](#suspense-boundary) للمحتوى الديناميكي الذي يُبَثّ لاحقًا.
+
+## Streaming (البثّ)
+
+تقنية تتيح للخادم إرسال أجزاء من الصفحة إلى العميل فور جاهزيتها بدلًا من انتظار تصيير الصفحة كاملة. يُفعَّل تلقائيًا مع [`loading.js`](/docs/app/api-reference/file-conventions/loading) أو مع حدود `<Suspense>` اليدوية. اعرف المزيد في [دليل البثّ](/docs/app/guides/streaming).
+
+## Suspense boundary (حدّ Suspense)
+
+مكوّن React [`<Suspense>`](https://react.dev/reference/react/Suspense) يغلّف محتوى غير متزامن ويعرض واجهة بديلة أثناء تحميله. في Next.js، تحدد حدود Suspense المكان الذي ينتهي عنده [الهيكل الثابت](#static-shell) ويبدأ عنده [البثّ](#streaming)، مما يتيح [العرض المسبق الجزئي](#partial-prerendering-ppr).
+
+# T
+
+## Turbopack
+
+أداة تحزيم سريعة مبنية بلغة Rust لأجل Next.js. Turbopack هي أداة التحزيم الافتراضية لـ `next dev` ومتاحة لـ `next build`. وتوفّر أوقات تصريف أسرع بكثير مقارنةً بـ Webpack. اعرف المزيد في [Turbopack](/docs/app/api-reference/turbopack).
+
+## Tree Shaking (إزالة الشيفرة غير المستخدمة)
+
+عملية إزالة الشيفرة غير المستخدمة من حزم JavaScript أثناء عملية البناء. يطبّق Next.js إزالة الشيفرة غير المستخدمة (tree shaking) على شيفرتك تلقائيًا لتقليل أحجام الحزم. اعرف المزيد في [دليل تحزيم الحزم](/docs/app/guides/package-bundling).
+
+# U
+
+## URL data (بيانات URL)
+
+بيانات تحدد عنوان URL معينًا، مثل المسار ومعاملات الاستعلام. في App Router يعني ذلك [`params`](/docs/app/api-reference/file-conventions/page#params-optional) و[`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional)، وخطّافات العميل التي تقرؤها مثل [`usePathname`](/docs/app/api-reference/functions/use-pathname) و[`useSearchParams`](/docs/app/api-reference/functions/use-search-params). تختلف بيانات URL من رابط إلى آخر وليس من جلسة إلى أخرى، لذلك لا يمكن أن تكون جزءًا من [App Shell](#app-shell) مشترك.
+
+## `"use cache"` Directive (توجيه)
+
+توجيه (directive) يحدد أن مكوّنًا أو دالة قابلة للتخزين المؤقت. يمكن وضعه في أعلى ملف للإشارة إلى أن جميع التصديرات في الملف قابلة للتخزين المؤقت، أو مباشرةً (inline) في أعلى دالة أو مكوّن لتحديد أن ذلك النطاق وحده قابل للتخزين المؤقت. اعرف المزيد في [مرجع `"use cache"`](/docs/app/api-reference/directives/use-cache).
+
+## `"use client"` Directive (توجيه)
+
+توجيه React خاص يعلّم الحد الفاصل بين شيفرة الخادم وشيفرة العميل. يجب وضعه في أعلى الملف، قبل أي استيرادات أو شيفرة أخرى. ويشير إلى أن مكوّنات React والدوال المساعدة وتعريفات المتغيرات وجميع التبعيات المستوردة ينبغي تضمينها في [حزمة العميل](#client-bundles). اعرف المزيد في [مرجع `"use client"`](/docs/app/api-reference/directives/use-client).
+
+## `"use server"` Directive (توجيه)
+
+توجيه يعلّم دالة على أنها [دالة خادم (Server Function)](#server-function) يمكن استدعاؤها من شيفرة جهة العميل. يمكن وضعه في أعلى ملف للإشارة إلى أن جميع التصديرات في الملف دوال خادم، أو مباشرةً (inline) في أعلى دالة لتعليم تلك الدالة تحديدًا. اعرف المزيد في [مرجع `"use server"`](/docs/app/api-reference/directives/use-server).
+
+# V
+
+## Version skew (تباين الإصدارات)
+
+بعد نشر إصدار جديد من تطبيقك، قد يشير العملاء الذين ما زالوا نشطين إلى JavaScript أو CSS أو بيانات من بناء أقدم. يسمى هذا الاختلاف بين إصداري العميل والخادم «تباين الإصدارات» (version skew)، وقد يتسبب في أصول مفقودة وأخطاء في إجراءات الخادم وفشل في التنقل. يستخدم Next.js [`deploymentId`](/docs/app/api-reference/config/next-config-js/deploymentId) لاكتشاف تباين الإصدارات ومعالجته. اعرف المزيد في [الاستضافة الذاتية - تباين الإصدارات](/docs/app/guides/self-hosting#version-skew).

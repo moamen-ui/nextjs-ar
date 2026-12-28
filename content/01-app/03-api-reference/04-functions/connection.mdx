@@ -1,0 +1,99 @@
+---
+title: connection
+description: مرجع API للدالة connection.
+---
+
+تتيح لك الدالة `connection()` الإشارة إلى أن التصيير يجب أن ينتظر وصول طلب من المستخدم قبل المتابعة.
+
+وهي مفيدة عندما لا يستخدم المكوّن [واجهات وقت الطلب (Request-time APIs)](/docs/app/glossary#request-time-apis) مثل `cookies` أو `headers`، لكنه ما يزال بحاجة إلى إنتاج مخرجات مختلفة لكل طلب، مثل `Math.random()` أو `new Date()`.
+
+```tsx filename="app/page.tsx" switcher
+import { connection } from 'next/server'
+
+export default async function Page() {
+  const rand = await getRandomValue()
+  return <span>{rand}</span>
+}
+
+async function getRandomValue() {
+  await connection() // prerendering stops here
+  return Math.random()
+}
+```
+
+```jsx filename="app/page.js" switcher
+import { connection } from 'next/server'
+
+export default async function Page() {
+  const rand = await getRandomValue()
+  return <span>{rand}</span>
+}
+
+async function getRandomValue() {
+  await connection() // prerendering stops here
+  return Math.random()
+}
+```
+
+## أمثلة
+
+### مشغّلات قواعد البيانات المتزامنة
+
+تكتمل الاستعلامات الصادرة من مشغّلات قواعد البيانات المتزامنة مثل `better-sqlite3` أثناء العرض المسبق (prerendering). استدعِ `connection()` قبل استعلامك لتنتظر وصول طلب قبل تنفيذه:
+
+```ts filename="app/lib/data.ts" switcher
+import { connection } from 'next/server'
+import Database from 'better-sqlite3'
+
+const db = new Database('app.db')
+
+export async function getVisitorCount() {
+  await connection()
+  return db.prepare('SELECT value FROM counters WHERE name = ?').get('visitors')
+}
+```
+
+```js filename="app/lib/data.js" switcher
+import { connection } from 'next/server'
+import Database from 'better-sqlite3'
+
+const db = new Database('app.db')
+
+export async function getVisitorCount() {
+  await connection()
+  return db.prepare('SELECT value FROM counters WHERE name = ?').get('visitors')
+}
+```
+
+والآن يُستبعد أي مكوّن يستدعي `getVisitorCount()` من العرض المسبق، مع بقية مخرجاته.
+
+## المرجع
+
+### النوع
+
+```ts
+function connection(): Promise<void>
+```
+
+### المعاملات
+
+- لا تقبل الدالة أي معاملات.
+
+### القيمة المُرجعة
+
+- تُرجع الدالة وعدًا (Promise) من النوع `void`. وهذا الوعد غير مخصص للاستهلاك.
+
+## معلومة مفيدة
+
+- حلّت `connection` محل [`unstable_noStore`](/docs/app/api-reference/functions/unstable_noStore) لتتوافق بشكل أفضل مع مستقبل Next.js.
+- الدالة ضرورية فقط عندما يلزم التصيير الديناميكي ولا تُستخدم واجهات وقت الطلب الشائعة.
+- مع [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، إذا كانت عملية ما تعلّق العرض المسبق أصلًا، مثل `fetch` غير مخزّن مؤقتًا أو استعلام قاعدة بيانات غير متزامن داخل `<Suspense>`، فلا حاجة إلى استدعاء إضافي لـ `connection()` قبلها.
+- مع [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، ضع المكوّن الذي يستدعي `connection()` داخل حدّ [`<Suspense>`](https://react.dev/reference/react/Suspense)، سواء مباشرةً أو عبر مكوّن أعلى منه في الشجرة مثل ملف [`loading.js`](/docs/app/api-reference/file-conventions/loading). يُعرض المحتوى البديل (fallback) لأقرب حدّ عرضًا مسبقًا ضمن [الهيكل الثابت (static shell)](/docs/app/glossary#static-shell)، وتُنفَّذ الشيفرة التي تلي `connection()` وقت الطلب. وبدون حدّ، [تصبح عمليات التنقل إلى المسار حاجبة بدلًا من أن تكون فورية](/docs/messages/blocking-prerender-dynamic).
+- مع [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، يُفضَّل استخدام [`io()`](/docs/app/api-reference/functions/io) لاستبعاد المحتوى من الهيكل الثابت. فهو يعمل بالطريقة نفسها، ويمكن استدعاؤه أيضًا داخل نطاق [`"use cache"`](/docs/app/api-reference/directives/use-cache) حيث يُحَلّ فورًا. لا تلجأ إلى `connection()` إلا عندما يجب أن ينتظر التصيير طلبًا حقيقيًا من المستخدم.
+
+### سجل الإصدارات
+
+| الإصدار      | التغييرات                |
+| ------------ | ------------------------ |
+| `v15.0.0`    | استقرّ `connection`.    |
+| `v15.0.0-RC` | أُضيف `connection`.     |

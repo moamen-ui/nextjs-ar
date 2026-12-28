@@ -1,0 +1,292 @@
+---
+title: كيف تحسّن بيئة التطوير المحلية لديك
+nav_title: بيئة التطوير
+description: تعرّف على كيفية تحسين بيئة التطوير المحلية الخاصة بك مع Next.js.
+---
+
+صُمّم Next.js ليوفّر تجربة تطوير ممتازة. ومع نمو تطبيقك، قد تلاحظ بطئًا في أوقات التصريف أثناء التطوير المحلي. سيساعدك هذا الدليل على تحديد مشكلات أداء التصريف الشائعة وإصلاحها.
+
+## التطوير المحلي مقابل الإنتاج
+
+تختلف عملية التطوير باستخدام `next dev` عن `next build` و`next start`.
+
+يصرّف `next dev` المسارات (routes) في تطبيقك عند فتحها أو التنقل إليها. وهذا يتيح لك تشغيل خادم التطوير دون انتظار تصريف كل مسار في تطبيقك، مما يجعله أسرع ويستهلك ذاكرة أقل. أما تشغيل بناء الإنتاج فيطبّق تحسينات أخرى، مثل تصغير الملفات وإنشاء تجزئات المحتوى (content hashes)، وهي غير لازمة للتطوير المحلي.
+
+## إعدادات النظام
+
+### 1. تحقق من برنامج مكافحة الفيروسات في جهازك
+
+قد تبطّئ برامج مكافحة الفيروسات الوصول إلى الملفات. وهذا أكثر شيوعًا على أجهزة Windows، لكنه قد يكون مشكلة في أي نظام مثبّت عليه أداة لمكافحة الفيروسات.
+
+**على Windows،** يمكنك إضافة مشروعك إلى [قائمة استثناءات Microsoft Defender Antivirus](https://support.microsoft.com/en-us/windows/virus-and-threat-protection-in-the-windows-security-app-1362f4cd-d71a-b52a-0b66-c2820032b65e#bkmk_threat-protection-settings).
+
+1. افتح تطبيق **"Windows Security"** ثم اختر **"Virus & threat protection"** &rarr; **"Manage settings"** &rarr; **"Add or remove exclusions"**.
+2. أضف استثناء من نوع **"Folder"**. اختر مجلد مشروعك.
+
+وبدلًا من ذلك، يمكنك تفعيل [Dev Drive](#3-windows-use-dev-drive-or-wsl-2) واستخدامه، وهو [يستخدم "وضع الأداء" في Microsoft Defender](https://learn.microsoft.com/en-us/windows/dev-drive/#understanding-security-risks-and-trust-in-relation-to-dev-drive).
+
+**على macOS،** يمكنك تعطيل [Gatekeeper](https://support.apple.com/guide/security/gatekeeper-and-runtime-protection-sec5599b66df/web) داخل الطرفية (terminal).
+
+1. شغّل الأمر `sudo spctl developer-mode enable-terminal` في الطرفية.
+2. افتح تطبيق **"System Settings"** ثم اختر **"Privacy & Security"** &rarr; **"Developer Tools"**.
+3. تأكد من أن الطرفية لديك مدرجة ومفعّلة. وإذا كنت تستخدم طرفية من جهة خارجية مثل iTerm أو Ghostty، فأضفها إلى القائمة.
+4. أعد تشغيل الطرفية.
+
+<Image
+  alt="لقطة شاشة لإعدادات النظام في macOS تعرض قسم Privacy & Security"
+  srcLight="/docs/light/macos-gatekeeper-privacy-and-security.png"
+  srcDark="/docs/dark/macos-gatekeeper-privacy-and-security.png"
+  width="723"
+  height="250"
+/>
+
+<Image
+  alt="لقطة شاشة لإعدادات النظام في macOS تعرض خيارات Developer Tools"
+  srcLight="/docs/light/macos-gatekeeper-developer-tools.png"
+  srcDark="/docs/dark/macos-gatekeeper-developer-tools.png"
+  width="723"
+  height="250"
+/>
+
+إذا كنت أنت أو جهة عملك قد أعددتم حلولًا أخرى لمكافحة الفيروسات على نظامك، فعليك مراجعة الإعدادات ذات الصلة بتلك المنتجات.
+
+### 2. تجنّب المآزق الشائعة في Docker
+
+إذا كنت تستخدم Docker للتطوير على Mac أو Windows، فقد تلاحظ أداءً أبطأ بكثير مقارنةً بتشغيل Next.js دون Docker.
+
+لا يمثّل هذا عادةً مشكلة في الإنتاج أو عندما يعمل Docker بشكل أصلي على Linux، لأن ملفات المشروع لا تعبر طبقة مشاركة الملفات بين المضيف والآلة الافتراضية (VM) في Docker Desktop.
+
+عندما تُخزَّن ملفات المشروع على المضيف الذي يعمل بنظام macOS أو Windows وتُركَّب داخل حاوية عبر Docker Desktop أو أدوات مشابهة، قد تؤخر طبقة مشاركة الملفات بين المضيف والآلة الافتراضية وصول أحداث نظام الملفات أو تفشل في إيصالها. وقد يؤدي ذلك إلى أن يستغرق [Fast Refresh](/docs/architecture/fast-refresh) ثوانيَ أو حتى دقائق، بينما يعرض التطبيق نفسه التحديثات بسرعة عند تطويره على المضيف دون Docker.
+
+للحصول على أفضل تجربة تطوير:
+
+- شغّل Next.js دون Docker (`npm run dev` أو `pnpm dev`) أثناء التطوير.
+- اقصر استخدام Docker على عمليات النشر في الإنتاج واختبار بناءات الإنتاج.
+- إذا كان لا بد من استخدام Docker للتطوير، ففكّر في تشغيل Docker بشكل أصلي على جهاز Linux أو على آلة افتراضية مُعدّة يدويًا. وإذا كنت تستخدم آلة افتراضية مُعدّة يدويًا، فانقل الشيفرة المصدرية إلى داخل الآلة ولا تشاركها من المضيف.
+- إذا كنت تستخدم Docker Desktop، فجرّب [مشاركات الملفات المتزامنة](https://docs.docker.com/desktop/features/synchronized-file-sharing/). لا تزال مشاركات الملفات المتزامنة تضيف تأخيرًا مقارنةً بتشغيل Next.js مباشرةً على المضيف، لكنها قد تحسّن موثوقية مراقبة الملفات دون اللجوء إلى الاستطلاع (polling).
+- تجنّب استخدام `watchOptions.pollIntervalMs` في `next.config.js` للالتفاف على مشكلات Fast Refresh. ولا تستخدمه إلا ملاذًا أخيرًا. فالاستطلاع يضيف تأخيرًا كبيرًا وقد يزيد استهلاك المعالج والإدخال/الإخراج زيادة كبيرة.
+
+[اعرف المزيد عن النشر باستخدام Docker](/docs/app/getting-started/deploying#docker) في الإنتاج.
+
+### 3. (Windows) استخدم Dev Drive أو WSL 2
+
+تستخدم ميزة Dev Drive في Windows 11 نظام ملفات بديلًا لتحسين الأداء في مهام التطوير الشائعة. [لدى Microsoft دليل يشرح كيفية إعدادها](https://learn.microsoft.com/en-us/windows/dev-drive/).
+
+وبدلًا من ذلك، يوفّر Windows طريقة سهلة لإعداد آلة افتراضية بنظام Linux باستخدام [Windows Subsystem for Linux](https://learn.microsoft.com/en-us/windows/wsl/). وقد تحصل على أداء أفضل باستخدام WSL 2.
+
+عند استخدام WSL 2، خزّن مجلد مشروعك داخل نظام ملفات الآلة الافتراضية (مثل `/home/$USER/project`) وليس على قرص Windows (مثل `C:\` أو `/mnt/c`). وإذا لم تفعل ذلك، فستواجه أداءً أسوأ وقد لا تنعكس تحديثات الملفات بشكل صحيح أثناء التطوير.
+
+## تحسين أداء تطوير التطبيق
+
+### 1. حدّث Next.js واستخدم Turbopack
+
+تأكد من أنك تستخدم أحدث إصدار من Next.js. فكل إصدار جديد يتضمن في الغالب تحسينات في الأداء.
+
+أصبح Turbopack الآن أداة التحزيم الافتراضية لتطوير Next.js، ويوفّر تحسينات كبيرة في الأداء مقارنةً بـ webpack.
+
+```bash package="pnpm"
+pnpm add next@latest
+pnpm dev  # Turbopack is used by default
+```
+
+```bash package="npm"
+npm install next@latest
+npm run dev  # Turbopack is used by default
+```
+
+```bash package="yarn"
+yarn add next@latest
+yarn dev  # Turbopack is used by default
+```
+
+```bash package="bun"
+bun add next@latest
+bun dev  # Turbopack is used by default
+```
+
+وإذا احتجت إلى استخدام Webpack بدلًا من Turbopack، فيمكنك اختياره صراحةً:
+
+```bash package="pnpm"
+pnpm dev --webpack
+```
+
+```bash package="npm"
+npm run dev -- --webpack
+```
+
+```bash package="yarn"
+yarn dev --webpack
+```
+
+```bash package="bun"
+bun run dev --webpack
+```
+
+[اعرف المزيد عن Turbopack](/blog/turbopack-for-development-stable). راجع [أدلة الترقية](/docs/app/guides/upgrading) وأدوات تعديل الشيفرة (codemods) لمزيد من المعلومات.
+
+### 2. تحقق من عمليات الاستيراد
+
+يمكن أن تؤثر طريقة استيراد الشيفرة تأثيرًا كبيرًا في وقت التصريف والتحزيم. اعرف المزيد عن [تحسين تحزيم الحزم](/docs/app/guides/package-bundling) واستكشف أدوات مثل [Dependency Cruiser](https://github.com/sverweij/dependency-cruiser) أو [Madge](https://github.com/pahen/madge).
+
+#### مكتبات الأيقونات
+
+يمكن لمكتبات مثل `@material-ui/icons` أو `@phosphor-icons/react` أو `react-icons` أن تستورد آلاف الأيقونات، حتى لو كنت تستخدم القليل منها فقط. حاول أن تستورد الأيقونات التي تحتاج إليها فقط:
+
+```jsx
+// Instead of this:
+import { TriangleIcon } from '@phosphor-icons/react'
+
+// Do this:
+import { TriangleIcon } from '@phosphor-icons/react/dist/csr/Triangle'
+```
+
+يمكنك غالبًا معرفة نمط الاستيراد المناسب من وثائق مكتبة الأيقونات التي تستخدمها. ويتبع هذا المثال توصية [`@phosphor-icons/react`](https://www.npmjs.com/package/@phosphor-icons/react#import-performance-optimization).
+
+تتضمن مكتبات مثل `react-icons` مجموعات أيقونات كثيرة ومختلفة. اختر مجموعة واحدة والتزم بها.
+
+فعلى سبيل المثال، إذا كان تطبيقك يستخدم `react-icons` ويستورد جميع ما يلي:
+
+- `pi` (Phosphor Icons)
+- `md` (Material Design Icons)
+- `tb` (tabler-icons)
+- `cg` (cssgg)
+
+فسيبلغ مجموعها عشرات الآلاف من الوحدات التي يتعين على المصرِّف معالجتها، حتى لو لم تستخدم سوى استيراد واحد من كل مجموعة.
+
+#### ملفات Barrel
+
+"ملفات Barrel" هي ملفات تصدّر عناصر كثيرة من ملفات أخرى. وقد تبطّئ عمليات البناء لأن المصرِّف يضطر إلى تحليلها ليعرف ما إذا كانت هناك آثار جانبية في نطاق الوحدة عند استخدام الاستيراد.
+
+حاول الاستيراد مباشرةً من ملفات محددة كلما أمكن. [اعرف المزيد عن ملفات Barrel](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js) والتحسينات المدمجة في Next.js.
+
+#### تحسين استيراد الحزم
+
+يمكن لـ Next.js تحسين عمليات الاستيراد تلقائيًا لبعض الحزم. إذا كنت تستخدم حزمًا تعتمد على ملفات Barrel، فأضفها إلى `next.config.js`:
+
+```jsx
+module.exports = {
+  experimental: {
+    optimizePackageImports: ['package-name'],
+  },
+}
+```
+
+يحلّل Turbopack عمليات الاستيراد ويحسّنها تلقائيًا. ولا يتطلب هذا الإعداد.
+
+### 3. تحقق من إعداد Tailwind CSS
+
+إذا كنت تستخدم Tailwind CSS، فتأكد من أنه مُعَدّ بشكل صحيح.
+
+من الأخطاء الشائعة ضبط مصفوفة `content` بطريقة تشمل `node_modules` أو مجلدات كبيرة أخرى من الملفات التي لا ينبغي فحصها.
+
+سيحذّرك Tailwind CSS بدءًا من الإصدار 3.4.8 من الإعدادات التي قد تبطّئ عملية البناء.
+
+1. حدّد بدقة في ملف `tailwind.config.js` الملفات التي ينبغي فحصها:
+
+   ```jsx
+   module.exports = {
+     content: [
+       './src/**/*.{js,ts,jsx,tsx}', // Good
+       // This might be too broad
+       // It will match `packages/**/node_modules` too
+       // '../../packages/**/*.{js,ts,jsx,tsx}',
+     ],
+   }
+   ```
+
+2. تجنّب فحص الملفات غير الضرورية:
+
+   ```jsx
+   module.exports = {
+     content: [
+       // Better - only scans the 'src' folder
+       '../../packages/ui/src/**/*.{js,ts,jsx,tsx}',
+     ],
+   }
+   ```
+
+### 4. تحقق من إعدادات webpack المخصصة
+
+إذا أضفت إعدادات webpack مخصصة، فقد تكون سببًا في إبطاء التصريف.
+
+فكّر فيما إذا كنت تحتاج إليها فعلًا في التطوير المحلي. يمكنك اختياريًا تضمين أدوات معينة في بناءات الإنتاج فقط، أو استكشاف استخدام أداة التحزيم الافتراضية Turbopack وضبط [المحمّلات (loaders)](/docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders) بدلًا من ذلك.
+
+### 5. حسّن استخدام الذاكرة
+
+إذا كان تطبيقك كبيرًا جدًا، فقد يحتاج إلى مزيد من الذاكرة.
+
+[اعرف المزيد عن تحسين استخدام الذاكرة](/docs/app/guides/memory-usage).
+
+### 6. مكوّنات الخادم وجلب البيانات
+
+تؤدي التغييرات في مكوّنات الخادم (Server Components) إلى إعادة تصيير الصفحة بأكملها محليًا لإظهار التغييرات الجديدة، بما في ذلك جلب بيانات جديدة للمكوّن.
+
+يتيح لك الخيار التجريبي `serverComponentsHmrCache` تخزين استجابات `fetch` مؤقتًا في مكوّنات الخادم عبر تحديثات الاستبدال الفوري للوحدات (HMR) في التطوير المحلي. وينتج عن ذلك استجابات أسرع وتكاليف أقل لاستدعاءات واجهات API المدفوعة.
+
+[اعرف المزيد عن الخيار التجريبي](/docs/app/api-reference/config/next-config-js/serverComponentsHmrCache).
+
+## أدوات لاكتشاف المشكلات
+
+### تسجيل مفصّل لـ fetch
+
+استخدم الخيار `logging.fetches` في ملف `next.config.js` لرؤية معلومات أكثر تفصيلًا عمّا يحدث أثناء التطوير:
+
+```js
+module.exports = {
+  logging: {
+    fetches: {
+      fullUrl: true,
+    },
+  },
+}
+```
+
+[اعرف المزيد عن تسجيل fetch](/docs/app/api-reference/config/next-config-js/logging).
+
+### تتبّع Turbopack
+
+تتبّع Turbopack أداة تساعدك على فهم أداء تطبيقك أثناء التطوير المحلي.
+وهي توفّر معلومات مفصّلة عن الوقت الذي تستغرقه كل وحدة في التصريف وعن ارتباط الوحدات بعضها ببعض.
+
+1. تأكد من تثبيت أحدث إصدار من Next.js.
+1. أنشئ ملف تتبّع Turbopack:
+
+   ```bash package="pnpm"
+   pnpm dev --internal-trace
+   ```
+
+   ```bash package="npm"
+   npm run dev -- --internal-trace
+   ```
+
+   ```bash package="yarn"
+   yarn dev --internal-trace
+   ```
+
+   ```bash package="bun"
+   bun dev --internal-trace
+   ```
+
+1. تنقّل داخل تطبيقك أو عدّل بعض الملفات لإعادة إنتاج المشكلة.
+1. أوقف خادم تطوير Next.js.
+1. سيتوفر ملف باسم `trace-turbopack.bin` في المجلد `.next-profiles`.
+1. يمكنك تفسير الملف باستخدام `npx next internal trace [path-to-file]`:
+
+   ```bash
+   npx next internal trace .next-profiles/trace-turbopack.bin
+   ```
+
+   في الإصدارات التي لا يتوفر فيها `trace`، كان الأمر يسمى `turbo-trace-server`:
+
+   ```bash
+   npx next internal turbo-trace-server .next-profiles/trace-turbopack.bin
+   ```
+
+1. بمجرد تشغيل خادم التتبّع، يمكنك عرض التتبّع على https://trace.nextjs.org/.
+1. يجمّع عارض التتبّع الأوقات افتراضيًا، ولرؤية كل وقت على حدة يمكنك التبديل من "Aggregated in order" إلى "Spans in order" في أعلى يمين العارض.
+
+> **معلومة مفيدة**: يوضع ملف التتبّع في المجلد `.next-profiles` في جذر المشروع.
+
+### ما زلت تواجه مشكلات؟
+
+شارك ملف التتبّع الذي أنشأته في قسم [تتبّع Turbopack](#turbopack-tracing) على [GitHub Discussions](https://github.com/vercel/next.js/discussions) أو [Discord](https://nextjs.org/discord).

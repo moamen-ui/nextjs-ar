@@ -1,0 +1,823 @@
+---
+title: بناء تطبيقات تفاعلية
+description: تعرّف على كيفية بناء تفاعلات سريعة الاستجابة باستخدام دوال الخادم والانتقالات والواجهة المتفائلة والاستجابة البصرية أثناء الانتظار.
+nav_title: التطبيقات التفاعلية
+related:
+  description: اعرف المزيد عن واجهات API المستخدمة في هذا الدليل.
+  links:
+    - app/api-reference/functions/refresh
+    - app/api-reference/directives/use-cache
+    - app/api-reference/functions/cacheTag
+    - app/api-reference/functions/updateTag
+---
+
+عندما يتطلب تفاعل المستخدم عملًا على جهة الخادم، لا تكون النتيجة متاحة فورًا. فالطلبات عبر الشبكة تستغرق وقتًا غير معروف لتكتمل، وقد تنجح أو تفشل. وخلال الانتظار ينبغي أن يقدّم العميل استجابة بصرية للمستخدم وأن يستجيب لهذه الحالات. وإلا بقي المستخدمون ينظرون إلى بيانات قديمة (stale) وربما تساءلوا هل يحدث شيء أصلًا.
+
+يضيف هذا الدليل استجابة بصرية سريعة إلى تطبيق لإدارة المهام اسمه _Taskboard_. تعالج كل خطوة نوعًا مختلفًا من العمل المعلَّق، بدءًا من بثّ القراءات البطيئة وصولًا إلى تأكيد عمليات التعديل قبل أن يستجيب الخادم.
+
+> **معلومة مفيدة**: الأنماط الواردة في هذا الدليل تحسّن أيضًا [Core Web Vitals](https://web.dev/articles/vitals). فالبثّ باستخدام [`<Suspense>`](https://react.dev/reference/react/Suspense) يخفض [FCP](https://web.dev/articles/fcp) و[LCP](https://web.dev/articles/lcp) بالسماح برسم الهيكل (shell) بينما تنتهي القراءات البطيئة. والواجهة المتفائلة (optimistic UI) والانتقالات تخفضان [INP](https://web.dev/articles/inp) بإبقاء إطار النقر سريعًا. أما الجلب المسبق للمسار التالي فيجعل FCP وLCP وINP في صفحة الوجهة شبه فورية. هذه الأنماط مفيدة، لكنها لا تغني عن العمل المعتاد على INP: إرسال قدر أقل من JavaScript إلى العميل، وتجنّب رحلات الذهاب والإياب الحاجبة أثناء التفاعلات.
+
+## مثال
+
+تُبنى الأنماط بالترتيب: بثّ البيانات البطيئة خلف حدود التحميل، وإضافة مبدّل أولوية فوري، وبناء مرشّح قابل لإعادة الاستخدام بخاصية رد نداء (callback prop)، وعرض التعليقات قبل تأكيدها، ونقل البطاقات بين الأعمدة عند الإفلات، وإدارة دورة حياة النموذج في نافذة إنشاء، وإشعار المكوّن الأب بأن الحذف معلَّق. وتخزّن الخطوة الأخيرة القراءات القابلة لإعادة الاستخدام مؤقتًا لتبقى التنقلات فورية.
+
+يتيح لك [عرض Taskboard التوضيحي](https://async-react-demo.labs.vercel.dev) المرافق ([المصدر](https://github.com/nextjs/async-react-demo)) أن ترى كل نمط من أنماط هذا الدليل عمليًا.
+
+نُظّم التطبيق بحسب الميزات. فكل ما يخص مجال المهام (الاستعلامات ودوال الخادم والمكوّنات) يقع تحت `features/task/`. وعناصر الواجهة المشتركة الأساسية تقع في `components/ui/`، وتركّب الصفحات في `app/` مكوّنات الميزات. وتتبع مسارات الملفات في هذا الدليل هذه البنية.
+
+نقطة البداية تطبيق مكوّنات خادم يقرأ المهام والتعليقات من قاعدة بيانات، دون أي حدود [`<Suspense>`](/docs/app/guides/streaming) ودون تخزين مؤقت. وتستدعي مكوّنات العميل [دوال الخادم](/docs/app/getting-started/mutating-data) (Server Functions) لتعديل تلك البيانات. وبعد كل تعديل، تستدعي دالة الخادم [`refresh()`](/docs/app/api-reference/functions/refresh) ليعيد الخادم التصيير ببيانات حديثة:
+
+```ts filename="features/task/task-actions.ts"
+'use server'
+
+import { refresh } from 'next/cache'
+import { PRIORITY_CYCLE } from '@/lib/data'
+import { getTaskById, updateTaskPriority } from '@/lib/db'
+
+export async function cyclePriority(taskId: string) {
+  const task = await getTaskById(taskId)
+  if (!task) return null
+  const newPriority = PRIORITY_CYCLE[task.priority]
+  await updateTaskPriority(taskId, newPriority)
+  refresh()
+  return newPriority
+}
+```
+
+### الخطوة 1: بثّ البيانات البطيئة باستخدام Suspense
+
+تقرأ صفحة تفاصيل المهمة المهمةَ وتعليقاتها. وعندما يُنتظر كلاهما في أعلى مكوّن الصفحة، تُحجب الصفحة كلها إلى أن تنتهي أبطأ قراءة.
+
+```tsx filename="app/task/[id]/page.tsx"
+import { getTask } from '@/features/task/task-queries'
+import { TaskDetail } from '@/features/task/components/task-detail'
+import { CommentSection } from '@/features/task/components/comment-section'
+
+export default async function TaskPage({ params }) {
+  const { id } = await params
+  const task = await getTask(id)
+
+  return (
+    <div>
+      <TaskDetail task={task} />
+      <CommentSection taskId={id} />
+    </div>
+  )
+}
+```
+
+في هذه النسخة لا يُصيَّر أي شيء حتى ينتهي `getTask`، ولا تبدأ قراءة التعليقات إلا بعد ذلك.
+
+قسّم القراءات إلى مكوّنات منفصلة، ومرّر إلى كل منها وعدًا (promise)، ثم لُفّها داخل [`<Suspense>`](https://react.dev/reference/react/Suspense). تصبح الصفحة متزامنة وتُرجع الهيكل فورًا، ويبثّ الخادم كل قسم عندما تنتهي بياناته:
+
+```tsx filename="app/task/[id]/page.tsx"
+import { Suspense } from 'react'
+import {
+  TaskDetail,
+  TaskDetailSkeleton,
+} from '@/features/task/components/task-detail'
+import {
+  CommentSection,
+  CommentSectionSkeleton,
+} from '@/features/task/components/comment-section'
+
+export default function TaskPage({ params }) {
+  return (
+    <div>
+      <Suspense fallback={<TaskDetailSkeleton />}>
+        {params.then(({ id }) => (
+          <>
+            <TaskDetail id={id} />
+            <Suspense fallback={<CommentSectionSkeleton />}>
+              <CommentSection taskId={id} />
+            </Suspense>
+          </>
+        ))}
+      </Suspense>
+    </div>
+  )
+}
+```
+
+وينتظر كل مكوّن قسم بياناته الخاصة:
+
+```tsx filename="features/task/components/task-detail.tsx"
+export async function TaskDetail({ id }) {
+  const task = await getTask(id)
+  return <TaskHeader task={task} />
+}
+```
+
+استدعاء `params.then()` مباشرةً داخل JSX يُبقي الصفحة متزامنة. ويغطي `<Suspense>` الخارجي حلّ `params` وقراءة تفاصيل المهمة. وبمجرد أن ينتهي `TaskDetail`، يكشف React رأس المهمة وحدّ `<Suspense>` المتداخل، الذي يعرض `CommentSectionSkeleton` أثناء تحميل التعليقات.
+
+يُرسم هيكل الصفحة الآن فورًا، ويصل رأس المهمة بالبثّ عند انتهاء `getTask`، ثم يلحق به قسم التعليقات عند انتهاء `getComments`.
+
+لمزيد من المعلومات حول أنماط البثّ، راجع دليل [البثّ](/docs/app/guides/streaming).
+
+### الخطوة 2: الاستجابة الفورية لمبدّل
+
+لكل بطاقة مهمة مؤشر أولوية يتنقل عند النقر بين منخفضة ومتوسطة وعالية.
+
+يصيّر الزر الخاصية `priority` القادمة من الخادم. واستدعاء دالة الخادم يبدأ التعديل، لكنه لا يغيّر تلك الخاصية في التصيير الحالي.
+
+هنا تُستدعى دالة الخادم مباشرةً:
+
+```tsx filename="features/task/components/task-card.tsx"
+'use client'
+
+import { cyclePriority } from '@/features/task/task-actions'
+
+export function TaskCard({ id, priority }) {
+  return (
+    <button onClick={() => cyclePriority(id)} className={priorityDot[priority]}>
+      {priority}
+    </button>
+  )
+}
+```
+
+إذا نقرت على النقطة، تعمل دالة الخادم، لكن الزر يظل يصيّر الخاصية `priority` القديمة إلى أن يصل تصيير الخادم التالي.
+
+استبدل الاستدعاء المباشر بـ [`useOptimistic`](https://react.dev/reference/react/useOptimistic) و[`useTransition`](https://react.dev/reference/react/useTransition). يوفر `useOptimistic` قيمة تُصيَّر بدلًا من الخاصية القديمة، ويشغّل `useTransition` دالة الخادم بوصفها جزءًا من انتقال. وتبقى القيمة المتفائلة مطبّقة ما دام ذلك الانتقال معلَّقًا:
+
+```tsx filename="features/task/components/task-card.tsx"
+'use client'
+
+import { useOptimistic, useTransition } from 'react'
+import { cyclePriority } from '@/features/task/task-actions'
+import { PRIORITY_CYCLE } from '@/lib/data'
+
+export function TaskCard({ id, priority }) {
+  const [optimisticPriority, setOptimisticPriority] = useOptimistic(priority)
+  const [, startTransition] = useTransition()
+
+  function handlePriority() {
+    startTransition(async () => {
+      setOptimisticPriority(PRIORITY_CYCLE[optimisticPriority])
+      await cyclePriority(id)
+    })
+  }
+
+  return (
+    <button
+      onClick={handlePriority}
+      className={priorityDot[optimisticPriority]}
+    >
+      {optimisticPriority}
+    </button>
+  )
+}
+```
+
+يحدّث الاستدعاء `setOptimisticPriority` الواجهة في الإطار الحالي بالقيمة التالية في الدورة. وقراءة القيمة من `optimisticPriority` بدلًا من الخاصية تعني أن النقر المزدوج السريع يتنقل بين القيم بشكل صحيح بدلًا من قراءة قيمة قديمة من الإغلاق (closure).
+
+وعندما ينتهي الانتقال وتصل بيانات حديثة، تعود القيمة المتفائلة إلى الخاصية الجديدة المصيَّرة من الخادم. وإذا رمت دالة الخادم داخل `useTransition` خطأً، فإنه يُمرَّر إلى أقرب [حدّ خطأ](/docs/app/api-reference/file-conventions/error) (error boundary) دون الحاجة إلى `try`/`catch` يدوي.
+
+يتغير اللون الآن لحظة رفع زر الفأرة. والنقر مرة أخرى ينتقل إلى القيمة التالية دون انتظار انتهاء التعديل الأول.
+
+### الخطوة 3: التصفية مع استجابة بصرية أثناء الانتظار
+
+تحتوي اللوحة على شرائح تصفية بحسب التسمية (Design وFrontend وBackend). والنقر على شريحة يحدّث معامل استعلام (query param) لتصفية قائمة المهام.
+
+يأتي المرشّح المحدد من عنوان URL. واستدعاء `router.push()` يبدأ تنقلًا من جهة العميل، ويعيد الخادم تصيير اللوحة بمعاملات البحث الجديدة. وإلى أن يكتمل هذا التنقل، تظل الصفحة تصيّر حالة عنوان URL القديمة.
+
+هنا يُستدعى `router.push()` مباشرةً:
+
+```tsx filename="features/task/components/label-filter.tsx"
+'use client'
+
+import { useRouter, useSearchParams } from 'next/navigation'
+
+export function LabelFilter() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+
+  function handleFilter(value: string | null) {
+    const params = new URLSearchParams(searchParams.toString())
+    if (value) params.set('label', value)
+    else params.delete('label')
+    router.push(`/?${params.toString()}`)
+  }
+
+  // ...render chips with onClick={handleFilter}
+}
+```
+
+في هذه النسخة يبدأ `router.push()` التنقل، لكن لا توجد حالة انتظار محلية. فتظل الشريحة تصيّر قيمة URL القديمة، ولا تعطي اللوحة أي إشارة إلى أن تصيير خادم جديدًا قيد التحميل.
+
+افصل المرشّح إلى مكوّنين. يتولى `LabelFilter` تحديث سلسلة الاستعلام ويمرّر دالة رد نداء (callback) التنقل إلى `ChipGroup` القابل لإعادة الاستخدام، الذي يعالج كل الاستجابة البصرية أثناء الانتظار:
+
+```tsx filename="features/task/components/label-filter.tsx"
+'use client'
+
+import { useRouter, useSearchParams } from 'next/navigation'
+import { ChipGroup } from '@/components/ui/chip-group'
+
+const labels = [
+  { label: 'Design', value: 'design' },
+  { label: 'Frontend', value: 'frontend' },
+  { label: 'Backend', value: 'backend' },
+]
+
+export function LabelFilter() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const current = searchParams.get('label') ?? null
+
+  function filterAction(value: string | null) {
+    const params = new URLSearchParams(searchParams.toString())
+    if (value) {
+      params.set('label', value)
+    } else {
+      params.delete('label')
+    }
+    router.push(`/?${params.toString()}`)
+  }
+
+  return (
+    <ChipGroup items={labels} value={current} changeAction={filterAction} />
+  )
+}
+```
+
+يقرر `LabelFilter` إلى أين يتنقل التطبيق، ولا يحمل أي حالة انتظار خاصة به.
+
+#### معالجة الاستجابة البصرية أثناء الانتظار داخليًا
+
+يقبل `ChipGroup` الخاصية `changeAction` ويستدعيها داخل `startTransition` الخاص به. ويستخدم خطّافَي `useOptimistic`: أحدهما للشريحة المحددة، والآخر للسمة `data-pending` التي يمكن للمكوّنات الأسلاف الاعتماد عليها في التنسيق:
+
+```tsx filename="components/ui/chip-group.tsx"
+'use client'
+
+import { startTransition, useOptimistic } from 'react'
+
+export function ChipGroup({ items, value, changeAction }) {
+  const [optimisticValue, setOptimisticValue] = useOptimistic(value)
+  const [isPending, setIsPending] = useOptimistic(false)
+
+  function handleClick(newValue) {
+    startTransition(async () => {
+      setOptimisticValue(newValue)
+      setIsPending(true)
+      await changeAction(newValue)
+    })
+  }
+
+  return (
+    <div className="flex gap-1.5" data-pending={isPending ? '' : undefined}>
+      {items.map((item) => (
+        <button
+          key={item.value}
+          onClick={() =>
+            handleClick(item.value === optimisticValue ? null : item.value)
+          }
+          className={item.value === optimisticValue ? 'active' : ''}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+```
+
+يمرّر المستهلك رد نداء (`changeAction`)، ويشغّله مكوّن التصميم داخل انتقال. وبحسب الاصطلاح، تدل الخصائص المسمّاة `action` أو التي تنتهي باللاحقة `Action` على هذا السلوك. راجع [Exposing `action` props from components](https://react.dev/reference/react/useTransition#exposing-action-props-from-components) في توثيق React لمعرفة هذا النمط.
+
+تتيح السمة `data-pending` على العنصر الجذر لـ `ChipGroup` للمكوّنات الأسلاف أن تتفاعل عبر CSS دون أي ترتيب بينها. وتستخدم اللوحة في الصفحة الرئيسية `group-has-data-pending:opacity-50` لتخفيت اللوحة أثناء تشغيل الانتقال، دون استبدالها بهيكل مؤقت (skeleton). وبما أن `ChipGroup` يُصيَّر داخل العنصر `group`، فإن السمة متاحة لأي سلف ليعتمد عليها في التنسيق.
+
+> **معلومة مفيدة**: يُصرَّف `group-has-data-pending:` و`has-data-pending:` إلى محدّد CSS [`:has()`](https://developer.mozilla.org/en-US/docs/Web/CSS/:has)، الذي يعيد المتصفح تقييمه على الشجرة الفرعية المرتبطة كلما تبدّلت `data-pending`. وتبقى كلفة ذلك منخفضة هنا لأن اللوحة تبدّلها مرتين فقط لكل عملية تصفية، ولأن السحب (الخطوة 5) يتخطاها عمدًا. استخدم حالة العميل بدلًا منها حين تتبدّل مرساة `:has()` واسعة في تفاعل عالي التكرار كالسحب أو التمرير، حيث تتراكم كلفة إعادة الحساب المتكررة على شجرة فرعية كبيرة.
+
+تُبرَز شريحة "Frontend" الآن في الإطار الحالي. وتُخفَّت اللوحة أثناء تحميل البيانات المصفّاة، ثم تُحدَّث بالمهام المصفّاة.
+
+> **معلومة مفيدة**: إذا صُيّرت شرائح التصفية بوصفها مكوّنات [`<Link>`](/docs/app/api-reference/components/link) بدلًا من ذلك، فإن [`useLinkStatus`](/docs/app/api-reference/functions/use-link-status) بديل لإظهار حالة الانتظار على الرابط نفسه.
+
+### الخطوة 4: إضافة تعليقات مع استجابة بصرية فورية
+
+تحتوي صفحة تفاصيل المهمة على قسم للتعليقات. وإرسال تعليق يكتب بيانات جديدة على الخادم، لكن مكوّن الخادم هو الذي يصيّر القائمة المحفوظة، فلا يستطيع تضمين التعليق الجديد إلى أن يصل تصيير الخادم التالي.
+
+هنا يستخدم نموذج التعليق حالة متحكَّمًا بها (controlled) للحقل ويستدعي دالة الخادم مباشرةً:
+
+```tsx filename="features/task/components/comment-form.tsx"
+'use client'
+
+import { useState } from 'react'
+import { addComment } from '@/features/task/task-actions'
+
+export function CommentForm({ taskId }) {
+  const [content, setContent] = useState('')
+
+  async function handleSubmit() {
+    if (!content.trim()) return
+    await addComment(taskId, content)
+    setContent('')
+  }
+
+  return (
+    <div>
+      <input
+        value={content}
+        onChange={(e) => setContent(e.target.value)}
+        placeholder="Write a comment..."
+      />
+      <button onClick={handleSubmit}>Send</button>
+    </div>
+  )
+}
+```
+
+في هذه النسخة تعمل دالة الخادم عند الإرسال، لكن الحقل يبقى ممتلئًا ولا تتغير القائمة إلى أن يستجيب الخادم.
+
+قسّم قائمة التعليقات إلى جزأين. يصيّر مكوّن خادم التعليقات المحفوظة، ويتتبع مكوّن عميل التعليقات **المعلَّقة** فقط باستخدام `useOptimistic([])` بمصفوفة أولية فارغة. وعندما يكتمل الانتقال ويصل تصيير جديد ببيانات حديثة، تعود قائمة المعلَّقة فارغة ويظهر التعليق الحقيقي في القائمة التي صيّرها الخادم:
+
+```tsx filename="features/task/components/optimistic-comments.tsx"
+'use client'
+
+import { useOptimistic, useRef } from 'react'
+import { addComment } from '@/features/task/task-actions'
+import { CommentCard } from './comment-card'
+
+export function OptimisticComments({ taskId }) {
+  const [pendingComments, setPendingComments] = useOptimistic([])
+  const formRef = useRef(null)
+
+  return (
+    <>
+      <form
+        ref={formRef}
+        action={async (formData) => {
+          const content = formData.get('content')?.trim()
+          if (!content) return
+          formRef.current?.reset()
+
+          const id = crypto.randomUUID()
+          setPendingComments((current) => [
+            {
+              id,
+              content,
+              userName: 'You',
+              createdAt: new Date().toISOString(),
+            },
+            ...current,
+          ])
+
+          await addComment(taskId, content)
+        }}
+      >
+        <input name="content" placeholder="Write a comment..." required />
+        <button type="submit">Send</button>
+      </form>
+      {pendingComments.map((comment) => (
+        <CommentCard key={comment.id} comment={comment} pending />
+      ))}
+    </>
+  )
+}
+```
+
+تحدث ثلاثة أمور عند الإرسال:
+
+1. يمسح `formRef.current?.reset()` الحقل عبر التعامل المباشر مع DOM. فداخل الانتقال، تُؤجَّل دوال التعيين الخاصة بـ [`useState`](https://react.dev/reference/react/useState) إلى أن يكتمل الانتقال، أما دوال التعيين الخاصة بـ `useOptimistic` واستدعاءات DOM المباشرة مثل `formRef.reset()` فتُطبَّق في الإطار الحالي.
+2. يضيف `setPendingComments` التعليق الجديد إلى قائمة المعلَّقة بمعرّف UUID يولّده العميل.
+3. يشغّل `action` الخاص بالنموذج المعالج داخل انتقال.
+
+ويصيّر مكوّن الخادم القائمة الحقيقية إلى جانبه:
+
+```tsx filename="features/task/components/comment-section.tsx"
+import { getComments } from '@/features/task/task-queries'
+import { CommentCard } from './comment-card'
+import { OptimisticComments } from './optimistic-comments'
+
+async function CommentSection({ taskId }) {
+  const comments = await getComments(taskId)
+
+  return (
+    <div>
+      <OptimisticComments taskId={taskId} />
+      {comments.map((comment) => (
+        <CommentCard key={comment.id} comment={comment} />
+      ))}
+    </div>
+  )
+}
+```
+
+يُمسح الحقل الآن عند الإرسال وتظهر بطاقة تعليق باهتة في أعلى القائمة. وعندما يؤكد الخادم، تختفي البطاقة الباهتة ويحل التعليق الحقيقي محلها في القائمة التي صيّرها الخادم.
+
+### الخطوة 5: نقل البطاقات بين الأعمدة
+
+تحتوي اللوحة على ثلاثة أعمدة: Todo وIn Progress وDone. ويصيّر كل عمود المهام من الخاصية `tasks` التي يوفرها الخادم.
+
+يؤدي إفلات بطاقة إلى تشغيل دالة خادم تكتب الحالة الجديدة. ولا تتغير الخاصية `tasks` إلى أن يصل تصيير الخادم التالي، لذا يحتاج العميل إلى قائمة مهام مؤقتة للنقل المعلَّق.
+
+هنا تُستدعى دالة الخادم عند الإفلات:
+
+```tsx filename="features/task/components/board.tsx"
+'use client'
+
+import { use } from 'react'
+import { updateStatus } from '@/features/task/task-actions'
+
+export function Board({ tasksPromise }) {
+  const tasks = use(tasksPromise)
+
+  function handleDrop(targetStatus, taskId) {
+    updateStatus(taskId, targetStatus)
+  }
+
+  // ...render columns from tasks
+}
+```
+
+يتلقى المكوّن وعدًا من مكوّن الخادم الأب (انظر حدّ `<Suspense>` في الخطوة 1) ويفكّه باستخدام [`use`](https://react.dev/reference/react/use). في هذه النسخة، تبقى البطاقة المسحوبة من "Todo" إلى "In Progress" في العمود القديم بينما يعالج الخادم التحديث، ثم تقفز إلى العمود الجديد بعد وصول الاستجابة.
+
+أضف `useOptimistic` مع دالة اختزال (reducer) لإعادة تعيين حالة البطاقة في الإطار الحالي. تتلقى دالة الاختزال قائمة المهام كاملة وإجراءً يصف أي بطاقة انتقلت وإلى أين:
+
+```tsx filename="features/task/components/board.tsx"
+'use client'
+
+import { startTransition, use, useOptimistic } from 'react'
+import { toast } from 'sonner'
+import { updateStatus } from '@/features/task/task-actions'
+
+export function Board({ tasksPromise }) {
+  const tasks = use(tasksPromise)
+  const [optimisticTasks, moveTask] = useOptimistic(
+    tasks,
+    (currentTasks, action: { taskId: string; status: Status }) =>
+      currentTasks.map((t) =>
+        t.id === action.taskId ? { ...t, status: action.status } : t
+      )
+  )
+
+  function handleDrop(targetStatus, taskId) {
+    startTransition(async () => {
+      moveTask({ taskId, status: targetStatus })
+      const result = await updateStatus(taskId, targetStatus)
+      if (!result.success) toast.error(result.error)
+    })
+  }
+
+  return (
+    <div className="grid grid-cols-3 gap-4">
+      {columns.map((col) => (
+        <Column
+          key={col.status}
+          tasks={optimisticTasks.filter((t) => t.status === col.status)}
+          onDrop={(taskId) => handleDrop(col.status, taskId)}
+        />
+      ))}
+    </div>
+  )
+}
+```
+
+تمرّ دالة الاختزال على قائمة المهام وتحدّث حالة البطاقة المسحوبة، وتترك الباقي دون تغيير. وإذا وصل تحديث في الخلفية أثناء السحب، كأن يأتي من الاستطلاع (polling) أو من تعديل مستخدم آخر، يعيد React تشغيل دالة الاختزال بالبيانات الأساسية المحدّثة، فيستقر النقل المتفائل فوق بيانات حديثة. وتُرجع دالة الخادم نتيجة خطأ عندما لا تعود المهمة موجودة، ويعرضها العميل في إشعار منبثق (toast).
+
+تستخدم هذه الخطوة `startTransition` المستقلة بدلًا من `useTransition` لأن `isPending` الخاصة بالخطّاف ستُشغّل تخفيت اللوحة من الخطوة 3. والنقل المتفائل يغطي الاستجابة البصرية أصلًا، فلا حاجة إلى مؤشر انتظار. وإذا أرجعت دالة الخادم خطأً متوقعًا، تعود البطاقة إلى مكانها. أما الأخطاء غير المتوقعة فتُمرَّر إلى أقرب [حدّ خطأ](/docs/app/getting-started/error-handling).
+
+تستقر البطاقة المسحوبة من "Todo" إلى "In Progress" الآن في العمود الهدف لحظة تحريرها.
+
+### الخطوة 6: إدارة دورة حياة النموذج
+
+تحتوي اللوحة على زر "New Task" يفتح نافذة إنشاء. يُنشئ إجراء النموذج المهمة على الخادم، ثم يحدّث اللوحة. وتستخدم الأمثلة مكوّن `Dialog` يقبل `open` و`onOpenChange` ويُزيل محتواه (unmount) عند الإغلاق، كما يفعل [مربع حوار Taskboard](https://github.com/nextjs/async-react-demo/blob/main/src/components/ui/dialog.tsx).
+
+تنسّق النافذة ثلاثة أجزاء من حالة العميل أثناء انتظار الإجراء: زر الإرسال، وقيم الحقول، وهل النافذة مفتوحة. ويعالج [`useActionState`](https://react.dev/reference/react/useActionState) الثلاثة جميعًا.
+
+هنا يدير نموذج حالة الإرسال يدويًا ويستدعي دالة الخادم في معالج `onSubmit`:
+
+```tsx filename="features/task/components/create-task-modal.tsx"
+'use client'
+
+import { useState } from 'react'
+import { createTask } from '@/features/task/task-actions'
+
+export function CreateTaskModal() {
+  const [isOpen, setIsOpen] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    const formData = new FormData(e.currentTarget)
+    const title = formData.get('title')
+    if (!title.trim()) return
+
+    setIsSubmitting(true)
+    await createTask(formData)
+    setIsSubmitting(false)
+    setIsOpen(false)
+  }
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <form onSubmit={handleSubmit}>
+        <input name="title" placeholder="Task title..." required />
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Creating...' : 'Create Task'}
+        </button>
+      </form>
+    </Dialog>
+  )
+}
+```
+
+في هذه النسخة يعمل معالج الإرسال، لكن استدعاءَي `useState` منفصلين يديران حالة الانتظار. وتُغلق النافذة قبل أن تعرض اللوحة المهمة الجديدة، لأن `setIsOpen(false)` تُنفَّذ خارج انتقال.
+
+يعالج `useActionState` الأمور الثلاثة: `isPending` للزر، والحالة المُرجَعة للحقول، وغلافًا حول إغلاق النافذة.
+
+أولًا، انقل التحقق من الصحة إلى دالة الخادم. فعندما يفشل التحقق، تُرجع `createTask` أخطاء الحقول مع النص المُرسَل:
+
+```ts filename="features/task/task-actions.ts"
+'use server'
+
+import { z } from 'zod'
+import { refresh } from 'next/cache'
+import { insertTask } from '@/lib/db'
+
+const createTaskSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required'),
+  description: z.string().optional().default(''),
+})
+
+export async function createTask(formData: FormData) {
+  const title = String(formData.get('title') ?? '')
+  const description = String(formData.get('description') ?? '')
+  const parsed = createTaskSchema.safeParse({ title, description })
+  if (!parsed.success) {
+    return {
+      success: false as const,
+      values: { title, description },
+      errors: z.flattenError(parsed.error).fieldErrors,
+    }
+  }
+
+  await insertTask(parsed.data)
+  refresh()
+  return { success: true as const }
+}
+```
+
+ثم صيّر النموذج في مكوّن مستقل داخل النافذة، ومرّر ما يجب أن يحدث عند النجاح بوصفه الخاصية `successAction`:
+
+```tsx filename="features/task/components/create-task-modal.tsx"
+'use client'
+
+import { useActionState, startTransition, useState } from 'react'
+import { toast } from 'sonner'
+import { createTask } from '@/features/task/task-actions'
+
+export function CreateTaskModal() {
+  const [isOpen, setIsOpen] = useState(false)
+
+  function taskCreatedAction() {
+    setIsOpen(false)
+    toast.success('Task created')
+  }
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <CreateTaskForm successAction={taskCreatedAction} />
+    </Dialog>
+  )
+}
+
+function CreateTaskForm({ successAction }) {
+  const [state, formAction, isPending] = useActionState(
+    async (_prev, formData) => {
+      const result = await createTask(formData)
+      if (!result.success) return result
+
+      startTransition(successAction)
+      return null
+    },
+    null
+  )
+  const titleError = state?.errors.title?.[0]
+
+  return (
+    <form action={formAction}>
+      <input
+        name="title"
+        placeholder="Task title..."
+        defaultValue={state?.values.title}
+        aria-required="true"
+        aria-invalid={titleError ? true : undefined}
+      />
+      {titleError && <p role="alert">{titleError}</p>}
+      <input
+        name="description"
+        placeholder="Describe the task..."
+        defaultValue={state?.values.description}
+      />
+      <button type="submit" disabled={isPending}>
+        {isPending ? 'Creating...' : 'Create Task'}
+      </button>
+    </form>
+  )
+}
+```
+
+يعيد React ضبط حقول النموذج غير المتحكَّم بها (uncontrolled) بعد اكتمال الإجراء، حتى لو أرجع خطأً. وللإبقاء على ما كتبه المستخدم، يقرأ كل حقل القيم المُرجَعة عبر `defaultValue`. راجع [Preserving form values after an Action](https://react.dev/reference/react-dom/components/form#preserve-form-values-after-an-action) في توثيق React. ويستخدم حقل العنوان `aria-required` بدلًا من `required`، فيصل العنوان الفارغ أو المكوَّن من مسافات فقط إلى الخادم ويُظهر خطأ التحقق بدلًا من أن يحجبه المتصفح.
+
+وعندما تزيل النافذة `CreateTaskForm`، يتخلص React من حالة إجراء النموذج. وإعادة فتح النافذة بعد الحفظ أو الإغلاق تبدأ بنموذج جديد.
+
+يشغّل `useActionState` الإجراء بوصفه انتقالًا، فتبقى النافذة مفتوحة ويظل `isPending` بقيمة `true` أثناء تشغيل `createTask`. وتحديثات الحالة بعد `await` ليست جزءًا من ذلك الانتقال تلقائيًا، لذا يستدعي `CreateTaskForm` الدالة `successAction` داخل `startTransition`. وكما هو الحال مع `changeAction` في [الخطوة 3](#handle-pending-feedback-internally)، تدل اللاحقة `Action` على أن الخاصية تعمل داخل انتقال.
+
+وبوجود هذا الغلاف، يجمّع React إغلاق النافذة مع تحديث اللوحة الذي يطلقه `refresh()` داخل `createTask`، فتظهر المهمة الجديدة في اللحظة التي تُغلق فيها النافذة. ومن دونه تُغلق النافذة أولًا وتُحدَّث اللوحة بعد إطار.
+
+> **معلومة مفيدة**: هذا القيد موثّق في React تحت [React doesn't treat my state update after `await` as a transition](https://react.dev/reference/react/useTransition#react-doesnt-treat-my-state-update-after-await-as-a-transition). وإلى أن يُصلَح، فإن لفّ تحديثات الحالة التي تأتي بعد `await` داخل `startTransition` هو الحل البديل الموصى به.
+
+وإجراء النجاح هو أيضًا المكان المناسب للآثار الجانبية مثل الإشعارات المنبثقة. فـ `taskCreatedAction` لا يعمل إلا بعد نجاح `createTask`، فلا يظهر الإشعار أبدًا عند فشل التحقق.
+
+يتغير نص الزر الآن إلى "Creating..." ويُخفَّت عند الإرسال. وبعد الحفظ الناجح تُغلق النافذة، وتظهر المهمة الجديدة على اللوحة، ويؤكد إشعار منبثق الإجراء.
+
+> **معلومة مفيدة**: يضيف التطبيق المرافق منتقيات للحالة والأولوية والمكلَّف والتسميات إلى النافذة. وترسل حقول مخفية حالة React الخاصة بكل منتقٍ. وتبقى خيارات المنتقيات بعد خطأ التحقق، وتُعاد ضبطها عندما يُزال `CreateTaskForm`.
+
+### الخطوة 7: إشعار المكوّن الأب بأن الحذف معلَّق
+
+لكل بطاقة تعليق زر حذف يزيل التعليق على الخادم، ويختفي التعليق من القائمة بعد التصيير التالي.
+
+وبين النقر وذلك التصيير، لا تزال البطاقة تعرض البيانات القديمة. ولا تستطيع القائمة نفسها إظهار الإزالة المعلَّقة، لذا يجب أن تأتي الإشارة من الزر.
+
+تعيد هذه الخطوة استخدام السمة `data-pending` من الخطوة 3 لربط الحالة بـ CSS، لكنها تستمد قيمتها من `useOptimistic(false)` بدلًا من `isPending` الخاصة بـ `useTransition`.
+
+هنا تُستدعى دالة الخادم مباشرةً:
+
+```tsx filename="features/task/components/delete-button.tsx"
+'use client'
+
+import { Trash2 } from 'lucide-react'
+import { deleteComment } from '@/features/task/task-actions'
+
+export function DeleteButton({ commentId }) {
+  return (
+    <button
+      onClick={() => deleteComment(commentId)}
+      aria-label="Delete comment"
+    >
+      <Trash2 className="size-3" />
+    </button>
+  )
+}
+```
+
+في هذه النسخة يبقى التعليق ظاهرًا بالكامل إلى أن يصل تصيير الخادم التالي.
+
+لُفّ الإجراء داخل `<form>`، وتتبّع حالة الانتظار باستخدام `useOptimistic(false)`، وأتِحها عبر السمة `data-pending`. واقبل الإجراء بوصفه الخاصية `deleteAction` ليتمكن المكوّن الأب، أي بطاقة التعليق، من التفاعل معه عبر CSS:
+
+```tsx filename="features/task/components/delete-button.tsx"
+'use client'
+
+import { useOptimistic } from 'react'
+import { Trash2 } from 'lucide-react'
+
+export function DeleteButton({
+  deleteAction,
+}: {
+  deleteAction: () => void | Promise<void>
+}) {
+  const [isPending, setIsPending] = useOptimistic(false)
+
+  return (
+    <form
+      action={async () => {
+        setIsPending(true)
+        await deleteAction()
+      }}
+    >
+      <button
+        type="submit"
+        disabled={isPending}
+        data-pending={isPending ? '' : undefined}
+        aria-label="Delete comment"
+      >
+        <Trash2 className="size-3" />
+      </button>
+    </form>
+  )
+}
+```
+
+تستخدم بطاقة التعليق الأب الصيغة (variant) `has-data-pending:` من Tailwind لتخفّت نفسها عندما يضبط أي عنصر متفرع منها السمة `data-pending`. والزر هو المكوّن الوحيد الذي يعرف متى يكون الحذف معلَّقًا، لذا فإن إتاحة هذه الحالة بوصفها سمة CSS تتيح لأي سلف أن يخفّت نفسه دون رفع الحالة أو تمرير دوال رد النداء عبر الطبقات:
+
+```tsx filename="features/task/components/comment-card.tsx"
+<div className="rounded-lg px-3 transition-all has-data-pending:opacity-30">
+  {/* comment content */}
+  {deleteAction && <DeleteButton deleteAction={deleteAction} />}
+</div>
+```
+
+ويربط مكوّن الخادم الأب دالة الخادم بمعرّف التعليق، مما يُبقي `DeleteButton` قابلًا لإعادة الاستخدام:
+
+```tsx filename="features/task/components/comment-section.tsx"
+<CommentCard
+  comment={comment}
+  deleteAction={
+    comment.userName === 'You'
+      ? deleteComment.bind(null, comment.id)
+      : undefined
+  }
+/>
+```
+
+تخفت البطاقة الآن إلى شفافية 30% لحظة تسجيل النقر. وعندما يؤكد الخادم ويصل التصيير التالي، تُزال البطاقة من القائمة.
+
+### الخطوة 8: جعل التنقل المتكرر فوريًا
+
+كل نمط حتى الآن يجعل تفاعلًا واحدًا أكثر سلاسة. أما عبر التنقلات، فتُعاد القراءات نفسها وتُرسم المحتويات البديلة نفسها مرة أخرى. و[التخزين المؤقت](/docs/app/getting-started/caching) للقراءات القابلة لإعادة الاستخدام و[جلبها مسبقًا](/docs/app/guides/prefetching) بالطلب الحقيقي يسدّان هذه الفجوة دون نقل نموذج البيانات إلى المتصفح.
+
+تستخدم هذه الخطوة [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، التي قُدّمت في Next.js 16. أما الخطوات من 1 إلى 7 فتعمل من دونها. وإذا كنت لا تستخدم Cache Components، فراجع [التخزين المؤقت دون Cache Components](/docs/app/guides/caching-without-cache-components).
+
+فعّلها في `next.config.ts`:
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+}
+
+export default nextConfig
+```
+
+يؤدي تفعيل Cache Components إلى تطبيق التحقق من العرض المسبق على كل مسار، وليس على المسارات الواردة في هذه الخطوة فحسب. فالمسار الذي يقرأ بيانات الطلب مثل `cookies()` أو `headers()` أو `searchParams` خارج [`<Suspense>`](https://react.dev/reference/react/Suspense) يحجب الآن العرض المسبق ويحتاج إلى المعالجة الواردة في الخطوة 1. ولتفعيلها في تطبيق قائم، راجع [الترحيل إلى Cache Components](/docs/app/guides/migrating-to-cache-components).
+
+#### تخزين القراءات القابلة لإعادة الاستخدام مؤقتًا
+
+لكل قراءة على الخادم، اسأل هل ينبغي إعادة استخدامها عبر الطلبات، وهل تستطيع كل عملية كتابة إبطالها بدقة. المهمة مستقرة بما يكفي للتخزين المؤقت ولها وسم واضح لكل معرّف:
+
+```ts filename="features/task/task-queries.ts"
+import { cacheLife, cacheTag } from 'next/cache'
+import { getTaskById } from '@/lib/db'
+
+export async function getTask(id: string) {
+  'use cache'
+  cacheLife('hours')
+  cacheTag('tasks', `task-${id}`)
+
+  return getTaskById(id)
+}
+```
+
+يمنح الوسم `task-${id}`، الخاص بكل معرّف، كل مهمة مقبضًا مستقلًا. أما الوسم الأعم `tasks` فيغطي القائمة. راجع [دليل التخزين المؤقت](/docs/app/getting-started/caching) لمعرفة نطاقات التخزين المؤقت (`'use cache: private'` و`'use cache: remote'`) ومدد بقاء الإدخالات وأنماط الوسوم.
+
+#### الإبطال من عمليات التعديل
+
+يعيد [`refresh()`](/docs/app/api-reference/functions/refresh) تشغيل العمل الديناميكي لكنه يترك الإدخالات المخزَّنة مؤقتًا في مكانها. استبدله بـ [`updateTag`](/docs/app/api-reference/functions/updateTag) للوسوم التي مسّتها كل عملية كتابة:
+
+```ts filename="features/task/task-actions.ts"
+'use server'
+
+import { updateTag } from 'next/cache'
+import { updateTaskStatus } from '@/lib/db'
+
+export async function updateStatus(taskId: string, newStatus: Status) {
+  const updated = await updateTaskStatus(taskId, newStatus)
+  if (!updated) {
+    return { success: false as const, error: 'Task no longer exists' }
+  }
+
+  updateTag('tasks')
+  updateTag(`task-${taskId}`)
+  return { success: true as const, status: newStatus }
+}
+```
+
+تتبع كل دالة خادم الشكل نفسه: تنفيذ الكتابة، ثم استدعاء `updateTag` للقراءات المخزَّنة مؤقتًا التي تغيّرت. وليس للقراءات الديناميكية وسوم لإبطالها، لذا استخدم `refresh()` لعمليات التعديل التي تخصها.
+
+في هذا العرض التوضيحي، تبقى سلسلة التعليقات ديناميكية لأن القرّاء يتوقعون أن يُحدَّث النقاش الجاري فورًا في صفحة المهمة المفتوحة. وإضافة تعليق أو حذفه يستدعي `refresh()`، الذي يعيد تشغيل قراءة التعليقات الديناميكية للمسار الحالي ويترك إدخالات المهام المخزَّنة مؤقتًا في مكانها. راجع [دليل إعادة التحقق](/docs/app/getting-started/revalidating) لمعرفة أنماط الوسوم وإعادة التحقق المبنية على الوقت والإبطال عند الطلب من معالجات المسار (Route Handlers).
+
+#### الجلب المسبق للوجهة بالطلب الحقيقي
+
+في ظل [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/guides/adopting-partial-prefetching) (Next.js 16.3 وما بعده)، يجلب `<Link>` مسبقًا [App Shell](/docs/app/glossary#app-shell) الخاص بالوجهة: أي مخرجات المسار المشتركة بين الروابط للمستخدم الحالي. ولا يتضمن الهيكل [بيانات URL](/docs/app/glossary#url-data)، لأن `params` و`searchParams` خاصة بكل رابط. فعّل للرابط [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) باستخدام `prefetch={true}` لحلّ بيانات URL تلك قبل النقر:
+
+```tsx filename="features/task/components/task-card.tsx"
+<Link href={`/task/${id}`} prefetch={true}>
+  {/* … */}
+</Link>
+```
+
+يكون الجلب المسبق لكل رابط أكثر فائدة عندما يكون للوجهة عمل خاص بعنوان URL يُرجَّح أن يحتاجه المستخدمون بعد ذلك. وتجعل القراءات المخزَّنة مؤقتًا المخرجات المجلوبة مسبقًا قابلة لإعادة الاستخدام وللإبطال بالوسوم في [ذاكرة العميل المؤقتة](/docs/app/glossary#client-cache) (Client Cache)؛ أما القراءات الديناميكية فيمكن أن تُحَلّ قبل النقر أيضًا، لكن كل جلب مسبق قد ينفّذ عملًا فعليًا على الخادم. وفي التطبيق المرافق، تجلب بطاقات المهام صفحة التفاصيل مسبقًا أثناء تمريرها إلى مجال الرؤية، فتُرسم فورًا حين ينقر المستخدم.
+
+## الخطوات التالية
+
+تجمع الأنماط الواردة في هذا الدليل بين عدد قليل من اللبنات الأساسية:
+
+| الحالة                                                                    | الأداة                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| يجب أن تُبثّ البيانات البطيئة دون حجب الصفحة                              | [`<Suspense>`](https://react.dev/reference/react/Suspense)                                                                                                                                                                                                                   |
+| يجب أن تُحدَّث قيمة أثناء تشغيل عمل غير متزامن                              | [`useOptimistic`](https://react.dev/reference/react/useOptimistic)                                                                                                                                                                                                           |
+| يحتاج العمل غير المتزامن إلى حالة انتظار أو معالجة أخطاء أو تحديثات واجهة منسّقة | [`useTransition`](https://react.dev/reference/react/useTransition)                                                                                                                                                                                                           |
+| يحتاج النموذج إلى حالة انتظار وإعادة ضبط ونتيجة                           | [`useActionState`](https://react.dev/reference/react/useActionState)                                                                                                                                                                                                         |
+| يجب أن يُظهر سلف حالة الانتظار لعمل يجري في مكان آخر                      | السمة [`data-pending`](https://react.dev/reference/react-dom/components/form#props) منسّقة بـ CSS                                                                                                                                                                             |
+| يجب أن تبقى القراءات القابلة لإعادة الاستخدام عبر الطلبات وتظل حديثة بعد الكتابات | [`'use cache'`](/docs/app/api-reference/directives/use-cache) مع [`cacheTag`](/docs/app/api-reference/functions/cacheTag)، ويُعاد التحقق منها عبر [`updateTag`](/docs/app/api-reference/functions/updateTag) أو [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) |
+| يجب أن يبدو التنقل بين صفحات تطبيق تفاعلي فوريًا                          | الجلب المسبق بـ [`<Link>`](/docs/app/api-reference/components/link) مع [الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching)، و[الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) عبر `prefetch={true}` للمحتوى الذي يعتمد على بيانات URL    |
+
+تمزج معظم الأنماط بين اثنتين أو أكثر من هذه الأدوات. فاختر ما يناسب القيد الذي تعالجه.
+
+أدلة ذات صلة:
+
+- [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching) للجلب المباشر من المتصفح، وتوفير بيانات أولية من مكوّن خادم، وتنسيق ذاكرة العميل المؤقتة
+- [البثّ](/docs/app/guides/streaming) لحدود التحميل وأنماط `<Suspense>`
+- [التنقل الفوري](/docs/app/guides/instant-navigation) للتحقق من أن التنقلات تبقى فورية
+- [انتقالات العرض (View Transitions)](/docs/app/guides/view-transitions) لتحريك تغيّرات الحالة
+- [تطبيقات الصفحة الواحدة](/docs/app/guides/single-page-applications#mutating-data-with-server-actions) للاطلاع على مثال `useOptimistic` بدالة اختزال مشتركة يُبقي تحديثات القائمة على العميل والخادم متزامنة

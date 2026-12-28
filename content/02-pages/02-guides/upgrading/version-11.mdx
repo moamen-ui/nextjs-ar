@@ -1,0 +1,150 @@
+---
+title: كيفية الترقية إلى الإصدار 11
+nav_title: الإصدار 11
+description: رقِّ تطبيق Next.js الخاص بك من الإصدار 10 إلى الإصدار 11.
+---
+
+للترقية إلى الإصدار 11، شغّل الأمر التالي:
+
+```bash filename="Terminal"
+npm i next@11 react@17 react-dom@17
+```
+
+```bash filename="Terminal"
+yarn add next@11 react@17 react-dom@17
+```
+
+```bash filename="Terminal"
+pnpm up next@11 react@17 react-dom@17
+```
+
+```bash filename="Terminal"
+bun add next@11 react@17 react-dom@17
+```
+
+> **معلومة مفيدة**: إذا كنت تستخدم TypeScript، فتأكد من ترقية `@types/react` و`@types/react-dom` أيضًا إلى الإصدارين المقابلين.
+
+### Webpack 5
+
+أصبح Webpack 5 الآن الخيار الافتراضي لجميع تطبيقات Next.js. إذا لم يكن لديك إعداد webpack مخصص، فتطبيقك يستخدم webpack 5 بالفعل. وإذا كان لديك إعداد webpack مخصص، فيمكنك الرجوع إلى [توثيق webpack 5 في Next.js](/docs/messages/webpack5) للحصول على إرشادات الترقية.
+
+### تنظيف `distDir` أصبح الآن الافتراضي
+
+أصبح مجلد مخرجات البناء (وهو `.next` افتراضيًا) يُمسح الآن افتراضيًا باستثناء ذاكرات التخزين المؤقت الخاصة بـ Next.js. يمكنك الرجوع إلى [طلب التعليقات (RFC) الخاص بتنظيف `distDir`](https://github.com/vercel/next.js/discussions/6009) لمزيد من المعلومات.
+
+إذا كان تطبيقك يعتمد على هذا السلوك سابقًا، فيمكنك تعطيل السلوك الافتراضي الجديد بإضافة الراية `cleanDistDir: false` في `next.config.js`.
+
+### أصبح `PORT` مدعومًا في `next dev` و`next start`
+
+يدعم Next.js 11 متغير البيئة `PORT` لتحديد المنفذ الذي يعمل عليه التطبيق. ما زال استخدام `-p`/`--port` هو الموصى به، لكن إذا كان استخدام `-p` ممنوعًا عليك بأي شكل، فيمكنك الآن استخدام `PORT` بديلًا:
+
+مثال:
+
+```
+PORT=4000 next start
+```
+
+### تخصيص `next.config.js` لاستيراد الصور
+
+يدعم Next.js 11 استيراد الصور الثابتة باستخدام `next/image`. تعتمد هذه الميزة الجديدة على القدرة على معالجة استيرادات الصور. إذا كنت قد أضفت سابقًا إحدى الحزمتين `next-images` أو `next-optimized-images`، فيمكنك إما الانتقال إلى الدعم المدمج الجديد باستخدام `next/image` أو تعطيل الميزة:
+
+```js filename="next.config.js"
+module.exports = {
+  images: {
+    disableStaticImages: true,
+  },
+}
+```
+
+### أزل `super.componentDidCatch()` من `pages/_app.js`
+
+أصبحت الدالة `componentDidCatch` في المكوّن `next/app` مهملة في Next.js 9 لأنه لم تعد هناك حاجة إليها، وظلت منذ ذلك الحين لا تفعل شيئًا (no-op). وفي Next.js 11 أُزيلت.
+
+إذا كان `pages/_app.js` لديك يحتوي على دالة `componentDidCatch` مخصصة، فيمكنك إزالة `super.componentDidCatch` لأنه لم تعد هناك حاجة إليها.
+
+### أزل `Container` من `pages/_app.js`
+
+أصبح هذا التصدير مهملًا في Next.js 9 لأنه لم تعد هناك حاجة إليه، وظل منذ ذلك الحين لا يفعل شيئًا (no-op) مع إظهار تحذير أثناء التطوير. وفي Next.js 11 أُزيل.
+
+إذا كان `pages/_app.js` لديك يستورد `Container` من `next/app`، فيمكنك إزالة `Container` لأنه أُزيل. اعرف المزيد في [التوثيق](/docs/messages/app-container-deprecated).
+
+### أزل استخدام `props.url` من مكوّنات الصفحات
+
+أصبحت هذه الخاصية مهملة في Next.js 4، وظلت منذ ذلك الحين تُظهر تحذيرًا أثناء التطوير. ومع إدخال `getStaticProps` / `getServerSideProps`، كانت هاتان الدالتان تمنعان أصلًا استخدام `props.url`. وفي Next.js 11 أُزيلت بالكامل.
+
+يمكنك معرفة المزيد في [التوثيق](/docs/messages/url-deprecated).
+
+### أزل الخاصية `unsized` من `next/image`
+
+أصبحت الخاصية `unsized` في `next/image` مهملة في Next.js 10.0.1. يمكنك استخدام `layout="fill"` بدلًا منها. وفي Next.js 11 أُزيلت `unsized`.
+
+### أزل الخاصية `modules` من `next/dynamic`
+
+أصبح الخياران `modules` و`render` في `next/dynamic` مهملين في Next.js 9.5. وقد حدث ذلك لتقريب واجهة `next/dynamic` من `React.lazy`. وفي Next.js 11 أُزيل الخياران `modules` و`render`.
+
+لم يُذكر هذا الخيار في التوثيق منذ Next.js 8، لذا فاحتمال أن يستخدمه تطبيقك ضعيف.
+
+إذا كان تطبيقك يستخدم `modules` و`render` فعلًا، فيمكنك الرجوع إلى [التوثيق](/docs/messages/next-dynamic-modules).
+
+### أزل `Head.rewind`
+
+ظلت `Head.rewind` لا تفعل شيئًا (no-op) منذ Next.js 9.5، وفي Next.js 11 أُزيلت. يمكنك إزالة استخدامك لـ `Head.rewind` بأمان.
+
+### استبعاد اللغات المحلية (locales) في Moment.js افتراضيًا
+
+يتضمن Moment.js افتراضيًا ترجمات لكثير من اللغات المحلية (locales). وأصبح Next.js يستبعد هذه اللغات تلقائيًا بشكل افتراضي لتحسين حجم الحزمة في التطبيقات التي تستخدم Moment.js.
+
+لتحميل لغة محلية (locale) معينة، استخدم هذا المقطع:
+
+```js
+import moment from 'moment'
+import 'moment/locale/ja'
+
+moment.locale('ja')
+```
+
+يمكنك إلغاء هذا الافتراضي الجديد بإضافة `excludeDefaultMomentLocales: false` إلى `next.config.js` إذا كنت لا تريد السلوك الجديد، لكن يُنصح بشدة بعدم تعطيل هذا التحسين الجديد لأنه يقلل حجم Moment.js كثيرًا.
+
+### حدّث استخدام `router.events`
+
+إذا كنت تصل إلى `router.events` أثناء التصيير، فإن `router.events` في Next.js 11 لم يعد متاحًا أثناء العرض المسبق (prerendering). تأكد من وصولك إلى `router.events` داخل `useEffect`:
+
+```js
+useEffect(() => {
+  const handleRouteChange = (url, { shallow }) => {
+    console.log(
+      `App is changing to ${url} ${
+        shallow ? 'with' : 'without'
+      } shallow routing`
+    )
+  }
+
+  router.events.on('routeChangeStart', handleRouteChange)
+
+  // If the component is unmounted, unsubscribe
+  // from the event with the `off` method:
+  return () => {
+    router.events.off('routeChangeStart', handleRouteChange)
+  }
+}, [router])
+```
+
+وإذا كان تطبيقك يستخدم `router.router.events`، وهي خاصية داخلية غير عامة، فتأكد من استخدام `router.events` بدلًا منها أيضًا.
+
+## من React 16 إلى 17
+
+قدّم React 17 [تحويل JSX جديدًا (JSX Transform)](https://reactjs.org/blog/2020/09/22/introducing-the-new-jsx-transform.html) ينقل ميزة قديمة في Next.js إلى منظومة React الأوسع: عدم الحاجة إلى `import React from 'react'` عند استخدام JSX. وعند استخدام React 17، يستخدم Next.js التحويل الجديد تلقائيًا. لا يجعل هذا التحويل المتغير `React` عامًا (global)، فقد كان جعله عامًا أثرًا جانبيًا غير مقصود لتنفيذ Next.js السابق. تتوفر [أداة تعديل الشيفرة (codemod)](/docs/pages/guides/upgrading/codemods#add-missing-react-import) لتُصلح تلقائيًا الحالات التي استخدمت فيها `React` سهوًا دون استيراده.
+
+تستخدم معظم التطبيقات أحدث إصدار من React أصلًا، وفي Next.js 11 رُفع الحد الأدنى لإصدار React إلى 17.0.2.
+
+للترقية يمكنك تشغيل الأمر التالي:
+
+```
+npm install react@latest react-dom@latest
+```
+
+أو باستخدام `yarn`:
+
+```
+yarn add react@latest react-dom@latest
+```

@@ -1,0 +1,25 @@
+---
+title: dynamicParams
+description: مرجع API للخيار dynamicParams في إعداد مقطع المسار.
+---
+
+يتيح لك الخيار `dynamicParams` التحكم فيما يحدث عند زيارة مقطع ديناميكي لم يُولَّد باستخدام [generateStaticParams](/docs/app/api-reference/functions/generate-static-params).
+
+```tsx filename="layout.tsx | page.tsx | route.ts" switcher
+export const dynamicParams = true // true | false
+```
+
+```js filename="layout.js | page.js | route.js" switcher
+export const dynamicParams = true // true | false
+```
+
+- **`true`** (الافتراضي): تُولَّد مقاطع المسار الديناميكية غير المضمَّنة في `generateStaticParams` وقت الطلب.
+- **`false`**: تُرجع مقاطع المسار الديناميكية غير المضمَّنة في `generateStaticParams` الخطأ 404.
+
+> **معلومة مفيدة**:
+>
+> - يحل هذا الخيار محل الخيار `fallback: true | false | blocking` الخاص بـ`getStaticPaths` في المجلد `pages`.
+
+## مع Cache Components
+
+الخيار `dynamicParams` غير متاح عند تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents). تُعالَج المسارات التي لا يُرجعها `generateStaticParams` وقت الطلب. استدعِ [`notFound()`](/docs/app/api-reference/functions/not-found) في الصفحة عندما لا يكون المورد المطلوب موجودًا لتصيير واجهة «غير موجود» (not-found). راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes) لمعرفة كيف يؤثر البثّ في رمز حالة HTTP.

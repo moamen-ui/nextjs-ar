@@ -1,0 +1,113 @@
+---
+title: تنفيذ PPR في المحوّل
+description: نفّذ دعم العرض المسبق الجزئي (Partial Prerendering) في المحوّل (adapter) باستخدام مخرجات المحتوى البديل (fallback) وخطّافات ذاكرة التخزين المؤقت.
+---
+
+بالنسبة لمسارات التطبيق المعروضة مسبقًا جزئيًا، يوفّر لك `onBuildComplete` البيانات اللازمة لتهيئة PPR واستئنافه:
+
+- `outputs.prerenders[].fallback.filePath`: مسار هيكل المحتوى البديل (fallback shell) المولَّد (مثل ملف HTML)
+- `outputs.prerenders[].fallback.postponedState`: الحالة المؤجَّلة المسلسَلة المستخدمة لاستئناف التصيير
+
+## 1. تهيئة الهيكل والحالة المؤجَّلة وقت البناء
+
+```ts filename="my-adapter.ts"
+import { readFile } from 'node:fs/promises'
+
+async function seedPprEntries(outputs: AdapterOutputs) {
+  for (const prerender of outputs.prerenders) {
+    const fallback = prerender.fallback
+    if (!fallback?.filePath || !fallback.postponedState) continue
+
+    const shell = await readFile(fallback.filePath, 'utf8')
+    await platformCache.set(prerender.pathname, {
+      shell,
+      postponedState: fallback.postponedState,
+      initialHeaders: fallback.initialHeaders,
+      initialStatus: fallback.initialStatus,
+      initialRevalidate: fallback.initialRevalidate,
+      initialExpiration: fallback.initialExpiration,
+    })
+  }
+}
+```
+
+## 2. سير العمل وقت التشغيل: تقديم الهيكل المخزَّن مؤقتًا والاستئناف في الخلفية
+
+وقت الطلب، يمكنك بثّ استجابة واحدة تضم ما يلي بالتتابع:
+
+1. تدفّق هيكل HTML المخزَّن مؤقتًا
+2. تدفّق التصيير المستأنَف (يُولَّد بعد استدعاء `handler` مع الحالة المؤجَّلة)
+
+```text
+Client
+  | GET /ppr-route
+  v
+Adapter Router
+  |
+  |-- read cached shell + postponedState ---> Platform Cache
+  |<------------- cache hit -----------------|
+  |
+  |-- create responseStream = concat(shellStream, resumedStream)
+  |
+  |-- start piping shellStream ------------> Client (first bytes)
+  |
+  |-- invoke handler(req, res, { requestMeta: { postponed } })
+  |   -------------------------------------> Entrypoint (handler)
+  |   <------------------------------------- resumed chunks/cache entry
+  |
+  |-- append resumed chunks to resumedStream
+  |
+  '-- client receives one HTTP response:
+      [shell bytes........][resumed bytes........]
+```
+
+## 3. تحديث ذاكرة التخزين المؤقت باستخدام `requestMeta.onCacheEntryV2`
+
+تُستدعى `requestMeta.onCacheEntryV2` عند البحث عن إدخال في ذاكرة تخزين الاستجابات المؤقتة أو عند توليده. استخدمها لحفظ بيانات الهيكل والحالة المؤجَّلة المحدَّثة.
+
+> [!NOTE]
+>
+> - لا تزال `requestMeta.onCacheEntry` تعمل، لكنها مهملة.
+> - يُفضَّل استخدام `requestMeta.onCacheEntryV2`.
+> - إذا كان محوّلك يستخدم تجريدًا داخليًا باسم `onCacheCallback`، فاربطه بـ `requestMeta.onCacheEntryV2`.
+
+```ts filename="my-adapter.ts"
+await handler(req, res, {
+  waitUntil,
+  requestMeta: {
+    postponed: cachedPprEntry?.postponedState,
+    onCacheEntryV2: async (cacheEntry, meta) => {
+      if (cacheEntry.value?.kind === 'APP_PAGE') {
+        const html =
+          cacheEntry.value.html &&
+          typeof cacheEntry.value.html.toUnchunkedString === 'function'
+            ? cacheEntry.value.html.toUnchunkedString()
+            : null
+
+        await platformCache.set(meta.url || req.url || '/', {
+          shell: html,
+          postponedState: cacheEntry.value.postponed,
+          headers: cacheEntry.value.headers,
+          status: cacheEntry.value.status,
+          cacheControl: cacheEntry.cacheControl,
+        })
+      }
+
+      // Return true only if your adapter already wrote the response itself.
+      return false
+    },
+  },
+})
+```
+
+```text
+Entrypoint (handler)
+  | onCacheEntryV2(cacheEntry, { url })
+  v
+requestMeta.onCacheEntryV2 callback
+  |
+  |-- if APP_PAGE ---> persist html + postponedState + headers ---> Platform Cache
+  |
+  '-- return false: continue normal Next.js response flow
+      return true:  adapter already handled response (short-circuit)
+```

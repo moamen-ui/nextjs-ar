@@ -1,0 +1,406 @@
+---
+title: مكوّن Form
+description: تعرّف على كيفية استخدام المكوّن `<Form>` للتعامل مع إرسال النماذج وتحديث معاملات البحث (search params) عبر التنقل من جهة العميل.
+---
+
+يوسّع المكوّن (component) `<Form>` عنصر HTML `<form>` ليوفر <AppOnly>[**الجلب المسبق (prefetching)**](/docs/app/getting-started/linking-and-navigating#prefetching) لـ [واجهة التحميل](/docs/app/api-reference/file-conventions/loading)،</AppOnly> و**التنقل من جهة العميل** عند الإرسال، و**التحسين التدريجي (progressive enhancement)**.
+
+وهو مفيد للنماذج التي تحدّث معاملات البحث (search params) في عنوان URL، إذ يقلل من الشيفرة المتكررة اللازمة لتحقيق ما سبق.
+
+الاستخدام الأساسي:
+
+<AppOnly>
+
+```tsx filename="/app/ui/search.tsx" switcher
+import Form from 'next/form'
+
+export default function Page() {
+  return (
+    <Form action="/search">
+      {/* On submission, the input value will be appended to
+          the URL, e.g. /search?query=abc */}
+      <input name="query" />
+      <button type="submit">Submit</button>
+    </Form>
+  )
+}
+```
+
+```jsx filename="/app/ui/search.js" switcher
+import Form from 'next/form'
+
+export default function Search() {
+  return (
+    <Form action="/search">
+      {/* On submission, the input value will be appended to
+          the URL, e.g. /search?query=abc */}
+      <input name="query" />
+      <button type="submit">Submit</button>
+    </Form>
+  )
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="/ui/search.tsx" switcher
+import Form from 'next/form'
+
+export default function Page() {
+  return (
+    <Form action="/search">
+      {/* On submission, the input value will be appended to
+          the URL, e.g. /search?query=abc */}
+      <input name="query" />
+      <button type="submit">Submit</button>
+    </Form>
+  )
+}
+```
+
+```jsx filename="/ui/search.js" switcher
+import Form from 'next/form'
+
+export default function Search() {
+  return (
+    <Form action="/search">
+      {/* On submission, the input value will be appended to
+          the URL, e.g. /search?query=abc */}
+      <input name="query" />
+      <button type="submit">Submit</button>
+    </Form>
+  )
+}
+```
+
+</PagesOnly>
+
+## المرجع
+
+يعتمد سلوك المكوّن `<Form>` على ما إذا كانت الخاصية (prop) `action` تتلقى قيمة من النوع `string` أم `function`.
+
+<AppOnly>
+
+- عندما تكون `action` **سلسلة نصية (string)**، يتصرف `<Form>` كنموذج HTML أصلي يستخدم الطريقة **`GET`**. تُرمَّز بيانات النموذج في عنوان URL على شكل معاملات بحث، وعند إرسال النموذج يتنقل إلى عنوان URL المحدد. بالإضافة إلى ذلك، يقوم Next.js بما يلي:
+  - [يجلب المسار مسبقًا](/docs/app/getting-started/linking-and-navigating#prefetching) عندما يصبح النموذج مرئيًا، ويحمّل مسبقًا واجهة المستخدم المشتركة (مثل `layout.js` و`loading.js`)، مما يجعل التنقل أسرع.
+  - ينفّذ [تنقلًا من جهة العميل](/docs/app/getting-started/linking-and-navigating#client-side-transitions) بدلًا من إعادة تحميل الصفحة بالكامل عند إرسال النموذج. وهذا يحافظ على واجهة المستخدم المشتركة وحالة العميل (client-side state).
+- عندما تكون `action` **دالة**، أي إجراء خادم (Server Action)، يتصرف `<Form>` كـ[نموذج React](https://react.dev/reference/react-dom/components/form)، فينفّذ الإجراء عند إرسال النموذج.
+
+</AppOnly>
+
+<PagesOnly>
+
+- عندما تكون `action` **سلسلة نصية (string)**، يتصرف `<Form>` كنموذج HTML أصلي يستخدم الطريقة **`GET`**. تُرمَّز بيانات النموذج في عنوان URL على شكل معاملات بحث، وعند إرسال النموذج يتنقل إلى عنوان URL المحدد. بالإضافة إلى ذلك، يقوم Next.js بما يلي:
+  - ينفّذ [تنقلًا من جهة العميل](/docs/app/getting-started/linking-and-navigating#client-side-transitions) بدلًا من إعادة تحميل الصفحة بالكامل عند إرسال النموذج. وهذا يحافظ على واجهة المستخدم المشتركة وحالة العميل (client-side state).
+
+</PagesOnly>
+
+### خصائص `action` (سلسلة نصية)
+
+<PagesOnly>
+
+عندما تكون `action` سلسلة نصية، يدعم المكوّن `<Form>` الخصائص التالية:
+
+| الخاصية   | مثال               | النوع                           | مطلوب    |
+| --------- | ------------------ | ------------------------------- | -------- |
+| `action`  | `action="/search"` | `string` (عنوان URL أو مسار نسبي) | نعم      |
+| `replace` | `replace={false}`  | `boolean`                       | -        |
+| `scroll`  | `scroll={true}`    | `boolean`                       | -        |
+
+- **`action`**: عنوان URL أو المسار الذي يجري التنقل إليه عند إرسال النموذج.
+  - تؤدي السلسلة الفارغة `""` إلى التنقل إلى المسار نفسه (route) مع معاملات بحث محدّثة.
+- **`replace`**: تستبدل حالة السجل الحالية بدلًا من إضافة حالة جديدة إلى مكدس [سجل المتصفح](https://developer.mozilla.org/en-US/docs/Web/API/History_API). القيمة الافتراضية هي `false`.
+- **`scroll`**: تتحكم في سلوك التمرير أثناء التنقل. قيمتها الافتراضية `true`، أي أن الصفحة تُمرَّر إلى أعلى المسار الجديد، مع الحفاظ على موضع التمرير عند التنقل للخلف وللأمام.
+
+</PagesOnly>
+
+<AppOnly>
+
+عندما تكون `action` سلسلة نصية، يدعم المكوّن `<Form>` الخصائص التالية:
+
+| الخاصية    | مثال               | النوع                           | مطلوب    |
+| ---------- | ------------------ | ------------------------------- | -------- |
+| `action`   | `action="/search"` | `string` (عنوان URL أو مسار نسبي) | نعم      |
+| `replace`  | `replace={false}`  | `boolean`                       | -        |
+| `scroll`   | `scroll={true}`    | `boolean`                       | -        |
+| `prefetch` | `prefetch={true}`  | `boolean`                       | -        |
+
+- **`action`**: عنوان URL أو المسار الذي يجري التنقل إليه عند إرسال النموذج.
+  - تؤدي السلسلة الفارغة `""` إلى التنقل إلى المسار نفسه (route) مع معاملات بحث محدّثة.
+- **`replace`**: تستبدل حالة السجل الحالية بدلًا من إضافة حالة جديدة إلى مكدس [سجل المتصفح](https://developer.mozilla.org/en-US/docs/Web/API/History_API). القيمة الافتراضية هي `false`.
+- **`scroll`**: تتحكم في سلوك التمرير أثناء التنقل. قيمتها الافتراضية `true`، أي أن الصفحة تُمرَّر إلى أعلى المسار الجديد، مع الحفاظ على موضع التمرير عند التنقل للخلف وللأمام.
+- **`prefetch`**: تتحكم فيما إذا كان المسار سيُجلب مسبقًا عندما يصبح النموذج مرئيًا في منفذ العرض (viewport) الخاص بالمستخدم. القيمة الافتراضية `true`.
+
+### خصائص `action` (دالة)
+
+عندما تكون `action` دالة، يدعم المكوّن `<Form>` الخاصية التالية:
+
+| الخاصية  | مثال                | النوع                      | مطلوب    |
+| -------- | ------------------- | -------------------------- | -------- |
+| `action` | `action={myAction}` | `function` (إجراء خادم)    | نعم      |
+
+- **`action`**: إجراء الخادم (Server Action) الذي يُستدعى عند إرسال النموذج. راجع [توثيق React](https://react.dev/reference/react-dom/components/form#props) لمزيد من المعلومات.
+
+> **معلومة مفيدة**: عندما تكون `action` دالة، تُتجاهل الخاصيتان `replace` و`scroll`.
+
+</AppOnly>
+
+### محاذير
+
+<AppOnly>
+
+- **`formAction`**: يمكن استخدامها في الحقول `<button>` أو `<input type="submit">` لتجاوز الخاصية `action`. سينفّذ Next.js تنقلًا من جهة العميل، لكن هذا الأسلوب لا يدعم الجلب المسبق.
+  - عند استخدام [`basePath`](/docs/app/api-reference/config/next-config-js/basePath)، يجب تضمينه أيضًا في مسار `formAction`، مثل: `formAction="/base-path/search"`.
+- **`key`**: تمرير الخاصية `key` إلى `action` من النوع سلسلة نصية غير مدعوم. إذا أردت تشغيل إعادة التصيير أو تعديل البيانات (mutation)، ففكّر في استخدام `action` من النوع دالة بدلًا من ذلك.
+
+</AppOnly>
+
+- **`onSubmit`**: يمكن استخدامها للتعامل مع منطق إرسال النموذج. لكن استدعاء `event.preventDefault()` سيتجاوز سلوك `<Form>`، مثل التنقل إلى عنوان URL المحدد.
+- **[`method`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/form#method) و[`encType`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/form#enctype) و[`target`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/form#target)**: غير مدعومة لأنها تتجاوز سلوك `<Form>`.
+  - وبالمثل، يمكن استخدام `formMethod` و`formEncType` و`formTarget` لتجاوز الخصائص `method` و`encType` و`target` على التوالي، وسيؤدي استخدامها إلى الرجوع إلى سلوك المتصفح الأصلي.
+  - إذا احتجت إلى استخدام هذه الخصائص، فاستخدم عنصر HTML `<form>` بدلًا من ذلك.
+- **`<input type="file">`**: عند استخدام هذا النوع من الحقول مع `action` من النوع سلسلة نصية، يطابق السلوك سلوك المتصفح فيرسل اسم الملف بدلًا من كائن الملف.
+
+<AppOnly>
+
+## أمثلة
+
+### نموذج بحث يؤدي إلى صفحة نتائج البحث
+
+يمكنك إنشاء نموذج بحث ينتقل إلى صفحة نتائج البحث عن طريق تمرير المسار كقيمة لـ `action`:
+
+```tsx filename="/app/page.tsx" switcher
+import Form from 'next/form'
+
+export default function Page() {
+  return (
+    <Form action="/search">
+      <input name="query" />
+      <button type="submit">Submit</button>
+    </Form>
+  )
+}
+```
+
+```jsx filename="/app/page.js" switcher
+import Form from 'next/form'
+
+export default function Page() {
+  return (
+    <Form action="/search">
+      <input name="query" />
+      <button type="submit">Submit</button>
+    </Form>
+  )
+}
+```
+
+عندما يحدّث المستخدم حقل إدخال الاستعلام ويرسل النموذج، تُرمَّز بيانات النموذج في عنوان URL على شكل معاملات بحث، مثل `/search?query=abc`.
+
+> **معلومة مفيدة**: إذا مررت سلسلة فارغة `""` إلى `action`، فسينتقل النموذج إلى المسار نفسه مع معاملات بحث محدّثة.
+
+في صفحة النتائج، يمكنك الوصول إلى الاستعلام عبر الخاصية [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) في `page.js` واستخدامه لجلب البيانات من مصدر خارجي.
+
+```tsx filename="/app/search/page.tsx" switcher
+import { getSearchResults } from '@/lib/search'
+
+export default async function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  const results = await getSearchResults((await searchParams).query)
+
+  return <div>...</div>
+}
+```
+
+```jsx filename="/app/search/page.js" switcher
+import { getSearchResults } from '@/lib/search'
+
+export default async function SearchPage({ searchParams }) {
+  const results = await getSearchResults((await searchParams).query)
+
+  return <div>...</div>
+}
+```
+
+عندما يصبح `<Form>` مرئيًا في منفذ العرض الخاص بالمستخدم، تُجلب مسبقًا واجهة المستخدم المشتركة (مثل `layout.js` و`loading.js`) في الصفحة `/search`. وعند الإرسال، ينتقل النموذج فورًا إلى المسار الجديد ويعرض واجهة التحميل أثناء جلب النتائج. يمكنك تصميم الواجهة البديلة (fallback) باستخدام [`loading.js`](/docs/app/api-reference/file-conventions/loading):
+
+```tsx filename="/app/search/loading.tsx" switcher
+export default function Loading() {
+  return <div>Loading...</div>
+}
+```
+
+```jsx filename="/app/search/loading.js" switcher
+export default function Loading() {
+  return <div>Loading...</div>
+}
+```
+
+ولتغطية الحالات التي لم تُحمَّل فيها واجهة المستخدم المشتركة بعد، يمكنك إعطاء المستخدم استجابة بصرية فورية باستخدام [`useFormStatus`](https://react.dev/reference/react-dom/hooks/useFormStatus).
+
+أولًا، أنشئ مكوّنًا يعرض حالة التحميل عندما يكون النموذج قيد المعالجة (pending):
+
+```tsx filename="/app/ui/search-button.tsx" switcher
+'use client'
+import { useFormStatus } from 'react-dom'
+
+export default function SearchButton() {
+  const status = useFormStatus()
+  return (
+    <button type="submit">{status.pending ? 'Searching...' : 'Search'}</button>
+  )
+}
+```
+
+```jsx filename="/app/ui/search-button.js" switcher
+'use client'
+import { useFormStatus } from 'react-dom'
+
+export default function SearchButton() {
+  const status = useFormStatus()
+  return (
+    <button type="submit">{status.pending ? 'Searching...' : 'Search'}</button>
+  )
+}
+```
+
+ثم حدّث صفحة نموذج البحث لتستخدم المكوّن `SearchButton`:
+
+```tsx filename="/app/page.tsx" switcher
+import Form from 'next/form'
+import SearchButton from '@/ui/search-button'
+
+export default function Page() {
+  return (
+    <Form action="/search">
+      <input name="query" />
+      <SearchButton />
+    </Form>
+  )
+}
+```
+
+```jsx filename="/app/page.js" switcher
+import Form from 'next/form'
+import SearchButton from '@/ui/search-button'
+
+export default function Page() {
+  return (
+    <Form action="/search">
+      <input name="query" />
+      <SearchButton />
+    </Form>
+  )
+}
+```
+
+### تعديل البيانات باستخدام إجراءات الخادم
+
+يمكنك تعديل البيانات عن طريق تمرير دالة إلى الخاصية `action`.
+
+```tsx filename="/app/posts/create/page.tsx" switcher
+import Form from 'next/form'
+import { createPost } from '@/posts/actions'
+
+export default function Page() {
+  return (
+    <Form action={createPost}>
+      <input name="title" />
+      {/* ... */}
+      <button type="submit">Create Post</button>
+    </Form>
+  )
+}
+```
+
+```jsx filename="/app/posts/create/page.js" switcher
+import Form from 'next/form'
+import { createPost } from '@/posts/actions'
+
+export default function Page() {
+  return (
+    <Form action={createPost}>
+      <input name="title" />
+      {/* ... */}
+      <button type="submit">Create Post</button>
+    </Form>
+  )
+}
+```
+
+بعد تعديل البيانات، من الشائع إعادة التوجيه إلى المورد الجديد. يمكنك استخدام الدالة [`redirect`](/docs/app/guides/redirecting) من `next/navigation` للانتقال إلى صفحة المنشور الجديد.
+
+> **معلومة مفيدة**: بما أن "وجهة" إرسال النموذج لا تُعرف إلا بعد تنفيذ الإجراء، فلا يستطيع `<Form>` جلب واجهة المستخدم المشتركة مسبقًا بشكل تلقائي.
+
+```tsx filename="/app/posts/actions.ts" switcher
+'use server'
+import { redirect } from 'next/navigation'
+
+export async function createPost(formData: FormData) {
+  // Create a new post
+  // ...
+
+  // Redirect to the new post
+  redirect(`/posts/${data.id}`)
+}
+```
+
+```jsx filename="/app/posts/actions.js" switcher
+'use server'
+import { redirect } from 'next/navigation'
+
+export async function createPost(formData) {
+  // Create a new post
+  // ...
+
+  // Redirect to the new post
+  redirect(`/posts/${data.id}`)
+}
+```
+
+ثم، في الصفحة الجديدة، يمكنك جلب البيانات باستخدام الخاصية `params`:
+
+```tsx filename="/app/posts/[id]/page.tsx" switcher
+import { getPost } from '@/posts/data'
+
+export default async function PostPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  const data = await getPost(id)
+
+  return (
+    <div>
+      <h1>{data.title}</h1>
+      {/* ... */}
+    </div>
+  )
+}
+```
+
+```jsx filename="/app/posts/[id]/page.js" switcher
+import { getPost } from '@/posts/data'
+
+export default async function PostPage({ params }) {
+  const { id } = await params
+  const data = await getPost(id)
+
+  return (
+    <div>
+      <h1>{data.title}</h1>
+      {/* ... */}
+    </div>
+  )
+}
+```
+
+راجع [تعديل البيانات](/docs/app/getting-started/mutating-data) لمزيد من الأمثلة.
+
+</AppOnly>

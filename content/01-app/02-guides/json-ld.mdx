@@ -1,0 +1,87 @@
+---
+title: كيفية تنفيذ JSON-LD في تطبيق Next.js الخاص بك
+nav_title: JSON-LD
+description: تعرّف على كيفية إضافة JSON-LD إلى تطبيق Next.js الخاص بك لوصف محتواك لمحركات البحث والذكاء الاصطناعي.
+---
+
+[JSON-LD](https://json-ld.org/) هو صيغة للبيانات المنظَّمة يمكن لمحركات البحث والذكاء الاصطناعي استخدامها لفهم بنية الصفحة بما يتجاوز المحتوى المجرّد. فمثلًا، يمكنك استخدامه لوصف شخص أو حدث أو منظمة أو فيلم أو كتاب أو وصفة طعام، وغيرها من أنواع الكيانات الكثيرة.
+
+توصيتنا الحالية بخصوص JSON-LD هي تصيير (render) البيانات المنظَّمة على هيئة وسم `<script>` في مكوّن `layout.js` أو `page.js`.
+
+يستخدم المقطع التالي `JSON.stringify`، وهي دالة لا تنقّي السلاسل النصية الخبيثة المستخدمة في حقن XSS. ولمنع هذا النوع من الثغرات، يمكنك إزالة وسوم `HTML` من حمولة `JSON-LD`، مثلًا باستبدال الحرف `<` بما يكافئه في يونيكود، وهو `\u003c`.
+
+راجع الطريقة التي توصي بها مؤسستك لتنقية السلاسل النصية التي قد تكون خطرة، أو استخدم بدائل يصونها المجتمع لـ `JSON.stringify` مثل [serialize-javascript](https://www.npmjs.com/package/serialize-javascript).
+
+```tsx filename="app/products/[id]/page.tsx" switcher
+export default async function Page({ params }) {
+  const { id } = await params
+  const product = await getProduct(id)
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    image: product.image,
+    description: product.description,
+  }
+
+  return (
+    <section>
+      {/* Add JSON-LD to your page */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
+      {/* ... */}
+    </section>
+  )
+}
+```
+
+```jsx filename="app/products/[id]/page.js" switcher
+export default async function Page({ params }) {
+  const { id } = await params
+  const product = await getProduct(id)
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    image: product.image,
+    description: product.description,
+  }
+
+  return (
+    <section>
+      {/* Add JSON-LD to your page */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
+      {/* ... */}
+    </section>
+  )
+}
+```
+
+يمكنك التحقق من بياناتك المنظَّمة واختبارها باستخدام [Rich Results Test](https://search.google.com/test/rich-results) من Google أو [Schema Markup Validator](https://validator.schema.org/) العام.
+
+يمكنك تحديد أنواع JSON-LD باستخدام TypeScript عبر حزم يصونها المجتمع مثل [`schema-dts`](https://www.npmjs.com/package/schema-dts):
+
+```tsx
+import { Product, WithContext } from 'schema-dts'
+
+const jsonLd: WithContext<Product> = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: 'Next.js Sticker',
+  image: 'https://nextjs.org/imgs/sticker.png',
+  description: 'Dynamic at the speed of static.',
+}
+```
+
+> **معلومة مفيدة**: المكوّن `next/script` مُحسَّن لتحميل JavaScript وتنفيذها. وبما أن JSON-LD بيانات منظَّمة وليست شيفرة قابلة للتنفيذ، فإن وسم `<script>` الأصلي هو الخيار الصحيح هنا.

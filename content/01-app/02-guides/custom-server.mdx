@@ -1,0 +1,128 @@
+---
+title: كيفية إعداد خادم مخصص في Next.js
+nav_title: الخادم المخصص
+description: شغّل تطبيق Next.js برمجيًا باستخدام خادم مخصص.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يتضمن Next.js خادمه الخاص عبر الأمر `next start` افتراضيًا. وإذا كانت لديك واجهة خلفية (backend) قائمة، فلا يزال بإمكانك استخدامها مع Next.js (وهذا ليس خادمًا مخصصًا). يتيح لك خادم Next.js المخصص تشغيل خادم برمجيًا لأنماط مخصصة. في أغلب الأحيان لن تحتاج إلى هذا الأسلوب، لكنه متاح إذا احتجت إلى الخروج عن الإعداد الافتراضي.
+
+> **معلومة مفيدة**:
+>
+> - قبل أن تقرر استخدام خادم مخصص، تذكّر أنه ينبغي استخدامه فقط عندما لا يلبّي الموجّه المدمج في Next.js متطلبات تطبيقك.
+> - عند استخدام وضع الإخراج المستقل (standalone output)، لا تُتتبَّع ملفات الخادم المخصص. وبدلًا من ذلك، ينتج هذا الوضع ملف `server.js` مستقلًا وصغيرًا. ولا يمكن استخدام الاثنين معًا.
+
+اطلع على [المثال التالي](https://github.com/vercel/next.js/tree/canary/examples/custom-server) لخادم مخصص:
+
+```ts filename="server.ts" switcher
+import { createServer } from 'http'
+import next from 'next'
+
+const port = parseInt(process.env.PORT || '3000', 10)
+const dev = process.env.NODE_ENV !== 'production'
+const app = next({ dev })
+const handle = app.getRequestHandler()
+
+app.prepare().then(() => {
+  createServer((req, res) => {
+    handle(req, res)
+  }).listen(port)
+
+  console.log(
+    `> Server listening at http://localhost:${port} as ${
+      dev ? 'development' : process.env.NODE_ENV
+    }`
+  )
+})
+```
+
+```js filename="server.js" switcher
+import { createServer } from 'http'
+import next from 'next'
+
+const port = parseInt(process.env.PORT || '3000', 10)
+const dev = process.env.NODE_ENV !== 'production'
+const app = next({ dev })
+const handle = app.getRequestHandler()
+
+app.prepare().then(() => {
+  createServer((req, res) => {
+    handle(req, res)
+  }).listen(port)
+
+  console.log(
+    `> Server listening at http://localhost:${port} as ${
+      dev ? 'development' : process.env.NODE_ENV
+    }`
+  )
+})
+```
+
+> **اضبط ترويسات الاستجابة الخاصة بك قبل استدعاء `handle`**: يبدأ Next.js بإرسال الاستجابة داخل `handle(req, res)`، ولذلك عندما يُحَلّ الوعد (promise) الخاص به تكون قيمة `res.headersSent` قد أصبحت `true` بالفعل، وأي استدعاء لاحق لـ `res.setHeader()` يُتجاهل بصمت. اضبط الترويسات التي تملكها، مثل `Set-Cookie`، قبل تسليم الطلب إلى Next.js:
+>
+> ```js
+> res.setHeader('Set-Cookie', 'sessionId=abc123; Max-Age=2592000')
+>
+> await handle(req, res)
+> ```
+>
+> ينطبق الترتيب نفسه عند تغليف Next.js داخل إطار عمل آخر، مثل `reply.raw` في Fastify أو `res` في Express.
+
+> لا يمر الملف `server.js` عبر مصرِّف Next.js (Next.js Compiler) ولا عبر عملية التحزيم. تأكد من أن الصياغة والشيفرة المصدرية التي يتطلبها هذا الملف متوافقة مع إصدار Node.js الحالي الذي تستخدمه. [اطلع على مثال](https://github.com/vercel/next.js/tree/canary/examples/custom-server).
+
+لتشغيل الخادم المخصص، ستحتاج إلى تحديث `scripts` في `package.json` على النحو التالي:
+
+```json filename="package.json"
+{
+  "scripts": {
+    "dev": "node server.js",
+    "build": "next build",
+    "start": "NODE_ENV=production node server.js"
+  }
+}
+```
+
+وبدلًا من ذلك، يمكنك إعداد `nodemon` ([مثال](https://github.com/vercel/next.js/tree/canary/examples/custom-server)). يستخدم الخادم المخصص الاستيراد التالي لربط الخادم بتطبيق Next.js:
+
+```js
+import next from 'next'
+
+const app = next({})
+```
+
+الاستيراد `next` أعلاه دالة تستقبل كائنًا يحتوي على الخيارات التالية:
+
+| الخيار       | النوع              | الوصف                                                                               |
+| ------------ | ------------------ | ----------------------------------------------------------------------------------- |
+| `conf`       | `Object`           | الكائن نفسه الذي تستخدمه في `next.config.js`. القيمة الافتراضية `{}`                |
+| `dev`        | `Boolean`          | (_اختياري_) هل يُشغَّل Next.js في وضع التطوير أم لا. القيمة الافتراضية `false`      |
+| `dir`        | `String`           | (_اختياري_) موقع مشروع Next.js. القيمة الافتراضية `'.'`                             |
+| `quiet`      | `Boolean`          | (_اختياري_) إخفاء رسائل الخطأ التي تحتوي على معلومات الخادم. القيمة الافتراضية `false` |
+| `hostname`   | `String`           | (_اختياري_) اسم المضيف الذي يعمل الخادم خلفه                                        |
+| `port`       | `Number`           | (_اختياري_) المنفذ الذي يعمل الخادم خلفه                                            |
+| `httpServer` | `node:http#Server` | (_اختياري_) خادم HTTP الذي يعمل Next.js خلفه                                        |
+| `turbopack`  | `Boolean`          | (_اختياري_) تفعيل Turbopack (مفعّل افتراضيًا)                                       |
+| `webpack`    | `Boolean`          | (_اختياري_) تفعيل webpack                                                           |
+
+يمكنك بعد ذلك استخدام الكائن `app` المُرجَع ليتولى Next.js معالجة الطلبات حسب الحاجة.
+
+<PagesOnly>
+
+## تعطيل التوجيه المعتمد على نظام الملفات
+
+افتراضيًا، يخدم `Next` كل ملف في المجلد `pages` ضمن مسار يطابق اسم الملف. وإذا كان مشروعك يستخدم خادمًا مخصصًا، فقد يؤدي هذا السلوك إلى تقديم المحتوى نفسه من مسارات متعددة، مما قد يسبب مشكلات في تحسين محركات البحث (SEO) وتجربة المستخدم.
+
+لتعطيل هذا السلوك ومنع التوجيه المعتمد على الملفات في `pages`، افتح `next.config.js` وعطّل الإعداد `useFileSystemPublicRoutes`:
+
+```js filename="next.config.js"
+module.exports = {
+  useFileSystemPublicRoutes: false,
+}
+```
+
+> لاحظ أن `useFileSystemPublicRoutes` يعطّل مسارات أسماء الملفات في التصيير من جهة الخادم (SSR)، لكن التوجيه من جهة العميل قد يظل قادرًا على الوصول إلى تلك المسارات. وعند استخدام هذا الخيار، ينبغي أن تحمي تطبيقك برمجيًا من التنقل إلى المسارات التي لا تريدها.
+
+> قد ترغب أيضًا في ضبط الموجّه في جهة العميل ليمنع عمليات إعادة التوجيه من جهة العميل إلى مسارات أسماء الملفات؛ ولهذا راجع [`router.beforePopState`](/docs/pages/api-reference/functions/use-router#routerbeforepopstate).
+
+</PagesOnly>

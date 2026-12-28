@@ -1,0 +1,72 @@
+---
+title: manifest.json
+description: مرجع API لملف manifest.json.
+---
+
+أضف ملف `manifest.(json|webmanifest)` أو ولّده، بحيث يطابق [مواصفات Web Manifest](https://developer.mozilla.org/docs/Web/Manifest)، في **جذر** مجلد `app` لتزويد المتصفح بمعلومات عن تطبيق الويب الخاص بك.
+
+## ملف Manifest ثابت
+
+```json filename="app/manifest.json | app/manifest.webmanifest"
+{
+  "name": "My Next.js Application",
+  "short_name": "Next.js App",
+  "description": "An application built with Next.js",
+  "start_url": "/"
+  // ...
+}
+```
+
+## توليد ملف Manifest
+
+أضف ملف `manifest.js` أو `manifest.ts` يُرجع [كائن `Manifest`](#manifest-object).
+
+> معلومة مفيدة: `manifest.js` هو معالج مسار (Route Handler) خاص يُخزَّن مؤقتًا بشكل افتراضي ما لم يستخدم [إحدى واجهات وقت الطلب](/docs/app/glossary#request-time-apis) أو خيار [الإعداد الديناميكي](/docs/app/guides/caching-without-cache-components#dynamic).
+
+```ts filename="app/manifest.ts" switcher
+import type { MetadataRoute } from 'next'
+
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    name: 'Next.js App',
+    short_name: 'Next.js App',
+    description: 'Next.js App',
+    start_url: '/',
+    display: 'standalone',
+    background_color: '#fff',
+    theme_color: '#fff',
+    icons: [
+      {
+        src: '/favicon.ico',
+        sizes: 'any',
+        type: 'image/x-icon',
+      },
+    ],
+  }
+}
+```
+
+```js filename="app/manifest.js" switcher
+export default function manifest() {
+  return {
+    name: 'Next.js App',
+    short_name: 'Next.js App',
+    description: 'Next.js App',
+    start_url: '/',
+    display: 'standalone',
+    background_color: '#fff',
+    theme_color: '#fff',
+    icons: [
+      {
+        src: '/favicon.ico',
+        sizes: 'any',
+        type: 'image/x-icon',
+      },
+    ],
+  }
+}
+```
+
+### كائن Manifest
+
+يحتوي كائن manifest على قائمة واسعة من الخيارات قد تتغير بسبب معايير الويب الجديدة. للاطلاع على جميع الخيارات الحالية، راجع النوع `MetadataRoute.Manifest` في محرر الشيفرة إذا كنت تستخدم [TypeScript](/docs/app/api-reference/config/typescript#ide-plugin)، أو راجع توثيق [MDN](https://developer.mozilla.org/docs/Web/Manifest).

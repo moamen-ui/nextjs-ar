@@ -1,0 +1,1537 @@
+---
+title: generateMetadata
+description: تعرّف على كيفية إضافة البيانات الوصفية (Metadata) إلى تطبيق Next.js لتحسين محركات البحث (SEO) وقابلية المشاركة على الويب.
+related:
+  title: الخطوات التالية
+  description: اطّلع على جميع خيارات واجهة Metadata API.
+  links:
+    - app/api-reference/file-conventions/metadata
+    - app/api-reference/functions/generate-viewport
+    - app/getting-started/caching
+    - app/api-reference/config/next-config-js/cacheComponents
+---
+
+يمكنك استخدام الكائن `metadata` أو الدالة `generateMetadata` لتعريف البيانات الوصفية.
+
+## الكائن `metadata`
+
+لتعريف بيانات وصفية ثابتة، صدِّر [كائن `Metadata`](#metadata-fields) من ملف `layout.js` أو `page.js`.
+
+```tsx filename="layout.tsx | page.tsx" switcher
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: '...',
+  description: '...',
+}
+
+export default function Page() {}
+```
+
+```jsx filename="layout.js | page.js" switcher
+export const metadata = {
+  title: '...',
+  description: '...',
+}
+
+export default function Page() {}
+```
+
+> راجع [حقول البيانات الوصفية](#metadata-fields) للاطلاع على القائمة الكاملة للخيارات المدعومة.
+
+## الدالة `generateMetadata`
+
+تعتمد البيانات الوصفية الديناميكية على **معلومات ديناميكية**، مثل معاملات المسار الحالي أو بيانات خارجية أو `metadata` في المقاطع الآباء، ويمكن ضبطها بتصدير الدالة `generateMetadata` التي تُرجع [كائن `Metadata`](#metadata-fields).
+
+يُعدّ حلّ `generateMetadata` جزءًا من تصيير الصفحة. فإذا أمكن عرض الصفحة عرضًا مسبقًا (prerendering) ولم يُدخل `generateMetadata` سلوكًا ديناميكيًا، تُضمَّن البيانات الوصفية الناتجة في HTML الأولي للصفحة.
+
+وفي غير ذلك، [يمكن بثّ](/docs/app/api-reference/functions/generate-metadata#streaming-metadata) البيانات الوصفية الناتجة عن `generateMetadata` بعد إرسال الواجهة الأولية.
+
+```tsx filename="app/products/[id]/page.tsx" switcher
+import type { Metadata, ResolvingMetadata } from 'next'
+
+type Props = {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+export async function generateMetadata(
+  { params, searchParams }: Props,
+  parent: ResolvingMetadata
+): Promise<Metadata> {
+  // read route params
+  const { id } = await params
+
+  // fetch data
+  const product = await fetch(`https://.../${id}`).then((res) => res.json())
+
+  // optionally access and extend (rather than replace) parent metadata
+  const previousImages = (await parent).openGraph?.images || []
+
+  return {
+    title: product.title,
+    openGraph: {
+      images: ['/some-specific-page-image.jpg', ...previousImages],
+    },
+  }
+}
+
+export default function Page({ params, searchParams }: Props) {}
+```
+
+```jsx filename="app/products/[id]/page.js" switcher
+export async function generateMetadata({ params, searchParams }, parent) {
+  // read route params
+  const { id } = await params
+
+  // fetch data
+  const product = await fetch(`https://.../${id}`).then((res) => res.json())
+
+  // optionally access and extend (rather than replace) parent metadata
+  const previousImages = (await parent).openGraph?.images || []
+
+  return {
+    title: product.title,
+    openGraph: {
+      images: ['/some-specific-page-image.jpg', ...previousImages],
+    },
+  }
+}
+
+export default function Page({ params, searchParams }) {}
+```
+
+وللحصول على إكمال الأنواع لكل من `params` و`searchParams`، يمكنك تحديد نوع الوسيط الأول باستخدام [`PageProps<'/route'>`](/docs/app/api-reference/file-conventions/page#page-props-helper) للصفحات أو [`LayoutProps<'/route'>`](/docs/app/api-reference/file-conventions/layout#layout-props-helper) للتخطيطات (layouts).
+
+> **معلومة مفيدة**:
+>
+> - يمكن إضافة البيانات الوصفية إلى ملفات `layout.js` و`page.js`.
+> - سيحسم Next.js البيانات الوصفية تلقائيًا وينشئ وسوم `<head>` المناسبة للصفحة.
+> - تصدير الكائن `metadata` والدالة `generateMetadata` **مدعوم في مكوّنات الخادم فقط**.
+> - لا يمكنك تصدير الكائن `metadata` والدالة `generateMetadata` معًا من مقطع المسار نفسه.
+> - تُحفظ نتائج طلبات `fetch` داخل `generateMetadata` تلقائيًا ([memoized](/docs/app/glossary#memoization)) للبيانات نفسها عبر `generateMetadata` و`generateStaticParams` والتخطيطات والصفحات ومكوّنات الخادم.
+> - يمكن [استخدام `cache`](https://react.dev/reference/react/cache) من React إذا لم يكن `fetch` متاحًا.
+> - تتجاوز الخاصية الصريحة `openGraph.images` أو `twitter.images` للصفحة، من `metadata` أو `generateMetadata`، [الصور المعتمدة على الملفات](/docs/app/api-reference/file-conventions/metadata/opengraph-image#precedence-with-metadata-exports) المقابلة لها في المقطع نفسه أو الموروثة من المقاطع الآباء.
+
+## لماذا يقتصر `generateMetadata` على مكوّنات الخادم
+
+يُدعم كل من `generateMetadata` والتصدير `metadata` في مكوّنات الخادم فقط، لأن البيانات الوصفية يجب أن تُحسم على الخادم قبل تصيير مكوّن الصفحة. وهذا يتيح لـ Next.js تضمين البيانات الوصفية في استجابة HTML الأولية.
+
+إذا احتجت إلى ميزات مكوّنات العميل، فأبقِ `page.tsx` مكوّن خادم وانقل منطق مكوّن العميل إلى ملف منفصل:
+
+```tsx filename="app/page.tsx" switcher
+import type { Metadata } from 'next'
+import { InteractiveComponent } from './interactive-component'
+
+export const metadata: Metadata = {
+  title: 'My Page',
+}
+
+export default function Page() {
+  return <InteractiveComponent />
+}
+```
+
+```jsx filename="app/page.js" switcher
+import { InteractiveComponent } from './interactive-component'
+
+export const metadata = {
+  title: 'My Page',
+}
+
+export default function Page() {
+  return <InteractiveComponent />
+}
+```
+
+```tsx filename="app/interactive-component.tsx" switcher
+'use client'
+
+export function InteractiveComponent() {
+  // Client-side interactivity (hooks, event handlers, etc.)
+}
+```
+
+```jsx filename="app/interactive-component.js" switcher
+'use client'
+
+export function InteractiveComponent() {
+  // Client-side interactivity (hooks, event handlers, etc.)
+}
+```
+
+## المرجع
+
+### المعاملات
+
+تقبل الدالة `generateMetadata` المعاملات التالية:
+
+- `props` - كائن يحتوي على معاملات المسار الحالي:
+  - `params` - كائن يحتوي على كائن [معاملات المسار الديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes) من المقطع الجذر نزولًا إلى المقطع الذي تُستدعى منه `generateMetadata`. أمثلة:
+
+    | المسار                          | عنوان URL   | `params`                  |
+    | ------------------------------- | ----------- | ------------------------- |
+    | `app/shop/[slug]/page.js`       | `/shop/1`   | `{ slug: '1' }`           |
+    | `app/shop/[tag]/[item]/page.js` | `/shop/1/2` | `{ tag: '1', item: '2' }` |
+    | `app/shop/[...slug]/page.js`    | `/shop/1/2` | `{ slug: ['1', '2'] }`    |
+
+  - `searchParams` - كائن يحتوي على [معاملات البحث](https://developer.mozilla.org/docs/Learn/Common_questions/What_is_a_URL#parameters) في عنوان URL الحالي. أمثلة:
+
+    | عنوان URL       | `searchParams`       |
+    | --------------- | -------------------- |
+    | `/shop?a=1`     | `{ a: '1' }`         |
+    | `/shop?a=1&b=2` | `{ a: '1', b: '2' }` |
+    | `/shop?a=1&a=2` | `{ a: ['1', '2'] }`  |
+
+- `parent` - وعد (promise) بالبيانات الوصفية المحسومة من مقاطع المسار الآباء.
+
+### القيمة المُرجعة
+
+يجب أن يُرجع `generateMetadata` [كائن `Metadata`](#metadata-fields) يحتوي على حقل واحد أو أكثر من حقول البيانات الوصفية.
+
+> **معلومة مفيدة**:
+>
+> - إذا كانت البيانات الوصفية لا تعتمد على معلومات الطلب، فيجب تعريفها باستخدام [الكائن `metadata`](#the-metadata-object) الثابت بدلًا من `generateMetadata`.
+> - تُحفظ نتائج طلبات `fetch` تلقائيًا للبيانات نفسها عبر `generateMetadata` و`generateStaticParams` والتخطيطات والصفحات ومكوّنات الخادم. ويمكن [استخدام `cache`](https://react.dev/reference/react/cache) من React إذا لم يكن `fetch` متاحًا.
+> - لا تتوفر `searchParams` إلا في مقاطع `page.js`.
+> - يمكن أيضًا استخدام الدالتين [`redirect()`](/docs/app/api-reference/functions/redirect) و[`notFound()`](/docs/app/api-reference/functions/not-found) من Next.js داخل `generateMetadata`.
+
+## حقول البيانات الوصفية (Metadata Fields)
+
+الحقول نفسها متاحة للكائن الثابت `metadata` وللكائن الذي يُرجعه `generateMetadata`. الحقول اختيارية ويمكن الجمع بينها بحسب الحاجة.
+
+اضبط [`themeColor` و`colorScheme` وإعدادات منفذ العرض (viewport)](/docs/app/api-reference/functions/generate-viewport) عبر `viewport` أو `generateViewport`. أما حقول `metadata` المقابلة لها فمهملة.
+
+### `title`
+
+تُستخدم الخاصية `title` لضبط عنوان المستند. ويمكن تعريفها بوصفها [سلسلة نصية](#string) بسيطة أو [كائن قالب](#template) اختياري.
+
+#### سلسلة نصية
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  title: 'Next.js',
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<title>Next.js</title>
+```
+
+#### `default`
+
+يمكن استخدام `title.default` لتوفير **عنوان احتياطي** لمقاطع المسار الأبناء التي لا تعرّف `title`.
+
+```tsx filename="app/layout.tsx"
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: {
+    default: 'Acme',
+  },
+}
+```
+
+```tsx filename="app/about/page.tsx"
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {}
+
+// Output: <title>Acme</title>
+```
+
+#### `template`
+
+يمكن استخدام `title.template` لإضافة بادئة أو لاحقة إلى العناوين `titles` المعرَّفة في مقاطع المسار **الأبناء**.
+
+```tsx filename="app/layout.tsx" switcher
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: {
+    template: '%s | Acme',
+    default: 'Acme', // a default is required when creating a template
+  },
+}
+```
+
+```jsx filename="app/layout.js" switcher
+export const metadata = {
+  title: {
+    template: '%s | Acme',
+    default: 'Acme', // a default is required when creating a template
+  },
+}
+```
+
+```tsx filename="app/about/page.tsx" switcher
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'About',
+}
+
+// Output: <title>About | Acme</title>
+```
+
+```jsx filename="app/about/page.js" switcher
+export const metadata = {
+  title: 'About',
+}
+
+// Output: <title>About | Acme</title>
+```
+
+> **معلومة مفيدة**:
+>
+> - ينطبق `title.template` على مقاطع المسار **الأبناء** و**لا** ينطبق على المقطع الذي عُرِّف فيه. وهذا يعني ما يلي:
+>   - `title.default` **مطلوب** عند إضافة `title.template`.
+>   - لا ينطبق `title.template` المعرَّف في `layout.js` على `title` معرَّف في `page.js` ضمن مقطع المسار نفسه.
+>   - لا أثر لـ `title.template` المعرَّف في `page.js` لأن الصفحة هي دائمًا المقطع الأخير (ليس لها مقاطع مسار أبناء).
+> - لا أثر لـ `title.template` إذا لم يعرّف المسار `title` أو `title.default`.
+
+#### `absolute`
+
+يمكن استخدام `title.absolute` لتوفير عنوان **يتجاهل** `title.template` المضبوط في المقاطع الآباء.
+
+```tsx filename="app/layout.tsx" switcher
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: {
+    template: '%s | Acme',
+  },
+}
+```
+
+```jsx filename="app/layout.js" switcher
+export const metadata = {
+  title: {
+    template: '%s | Acme',
+  },
+}
+```
+
+```tsx filename="app/about/page.tsx" switcher
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: {
+    absolute: 'About',
+  },
+}
+
+// Output: <title>About</title>
+```
+
+```jsx filename="app/about/page.js" switcher
+export const metadata = {
+  title: {
+    absolute: 'About',
+  },
+}
+
+// Output: <title>About</title>
+```
+
+> **معلومة مفيدة**:
+>
+> - `layout.js`
+>   - يحدد كل من `title` (سلسلة نصية) و`title.default` العنوان الافتراضي للمقاطع الأبناء (التي لا تعرّف `title` خاصًا بها). وسيُكمل `title.template` من أقرب مقطع أب إن وُجد.
+>   - يحدد `title.absolute` العنوان الافتراضي للمقاطع الأبناء. ويتجاهل `title.template` من المقاطع الآباء.
+>   - يحدد `title.template` قالب عنوان جديدًا للمقاطع الأبناء.
+> - `page.js`
+>   - إذا لم تعرّف الصفحة عنوانها الخاص، فسيُستخدم العنوان المحسوم لأقرب أب.
+>   - يحدد `title` (سلسلة نصية) عنوان المسار. وسيُكمل `title.template` من أقرب مقطع أب إن وُجد.
+>   - يحدد `title.absolute` عنوان المسار. ويتجاهل `title.template` من المقاطع الآباء.
+>   - لا أثر لـ `title.template` في `page.js` لأن الصفحة هي دائمًا المقطع الأخير في المسار.
+
+### `description`
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  description: 'The React Framework for the Web',
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta name="description" content="The React Framework for the Web" />
+```
+
+### حقول أخرى
+
+يمكنك أيضًا تحديد التطبيق والمؤلفين والكلمات المفتاحية للصفحة باستخدام [البيانات الوصفية للمستند](https://html.spec.whatwg.org/multipage/semantics.html#standard-metadata-names):
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  generator: 'Next.js',
+  applicationName: 'Next.js',
+  referrer: 'origin-when-cross-origin',
+  keywords: ['Next.js', 'React', 'JavaScript'],
+  authors: [{ name: 'Seb' }, { name: 'Josh', url: 'https://nextjs.org' }],
+  creator: 'Jiachi Liu',
+  publisher: 'Sebastian Markbåge',
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta name="application-name" content="Next.js" />
+<meta name="author" content="Seb" />
+<link rel="author" href="https://nextjs.org" />
+<meta name="author" content="Josh" />
+<meta name="generator" content="Next.js" />
+<meta name="keywords" content="Next.js,React,JavaScript" />
+<meta name="referrer" content="origin-when-cross-origin" />
+<meta name="creator" content="Jiachi Liu" />
+<meta name="publisher" content="Sebastian Markbåge" />
+```
+
+| الحقل                                                  | المدخلات المقبولة                                                                                                |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `applicationName`, `generator`, `creator`, `publisher` | `string`                                                                                                         |
+| `authors`                                              | `{ name?: string, url?: string \| URL }` أو مصفوفة من هذه الكائنات                                               |
+| `keywords`                                             | `string` أو `string[]`؛ تُضم عناصر المصفوفات بفواصل                                                              |
+| `referrer`                                             | [سياسة مُحيل (referrer policy)](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meta/name/referrer) مدعومة |
+
+تقبل `referrer` القيم `'no-referrer'` و`'origin'` و`'no-referrer-when-downgrade'` و`'origin-when-cross-origin'` و`'same-origin'` و`'strict-origin'` و`'strict-origin-when-cross-origin'`.
+
+### `metadataBase`
+
+تقبل `metadataBase` سلسلة نصية لعنوان URL مطلق أو نسخة من `URL`. وهي تحدد بادئة عنوان URL أساسية لحقول `metadata` التي تتطلب عنوان URL كاملًا.
+
+- تتيح `metadataBase` لحقول `metadata` المعتمدة على عناوين URL والمعرَّفة في **مقطع المسار الحالي وما تحته** أن تستخدم **مسارًا نسبيًا** بدلًا من عنوان URL المطلق الذي كان سيلزم لولا ذلك.
+- يُركَّب المسار النسبي للحقل مع `metadataBase` لتكوين عنوان URL كامل.
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  metadataBase: new URL('https://acme.com'),
+  alternates: {
+    canonical: '/',
+    languages: {
+      'en-US': '/en-US',
+      'de-DE': '/de-DE',
+    },
+  },
+  openGraph: {
+    images: '/og-image.png',
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<link rel="canonical" href="https://acme.com" />
+<link rel="alternate" hreflang="en-US" href="https://acme.com/en-US" />
+<link rel="alternate" hreflang="de-DE" href="https://acme.com/de-DE" />
+<meta property="og:image" content="https://acme.com/og-image.png" />
+```
+
+> **معلومة مفيدة**:
+>
+> - تُضبط `metadataBase` عادةً في الملف الجذر `app/layout.js` لتنطبق على حقول `metadata` المعتمدة على عناوين URL في جميع المسارات.
+> - عندما يستخدم `generateMetadata` التوجيه `'use cache'`، يجب أن تكون قيمته المُرجعة قابلة للتسلسل (serializable). ولا تدعم دوال الذاكرة المؤقتة (Cache Functions) نسخ `URL`، لذا يجب إرجاع قيم مثل `metadataBase` بوصفها سلاسل نصية (مثلًا `url.toString()`). راجع [متطلبات التسلسل في `use cache`](/docs/app/api-reference/directives/use-cache#serialization).
+> - يمكن أن تحتوي `metadataBase` على نطاق فرعي مثل `https://app.acme.com` أو مسار أساسي مثل `https://acme.com/start/from/here`
+> - إذا قدّم حقل في `metadata` عنوان URL مطلقًا، فستُتجاهل `metadataBase`.
+> - اضبط `metadataBase` صراحةً عند استخدام عناوين URL نسبية. فبدونها تستخدم صور المشاركة الاجتماعية أصلًا (origin) احتياطيًا وقد يظهر تحذير؛ أما حقول URL الأخرى فيمكن أن تبقى نسبية.
+> - يمكن لصور الملفين `opengraph-image` و`twitter-image` أن تستخدم أصلًا مختلفًا عن `metadataBase` الصريحة في التطوير وفي بيئة المعاينة (Preview) على Vercel. راجع [كيف يحدد Next.js عناوين URL للصور المعتمدة على الملفات](/docs/app/api-reference/file-conventions/metadata/opengraph-image#how-nextjs-resolves-image-urls).
+> - سيوحّد Next.js الشرطات المائلة المكررة بين `metadataBase` (مثل `https://acme.com/`) وحقل نسبي (مثل `/path`) في شرطة مائلة واحدة (مثل `https://acme.com/path`)
+
+#### تركيب عنوان URL
+
+يفضّل تركيب عنوان URL نيّة المطوّر على دلالات التنقل الافتراضية بين المجلدات.
+
+- تُوحَّد الشرطات المائلة الختامية بين `metadataBase` وحقول `metadata`.
+- يُعامَل المسار "المطلق" في حقل `metadata` (الذي يحل عادةً محل مسار URL بالكامل) بوصفه مسارًا "نسبيًا" (يبدأ من نهاية `metadataBase`).
+
+على سبيل المثال، بافتراض `metadataBase` التالية:
+
+```tsx filename="app/layout.tsx" switcher
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  metadataBase: new URL('https://acme.com'),
+}
+```
+
+```jsx filename="app/layout.js" switcher
+export const metadata = {
+  metadataBase: new URL('https://acme.com'),
+}
+```
+
+فإن أي حقول `metadata` ترث `metadataBase` أعلاه وتضبط قيمتها الخاصة ستُحسم على النحو التالي:
+
+| حقل `metadata`                   | عنوان URL المحسوم                |
+| -------------------------------- | -------------------------------- |
+| `/`                              | `https://acme.com`               |
+| `./`                             | `https://acme.com`               |
+| `payments`                       | `https://acme.com/payments`      |
+| `/payments`                      | `https://acme.com/payments`      |
+| `./payments`                     | `https://acme.com/payments`      |
+| `../payments`                    | `https://acme.com/payments`      |
+| `https://beta.acme.com/payments` | `https://beta.acme.com/payments` |
+
+### `formatDetection`
+
+يقبل `formatDetection` الحقول المنطقية `telephone` و`date` و`address` و`email` و`url`. اضبط الحقل على `false` لإضافة توجيه `key=no` الخاص به؛ أما `true` والحقول المحذوفة فلا تضيف أي توجيه. راجع [مرجع format-detection](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html) من Apple لمعرفة سلوك اكتشاف أرقام الهاتف.
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta name="format-detection" content="telephone=no, address=no, email=no" />
+```
+
+### `openGraph`
+
+يضبط `openGraph` [بيانات Open Graph الوصفية](https://ogp.me/) للصفحة. يمكن أن تكون عناوين URL للصور مطلقة، أو نسبية عند ضبط [`metadataBase`](#metadatabase). استخدم عناوين URL مطلقة للصوت والفيديو.
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  openGraph: {
+    title: 'Next.js',
+    description: 'The React Framework for the Web',
+    url: 'https://nextjs.org',
+    type: 'website',
+    images: [{ url: 'https://nextjs.org/og.png', width: 800, height: 600 }],
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta property="og:title" content="Next.js" />
+<meta property="og:description" content="The React Framework for the Web" />
+<meta property="og:url" content="https://nextjs.org" />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://nextjs.org/og.png" />
+<meta property="og:image:width" content="800" />
+<meta property="og:image:height" content="600" />
+```
+
+#### حقول Open Graph
+
+تقبل جميع أنواع Open Graph هذه الحقول. راجع [بروتوكول Open Graph](https://ogp.me/#metadata) لمعرفة معاني الخصائص ومتطلباتها.
+
+| الحقل                                                     | المدخلات المقبولة                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------- |
+| `title`                                                   | `string` أو [كائن عنوان](#title)                                 |
+| `description`, `siteName`, `locale`, `countryName`        | `string`                                                         |
+| `url`                                                     | `string` أو `URL`                                                |
+| `alternateLocale`, `emails`, `phoneNumbers`, `faxNumbers` | `string` أو `string[]`                                           |
+| `determiner`                                              | `'a'` أو `'an'` أو `'the'` أو `'auto'` أو `''` (يحذف الوسم)      |
+| `ttl`                                                     | `number`                                                         |
+| `images`, `audio`, `videos`                               | سلسلة URL أو `URL` أو واصف وسائط أو مصفوفة من هذه القيم          |
+
+#### واصفات وسائط Open Graph
+
+تقبل واصفات الوسائط `url` إلزاميًا و[خصائص مهيكلة](https://ogp.me/#structured) اختيارية:
+
+| الحقل              | النوع                | ينطبق على            |
+| ------------------ | -------------------- | -------------------- |
+| `url`, `secureUrl` | `string` أو `URL`    | الصور والصوت والفيديو |
+| `type`             | `string`             | الصور والصوت والفيديو |
+| `width`, `height`  | `string` أو `number` | الصور والفيديو       |
+| `alt`              | `string`             | الصور                |
+
+تُحسم عناوين URL النسبية للصور باستخدام [`metadataBase`](#metadatabase). استخدم عناوين URL مطلقة للصوت والفيديو.
+
+#### أنواع Open Graph
+
+اضبط `type` لإضافة حقول خاصة بـ [نوع كائن Open Graph](https://ogp.me/#types). على سبيل المثال:
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  openGraph: {
+    type: 'article',
+    publishedTime: '2026-01-01T00:00:00.000Z',
+    authors: ['https://example.com/authors/ada'],
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2026-01-01T00:00:00.000Z" />
+<meta property="article:author" content="https://example.com/authors/ada" />
+```
+
+> **معلومة مفيدة**: استخدم [واجهة Metadata API المعتمدة على الملفات](/docs/app/api-reference/file-conventions/metadata/opengraph-image#image-files-jpg-png-gif) لتوليد البيانات الوصفية لصور Open Graph من ملفات الصور.
+
+يسرد الجدول التالي الحقول التي يدعمها Next.js لكل `type`. وتقبل جميع الأنواع أيضًا [حقول Open Graph المشتركة](#open-graph-fields).
+
+| `type`                  | حقول إضافية                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `'website'`             | لا شيء                                                                          |
+| `'article'`             | `publishedTime`, `modifiedTime`, `expirationTime`, `authors`, `section`, `tags` |
+| `'book'`                | `isbn`, `releaseDate`, `authors`, `tags`                                        |
+| `'profile'`             | `firstName`, `lastName`, `username`, `gender`                                   |
+| `'music.song'`          | `duration`, `albums`, `musicians`                                               |
+| `'music.album'`         | `songs`, `musicians`, `releaseDate`                                             |
+| `'music.playlist'`      | `songs`, `creators`                                                             |
+| `'music.radio_station'` | `creators`                                                                      |
+| `'video.movie'`         | `actors`, `directors`, `writers`, `duration`, `releaseDate`, `tags`             |
+| `'video.episode'`       | `actors`, `directors`, `writers`, `duration`, `releaseDate`, `tags`, `series`   |
+| `'video.tv_show'`       | لا شيء                                                                          |
+| `'video.other'`         | لا شيء                                                                          |
+
+| الحقل الخاص بالنوع                                               | المدخلات المقبولة                                                                                     |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `publishedTime`, `modifiedTime`, `expirationTime`, `releaseDate` | سلسلة تاريخ/وقت                                                                                       |
+| `isbn`, `section`, `firstName`, `lastName`, `username`, `gender` | `string`                                                                                              |
+| `duration`                                                       | `number`                                                                                              |
+| `tags`                                                           | `string` أو `string[]`                                                                                |
+| `authors`, `musicians`, `creators`, `directors`, `writers`       | `string` أو `URL` أو مصفوفة من أيٍّ منهما                                                             |
+| `series`                                                         | `string` أو `URL`                                                                                     |
+| `albums`, `songs`                                                | `string` أو `URL` أو `{ url: string \| URL, disc?: number, track?: number }` أو مصفوفة من هذه القيم   |
+| `actors`                                                         | `string` أو `URL` أو `{ url: string \| URL, role?: string }` أو مصفوفة من هذه القيم                   |
+
+يحوّل Next.js أسماء الحقول بنمط camelCase إلى خصائص البروتوكول، مثل `modifiedTime` إلى `article:modified_time`.
+
+### `robots`
+
+يضبط `robots` توجيهات برامج الزحف للصفحة. استخدم `googleBot` لتوفير توجيهات منفصلة لـ Googlebot:
+
+```tsx filename="layout.tsx | page.tsx"
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  robots: {
+    index: true,
+    follow: true,
+    nocache: false,
+    googleBot: {
+      index: true,
+      follow: true,
+      noimageindex: false,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta name="robots" content="index, follow" />
+<meta
+  name="googlebot"
+  content="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
+/>
+```
+
+#### حقول Robots
+
+يقبل كل من `robots` و`googleBot` سلسلة توجيهات أو كائنًا. وحقول الكائن مسرودة أدناه. ولا يقبل الحقل `googleBot` إلا كائن `robots`.
+
+| الحقل                                                                                                         | المدخلات المقبولة                      |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `index`, `follow`                                                                                             | `boolean`                              |
+| `noarchive`, `nosnippet`, `noimageindex`, `nocache`, `notranslate`, `indexifembedded`, `nositelinkssearchbox` | `boolean`                              |
+| `unavailable_after`                                                                                           | `string`                               |
+| `'max-video-preview'`                                                                                         | `number` أو `string`                   |
+| `'max-image-preview'`                                                                                         | `'none'` أو `'standard'` أو `'large'`  |
+| `'max-snippet'`                                                                                               | `number`                               |
+| `googleBot`                                                                                                   | `string` أو كائن توجيهات برنامج الزحف  |
+
+بالنسبة إلى `index` و`follow`، تؤدي القيمة `false` إلى إصدار `noindex` و`nofollow`. أما الحقول المنطقية الأخرى فتُصدر توجيهها عندما تكون `true` فقط. والمفتاحان المهملان `noindex` و`nofollow` في الكائن ليسا من الخيارات المنطقية المقبولة.
+
+راجع [مرجع وسم robots](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) من Google لمعرفة معاني التوجيهات ودعم Googlebot لها. يُصدر Next.js الوسوم المضبوطة؛ ويحدد كل برنامج زحف التوجيهات التي يلتزم بها.
+
+### `icons`
+
+يضيف `icons` روابط الأيقونات، مجمّعة بحسب الفئة:
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  icons: {
+    icon: [
+      { url: '/icon.png' },
+      { url: '/icon-dark.png', media: '(prefers-color-scheme: dark)' },
+    ],
+    shortcut: '/shortcut-icon.png',
+    apple: '/apple-icon.png',
+    other: { rel: 'mask-icon', url: '/mask-icon.svg', color: '#000000' },
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<link rel="shortcut icon" href="/shortcut-icon.png" />
+<link rel="icon" href="/icon.png" />
+<link rel="icon" href="/icon-dark.png" media="(prefers-color-scheme: dark)" />
+<link rel="apple-touch-icon" href="/apple-icon.png" />
+<link rel="mask-icon" href="/mask-icon.svg" color="#000000" />
+```
+
+> **معلومة مفيدة**: استخدم [واجهة Metadata API المعتمدة على الملفات](/docs/app/api-reference/file-conventions/metadata/app-icons#image-files-ico-jpg-png) لتوليد البيانات الوصفية للأيقونات من ملفات الصور.
+
+#### فئات الأيقونات وواصفاتها
+
+يقبل `icons` سلسلة URL أو نسخة من `URL` أو مصفوفة من عناوين URL/الواصفات أو كائن فئات. وتقبل كل فئة عنصرًا واحدًا أو مصفوفة؛ أما `other` فتقبل الواصفات فقط.
+
+| الفئة      | قيمة `rel` الافتراضية |
+| ---------- | --------------------- |
+| `icon`     | `icon`                |
+| `shortcut` | `shortcut icon`       |
+| `apple`    | `apple-touch-icon`    |
+| `other`    | `icon`                |
+
+`url` هو الحقل الوحيد المطلوب في الواصف. وتتجاوز قيمة `rel` الصريحة القيمة الافتراضية للفئة. راجع [مرجع `<link>`](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#attributes) لمعرفة معاني السمات.
+
+| حقل الواصف                               | النوع                             |
+| ---------------------------------------- | --------------------------------- |
+| `url`                                    | `string` أو `URL`                 |
+| `type`, `sizes`, `color`, `rel`, `media` | `string`                          |
+| `fetchPriority`                          | `'high'` أو `'low'` أو `'auto'`   |
+
+### `themeColor`
+
+> **مهمل**: الخيار `themeColor` في `metadata` مهمل منذ Next.js 14. يُرجى استخدام [إعداد `viewport`](/docs/app/api-reference/functions/generate-viewport) بدلًا منه.
+
+### `colorScheme`
+
+> **مهمل**: الخيار `colorScheme` في `metadata` مهمل منذ Next.js 14. يُرجى استخدام [إعداد `viewport`](/docs/app/api-reference/functions/generate-viewport) بدلًا منه.
+
+### `manifest`
+
+يربط `manifest` بـ [ملف بيان تطبيق الويب (web app manifest)](https://developer.mozilla.org/docs/Web/Manifest). ويقبل سلسلة URL أو نسخة من `URL`.
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  manifest: 'https://nextjs.org/manifest.json',
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<link rel="manifest" href="https://nextjs.org/manifest.json" />
+```
+
+### `twitter`
+
+يضبط `twitter` البيانات الوصفية لبطاقات Twitter. يمكن أن تكون عناوين URL للصور مطلقة، أو نسبية عند ضبط [`metadataBase`](#metadatabase).
+
+اضبط `card` لاختيار نوع البطاقة. على سبيل المثال، استخدم `'summary_large_image'` لبطاقة ذات صورة كبيرة:
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Next.js',
+    description: 'The React Framework for the Web',
+    siteId: '1467726470533754880',
+    creator: '@nextjs',
+    creatorId: '1467726470533754880',
+    images: ['https://nextjs.org/og.png'],
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site:id" content="1467726470533754880" />
+<meta name="twitter:creator" content="@nextjs" />
+<meta name="twitter:creator:id" content="1467726470533754880" />
+<meta name="twitter:title" content="Next.js" />
+<meta name="twitter:description" content="The React Framework for the Web" />
+<meta name="twitter:image" content="https://nextjs.org/og.png" />
+```
+
+#### حقول Twitter
+
+تقبل جميع أنواع البطاقات هذه الحقول:
+
+| الحقل                                                   | المدخلات المقبولة                                                                              |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `card`                                                  | `'summary'` أو `'summary_large_image'` أو `'player'` أو `'app'`                                |
+| `site`, `siteId`, `creator`, `creatorId`, `description` | `string`                                                                                       |
+| `title`                                                 | `string` أو [كائن عنوان](#title)                                                               |
+| `images`                                                | سلسلة URL أو `URL` أو [واصف صورة](#twitter-image-descriptors) أو مصفوفة من هذه القيم           |
+
+إذا حُذف `card`، فإن المحلّل يستخدم `'summary_large_image'` عندما تُحسم `images` المقدَّمة إلى قائمة غير فارغة، وإلا يستخدم `'summary'`. اضبط `card` صراحةً عندما تحتاج إلى نوع بطاقة محدد.
+
+عند ضبط `openGraph`، يمكن لعنوانه ووصفه وصوره أن تملأ حقول Twitter الناقصة. وعند ضبط كائن `openGraph` أو `twitter`، يمكن أيضًا لعناوين المشاركة الاجتماعية وأوصافها الناقصة أن ترث قيمتَي `title` و`description` للمستند.
+
+#### بطاقات المشغّل (Player)
+
+بالنسبة إلى `card: 'player'`، قدّم عنوان URL لمشغّل الوسائط وعنوان URL للبثّ والأبعاد في `players`. استخدم مصفوفة من هذه الكائنات لتعدد المشغّلات:
+
+```tsx filename="app/layout.tsx | app/page.tsx" switcher
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  twitter: {
+    card: 'player',
+    players: {
+      playerUrl: 'https://example.com/player',
+      streamUrl: 'https://example.com/video.mp4',
+      width: 1280,
+      height: 720,
+    },
+  },
+}
+```
+
+```jsx filename="app/layout.jsx | app/page.jsx" switcher
+export const metadata = {
+  twitter: {
+    card: 'player',
+    players: {
+      playerUrl: 'https://example.com/player',
+      streamUrl: 'https://example.com/video.mp4',
+      width: 1280,
+      height: 720,
+    },
+  },
+}
+```
+
+جميع حقول المشغّل الأربعة مطلوبة. يقبل `playerUrl` و`streamUrl` سلاسل URL مطلقة أو نسخًا من `URL`؛ أما `width` و`height` فهما رقمان.
+
+#### بطاقات التطبيقات
+
+بالنسبة إلى `card: 'app'`، قدّم كائن `app`. وتقبل الخريطتان `id` و`url` المفاتيح الاختيارية `iphone` و`ipad` و`googleplay`:
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  twitter: {
+    card: 'app',
+    app: {
+      name: 'Example App',
+      id: {
+        iphone: '123456789',
+        ipad: '123456789',
+        googleplay: 'com.example.app',
+      },
+      url: { iphone: 'https://example.com/app' },
+    },
+  },
+}
+```
+
+| الحقل  | المدخلات المقبولة                                                                                    |
+| ------ | ---------------------------------------------------------------------------------------------------- |
+| `id`   | خريطة مطلوبة. تقبل معرّفات iPhone/iPad سلاسل نصية أو أرقامًا؛ وتقبل معرّفات Google Play سلاسل نصية. |
+| `url`  | خريطة اختيارية من سلاسل URL مطلقة أو نسخ من `URL`                                                    |
+| `name` | `string` اختياري، تشترك فيه جميع المنصات                                                             |
+
+#### واصفات صور Twitter
+
+تستخدم واصفات صور Twitter الحقول نفسها المستخدمة في [واصفات صور Open Graph](#open-graph-media-descriptors): `url` مطلوب، و`alt` و`secureUrl` و`type` و`width` و`height` اختيارية.
+
+### `viewport`
+
+> **مهمل**: الخيار `viewport` في `metadata` مهمل منذ Next.js 14. يُرجى استخدام [إعداد `viewport`](/docs/app/api-reference/functions/generate-viewport) بدلًا منه.
+
+### `verification`
+
+يدعم `verification` الحقول `google` و`yahoo` و`yandex` و`me`. ويقبل كل منها سلسلة نصية أو رقمًا أو مصفوفة من السلاسل/الأرقام. استخدم `other` لربط أسماء وسوم meta إضافية بصيغ القيم نفسها.
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  verification: {
+    google: 'google',
+    yandex: 'yandex',
+    yahoo: 'yahoo',
+    me: ['my-email', 'my-link'],
+    other: {
+      'custom-verification': 'custom-token',
+    },
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta name="google-site-verification" content="google" />
+<meta name="y_key" content="yahoo" />
+<meta name="yandex-verification" content="yandex" />
+<meta name="me" content="my-email" />
+<meta name="me" content="my-link" />
+<meta name="custom-verification" content="custom-token" />
+```
+
+### `appleWebApp`
+
+يضبط `appleWebApp` البيانات الوصفية لتطبيق الويب مثل العنوان وصور بدء التشغيل ونمط شريط الحالة. راجع [مرجع بيانات Safari الوصفية](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html) من Apple لمعرفة السلوك الخاص بكل منصة:
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  appleWebApp: {
+    title: 'Apple Web App',
+    statusBarStyle: 'black-translucent',
+    startupImage: [
+      '/assets/startup/apple-touch-startup-image-768x1004.png',
+      {
+        url: '/assets/startup/apple-touch-startup-image-1536x2008.png',
+        media: '(device-width: 768px) and (device-height: 1024px)',
+      },
+    ],
+  },
+}
+```
+
+يقبل `appleWebApp` القيمة `true` أو `false` أو كائنًا. تفعّل `true` إمكانية العمل بوصفه تطبيق ويب؛ وتحذف `false` البيانات الوصفية الخاصة بتطبيقات الويب من Apple. وحقول الكائن هي:
+
+| الحقل            | النوع                                                                | الافتراضي                         |
+| ---------------- | -------------------------------------------------------------------- | --------------------------------- |
+| `capable`        | `boolean`                                                            | `true` عند تقديم كائن             |
+| `title`          | `string`                                                             | لا شيء                            |
+| `startupImage`   | سلسلة URL أو `{ url: string, media?: string }` أو مصفوفة من أيٍّ منهما | لا شيء                            |
+| `statusBarStyle` | `'default'` أو `'black'` أو `'black-translucent'`                    | `'default'`                       |
+
+### `itunes`
+
+استخدم `itunes` لضبط [لافتة التطبيق الذكية (Smart App Banner)](https://developer.apple.com/documentation/webkit/promoting-apps-with-smart-app-banners) `apple-itunes-app`:
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  itunes: {
+    appId: 'myAppStoreID',
+    appArgument: 'myAppArgument',
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta
+  name="apple-itunes-app"
+  content="app-id=myAppStoreID, app-argument=myAppArgument"
+/>
+```
+
+`appId` سلسلة نصية مطلوبة. وتُحسم السلسلة الاختيارية `appArgument` باستخدام [`metadataBase`](#metadatabase) والمسار الحالي.
+
+### `alternates`
+
+يضيف `alternates` روابط لعنوان URL الأساسي (canonical) وللنسخ الأخرى من الصفحة، مثل الترجمات وخلاصة RSS:
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  alternates: {
+    canonical: { url: 'https://nextjs.org', title: 'Next.js' },
+    languages: {
+      'en-US': 'https://nextjs.org/en-US',
+      'de-DE': 'https://nextjs.org/de-DE',
+      'x-default': 'https://nextjs.org',
+    },
+    media: {
+      'only screen and (max-width: 600px)': 'https://nextjs.org/mobile',
+    },
+    types: {
+      'application/rss+xml': [
+        { url: 'https://nextjs.org/rss', title: 'RSS feed' },
+      ],
+    },
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<link rel="canonical" href="https://nextjs.org" title="Next.js" />
+<link rel="alternate" hreflang="en-US" href="https://nextjs.org/en-US" />
+<link rel="alternate" hreflang="de-DE" href="https://nextjs.org/de-DE" />
+<link rel="alternate" hreflang="x-default" href="https://nextjs.org" />
+<link
+  rel="alternate"
+  media="only screen and (max-width: 600px)"
+  href="https://nextjs.org/mobile"
+/>
+<link
+  rel="alternate"
+  type="application/rss+xml"
+  href="https://nextjs.org/rss"
+  title="RSS feed"
+/>
+```
+
+| الحقل       | المدخلات المقبولة                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| `canonical` | سلسلة URL أو `URL` أو `{ url: string \| URL, title?: string }`                              |
+| `languages` | خريطة من رموز اللغات (بما فيها `'x-default'`) إلى سلسلة URL أو `URL` أو مصفوفة واصفات        |
+| `media`     | خريطة من استعلامات الوسائط إلى سلسلة URL أو `URL` أو مصفوفة واصفات                           |
+| `types`     | خريطة من أنواع المحتوى إلى سلسلة URL أو `URL` أو مصفوفة واصفات                               |
+
+تستخدم الواصفات في الخرائط الصيغة `{ url: string | URL, title?: string }`. ويضيف `title` الاختياري في الواصف السمة `title` إلى الرابط. استخدم المصفوفات لتوفير عدة روابط لمفتاح الخريطة نفسه.
+
+### `appLinks`
+
+يصف `appLinks` وجهات الصفحة في التطبيقات الأصلية (native). اضبط المنصات التي يدعمها تطبيقك:
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  appLinks: {
+    ios: {
+      url: 'https://nextjs.org/ios',
+      app_store_id: 'app_store_id',
+    },
+    android: {
+      package: 'com.example.android/package',
+      app_name: 'app_name_android',
+    },
+    web: {
+      url: 'https://nextjs.org/web',
+      should_fallback: true,
+    },
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta property="al:ios:url" content="https://nextjs.org/ios" />
+<meta property="al:ios:app_store_id" content="app_store_id" />
+<meta property="al:android:package" content="com.example.android/package" />
+<meta property="al:android:app_name" content="app_name_android" />
+<meta property="al:web:url" content="https://nextjs.org/web" />
+<meta property="al:web:should_fallback" content="true" />
+```
+
+تقبل كل منصة واصفًا واحدًا أو مصفوفة واصفات. وحقول الواصف هي:
+
+| المنصة                                          | الحقول المطلوبة           | الحقول الاختيارية                                                    |
+| ----------------------------------------------- | ------------------------- | -------------------------------------------------------------------- |
+| `ios`, `iphone`, `ipad`                         | `url` (`string` أو `URL`) | `app_store_id` (`string` أو `number`)، `app_name` (`string`)         |
+| `android`                                       | `package` (`string`)      | `url` (`string` أو `URL`)، `class` (`string`)، `app_name` (`string`) |
+| `windows_phone`, `windows`, `windows_universal` | `url` (`string` أو `URL`) | `app_id` (`string`)، `app_name` (`string`)                           |
+| `web`                                           | `url` (`string` أو `URL`) | `should_fallback` (`boolean`)                                        |
+
+يُصدر كل حقل الوسم `al:<platform>:<field>`، مثل `al:iphone:app_name` أو `al:windows:app_id`.
+
+### `archives`
+
+يربط `archives` بمجموعة من السجلات أو المستندات أو المواد الأخرى ذات الأهمية التاريخية ([المصدر](https://www.w3.org/TR/2011/WD-html5-20110113/links.html#rel-archives)). ويقبل سلسلة نصية أو مصفوفة من السلاسل.
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  archives: ['https://nextjs.org/13'],
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<link rel="archives" href="https://nextjs.org/13" />
+```
+
+### `assets`
+
+يقبل `assets` سلسلة نصية أو مصفوفة من السلاسل.
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  assets: ['https://nextjs.org/assets'],
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<link rel="assets" href="https://nextjs.org/assets" />
+```
+
+### `bookmarks`
+
+يقبل `bookmarks` سلسلة نصية أو مصفوفة من السلاسل.
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  bookmarks: ['https://nextjs.org/13'],
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<link rel="bookmarks" href="https://nextjs.org/13" />
+```
+
+### `pagination`
+
+يربط `pagination` بالصفحتين السابقة والتالية في تسلسل. ويقبل كل من الحقلين `previous` و`next` سلسلة نصية أو `URL`، ويُصدران الرابطين `rel="prev"` و`rel="next"`.
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  pagination: {
+    previous: 'https://nextjs.org/blog?page=1',
+    next: 'https://nextjs.org/blog?page=3',
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<link rel="prev" href="https://nextjs.org/blog?page=1" />
+<link rel="next" href="https://nextjs.org/blog?page=3" />
+```
+
+### `abstract`
+
+يقبل `abstract` سلسلة نصية ويُصدر `<meta name="abstract" content="..." />`. يُفضَّل استخدام [`description`](#description) الذي يحل محل هذا الحقل.
+
+### `classification`
+
+يقبل `classification` سلسلة نصية ويُصدر `<meta name="classification" content="..." />`.
+
+### `category`
+
+يقبل `category` سلسلة نصية ويُصدر وسم meta باسم `category`.
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  category: 'technology',
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta name="category" content="technology" />
+```
+
+### `facebook`
+
+يقبل `facebook.appId` سلسلة نصية؛ ويقبل `facebook.admins` سلسلة نصية أو مصفوفة سلاسل. قدّم `appId` ومصفوفة `admins` معًا لإصدار مجموعتي الوسوم. راجع [مرجع Facebook](https://developers.facebook.com/docs/plugins/comments/#moderation-setup-instructions) لمعرفة متطلبات المنصة.
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  facebook: {
+    appId: '12345678',
+    admins: ['12345678', '87654321'],
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta property="fb:app_id" content="12345678" />
+<meta property="fb:admins" content="12345678" />
+<meta property="fb:admins" content="87654321" />
+```
+
+### `pinterest`
+
+استخدم `pinterest.richPin` لتفعيل [Pinterest Rich Pins](https://developers.pinterest.com/docs/web-features/rich-pins-overview/) أو تعطيلها. ويقبل قيمة منطقية أو سلسلة نصية ويُصدر وسم meta باسم `pinterest-rich-pin`.
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  pinterest: {
+    richPin: true,
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta property="pinterest-rich-pin" content="true" />
+```
+
+### `other`
+
+استخدم `other` لوسوم meta المسمّاة المخصصة. يمكن أن تكون القيم سلاسل نصية أو أرقامًا أو مصفوفات من أيٍّ منهما. وتُصدر المصفوفات عدة وسوم بالاسم نفسه:
+
+```jsx filename="layout.js | page.js"
+export const metadata = {
+  other: {
+    custom: ['meta1', 'meta2'],
+  },
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta name="custom" content="meta1" /> <meta name="custom" content="meta2" />
+```
+
+## الأنواع
+
+يمكنك إضافة أمان الأنواع إلى بياناتك الوصفية باستخدام النوع `Metadata`. وإذا كنت تستخدم [إضافة TypeScript المدمجة](/docs/app/api-reference/config/typescript) في بيئة التطوير المتكاملة (IDE)، فلا حاجة إلى إضافة النوع يدويًا، لكن يمكنك إضافته صراحةً إن أردت.
+
+### الكائن `metadata`
+
+```tsx filename="layout.tsx | page.tsx"
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Next.js',
+}
+```
+
+### الدالة `generateMetadata`
+
+#### دالة عادية
+
+```tsx filename="layout.tsx | page.tsx"
+import type { Metadata } from 'next'
+
+export function generateMetadata(): Metadata {
+  return {
+    title: 'Next.js',
+  }
+}
+```
+
+#### دالة غير متزامنة
+
+```tsx filename="layout.tsx | page.tsx"
+import type { Metadata } from 'next'
+
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: 'Next.js',
+  }
+}
+```
+
+#### مع خصائص المقطع
+
+```tsx filename="layout.tsx | page.tsx"
+import type { Metadata } from 'next'
+
+type Props = {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+export function generateMetadata({ params, searchParams }: Props): Metadata {
+  return {
+    title: 'Next.js',
+  }
+}
+
+export default function Page({ params, searchParams }: Props) {}
+```
+
+#### مع البيانات الوصفية للأب
+
+```tsx filename="layout.tsx | page.tsx"
+import type { Metadata, ResolvingMetadata } from 'next'
+
+export async function generateMetadata(
+  { params, searchParams }: Props,
+  parent: ResolvingMetadata
+): Promise<Metadata> {
+  return {
+    title: 'Next.js',
+  }
+}
+```
+
+#### مشاريع JavaScript
+
+في مشاريع JavaScript، يمكنك استخدام JSDoc لإضافة أمان الأنواع.
+
+```js filename="layout.js | page.js"
+/** @type {import("next").Metadata} */
+export const metadata = {
+  title: 'Next.js',
+}
+```
+
+## البيانات الوصفية غير المدعومة
+
+المفتاحان القديمان في المستوى الأعلى `apple-touch-fullscreen` و`apple-touch-icon-precomposed` مهملان ولا يقبلان قيمًا. استخدم `appleWebApp` و`icons.apple` على التوالي. أما `rel` في واصف الأيقونة فهي سمة رابط منفصلة.
+
+أنواع البيانات الوصفية التالية ليس لها دعم مدمج حاليًا. لكن يمكن مع ذلك تصييرها في التخطيط أو الصفحة نفسها.
+
+| البيانات الوصفية              | التوصية                                                                                                                                                                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<meta http-equiv="...">`     | استخدم ترويسات HTTP المناسبة عبر [`redirect()`](/docs/app/api-reference/functions/redirect) أو [الوكيل (Proxy)](/docs/app/api-reference/file-conventions/proxy#nextresponse) أو [ترويسات الأمان](/docs/app/api-reference/config/next-config-js/headers) |
+| `<base>`                      | صيّر الوسم في التخطيط أو الصفحة نفسها.                                                                                                                                                                                                       |
+| `<noscript>`                  | صيّر الوسم في التخطيط أو الصفحة نفسها.                                                                                                                                                                                                       |
+| `<style>`                     | اعرف المزيد عن [التنسيق في Next.js](/docs/app/getting-started/css).                                                                                                                                                                          |
+| `<script>`                    | اعرف المزيد عن [استخدام السكربتات](/docs/app/guides/scripts).                                                                                                                                                                                |
+| `<link rel="stylesheet" />`   | استورد (`import`) أوراق الأنماط مباشرةً في التخطيط أو الصفحة نفسها.                                                                                                                                                                          |
+| `<link rel="preload" />`      | استخدم [دالة preload من ReactDOM](#link-relpreload)                                                                                                                                                                                          |
+| `<link rel="preconnect" />`   | استخدم [دالة preconnect من ReactDOM](#link-relpreconnect)                                                                                                                                                                                    |
+| `<link rel="dns-prefetch" />` | استخدم [دالة prefetchDNS من ReactDOM](#link-reldns-prefetch)                                                                                                                                                                                 |
+
+## تلميحات الموارد (Resource hints)
+
+للسمة `rel` في العنصر `<link>` عدد من الكلمات المفتاحية التي يمكن استخدامها لإعطاء المتصفح تلميحًا بأن موردًا خارجيًا سيلزم على الأرجح. ويستخدم المتصفح هذه المعلومات لتطبيق تحسينات التحميل المسبق بحسب الكلمة المفتاحية.
+
+ورغم أن واجهة Metadata API لا تدعم هذه التلميحات مباشرةً، يمكنك استخدام [دوال `ReactDOM`](https://github.com/facebook/react/pull/26237) الجديدة لإدراجها بأمان في `<head>` المستند.
+
+```tsx filename="app/preload-resources.tsx" switcher
+'use client'
+
+import ReactDOM from 'react-dom'
+
+export function PreloadResources() {
+  ReactDOM.preload('...', { as: '...' })
+  ReactDOM.preconnect('...', { crossOrigin: '...' })
+  ReactDOM.prefetchDNS('...')
+
+  return '...'
+}
+```
+
+```jsx filename="app/preload-resources.js" switcher
+'use client'
+
+import ReactDOM from 'react-dom'
+
+export function PreloadResources() {
+  ReactDOM.preload('...', { as: '...' })
+  ReactDOM.preconnect('...', { crossOrigin: '...' })
+  ReactDOM.prefetchDNS('...')
+
+  return '...'
+}
+```
+
+### `<link rel="preload">`
+
+ابدأ تحميل مورد مبكرًا في دورة حياة تصيير الصفحة (في المتصفح). [توثيق MDN](https://developer.mozilla.org/docs/Web/HTML/Attributes/rel/preload).
+
+```tsx
+ReactDOM.preload(href: string, options: { as: string })
+```
+
+```html filename="<head> output" hideLineNumbers
+<link rel="preload" href="..." as="..." />
+```
+
+### `<link rel="preconnect">`
+
+ابدأ استباقيًا اتصالًا بأصل (origin). [توثيق MDN](https://developer.mozilla.org/docs/Web/HTML/Attributes/rel/preconnect).
+
+```tsx
+ReactDOM.preconnect(href: string, options?: { crossOrigin?: string })
+```
+
+```html filename="<head> output" hideLineNumbers
+<link rel="preconnect" href="..." crossorigin />
+```
+
+### `<link rel="dns-prefetch">`
+
+حاول حسم اسم النطاق قبل طلب الموارد. [توثيق MDN](https://developer.mozilla.org/docs/Web/HTML/Attributes/rel/dns-prefetch).
+
+```tsx
+ReactDOM.prefetchDNS(href: string)
+```
+
+```html filename="<head> output" hideLineNumbers
+<link rel="dns-prefetch" href="..." />
+```
+
+> **معلومة مفيدة**:
+>
+> - هذه الدوال مدعومة حاليًا في مكوّنات العميل فقط، وهي ما تزال تُصيَّر من جهة الخادم عند التحميل الأول للصفحة.
+> - تتعامل ميزات Next.js المدمجة مثل `next/font` و`next/image` و`next/script` مع تلميحات الموارد ذات الصلة تلقائيًا.
+
+## السلوك
+
+### الحقول الافتراضية
+
+هناك وسما `meta` افتراضيان يُضافان دائمًا حتى لو لم يعرّف المسار بيانات وصفية:
+
+- [وسم meta charset](https://developer.mozilla.org/docs/Web/HTML/Element/meta#attr-charset) يحدد ترميز الأحرف للموقع.
+- [وسم meta viewport](https://developer.mozilla.org/docs/Web/HTML/Viewport_meta_tag) يحدد عرض منفذ العرض ومقياسه للموقع ليتكيف مع الأجهزة المختلفة.
+
+```html
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+```
+
+> **معلومة مفيدة**: يمكنك تخصيص وسم meta viewport الافتراضي باستخدام [الكائن `viewport` أو الدالة `generateViewport`](/docs/app/api-reference/functions/generate-viewport).
+
+### بثّ البيانات الوصفية
+
+يتيح بثّ البيانات الوصفية لـ Next.js تصيير الواجهة الأولية وإرسالها إلى المتصفح دون انتظار اكتمال `generateMetadata`.
+
+عندما يكتمل `generateMetadata`، تُلحق وسوم البيانات الوصفية الناتجة بالوسم `<body>`. وقد تحققنا من أن الروبوتات التي تنفّذ JavaScript وتفحص DOM بالكامل (مثل `Googlebot`) تفسّر البيانات الوصفية تفسيرًا صحيحًا.
+
+أما **الروبوتات المقتصرة على HTML** التي لا تستطيع تنفيذ JavaScript (مثل `facebookexternalhit`)، فينتظر Next.js اكتمال `generateMetadata` قبل بدء الاستجابة. وتكون البيانات الوصفية الناتجة متاحة في الوسم `<head>`. وبعد أن يكتمل `generateMetadata`، يمكن لـ Next.js بدء الاستجابة وبثّ بقية محتوى الصفحة.
+
+يكتشف Next.js **الروبوتات المقتصرة على HTML** تلقائيًا بفحص ترويسة User Agent. ويمكنك استخدام الخيار [`htmlLimitedBots`](/docs/app/api-reference/config/next-config-js/htmlLimitedBots) في ملف إعداد Next.js لتجاوز [قائمة User Agent](https://github.com/vercel/next.js/blob/canary/packages/next/src/shared/lib/router/utils/html-bots.ts) الافتراضية.
+
+لتعطيل بثّ البيانات الوصفية بالكامل:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const config: NextConfig = {
+  htmlLimitedBots: /.*/,
+}
+
+export default config
+```
+
+```js filename="next.config.js" switcher
+module.exports = {
+  htmlLimitedBots: /.*/,
+}
+```
+
+يحسّن بثّ البيانات الوصفية الأداء المُدرَك بتقليل [TTFB](https://developer.mozilla.org/docs/Glossary/Time_to_first_byte) ويمكن أن يساعد في خفض زمن [LCP](https://developer.mozilla.org/docs/Glossary/Largest_contentful_paint).
+
+قد يؤدي تجاوز `htmlLimitedBots` إلى أزمنة استجابة أطول. وبثّ البيانات الوصفية ميزة متقدمة، والإعداد الافتراضي كافٍ في معظم الحالات.
+
+### مع Cache Components
+
+عند تفعيل [Cache Components](/docs/app/getting-started/caching)، يتبع `generateMetadata` القواعد نفسها التي تتبعها المكوّنات الأخرى. فإذا كانت البيانات الوصفية تقرأ بيانات وقت التشغيل (`cookies()` و`headers()` و`params` و`searchParams`) أو تجلب بيانات غير مخزّنة مؤقتًا، فإنها تؤجَّل إلى وقت الطلب.
+
+وتعتمد طريقة تعامل Next.js مع ذلك على بقية صفحتك:
+
+- **إذا كانت أجزاء أخرى مؤجَّلة أيضًا إلى وقت الطلب**: يولّد العرض المسبق هيكلًا ثابتًا (static shell)، وتُبثّ البيانات الوصفية مع المحتوى المؤجَّل الآخر.
+- **إذا كان ما عدا ذلك من الصفحة أو التخطيط قابلًا للعرض المسبق بالكامل**: يتطلب Next.js اختيارًا صريحًا: خزّن البيانات مؤقتًا إن أمكن، أو أشِر إلى أن التصيير المؤجَّل مقصود.
+
+بثّ البيانات الوصفية وقت التشغيل بينما بقية الصفحة قابلة للعرض المسبق بالكامل ليس شائعًا. ولضمان أن يكون هذا السلوك مقصودًا، يُرمى خطأ يبيّن الصفحة أو التخطيط الذي يحتاج إلى المعالجة.
+
+لحل ذلك، لديك خياران. إذا كانت البيانات الوصفية تعتمد على بيانات خارجية لا على بيانات وقت التشغيل، فاستخدم `use cache`:
+
+```tsx filename="app/page.tsx" highlight={2}
+export async function generateMetadata() {
+  'use cache'
+  const { title, description } = await db.query('site-metadata')
+  return { title, description }
+}
+```
+
+وإذا كانت البيانات الوصفية تتطلب فعلًا بيانات وقت التشغيل، فأضف مكوّن علامة ديناميكية (dynamic marker) إلى صفحتك:
+
+```tsx filename="app/page.tsx" highlight={11-14,19,31}
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+import { connection } from 'next/server'
+
+export async function generateMetadata() {
+  const token = (await cookies()).get('token')?.value
+  // ... use token to fetch personalized metadata
+  return { title: 'Personalized Title' }
+}
+
+const Connection = async () => {
+  await connection()
+  return null
+}
+
+async function DynamicMarker() {
+  return (
+    <Suspense fallback={null}>
+      <Connection />
+    </Suspense>
+  )
+}
+
+export default function Page() {
+  // DO NOT place await connection() here
+  // doing so prevents the article tag content from
+  // being included in the static shell
+  return (
+    <>
+      <article>Static content</article>
+      <DynamicMarker />
+    </>
+  )
+}
+```
+
+لا يصيّر المكوّن `DynamicMarker` شيئًا، لكنه يخبر Next.js بأن الصفحة تحتوي على محتوى ديناميكي مقصود. ويتيح [المحتوى البديل الفارغ](/docs/app/guides/streaming#choosing-a-fallback) له عرض المحتوى الثابت عرضًا مسبقًا دون إضافة واجهة تحميل للعلامة.
+
+راجع [Next.js encountered runtime data in `generateMetadata()`](/docs/messages/blocking-prerender-metadata-runtime) و[Next.js encountered uncached data in `generateMetadata()`](/docs/messages/blocking-prerender-metadata-dynamic) لمعرفة جميع خيارات الإصلاح والمفاضلات.
+
+### الترتيب
+
+تُقيَّم البيانات الوصفية بالترتيب، بدءًا من المقطع الجذر نزولًا إلى المقطع الأقرب إلى المقطع الأخير `page.js`. على سبيل المثال:
+
+1. `app/layout.tsx` (التخطيط الجذر)
+2. `app/blog/layout.tsx` (تخطيط المدوّنة المتداخل)
+3. `app/blog/[slug]/page.tsx` (صفحة المدوّنة)
+
+### الدمج
+
+بحسب [ترتيب التقييم](#ordering)، تُدمج كائنات Metadata المصدَّرة من عدة مقاطع في المسار نفسه دمجًا **سطحيًا** لتكوّن البيانات الوصفية النهائية للمسار. و**تُستبدل** المفاتيح المكررة بحسب ترتيبها.
+
+وهذا يعني أن البيانات الوصفية ذات الحقول المتداخلة مثل [`openGraph`](/docs/app/api-reference/functions/generate-metadata#opengraph) و[`robots`](/docs/app/api-reference/functions/generate-metadata#robots) المعرَّفة في مقطع سابق **يكتب فوقها** آخر مقطع يعرّفها.
+
+الحقل `other` استثناء: تُدمج أسماء وسومه المخصصة عبر المقاطع. وعندما يقدّم مقطعان اسم الوسم المخصص نفسه، تحل القيمة اللاحقة محل القيمة السابقة لذلك الاسم.
+
+#### الكتابة فوق الحقول
+
+```jsx filename="app/layout.js"
+export const metadata = {
+  title: 'Acme',
+  openGraph: {
+    title: 'Acme',
+    description: 'Acme is a...',
+  },
+}
+```
+
+```jsx filename="app/blog/page.js"
+export const metadata = {
+  title: 'Blog',
+  openGraph: {
+    title: 'Blog',
+  },
+}
+
+// Output:
+// <title>Blog</title>
+// <meta property="og:title" content="Blog" />
+```
+
+في المثال أعلاه:
+
+- **يُستبدل** `title` من `app/layout.js` بـ `title` في `app/blog/page.js`.
+- **تُستبدل** جميع حقول `openGraph` من `app/layout.js` في `app/blog/page.js` لأن `app/blog/page.js` يضبط البيانات الوصفية `openGraph`. لاحظ غياب `openGraph.description`.
+
+إذا أردت مشاركة بعض الحقول المتداخلة بين المقاطع مع الكتابة فوق حقول أخرى، فيمكنك استخراجها إلى متغير منفصل:
+
+```jsx filename="app/shared-metadata.js"
+export const openGraphImage = { images: ['http://...'] }
+```
+
+```jsx filename="app/page.js"
+import { openGraphImage } from './shared-metadata'
+
+export const metadata = {
+  openGraph: {
+    ...openGraphImage,
+    title: 'Home',
+  },
+}
+```
+
+```jsx filename="app/about/page.js"
+import { openGraphImage } from '../shared-metadata'
+
+export const metadata = {
+  openGraph: {
+    ...openGraphImage,
+    title: 'About',
+  },
+}
+```
+
+في المثال أعلاه، تُشارَك صورة OG بين `app/layout.js` و`app/about/page.js` بينما تختلف العناوين.
+
+#### وراثة الحقول
+
+```jsx filename="app/layout.js"
+export const metadata = {
+  title: 'Acme',
+  openGraph: {
+    title: 'Acme',
+    description: 'Acme is a...',
+  },
+}
+```
+
+```jsx filename="app/about/page.js"
+export const metadata = {
+  title: 'About',
+}
+
+// Output:
+// <title>About</title>
+// <meta property="og:title" content="Acme" />
+// <meta property="og:description" content="Acme is a..." />
+```
+
+**ملاحظات**
+
+- **يُستبدل** `title` من `app/layout.js` بـ `title` في `app/about/page.js`.
+- **تُورَّث** جميع حقول `openGraph` من `app/layout.js` في `app/about/page.js` لأن `app/about/page.js` لا يضبط البيانات الوصفية `openGraph`.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v15.2.0` | أُضيف دعم البثّ إلى `generateMetadata`.                                                                                                                 |
+| `v14.0.0` | أُهملت `viewport` و`themeColor` و`colorScheme` لصالح [إعداد `viewport`](/docs/app/api-reference/functions/generate-viewport).                           |
+| `v13.2.0` | أُضيفت `metadata` و`generateMetadata`.                                                                                                                  |

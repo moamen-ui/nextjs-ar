@@ -1,0 +1,52 @@
+---
+title: turbopackRustReactCompiler
+description: استخدم النسخة الأصلية المكتوبة بلغة Rust من React Compiler مع Turbopack بدلًا من تحويل Babel.
+version: experimental
+---
+
+يفعّل الخيار `experimental.turbopackRustReactCompiler` النسخة الأصلية المكتوبة بلغة Rust من [React Compiler](/docs/app/api-reference/config/next-config-js/reactCompiler)، ويشغّلها مباشرةً داخل Turbopack بوصفها شيفرة أصلية، بدلًا من تشغيلها عبر Node.js كما يحدث في نسخة Babel المعتادة. وينتج عن ذلك عادةً تحسّن ملحوظ في الأداء.
+
+أُطلق هذا الخيار بصفة تجريبية لجمع الملاحظات قبل أن يصبح هو الافتراضي.
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  // Enable the React Compiler
+  reactCompiler: true,
+  experimental: {
+    // Use the Rust port instead of the Babel transform
+    turbopackRustReactCompiler: true,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Enable the React Compiler
+  reactCompiler: true,
+  experimental: {
+    // Use the Rust port instead of the Babel transform
+    turbopackRustReactCompiler: true,
+  },
+}
+
+module.exports = nextConfig
+```
+
+## معلومة مفيدة
+
+> - يتطلب هذا الخيار تفعيل [`reactCompiler`](/docs/app/api-reference/config/next-config-js/reactCompiler). فهو يحدد أي تنفيذ يعمل، لكنه لا يشغّل المصرِّف بنفسه.
+> - هذا الخيار مدعوم مع Turbopack فقط. استخدامه مع webpack يرمي خطأً.
+> - عند تفعيله، لا تحتاج إلى تثبيت `babel-plugin-react-compiler`. إذ يعمل مصرِّف Rust بوصفه شيفرة أصلية داخل Turbopack.
+
+راجع [توثيق الخيار `reactCompiler`](/docs/app/api-reference/config/next-config-js/reactCompiler) لمعرفة تفاصيل استخدام المصرِّف.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| `v16.3.0` | إضافة الخيار التجريبي `turbopackRustReactCompiler` لـ React Compiler الأصلي المكتوب بلغة Rust.  |

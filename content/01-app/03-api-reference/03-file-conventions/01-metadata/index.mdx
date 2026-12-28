@@ -1,0 +1,17 @@
+---
+title: مرجع API لملفات البيانات الوصفية
+nav_title: ملفات البيانات الوصفية
+description: توثيق API لاصطلاحات ملفات البيانات الوصفية.
+---
+
+يتناول هذا القسم من التوثيق **اصطلاحات ملفات البيانات الوصفية**. يمكنك تعريف البيانات الوصفية المعتمدة على الملفات بإضافة ملفات بيانات وصفية خاصة إلى مقاطع المسار (route segments).
+
+يمكن تعريف كل اصطلاح ملف باستخدام ملف ثابت (مثل `opengraph-image.jpg`)، أو بصيغة ديناميكية تستخدم الشيفرة لتوليد الملف (مثل `opengraph-image.js`).
+
+بمجرد تعريف الملف، يقدّمه Next.js تلقائيًا (مع إضافة تجزئات (hashes) في الإنتاج لأغراض التخزين المؤقت) ويحدّث عناصر head ذات الصلة بالبيانات الوصفية الصحيحة، مثل عنوان URL للأصل ونوع الملف وحجم الصورة.
+
+> **معلومة مفيدة**:
+>
+> - تتجاوز البيانات الوصفية الصريحة `openGraph.images` أو `twitter.images` في الصفحة الصور المعتمدة على الملفات المقابلة لها، بما في ذلك الملفات الموجودة في المقطع نفسه. راجع [أسبقية الصور](/docs/app/api-reference/file-conventions/metadata/opengraph-image#precedence-with-metadata-exports).
+> - تُخزَّن مؤقتًا بشكل افتراضي معالجات المسار (Route Handlers) الخاصة مثل [`sitemap.ts`](/docs/app/api-reference/file-conventions/metadata/sitemap) و[`opengraph-image.tsx`](/docs/app/api-reference/file-conventions/metadata/opengraph-image) و[`icon.tsx`](/docs/app/api-reference/file-conventions/metadata/app-icons)، وغيرها من [ملفات البيانات الوصفية](/docs/app/api-reference/file-conventions/metadata).
+> - إذا استخدمتها مع [`proxy.ts`](/docs/app/api-reference/file-conventions/proxy)، فاحرص على [ضبط matcher](/docs/app/api-reference/file-conventions/proxy#matcher) لاستبعاد ملفات البيانات الوصفية.

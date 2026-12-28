@@ -1,0 +1,816 @@
+---
+title: proxy.js
+description: مرجع API للملف proxy.js.
+related:
+  title: اعرف المزيد عن الوكيل (Proxy)
+  links:
+    - app/api-reference/functions/next-request
+    - app/api-reference/functions/next-response
+---
+
+> **ملاحظة**: اصطلاح الملف `middleware` مهمل وقد أُعيدت تسميته إلى `proxy`. راجع [الترحيل إلى Proxy](#migration-to-proxy) لمزيد من التفاصيل.
+
+يُستخدم الملف `proxy.js|ts` لكتابة [الوكيل (Proxy)](/docs/app/getting-started/proxy) وتشغيل شيفرة على الخادم قبل اكتمال الطلب. وبعد ذلك، بناءً على الطلب الوارد، يمكنك تعديل الاستجابة عن طريق إعادة الكتابة (rewrite) أو إعادة التوجيه أو تعديل ترويسات الطلب أو الاستجابة، أو الرد مباشرةً.
+
+يُنفَّذ Proxy قبل تصيير المسارات. وهو مفيد بشكل خاص لتنفيذ منطق مخصص من جهة الخادم مثل المصادقة أو التسجيل (logging) أو معالجة عمليات إعادة التوجيه.
+
+> **معلومة مفيدة**:
+>
+> صُمّم Proxy ليُستدعى بمعزل عن شيفرة التصيير، وفي الحالات المحسّنة يُنشر على شبكة CDN لمعالجة إعادة التوجيه وإعادة الكتابة بسرعة، لذا لا ينبغي أن تحاول الاعتماد على وحدات مشتركة أو متغيرات عامة (globals).
+>
+> راجع [قيود Proxy](/docs/app/getting-started/proxy#limitations) لمعرفة التوجيهات غير المدعومة وسلوك التخزين المؤقت.
+>
+> لتمرير معلومات من Proxy إلى تطبيقك، استخدم [الترويسات](#setting-headers) أو [ملفات تعريف الارتباط](#using-cookies) أو [عمليات إعادة الكتابة](/docs/app/api-reference/functions/next-response#rewrite) أو [عمليات إعادة التوجيه](/docs/app/api-reference/functions/next-response#redirect) أو عنوان URL.
+
+أنشئ ملف `proxy.ts` (أو `.js`) في جذر المشروع، أو داخل `src` إن وُجد، بحيث يكون في المستوى نفسه مع `pages` أو `app`.
+
+إذا خصّصت [`pageExtensions`](/docs/app/api-reference/config/next-config-js/pageExtensions)، على سبيل المثال إلى `.page.ts` أو `.page.js`، فسمِّ ملفك `proxy.page.ts` أو `proxy.page.js` وفقًا لذلك.
+
+```tsx filename="proxy.ts" switcher
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+// This function can be marked `async` if using `await` inside
+export function proxy(request: NextRequest) {
+  return NextResponse.redirect(new URL('/home', request.url))
+}
+
+export const config = {
+  matcher: '/about/:path*',
+}
+```
+
+```js filename="proxy.js" switcher
+import { NextResponse } from 'next/server'
+
+// This function can be marked `async` if using `await` inside
+export function proxy(request) {
+  return NextResponse.redirect(new URL('/home', request.url))
+}
+
+export const config = {
+  matcher: '/about/:path*',
+}
+```
+
+## التصديرات
+
+### دالة Proxy
+
+يجب أن يصدّر الملف دالة واحدة، إما كتصدير افتراضي أو باسم `proxy`. لاحظ أنه لا يُدعم وجود أكثر من proxy واحد في الملف نفسه.
+
+```js filename="proxy.js"
+// Example of default export
+export default function proxy(request) {
+  // Proxy logic
+}
+```
+
+### كائن الإعداد (اختياري)
+
+اختياريًا، يمكن تصدير كائن إعداد إلى جانب دالة Proxy. ويتضمن هذا الكائن [matcher](#matcher) لتحديد المسارات التي ينطبق عليها Proxy.
+
+### Matcher
+
+يتيح لك الخيار `matcher` استهداف مسارات محددة ليعمل Proxy عليها.
+
+بدون `matcher`، يعمل Proxy على **كل طلب**، بما في ذلك الملفات الثابتة (`_next/static`) وتحسينات الصور (`_next/image`) والأصول الموجودة في المجلد `public/`. فكّر في استخدام [نمط مطابقة سالب](#negative-matching) لاستبعاد هذه المسارات، وإلا فقد يمنع منطق المصادقة أو إعادة التوجيه تحميل ملفات CSS أو JS أو الصور عن غير قصد.
+
+يمكنك تحديد المسارات بعدة طرق:
+
+- لمسار واحد: استخدم سلسلة نصية مباشرةً لتعريف المسار، مثل `'/about'`.
+- لعدة مسارات: استخدم مصفوفة لسرد عدة مسارات، مثل `matcher: ['/about', '/contact']`، مما يطبّق Proxy على `/about` و`/contact` معًا.
+
+```js filename="proxy.js"
+export const config = {
+  matcher: ['/about/:path*', '/dashboard/:path*'],
+}
+```
+
+بالإضافة إلى ذلك، يدعم الخيار `matcher` تحديدات مسارات معقدة باستخدام التعابير النمطية (regular expressions). فعلى سبيل المثال، يمكنك استبعاد مسارات معينة باستخدام matcher يعتمد على تعبير نمطي:
+
+```js filename="proxy.js"
+export const config = {
+  matcher: [
+    // Exclude API routes, static files, image optimizations, and .png files
+    '/((?!api|_next/static|_next/image|.*\\.png$).*)',
+  ],
+}
+```
+
+يتيح ذلك تحكمًا دقيقًا في المسارات التي تُضمَّن أو تُستبعد.
+
+يقبل الخيار `matcher` مصفوفة من الكائنات ذات المفاتيح التالية:
+
+- `source`: المسار أو النمط المستخدم لمطابقة مسارات الطلبات. ويمكن أن يكون سلسلة نصية لمطابقة المسار مباشرةً أو نمطًا لمطابقة أكثر تعقيدًا.
+- `locale` (اختياري): قيمة منطقية تؤدي، عند ضبطها على `false`، إلى تجاهل التوجيه المعتمد على اللغة المحلية (locale) في مطابقة المسار.
+- `has` (اختياري): يحدد شروطًا مبنية على وجود عناصر معينة في الطلب مثل الترويسات أو معاملات الاستعلام أو ملفات تعريف الارتباط (cookies).
+- `missing` (اختياري): يركّز على الشروط التي تغيب فيها عناصر معينة من الطلب، مثل غياب الترويسات أو ملفات تعريف الارتباط.
+
+```js filename="proxy.js"
+export const config = {
+  matcher: [
+    {
+      source: '/api/:path*',
+      locale: false,
+      has: [
+        { type: 'header', key: 'Authorization', value: 'Bearer Token' },
+        { type: 'query', key: 'userId', value: '123' },
+      ],
+      missing: [{ type: 'cookie', key: 'session', value: 'active' }],
+    },
+  ],
+}
+```
+
+أنماط مسار `source`:
+
+1. يجب أن تبدأ بـ `/`
+2. يمكن أن تتضمن معاملات مسماة: يتطلب `/about/:path` مقطعًا واحدًا بعد `/about`. فهو يطابق `/about/a` و`/about/b`، لكنه لا يطابق `/about` ولا `/about/a/c`
+3. يمكن أن تحتوي المعاملات المسماة (التي تبدأ بـ `:`) على مُعدِّلات: يطابق `/about/:path*` المسار `/about/a/b/c` لأن `*` تعني _صفرًا أو أكثر_. وتعني `?` _صفرًا أو واحدًا_، وتعني `+` _واحدًا أو أكثر_
+4. يمكن استخدام التعابير النمطية بين قوسين: يطابق `/about/(.*)` المسار `/about/team`، لكنه، بخلاف `/about/:path*`، يتطلب شرطة مائلة بعد `/about`
+5. تُطابَق المسارات كما كُتبت: يطابق `/about` المسار `/about` لكنه لا يطابق `/about/team` ولا `/blog/about`. استخدم `/about/:path*` لمطابقة `/about` ومساراته الفرعية
+
+اقرأ المزيد من التفاصيل في توثيق [path-to-regexp](https://github.com/pillarjs/path-to-regexp#path-to-regexp-1).
+
+> **معلومة مفيدة**:
+>
+> - يجب أن تكون قيم `matcher` ثوابت حتى يمكن تحليلها تحليلًا ثابتًا وقت البناء. وستُتجاهل القيم الديناميكية مثل المتغيرات.
+
+## المعاملات
+
+يستدعي Next.js دالة Proxy بوسيطين هما [`request`](#request) و[`event`](#event)، بهذا الترتيب. صرّح فقط بما تستخدمه منهما.
+
+### `request`
+
+المعامل الأول هو نسخة من `NextRequest`، التي تمثل طلب HTTP الوارد.
+
+```tsx filename="proxy.ts" switcher
+import type { NextRequest } from 'next/server'
+
+export function proxy(request: NextRequest) {
+  // Proxy logic goes here
+}
+```
+
+```js filename="proxy.js" switcher
+export function proxy(request) {
+  // Proxy logic goes here
+}
+```
+
+### `event`
+
+المعامل الثاني هو نسخة من `NextFetchEvent`. ويوفر دالة واحدة هي `waitUntil(promise)`، تُبقي استدعاء Proxy حيًا حتى يستقر الوعد (promise)، بحيث يمكن للأعمال الخلفية مثل التسجيل أو التحليلات أن تنتهي بعد إرسال الاستجابة. راجع [`waitUntil` و`NextFetchEvent`](#waituntil-and-nextfetchevent) للاطلاع على مثال كامل.
+
+```tsx filename="proxy.ts" switcher
+import type { NextFetchEvent, NextRequest } from 'next/server'
+
+export function proxy(request: NextRequest, event: NextFetchEvent) {
+  event.waitUntil(
+    fetch('https://example.com/log', {
+      method: 'POST',
+      body: JSON.stringify({ pathname: request.nextUrl.pathname }),
+    })
+  )
+}
+```
+
+```js filename="proxy.js" switcher
+export function proxy(request, event) {
+  event.waitUntil(
+    fetch('https://example.com/log', {
+      method: 'POST',
+      body: JSON.stringify({ pathname: request.nextUrl.pathname }),
+    })
+  )
+}
+```
+
+### النوع `NextProxy`
+
+إذا كنت تفضل صيغة مختصرة، يمكنك استخدام النوع `NextProxy`. فهو يستنتج أنواع المعاملات لكلٍّ من `request` (`NextRequest`) و`event` (`NextFetchEvent`) تلقائيًا:
+
+```tsx filename="proxy.ts"
+import type { NextProxy } from 'next/server'
+
+export const proxy: NextProxy = (request, event) => {
+  event.waitUntil(Promise.resolve())
+  return Response.json({ pathname: request.nextUrl.pathname })
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - `NextRequest` نوع يمثل طلبات HTTP الواردة في Proxy الخاص بـ Next.js، بينما [`NextResponse`](#nextresponse) صنف (class) يُستخدم للتعامل مع استجابات HTTP وإرسالها.
+
+## NextResponse
+
+تتيح لك واجهة `NextResponse` ما يلي:
+
+- `redirect`: إعادة توجيه الطلب الوارد إلى عنوان URL مختلف
+- `rewrite`: إعادة كتابة الاستجابة بعرض عنوان URL معين
+- تعيين ترويسات الطلب لمسارات API ولـ `getServerSideProps` ولوجهات `rewrite`
+- تعيين ملفات تعريف الارتباط الخاصة بالاستجابة
+- تعيين ترويسات الاستجابة
+
+<AppOnly>
+
+لإنتاج استجابة من Proxy، يمكنك:
+
+1. استخدام `rewrite` إلى مسار ([صفحة](/docs/app/api-reference/file-conventions/page) أو [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route)) ينتج استجابة
+2. إرجاع `NextResponse` مباشرةً. راجع [إنتاج استجابة](#producing-a-response)
+
+> **معلومة مفيدة**: بالنسبة إلى عمليات إعادة التوجيه، يمكنك أيضًا استخدام `Response.redirect` بدلًا من `NextResponse.redirect`.
+
+</AppOnly>
+
+<PagesOnly>
+
+لإنتاج استجابة من Proxy، يمكنك:
+
+1. استخدام `rewrite` إلى مسار ([صفحة](/docs/pages/building-your-application/routing/pages-and-layouts) أو [مسار Edge API](/docs/pages/building-your-application/routing/api-routes)) ينتج استجابة
+2. إرجاع `NextResponse` مباشرةً. راجع [إنتاج استجابة](#producing-a-response)
+
+</PagesOnly>
+
+## ترتيب التنفيذ
+
+سيُستدعى Proxy **لكل مسار في مشروعك**. ولذلك من الضروري استخدام [matchers](#matcher) لاستهداف مسارات معينة أو استبعادها بدقة. وفيما يلي ترتيب التنفيذ:
+
+1. `headers` من `next.config.js`
+2. `redirects` من `next.config.js`
+3. Proxy (`rewrites` و`redirects` وغيرها)
+4. `beforeFiles` (`rewrites`) من `next.config.js`
+5. مسارات نظام الملفات (`public/` و`_next/static/` و`pages/` و`app/` وغيرها)
+6. `afterFiles` (`rewrites`) من `next.config.js`
+7. المسارات الديناميكية (`/blog/[slug]`)
+8. `fallback` (`rewrites`) من `next.config.js`
+
+> **معلومة مفيدة**: [دوال الخادم](/docs/app/api-reference/directives/use-server) ليست مسارات منفصلة في هذه السلسلة. بل تُعالَج كطلبات POST إلى المسار الذي تُستخدم فيه، لذا فإن matcher في Proxy الذي يستبعد مسارًا سيتخطى أيضًا استدعاءات دوال الخادم على ذلك المسار.
+>
+> قد يؤدي تغيير في matcher أو إعادة هيكلة تنقل دالة خادم إلى مسار مختلف إلى إزالة تغطية Proxy بصمت. تحقق دائمًا من المصادقة والتفويض داخل كل دالة خادم بدلًا من الاعتماد على Proxy وحده. راجع [دليل أمان البيانات](/docs/app/guides/data-security#authentication-and-authorization) للاطلاع على الأنماط الموصى بها.
+
+## بيئة التشغيل
+
+يستخدم Proxy افتراضيًا بيئة تشغيل Node.js. وخيار الإعداد [`runtime`](/docs/app/api-reference/file-conventions/route-segment-config/runtime) غير متاح في ملفات Proxy. وسيؤدي تعيين خيار الإعداد `runtime` في Proxy إلى رمي خطأ.
+
+## رايات Proxy المتقدمة
+
+في الإصدار `v13.1` من Next.js أُضيفت رايتان (flags) إضافيتان لـ proxy هما [`skipProxyUrlNormalize`](/docs/app/api-reference/config/next-config-js/skipProxyUrlNormalize) (التي كانت تسمى سابقًا `skipMiddlewareUrlNormalize`) و[`skipTrailingSlashRedirect`](/docs/app/api-reference/config/next-config-js/skipTrailingSlashRedirect) للتعامل مع حالات الاستخدام المتقدمة.
+
+تعطّل `skipTrailingSlashRedirect` عمليات إعادة التوجيه في Next.js الخاصة بإضافة الشرطة المائلة اللاحقة أو إزالتها. ويتيح ذلك معالجة مخصصة داخل proxy للإبقاء على الشرطة المائلة اللاحقة لبعض المسارات دون غيرها، مما يسهّل عمليات الترحيل التدريجية.
+
+```js filename="next.config.js"
+module.exports = {
+  skipTrailingSlashRedirect: true,
+}
+```
+
+```js filename="proxy.js"
+const legacyPrefixes = ['/docs', '/blog']
+
+export default async function proxy(req) {
+  const { pathname } = req.nextUrl
+
+  if (legacyPrefixes.some((prefix) => pathname.startsWith(prefix))) {
+    return NextResponse.next()
+  }
+
+  // apply trailing slash handling
+  if (
+    !pathname.endsWith('/') &&
+    !pathname.match(/((?!\.well-known(?:\/.*)?)(?:[^/]+\/)*[^/]+\.\w+)/)
+  ) {
+    return NextResponse.redirect(
+      new URL(`${req.nextUrl.pathname}/`, req.nextUrl)
+    )
+  }
+}
+```
+
+تتيح `skipProxyUrlNormalize` تعطيل تطبيع عنوان URL في Next.js لجعل معالجة الزيارات المباشرة والانتقالات من جهة العميل متطابقة. وفي بعض الحالات المتقدمة، يمنحك هذا الخيار تحكمًا كاملًا باستخدام عنوان URL الأصلي.
+
+```js filename="next.config.js"
+module.exports = {
+  skipProxyUrlNormalize: true,
+}
+```
+
+```js filename="proxy.js"
+export default async function proxy(req) {
+  const { pathname } = req.nextUrl
+
+  // GET /_next/data/build-id/hello.json
+
+  console.log(pathname)
+  // with the flag this now /_next/data/build-id/hello.json
+  // without the flag this would be normalized to /hello
+}
+```
+
+## أمثلة
+
+### العبارات الشرطية
+
+```ts filename="proxy.ts" switcher
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith('/about')) {
+    return NextResponse.rewrite(new URL('/about-2', request.url))
+  }
+
+  if (request.nextUrl.pathname.startsWith('/dashboard')) {
+    return NextResponse.rewrite(new URL('/dashboard/user', request.url))
+  }
+}
+```
+
+```js filename="proxy.js" switcher
+import { NextResponse } from 'next/server'
+
+export function proxy(request) {
+  if (request.nextUrl.pathname.startsWith('/about')) {
+    return NextResponse.rewrite(new URL('/about-2', request.url))
+  }
+
+  if (request.nextUrl.pathname.startsWith('/dashboard')) {
+    return NextResponse.rewrite(new URL('/dashboard/user', request.url))
+  }
+}
+```
+
+### استخدام ملفات تعريف الارتباط (Cookies)
+
+ملفات تعريف الارتباط هي ترويسات عادية. ففي `Request` تُخزَّن في الترويسة `Cookie`، وفي `Response` تكون في الترويسة `Set-Cookie`. ويوفر Next.js طريقة مريحة للوصول إلى ملفات تعريف الارتباط هذه والتعامل معها عبر الامتداد `cookies` في `NextRequest` و`NextResponse`.
+
+1. بالنسبة إلى الطلبات الواردة، يأتي `cookies` بالدوال التالية: `get` و`getAll` و`set` و`delete` لملفات تعريف الارتباط. ويمكنك التحقق من وجود ملف تعريف ارتباط باستخدام `has` أو إزالة جميع ملفات تعريف الارتباط باستخدام `clear`.
+2. بالنسبة إلى الاستجابات الصادرة، يملك `cookies` الدوال التالية: `get` و`getAll` و`set` و`delete`.
+
+```ts filename="proxy.ts" switcher
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+export function proxy(request: NextRequest) {
+  // Assume a "Cookie:nextjs=fast" header to be present on the incoming request
+  // Getting cookies from the request using the `RequestCookies` API
+  let cookie = request.cookies.get('nextjs')
+  console.log(cookie) // => { name: 'nextjs', value: 'fast', Path: '/' }
+  const allCookies = request.cookies.getAll()
+  console.log(allCookies) // => [{ name: 'nextjs', value: 'fast' }]
+
+  request.cookies.has('nextjs') // => true
+  request.cookies.delete('nextjs')
+  request.cookies.has('nextjs') // => false
+
+  // Setting cookies on the response using the `ResponseCookies` API
+  const response = NextResponse.next()
+  response.cookies.set('vercel', 'fast')
+  response.cookies.set({
+    name: 'vercel',
+    value: 'fast',
+    path: '/',
+  })
+  cookie = response.cookies.get('vercel')
+  console.log(cookie) // => { name: 'vercel', value: 'fast', Path: '/' }
+  // The outgoing response will have a `Set-Cookie:vercel=fast;path=/` header.
+
+  return response
+}
+```
+
+```js filename="proxy.js" switcher
+import { NextResponse } from 'next/server'
+
+export function proxy(request) {
+  // Assume a "Cookie:nextjs=fast" header to be present on the incoming request
+  // Getting cookies from the request using the `RequestCookies` API
+  let cookie = request.cookies.get('nextjs')
+  console.log(cookie) // => { name: 'nextjs', value: 'fast', Path: '/' }
+  const allCookies = request.cookies.getAll()
+  console.log(allCookies) // => [{ name: 'nextjs', value: 'fast' }]
+
+  request.cookies.has('nextjs') // => true
+  request.cookies.delete('nextjs')
+  request.cookies.has('nextjs') // => false
+
+  // Setting cookies on the response using the `ResponseCookies` API
+  const response = NextResponse.next()
+  response.cookies.set('vercel', 'fast')
+  response.cookies.set({
+    name: 'vercel',
+    value: 'fast',
+    path: '/',
+  })
+  cookie = response.cookies.get('vercel')
+  console.log(cookie) // => { name: 'vercel', value: 'fast', Path: '/' }
+  // The outgoing response will have a `Set-Cookie:vercel=fast;path=/` header.
+
+  return response
+}
+```
+
+### تعيين الترويسات
+
+يمكنك تعيين ترويسات الطلب والاستجابة باستخدام واجهة `NextResponse` (تعيين ترويسات _الطلب_ متاح منذ Next.js v13.0.0).
+
+```ts filename="proxy.ts" switcher
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+export function proxy(request: NextRequest) {
+  // Clone the request headers and set a new header `x-hello-from-proxy1`
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set('x-hello-from-proxy1', 'hello')
+
+  // You can also set request headers in NextResponse.next
+  const response = NextResponse.next({
+    request: {
+      // New request headers
+      headers: requestHeaders,
+    },
+  })
+
+  // Set a new response header `x-hello-from-proxy2`
+  response.headers.set('x-hello-from-proxy2', 'hello')
+  return response
+}
+```
+
+```js filename="proxy.js" switcher
+import { NextResponse } from 'next/server'
+
+export function proxy(request) {
+  // Clone the request headers and set a new header `x-hello-from-proxy1`
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set('x-hello-from-proxy1', 'hello')
+
+  // You can also set request headers in NextResponse.next
+  const response = NextResponse.next({
+    request: {
+      // New request headers
+      headers: requestHeaders,
+    },
+  })
+
+  // Set a new response header `x-hello-from-proxy2`
+  response.headers.set('x-hello-from-proxy2', 'hello')
+  return response
+}
+```
+
+لاحظ أن المقتطف يستخدم:
+
+- `NextResponse.next({ request: { headers: requestHeaders } })` لجعل `requestHeaders` متاحة للمراحل اللاحقة (upstream)
+- و**ليس** `NextResponse.next({ headers: requestHeaders })` الذي يجعل `requestHeaders` متاحة للعملاء
+
+اعرف المزيد في [ترويسات NextResponse في Proxy](/docs/app/api-reference/functions/next-response#next).
+
+> **معلومة مفيدة**: تجنب تعيين ترويسات كبيرة لأنها قد تسبب خطأ [431 Request Header Fields Too Large](https://developer.mozilla.org/docs/Web/HTTP/Status/431) بحسب إعدادات خادم الويب الخلفي لديك.
+
+#### طلبات RSC وعمليات إعادة الكتابة
+
+أثناء طلبات RSC، يزيل Next.js ترويسات Flight الداخلية من نسخة `request` في Proxy. فعلى سبيل المثال، لا تُكشف ترويسات مثل `rsc` و`next-router-state-tree` و`next-router-prefetch` عبر `request.headers`. وذلك لمنع معالجة طلب RSC بطريقة مختلفة عن طلب HTML عن غير قصد، إذ يجب أن يتوافق الاثنان.
+
+عند استخدام `NextResponse.rewrite()`، يمرر Next.js تلقائيًا ترويسات إعادة الكتابة الخاصة بـ RSC المطلوبة إلى المراحل اللاحقة.
+
+وإذا نفّذت منطق إعادة كتابة مخصصًا باستخدام `fetch()` بدلًا من `NextResponse.rewrite()`، فقد تواجه غياب ترويسات RSC ما لم تمررها يدويًا.
+
+وفي إعدادات إعادة الكتابة المخصصة باستخدام `fetch`، يمكنك أيضًا تفعيل [`skipProxyUrlNormalize`](/docs/app/api-reference/config/next-config-js/skipProxyUrlNormalize) في `next.config.js` حتى يتمكن منطق إعادة الكتابة لديك من استلام شكل URL وترويسات RSC اللازمة من كائن الطلب المقدَّم:
+
+```js filename="next.config.js"
+module.exports = {
+  skipProxyUrlNormalize: true,
+}
+```
+
+### CORS
+
+يمكنك تعيين ترويسات CORS في Proxy للسماح بالطلبات عبر المصادر المختلفة، بما في ذلك الطلبات [البسيطة](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS#simple_requests) والطلبات [المسبوقة بفحص تمهيدي (preflight)](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS#preflighted_requests).
+
+```tsx filename="proxy.ts" switcher
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+const allowedOrigins = ['https://acme.com', 'https://my-app.org']
+
+const corsOptions = {
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+}
+
+export function proxy(request: NextRequest) {
+  // Check the origin from the request
+  const origin = request.headers.get('origin') ?? ''
+  const isAllowedOrigin = allowedOrigins.includes(origin)
+
+  // Handle preflighted requests
+  const isPreflight = request.method === 'OPTIONS'
+
+  if (isPreflight) {
+    const preflightHeaders = {
+      ...(isAllowedOrigin && { 'Access-Control-Allow-Origin': origin }),
+      ...corsOptions,
+    }
+    return NextResponse.json({}, { headers: preflightHeaders })
+  }
+
+  // Handle simple requests
+  const response = NextResponse.next()
+
+  if (isAllowedOrigin) {
+    response.headers.set('Access-Control-Allow-Origin', origin)
+  }
+
+  Object.entries(corsOptions).forEach(([key, value]) => {
+    response.headers.set(key, value)
+  })
+
+  return response
+}
+
+export const config = {
+  matcher: '/api/:path*',
+}
+```
+
+```jsx filename="proxy.js" switcher
+import { NextResponse } from 'next/server'
+
+const allowedOrigins = ['https://acme.com', 'https://my-app.org']
+
+const corsOptions = {
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+}
+
+export function proxy(request) {
+  // Check the origin from the request
+  const origin = request.headers.get('origin') ?? ''
+  const isAllowedOrigin = allowedOrigins.includes(origin)
+
+  // Handle preflighted requests
+  const isPreflight = request.method === 'OPTIONS'
+
+  if (isPreflight) {
+    const preflightHeaders = {
+      ...(isAllowedOrigin && { 'Access-Control-Allow-Origin': origin }),
+      ...corsOptions,
+    }
+    return NextResponse.json({}, { headers: preflightHeaders })
+  }
+
+  // Handle simple requests
+  const response = NextResponse.next()
+
+  if (isAllowedOrigin) {
+    response.headers.set('Access-Control-Allow-Origin', origin)
+  }
+
+  Object.entries(corsOptions).forEach(([key, value]) => {
+    response.headers.set(key, value)
+  })
+
+  return response
+}
+
+export const config = {
+  matcher: '/api/:path*',
+}
+```
+
+<AppOnly>
+
+> **معلومة مفيدة**: يمكنك إعداد ترويسات CORS لمسارات فردية في [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route#cors).
+
+</AppOnly>
+
+### إنتاج استجابة
+
+يمكنك الرد من Proxy مباشرةً بإرجاع نسخة من `Response` أو `NextResponse`. (هذا متاح منذ [Next.js v13.1.0](https://nextjs.org/blog/next-13-1#nextjs-advanced-middleware))
+
+```ts filename="proxy.ts" switcher
+import type { NextRequest } from 'next/server'
+import { isAuthenticated } from '@lib/auth'
+
+// Limit the proxy to paths starting with `/api/`
+export const config = {
+  matcher: '/api/:function*',
+}
+
+export function proxy(request: NextRequest) {
+  // Call our authentication function to check the request
+  if (!isAuthenticated(request)) {
+    // Respond with JSON indicating an error message
+    return Response.json(
+      { success: false, message: 'authentication failed' },
+      { status: 401 }
+    )
+  }
+}
+```
+
+```js filename="proxy.js" switcher
+import { isAuthenticated } from '@lib/auth'
+
+// Limit the proxy to paths starting with `/api/`
+export const config = {
+  matcher: '/api/:function*',
+}
+
+export function proxy(request) {
+  // Call our authentication function to check the request
+  if (!isAuthenticated(request)) {
+    // Respond with JSON indicating an error message
+    return Response.json(
+      { success: false, message: 'authentication failed' },
+      { status: 401 }
+    )
+  }
+}
+```
+
+### المطابقة السالبة
+
+يتيح إعداد `matcher` استخدام تعابير نمطية كاملة، لذا تُدعم أساليب مطابقة مثل التحقق الأمامي السالب (negative lookahead) ومطابقة المحارف. ويظهر هنا مثال على تحقق أمامي سالب لمطابقة جميع المسارات عدا مسارات محددة:
+
+```js filename="proxy.js"
+export const config = {
+  matcher: [
+    /*
+     * Match all request paths except for the ones starting with:
+     * - api (API routes)
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico, sitemap.xml, robots.txt (metadata files)
+     */
+    '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
+  ],
+}
+```
+
+يمكنك أيضًا تجاوز Proxy لطلبات معينة باستخدام المصفوفتين `missing` أو `has`، أو بدمجهما:
+
+```js filename="proxy.js"
+export const config = {
+  matcher: [
+    /*
+     * Match all request paths except for the ones starting with:
+     * - api (API routes)
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico, sitemap.xml, robots.txt (metadata files)
+     */
+    {
+      source:
+        '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
+      missing: [
+        { type: 'header', key: 'next-router-prefetch' },
+        { type: 'header', key: 'purpose', value: 'prefetch' },
+      ],
+    },
+
+    {
+      source:
+        '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
+      has: [
+        { type: 'header', key: 'next-router-prefetch' },
+        { type: 'header', key: 'purpose', value: 'prefetch' },
+      ],
+    },
+
+    {
+      source:
+        '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
+      has: [{ type: 'header', key: 'x-present' }],
+      missing: [{ type: 'header', key: 'x-missing', value: 'prefetch' }],
+    },
+  ],
+}
+```
+
+> **معلومة مفيدة**:
+>
+> حتى عندما يُستبعد `_next/data` في نمط matcher سالب، سيظل proxy يُستدعى لمسارات `_next/data`. وهذا سلوك مقصود لمنع مشكلات أمنية عرضية قد تحمي فيها صفحة وتنسى حماية مسار البيانات المقابل لها.
+
+```js filename="proxy.js"
+export const config = {
+  matcher:
+    '/((?!api|_next/data|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
+}
+
+// Proxy will still run for /_next/data/* routes despite being excluded
+```
+
+### `waitUntil` و`NextFetchEvent`
+
+الكائن `NextFetchEvent` يوسّع الكائن الأصلي [`FetchEvent`](https://developer.mozilla.org/docs/Web/API/FetchEvent)، ويتضمن الدالة [`waitUntil()`](https://developer.mozilla.org/docs/Web/API/ExtendableEvent/waitUntil).
+
+تأخذ الدالة `waitUntil()` وعدًا (promise) كوسيط، وتمدّ عمر Proxy حتى يستقر الوعد. وهذا مفيد لتنفيذ أعمال في الخلفية.
+
+```ts filename="proxy.ts"
+import { NextResponse } from 'next/server'
+import type { NextFetchEvent, NextRequest } from 'next/server'
+
+export function proxy(req: NextRequest, event: NextFetchEvent) {
+  event.waitUntil(
+    fetch('https://my-analytics-platform.com', {
+      method: 'POST',
+      body: JSON.stringify({ pathname: req.nextUrl.pathname }),
+    })
+  )
+
+  return NextResponse.next()
+}
+```
+
+> **معلومة مفيدة**: اكتمال العمل في `waitUntil` غير مضمون (best-effort). فلا تُعاد محاولة تنفيذه، ويتوقف عندما يبلغ Proxy حده الزمني أو يتوقف الخادم. وللأعمال التي يجب أن تكتمل، راجع [المهام الخلفية](/docs/app/guides/background-jobs).
+
+### اختبار الوحدات (تجريبي)
+
+بدءًا من Next.js 15.1، تحتوي الحزمة `next/experimental/testing/server` على أدوات تساعد في اختبار وحدات ملفات proxy. ويمكن لاختبار وحدات proxy أن يساعد في التأكد من أنه يعمل فقط على المسارات المطلوبة وأن منطق التوجيه المخصص يعمل كما هو مقصود قبل وصول الشيفرة إلى الإنتاج.
+
+يمكن استخدام الدالة `unstable_doesMiddlewareMatch` للتحقق مما إذا كان proxy سيعمل على عنوان URL والترويسات وملفات تعريف الارتباط المقدَّمة.
+
+```js
+import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
+
+expect(
+  unstable_doesMiddlewareMatch({
+    config,
+    nextConfig,
+    url: '/test',
+  })
+).toEqual(false)
+```
+
+كما يمكن اختبار دالة proxy بأكملها.
+
+```js
+import { isRewrite, getRewrittenUrl } from 'next/experimental/testing/server'
+
+const request = new NextRequest('https://nextjs.org/docs')
+const response = await proxy(request)
+expect(isRewrite(response)).toEqual(true)
+expect(getRewrittenUrl(response)).toEqual('https://other-domain.com/docs')
+// getRedirectUrl could also be used if the response were a redirect
+```
+
+## دعم المنصات
+
+| خيار النشر                                                          | مدعوم             |
+| ------------------------------------------------------------------- | ----------------- |
+| [خادم Node.js](/docs/app/getting-started/deploying#nodejs-server)   | نعم               |
+| [حاوية Docker](/docs/app/getting-started/deploying#docker)          | نعم               |
+| [التصدير الثابت](/docs/app/getting-started/deploying#static-export) | لا                |
+| [المحوّلات (Adapters)](/docs/app/getting-started/deploying#adapters) | بحسب المنصة        |
+
+تعرّف على كيفية [إعداد Proxy](/docs/app/guides/self-hosting#proxy) عند الاستضافة الذاتية لـ Next.js.
+
+## الترحيل إلى Proxy
+
+### سبب التغيير
+
+سبب إعادة تسمية `middleware` هو أن مصطلح «middleware» يختلط في الغالب مع البرمجية الوسيطة في Express.js، مما يؤدي إلى سوء فهم الغرض منه. كما أن البرمجية الوسيطة (Middleware) قوية جدًا، مما قد يشجع على استخدامها؛ ومع ذلك يوصى باستخدام هذه الميزة كملاذ أخير.
+
+يمضي Next.js قدمًا نحو توفير واجهات API أفضل وأكثر سهولة في الاستخدام ليتمكن المطورون من تحقيق أهدافهم دون البرمجية الوسيطة. وهذا هو السبب وراء إعادة تسمية `middleware`.
+
+### لماذا «Proxy»
+
+يوضح اسم Proxy ما تستطيع البرمجية الوسيطة فعله. فمصطلح «proxy» يوحي بحدّ شبكي أمام التطبيق، وهذا هو سلوك هذه الميزة. إذ يمكنها العمل خارج بيئة التشغيل الرئيسية لتطبيقك ومعالجة الطلبات قبل وصولها إلى تطبيقك. وتتوافق هذه الخصائص بشكل أفضل مع مصطلح «proxy» وتمنح الميزة غرضًا أوضح.
+
+### كيفية الترحيل
+
+نوصي المستخدمين بتجنب الاعتماد على البرمجية الوسيطة إلا إذا لم تكن هناك خيارات أخرى. وهدفنا أن نمنحهم واجهات API أكثر سهولة ليحققوا أهدافهم دون البرمجية الوسيطة.
+
+كثيرًا ما يخلط المستخدمون بين مصطلح «middleware» والبرمجية الوسيطة في Express.js، مما قد يشجع على إساءة الاستخدام. ولتوضيح اتجاهنا، نعيد تسمية اصطلاح الملف إلى «proxy». ويبرز ذلك أننا نبتعد عن البرمجية الوسيطة، ونفكك ميزاتها المحمّلة بأكثر من وظيفة، ونجعل غرض Proxy واضحًا.
+
+يوفر Next.js أداة تعديل الشيفرة (codemod) للترحيل من `middleware.ts` إلى `proxy.ts`. ويمكنك تشغيل الأمر التالي للترحيل:
+
+```bash
+npx @next/codemod@canary middleware-to-proxy .
+```
+
+ستعيد أداة codemod تسمية الملف واسم الدالة من `middleware` إلى `proxy`.
+
+```diff
+// middleware.ts -> proxy.ts
+
+- export function middleware() {
++ export function proxy() {
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                     |
+| --------- | --------------------------------------------------------------------------------------------- |
+| `v16.0.0` | أصبحت البرمجية الوسيطة (Middleware) مهملة وأُعيدت تسميتها إلى Proxy. ويستخدم Proxy افتراضيًا بيئة تشغيل Node.js |
+| `v15.5.0` | يمكن الآن للبرمجية الوسيطة استخدام بيئة تشغيل Node.js (مستقر)                                    |
+| `v15.2.0` | يمكن الآن للبرمجية الوسيطة استخدام بيئة تشغيل Node.js (تجريبي)                                   |
+| `v13.1.0` | أُضيفت رايات البرمجية الوسيطة المتقدمة                                                             |
+| `v13.0.0` | يمكن للبرمجية الوسيطة تعديل ترويسات الطلب وترويسات الاستجابة وإرسال الاستجابات                  |
+| `v12.2.0` | أصبحت البرمجية الوسيطة مستقرة، يرجى الاطلاع على [دليل الترقية](/docs/messages/middleware-upgrade-guide)   |
+| `v12.0.9` | فرض عناوين URL المطلقة في Edge Runtime ([PR](https://github.com/vercel/next.js/pull/33410))   |
+| `v12.0.0` | أُضيفت البرمجية الوسيطة (Beta)                                                              |

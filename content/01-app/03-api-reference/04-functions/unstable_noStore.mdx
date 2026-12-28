@@ -1,0 +1,47 @@
+---
+title: unstable_noStore
+description: مرجع API للدالة unstable_noStore.
+version: legacy
+---
+
+**في الإصدار 15، نوصي باستخدام [`connection`](/docs/app/api-reference/functions/connection) بدلًا من `unstable_noStore`.**
+
+يمكن استخدام `unstable_noStore` للانسحاب تصريحيًا من العرض المسبق (prerendering) والإشارة إلى أن مكوّنًا معينًا لا ينبغي تخزينه مؤقتًا.
+
+```jsx
+import { unstable_noStore as noStore } from 'next/cache';
+
+export default async function ServerComponent() {
+  noStore();
+  const result = await db.query(...);
+  ...
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - `unstable_noStore` يعادل `cache: 'no-store'` في `fetch`
+> - يُفضَّل `unstable_noStore` على `export const dynamic = 'force-dynamic'` لأنه أدق ويمكن استخدامه لكل مكوّن على حدة
+
+- لا يؤدي استخدام `unstable_noStore` داخل [`unstable_cache`](/docs/app/api-reference/functions/unstable_cache) إلى الانسحاب من التوليد الثابت. بل يُترك لإعداد التخزين المؤقت تحديد ما إذا كانت النتيجة ستُخزَّن مؤقتًا أم لا.
+
+## الاستخدام
+
+إذا كنت تفضّل ألا تمرّر خيارات إضافية إلى `fetch`، مثل `cache: 'no-store'` أو `next: { revalidate: 0 }`، أو في الحالات التي لا يتوفر فيها `fetch`، فيمكنك استخدام `noStore()` بديلًا عن هذه الحالات كلها.
+
+```jsx
+import { unstable_noStore as noStore } from 'next/cache';
+
+export default async function ServerComponent() {
+  noStore();
+  const result = await db.query(...);
+  ...
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                       |
+| --------- | ----------------------------------------------- |
+| `v15.0.0` | أُهملت `unstable_noStore` لصالح `connection`.   |
+| `v14.0.0` | أُضيف `unstable_noStore`.                      |

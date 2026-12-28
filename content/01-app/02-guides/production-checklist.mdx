@@ -1,0 +1,150 @@
+---
+title: كيف تحسّن تطبيق Next.js الخاص بك للإنتاج
+nav_title: الإنتاج
+description: توصيات لضمان أفضل أداء وتجربة مستخدم قبل نقل تطبيق Next.js الخاص بك إلى الإنتاج.
+---
+
+قبل نقل تطبيق Next.js الخاص بك إلى الإنتاج، هناك بعض التحسينات والأنماط التي يجدر بك التفكير في تطبيقها للحصول على أفضل تجربة مستخدم وأفضل أداء وأمان.
+
+تقدم هذه الصفحة أفضل الممارسات التي يمكنك الرجوع إليها عند [بناء تطبيقك](#during-development) و[قبل الانتقال إلى الإنتاج](#before-going-to-production)، إضافةً إلى [تحسينات Next.js التلقائية](#automatic-optimizations) التي ينبغي أن تكون على دراية بها.
+
+## التحسينات التلقائية
+
+هذه التحسينات في Next.js مفعّلة افتراضيًا ولا تتطلب أي إعداد:
+
+<AppOnly>
+
+- **[مكوّنات الخادم (Server Components)](/docs/app/getting-started/server-and-client-components):** يستخدم Next.js مكوّنات الخادم افتراضيًا. تعمل مكوّنات الخادم على الخادم، ولا تتطلب JavaScript لتصييرها على العميل. ولذلك ليس لها أي تأثير على حجم حزم JavaScript من جهة العميل. ويمكنك بعد ذلك استخدام [مكوّنات العميل (Client Components)](/docs/app/getting-started/server-and-client-components) عند الحاجة إلى التفاعلية.
+- **[تقسيم الشيفرة (Code-splitting)](/docs/app/getting-started/linking-and-navigating#how-navigation-works):** تتيح مكوّنات الخادم التقسيم التلقائي للشيفرة حسب مقاطع المسار. ويمكنك أيضًا التفكير في [التحميل الكسول](/docs/app/guides/lazy-loading) لمكوّنات العميل والمكتبات الخارجية عند الاقتضاء.
+- **[الجلب المسبق (Prefetching)](/docs/app/getting-started/linking-and-navigating#prefetching):** عندما يدخل رابط يؤدي إلى مسار جديد منفذ العرض (viewport) لدى المستخدم، يجلب Next.js ذلك المسار مسبقًا في الخلفية. وهذا يجعل التنقل إلى المسارات الجديدة شبه فوري. ويمكنك إلغاء الجلب المسبق عند الاقتضاء.
+- **[العرض المسبق (Prerendering)](/docs/app/glossary#prerendering):** يعرض Next.js مكوّنات الخادم ومكوّنات العميل مسبقًا على الخادم وقت البناء ويخزّن النتيجة المصيَّرة مؤقتًا لتحسين أداء تطبيقك. ويمكنك اختيار [التصيير الديناميكي](/docs/app/glossary#dynamic-rendering) لمسارات محددة عند الاقتضاء. {/* TODO: Update when PPR is stable */}
+- **[التخزين المؤقت (Caching)](/docs/app/getting-started/caching):** يخزّن Next.js مؤقتًا طلبات البيانات والنتيجة المصيَّرة لمكوّنات الخادم ومكوّنات العميل والأصول الثابتة وغيرها، لتقليل عدد طلبات الشبكة إلى الخادم وقاعدة البيانات والخدمات الخلفية. ويمكنك إلغاء التخزين المؤقت عند الاقتضاء.
+
+</AppOnly>
+
+<PagesOnly>
+
+- **[تقسيم الشيفرة (Code-splitting)](/docs/pages/building-your-application/routing/pages-and-layouts):** يقسّم Next.js شيفرة تطبيقك تلقائيًا حسب الصفحات. وهذا يعني أن الشيفرة اللازمة للصفحة الحالية فقط هي التي تُحمَّل عند التنقل. ويمكنك أيضًا التفكير في [التحميل الكسول](/docs/pages/guides/lazy-loading) للمكتبات الخارجية عند الاقتضاء.
+- **[الجلب المسبق (Prefetching)](/docs/pages/api-reference/components/link#prefetch):** عندما يدخل رابط يؤدي إلى مسار جديد منفذ العرض (viewport) لدى المستخدم، يجلب Next.js ذلك المسار مسبقًا في الخلفية. وهذا يجعل التنقل إلى المسارات الجديدة شبه فوري. ويمكنك إلغاء الجلب المسبق عند الاقتضاء.
+- **[التحسين الثابت التلقائي (Automatic Static Optimization)](/docs/pages/building-your-application/rendering/automatic-static-optimization):** يحدد Next.js تلقائيًا أن الصفحة ثابتة (يمكن عرضها مسبقًا) إذا لم تكن لها متطلبات بيانات حاجبة. ويمكن تخزين الصفحات المحسَّنة مؤقتًا وتقديمها للمستخدم النهائي من عدة مواقع CDN. ويمكنك اختيار [التصيير من جهة الخادم](/docs/pages/building-your-application/data-fetching/get-server-side-props) عند الاقتضاء.
+
+</PagesOnly>
+
+تهدف هذه الإعدادات الافتراضية إلى تحسين أداء تطبيقك، وتقليل تكلفة كل طلب شبكة وكمية البيانات المنقولة فيه.
+
+## أثناء التطوير
+
+أثناء بناء تطبيقك، نوصي باستخدام الميزات التالية لضمان أفضل أداء وتجربة مستخدم:
+
+### التوجيه والتصيير
+
+<AppOnly>
+
+- **[التخطيطات (Layouts)](/docs/app/api-reference/file-conventions/layout):** استخدم التخطيطات لمشاركة واجهة المستخدم بين الصفحات وتمكين [التصيير الجزئي](/docs/app/getting-started/linking-and-navigating#client-side-transitions) عند التنقل.
+- **[المكوّن `<Link>`](/docs/app/api-reference/components/link):** استخدم المكوّن `<Link>` من أجل [التنقل من جهة العميل والجلب المسبق](/docs/app/getting-started/linking-and-navigating#how-navigation-works).
+- **[معالجة الأخطاء](/docs/app/getting-started/error-handling):** عالج [الأخطاء العامة](/docs/app/getting-started/error-handling) و[أخطاء 404](/docs/app/api-reference/file-conventions/not-found) في الإنتاج معالجةً سليمة عبر إنشاء صفحات أخطاء مخصصة.
+- **[مكوّنات الخادم والعميل](/docs/app/getting-started/server-and-client-components#examples):** اتبع أنماط التركيب الموصى بها لمكوّنات الخادم والعميل، وتحقق من موضع [حدود `"use client"`](/docs/app/getting-started/server-and-client-components#reducing-js-bundle-size) لتجنب زيادة حزمة JavaScript من جهة العميل دون داعٍ. مرّر إلى مكوّنات العميل [الخصائص (props) التي تستخدمها فقط](/docs/app/getting-started/server-and-client-components#passing-data-from-server-to-client-components)، لأن الخصائص تُرسَل إلى المتصفح ضمن حمولة RSC (RSC Payload).
+- **[واجهات برمجة وقت الطلب](/docs/app/getting-started/caching#working-with-runtime-apis):** تقرأ واجهات برمجة وقت الطلب مثل [`cookies`](/docs/app/api-reference/functions/cookies) والخاصية [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) بيانات لا تُعرف إلا عندما يرسل المستخدم طلبًا. غلّف المكوّنات التي تستخدمها بـ `<Suspense>` ليظل بالإمكان عرض بقية المسار مسبقًا. وبدون Cache Components، يؤدي استخدامها إلى إدخال المسار كله في [التصيير الديناميكي](/docs/app/glossary#dynamic-rendering) (أو تطبيقك كله إذا استُخدمت في [التخطيط الجذر](/docs/app/api-reference/file-conventions/layout#root-layout)).
+
+</AppOnly>
+
+<PagesOnly>
+
+- **[المكوّن `<Link>`](/docs/pages/building-your-application/routing/linking-and-navigating):** استخدم المكوّن `<Link>` للتنقل من جهة العميل والجلب المسبق.
+- **[الأخطاء المخصصة](/docs/pages/building-your-application/routing/custom-error):** عالج أخطاء [500](/docs/pages/building-your-application/routing/custom-error#500-page) و[404](/docs/pages/building-your-application/routing/custom-error#404-page) معالجةً سليمة
+
+</PagesOnly>
+
+### جلب البيانات والتخزين المؤقت
+
+<AppOnly>
+
+- **[مكوّنات الخادم](/docs/app/getting-started/fetching-data):** استفد من مزايا جلب البيانات على الخادم باستخدام مكوّنات الخادم.
+- **[معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route):** استخدم معالجات المسار للوصول إلى موارد الواجهة الخلفية من مكوّنات العميل. لكن لا تستدعِ معالجات المسار من مكوّنات الخادم لتجنب طلب خادم إضافي.
+- **[البثّ (Streaming)](/docs/app/api-reference/file-conventions/loading):** استخدم واجهة التحميل وReact Suspense لإرسال واجهة المستخدم تدريجيًا من الخادم إلى العميل، ولمنع حجب المسار كله أثناء جلب البيانات.
+- **[الجلب المتوازي للبيانات](/docs/app/getting-started/fetching-data#parallel-data-fetching):** قلّل التسلسل المتتابع للطلبات (waterfall) بجلب البيانات بالتوازي عند الاقتضاء.
+- **[التخزين المؤقت للبيانات](/docs/app/getting-started/caching):** تحقق مما إذا كانت طلبات البيانات الخاصة بك تُخزَّن مؤقتًا أم لا، واختر التخزين المؤقت عند الاقتضاء. وتأكد من أن الطلبات التي لا تستخدم `fetch` [مخزَّنة مؤقتًا](/docs/app/api-reference/functions/unstable_cache).
+- **[الصور الثابتة](/docs/app/api-reference/file-conventions/public-folder):** استخدم المجلد `public` لتخزين الأصول الثابتة لتطبيقك مؤقتًا بشكل تلقائي، مثل الصور.
+
+</AppOnly>
+
+<PagesOnly>
+
+- **[مسارات API (API Routes)](/docs/pages/building-your-application/routing/api-routes):** استخدم معالجات المسار للوصول إلى موارد الواجهة الخلفية، ولمنع كشف الأسرار الحساسة للعميل.
+- **[التخزين المؤقت للبيانات](/docs/pages/building-your-application/data-fetching/get-static-props):** تحقق مما إذا كانت طلبات البيانات الخاصة بك تُخزَّن مؤقتًا أم لا، واختر التخزين المؤقت عند الاقتضاء. وتأكد من تخزين الطلبات التي لا تستخدم `getStaticProps` مؤقتًا عند الاقتضاء.
+- **[إعادة التوليد الثابت التدريجي (Incremental Static Regeneration)](/docs/pages/guides/incremental-static-regeneration):** استخدم إعادة التوليد الثابت التدريجي لتحديث الصفحات الثابتة بعد بنائها، دون إعادة بناء موقعك بالكامل.
+- **[الصور الثابتة](/docs/pages/api-reference/file-conventions/public-folder):** استخدم المجلد `public` لتخزين الأصول الثابتة لتطبيقك مؤقتًا بشكل تلقائي، مثل الصور.
+
+</PagesOnly>
+
+### واجهة المستخدم وإمكانية الوصول
+
+<AppOnly>
+
+- **[النماذج والتحقق من الصحة](/docs/app/guides/forms):** استخدم إجراءات الخادم (Server Actions) لمعالجة إرسال النماذج والتحقق من الصحة على الخادم ومعالجة الأخطاء.
+- **[واجهة الأخطاء العامة](/docs/app/api-reference/file-conventions/error#global-error):** أضف `app/global-error.tsx` لتوفير واجهة بديلة متسقة وسهلة الوصول، ولإتاحة التعافي من الأخطاء غير الملتقطة في تطبيقك كله.
+- **[صفحة 404 العامة](/docs/app/api-reference/file-conventions/not-found#global-not-foundjs-experimental):** أضف `app/global-not-found.tsx` لتقديم صفحة 404 سهلة الوصول للمسارات غير المطابقة في تطبيقك كله.
+
+</AppOnly>
+
+- **[وحدة Font](/docs/app/api-reference/components/font):** حسّن الخطوط باستخدام وحدة الخطوط، التي تستضيف ملفات خطوطك تلقائيًا مع الأصول الثابتة الأخرى، وتزيل طلبات الشبكة الخارجية، وتقلّل [انزياح التخطيط (layout shift)](https://web.dev/articles/cls).
+- **[المكوّن `<Image>`](/docs/app/api-reference/components/image):** حسّن الصور باستخدام مكوّن الصور، الذي يحسّن الصور تلقائيًا، ويمنع انزياح التخطيط، ويقدّمها بصيغ حديثة مثل WebP.
+- **[المكوّن `<Script>`](/docs/app/guides/scripts):** حسّن السكربتات الخارجية باستخدام مكوّن السكربت، الذي يؤجّل السكربتات تلقائيًا ويمنعها من حجب الخيط الرئيسي.
+- **[ESLint](/docs/architecture/accessibility#linting):** استخدم الإضافة (plugin) المدمجة `eslint-plugin-jsx-a11y` لاكتشاف مشكلات إمكانية الوصول مبكرًا.
+
+### الأمان
+
+<AppOnly>
+
+- **[التلويث (Tainting)](/docs/app/api-reference/config/next-config-js/taint):** امنع كشف البيانات الحساسة للعميل بتلويث كائنات البيانات و/أو قيم محددة.
+- **[إجراءات الخادم (Server Actions)](/docs/app/getting-started/mutating-data):** تحقق من المصادقة والتفويض داخل كل إجراء. ولا تعتمد على فحوصات Proxy أو التخطيط أو الصفحة وحدها. انقل الوصول إلى قاعدة البيانات إلى [طبقة وصول إلى البيانات](/docs/app/guides/data-security#data-access-layer) من النوع `server-only`، وفكّر في [تحديد معدل الطلبات](/docs/app/guides/backend-for-frontend#rate-limiting) للعمليات المكلفة. وراجع [ممارسات الأمان](/blog/security-nextjs-server-components-actions) الموصى بها.
+
+</AppOnly>
+
+- **[متغيرات البيئة](/docs/app/guides/environment-variables):** تأكد من إضافة ملفات `.env.*` إلى `.gitignore`، ومن أن المتغيرات العامة فقط هي التي تبدأ بالبادئة `NEXT_PUBLIC_`.
+- **[سياسة أمان المحتوى (Content Security Policy)](/docs/app/guides/content-security-policy):** فكّر في إضافة سياسة أمان المحتوى لحماية تطبيقك من تهديدات أمنية متنوعة مثل البرمجة النصية عبر المواقع (cross-site scripting) واختطاف النقرات (clickjacking) وهجمات حقن الشيفرة الأخرى.
+
+### البيانات الوصفية وتحسين محركات البحث
+
+<AppOnly>
+
+- **[Metadata API](/docs/app/getting-started/metadata-and-og-images):** استخدم Metadata API لتحسين ظهور تطبيقك في محركات البحث (SEO) بإضافة عناوين الصفحات والأوصاف وغيرها.
+- **[صور Open Graph (OG)](/docs/app/api-reference/file-conventions/metadata/opengraph-image):** أنشئ صور OG لتجهيز تطبيقك للمشاركة على وسائل التواصل الاجتماعي.
+- **[خرائط الموقع](/docs/app/api-reference/functions/generate-sitemaps) و[ملفات Robots](/docs/app/api-reference/file-conventions/metadata/robots):** ساعد محركات البحث على الزحف إلى صفحاتك وفهرستها بتوليد خرائط الموقع وملفات robots.
+
+</AppOnly>
+
+<PagesOnly>
+
+- **[المكوّن `<Head>`](/docs/pages/api-reference/components/head):** استخدم المكوّن `next/head` لإضافة عناوين الصفحات والأوصاف وغيرها.
+
+</PagesOnly>
+
+### سلامة الأنواع
+
+- **TypeScript و[إضافة TS](/docs/app/api-reference/config/typescript):** استخدم TypeScript وإضافة TypeScript لسلامة أنواع أفضل ولاكتشاف الأخطاء مبكرًا.
+
+## قبل الانتقال إلى الإنتاج
+
+قبل الانتقال إلى الإنتاج، يمكنك تشغيل `next build` لبناء تطبيقك محليًا واكتشاف أي أخطاء في البناء، ثم تشغيل `next start` لقياس أداء تطبيقك في بيئة قريبة من الإنتاج.
+
+### Core Web Vitals
+
+- **[Lighthouse](https://developers.google.com/web/tools/lighthouse):** شغّل Lighthouse في وضع التصفح الخفي لتفهم بشكل أفضل كيف ستكون تجربة المستخدمين في موقعك، ولتحدد المجالات التي تحتاج إلى تحسين. هذا اختبار محاكى، ويجب أن يقترن بالاطلاع على بيانات الميدان (field data) مثل Core Web Vitals.
+
+<AppOnly>
+
+- **[الخطّاف `useReportWebVitals`](/docs/app/api-reference/functions/use-report-web-vitals):** استخدم هذا الخطّاف لإرسال بيانات [Core Web Vitals](https://web.dev/articles/vitals) إلى أدوات التحليلات.
+
+</AppOnly>
+
+### تحليل الحزم
+
+استخدم [الإضافة `@next/bundle-analyzer`](/docs/app/guides/package-bundling#nextbundle-analyzer-for-webpack) لتحليل حجم حزم JavaScript وتحديد الوحدات والتبعيات الكبيرة التي قد تؤثر في أداء تطبيقك.
+
+وبالإضافة إلى ذلك، يمكن للأدوات التالية أن تساعدك على فهم أثر إضافة تبعيات جديدة إلى تطبيقك:
+
+- [Import Cost](https://marketplace.visualstudio.com/items?itemName=wix.vscode-import-cost)
+- [Package Phobia](https://packagephobia.com/)
+- [Bundle Phobia](https://bundlephobia.com/)
+- [bundlejs](https://bundlejs.com/)

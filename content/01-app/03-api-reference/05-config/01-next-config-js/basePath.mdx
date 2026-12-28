@@ -1,0 +1,79 @@
+---
+title: basePath
+description: استخدم `basePath` لنشر تطبيق Next.js تحت مسار فرعي من النطاق.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+لنشر تطبيق Next.js تحت مسار فرعي من النطاق، يمكنك استخدام خيار الإعداد `basePath`.
+
+يتيح لك `basePath` تعيين بادئة مسار للتطبيق. فمثلًا، لاستخدام `/docs` بدلًا من `''` (سلسلة نصية فارغة، وهي القيمة الافتراضية)، افتح `next.config.js` وأضف إعداد `basePath`:
+
+```js filename="next.config.js"
+module.exports = {
+  basePath: '/docs',
+}
+```
+
+> **معلومة مفيدة**: يجب تعيين هذه القيمة وقت البناء، ولا يمكن تغييرها دون إعادة البناء، لأن القيمة تُدمج مباشرةً في حزم جهة العميل.
+
+### الروابط
+
+عند الربط بصفحات أخرى باستخدام `next/link` و`next/router`، يُطبَّق `basePath` تلقائيًا.
+
+فمثلًا، يتحول `/about` تلقائيًا إلى `/docs/about` عندما يكون `basePath` هو `/docs`.
+
+```js
+export default function HomePage() {
+  return (
+    <>
+      <Link href="/about">About Page</Link>
+    </>
+  )
+}
+```
+
+ناتج HTML:
+
+```html
+<a href="/docs/about">About Page</a>
+```
+
+وهذا يضمن ألا تضطر إلى تغيير جميع الروابط في تطبيقك عند تغيير قيمة `basePath`.
+
+### الصور
+
+<AppOnly>
+
+عند استخدام المكوّن [`next/image`](/docs/app/api-reference/components/image)، ستحتاج إلى إضافة `basePath` قبل `src`.
+
+</AppOnly>
+
+<PagesOnly>
+
+عند استخدام المكوّن [`next/image`](/docs/pages/api-reference/components/image)، ستحتاج إلى إضافة `basePath` قبل `src`.
+
+</PagesOnly>
+
+فمثلًا، يؤدي استخدام `/docs/me.png` إلى تقديم صورتك بشكل صحيح عندما يكون `basePath` هو `/docs`.
+
+```jsx
+import Image from 'next/image'
+
+function Home() {
+  return (
+    <>
+      <h1>My Homepage</h1>
+      <Image
+        src="/docs/me.png"
+        alt="Picture of the author"
+        width={500}
+        height={500}
+      />
+      <p>Welcome to my homepage!</p>
+    </>
+  )
+}
+
+export default Home
+```

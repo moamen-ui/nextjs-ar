@@ -1,0 +1,16 @@
+---
+title: generateEtags
+description: يولّد Next.js الوسوم etags لكل صفحة افتراضيًا. اعرف المزيد عن كيفية تعطيل توليد etag هنا.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يولّد Next.js [الوسوم etags](https://en.wikipedia.org/wiki/HTTP_ETag) لكل صفحة افتراضيًا. وقد ترغب في تعطيل توليد etag لصفحات HTML بحسب استراتيجية التخزين المؤقت لديك.
+
+افتح `next.config.js` وعطّل الخيار `generateEtags`:
+
+```js filename="next.config.js"
+module.exports = {
+  generateEtags: false,
+}
+```

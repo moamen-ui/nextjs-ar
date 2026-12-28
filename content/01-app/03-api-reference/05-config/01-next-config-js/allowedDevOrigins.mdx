@@ -1,0 +1,40 @@
+---
+title: allowedDevOrigins
+description: استخدم `allowedDevOrigins` لضبط أصول (origins) إضافية يمكنها إرسال طلبات إلى خادم التطوير.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يحجب Next.js افتراضيًا الطلبات عبر الأصول (cross-origin) إلى الملفات (assets) ونقاط النهاية الخاصة بالتطوير فقط أثناء التطوير، لمنع الوصول غير المصرّح به.
+
+ولضبط تطبيق Next.js بحيث يسمح بطلبات من أصول غير `localhost` وعناوين IP الخاصة بالحلقة المحلية (loopback) واسم المضيف الذي بدأ به الخادم، استخدم خيار الإعداد `allowedDevOrigins`.
+
+يتيح لك `allowedDevOrigins` تحديد أصول إضافية يمكنها إرسال طلبات إلى خادم التطوير في وضع التطوير. فعلى سبيل المثال، لاستخدام `local-origin.dev` بدلًا من `localhost` فقط، افتح `next.config.js` وأضف إعداد `allowedDevOrigins`:
+
+```js filename="next.config.js"
+module.exports = {
+  allowedDevOrigins: ['local-origin.dev', '*.local-origin.dev'],
+}
+```
+
+لا يُطابَق مع مدخلاتك إلا [`hostname`](https://developer.mozilla.org/en-US/docs/Web/API/URL/hostname) الخاص بالترويسة `Origin` في الطلب. فبالنسبة إلى طلب من `http://local-origin.dev:3000/dashboard?tab=1`، يكون هذا `local-origin.dev`. ويُتجاهل المخطط (scheme) والمنفذ والمسار وسلسلة الاستعلام. واكتب مدخلاتك بالطريقة نفسها، بدون `https://` وبدون منفذ.
+
+أما الطلب عبر المواقع من دون CORS (no-cors)، مثل وسم script يحمّل أحد ملفات التطوير، فلا يرسل ترويسة `Origin`. وتُطابَق هذه الطلبات بدلًا من ذلك على اسم المضيف في `Referer`.
+
+ويمكن أيضًا أن تتوسع المدخلات عبر محرفَي بدل: يحل `*` محل مقطع واحد بالضبط من اسم المضيف، ويحل `**` محل مقطع واحد أو أكثر. ولهذا يسرد المثال أعلاه مدخلين، أحدهما لاسم المضيف المجرد والآخر لنطاقاته الفرعية.
+
+| المدخل                | يطابق                                               | لا يطابق                                       |
+| --------------------- | --------------------------------------------------- | ---------------------------------------------- |
+| `local-origin.dev`    | `local-origin.dev`                                  | `team.local-origin.dev`                        |
+| `*.local-origin.dev`  | `team.local-origin.dev`                             | `local-origin.dev`, `team.eu.local-origin.dev` |
+| `**.local-origin.dev` | `team.local-origin.dev`, `team.eu.local-origin.dev` | `local-origin.dev`                             |
+
+الاستبدال الجزئي غير مدعوم. اكتب `*.local-origin.dev` بدلًا من `team-*.local-origin.dev`. واستخدام `**` مدعوم في بداية النمط فقط.
+
+يسمح خادم التطوير بالفعل بـ `localhost` ونطاقاته الفرعية وعناوين IP الخاصة بالحلقة المحلية `127.0.0.1` و`[::1]` واسم المضيف الذي بدأ به. وهذه الأسماء مسموح بها على أي منفذ، لأن ما يعمل على الجهاز نفسه فقط يستطيع تقديم صفحة منها. وأي اسم مضيف آخر يحتاج إلى مدخل، مثل عنوان IP في الشبكة المحلية أو نفق يُستخدم للتطوير عن بُعد:
+
+```js filename="next.config.js"
+module.exports = {
+  allowedDevOrigins: ['*.tunnel.example.com'],
+}
+```

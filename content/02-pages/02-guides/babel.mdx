@@ -1,0 +1,66 @@
+---
+title: كيف تهيّئ Babel في Next.js
+nav_title: Babel
+description: وسّع الإعداد المسبق (preset) الذي يضيفه Next.js لـ Babel بإعداداتك الخاصة.
+---
+
+<details>
+  <summary>أمثلة</summary>
+
+- [تخصيص إعدادات babel](https://github.com/vercel/next.js/tree/canary/examples/with-custom-babel-config)
+
+</details>
+
+يضيف Next.js الإعداد المسبق `next/babel` إلى تطبيقك، وهو يتضمن كل ما يلزم لتصريف تطبيقات React والشيفرة التي تعمل على الخادم. لكن إن أردت توسيع إعدادات Babel الافتراضية، فهذا ممكن أيضًا.
+
+## إضافة الإعدادات المسبقة والإضافات
+
+للبدء، يكفي أن تعرّف ملف `.babelrc` (أو `babel.config.js`) في المجلد الجذر لمشروعك. إذا وُجد هذا الملف، فسيُعدّ _المصدر المرجعي_، ولذلك يجب أن يعرّف ما يحتاجه Next.js أيضًا، وهو الإعداد المسبق `next/babel`.
+
+هذا مثال على ملف `.babelrc`:
+
+```json filename=".babelrc"
+{
+  "presets": ["next/babel"],
+  "plugins": []
+}
+```
+
+يمكنك [الاطلاع على هذا الملف](https://github.com/vercel/next.js/blob/canary/packages/next/src/build/babel/preset.ts) لمعرفة الإعدادات المسبقة التي يتضمنها `next/babel`.
+
+لإضافة إعدادات مسبقة وإضافات (plugins) **دون تهيئتها**، يمكنك فعل ذلك بهذه الطريقة:
+
+```json filename=".babelrc"
+{
+  "presets": ["next/babel"],
+  "plugins": ["@babel/plugin-proposal-do-expressions"]
+}
+```
+
+## تخصيص الإعدادات المسبقة والإضافات
+
+لإضافة إعدادات مسبقة وإضافات **مع تهيئة مخصصة**، افعل ذلك داخل الإعداد المسبق `next/babel` هكذا:
+
+```json filename=".babelrc"
+{
+  "presets": [
+    [
+      "next/babel",
+      {
+        "preset-env": {},
+        "transform-runtime": {},
+        "styled-jsx": {},
+        "class-properties": {}
+      }
+    ]
+  ],
+  "plugins": []
+}
+```
+
+لمعرفة المزيد عن الخيارات المتاحة لكل إعداد، زر موقع [توثيق](https://babeljs.io/docs/) babel.
+
+> **معلومة مفيدة**:
+>
+> - يستخدم Next.js [إصدار Node.js **الحالي**](https://github.com/nodejs/release#release-schedule) في عمليات التصريف على جهة الخادم.
+> - يجب إبقاء الخيار `modules` في `"preset-env"` بالقيمة `false`، وإلا فسيُعطَّل تقسيم الشيفرة في webpack.

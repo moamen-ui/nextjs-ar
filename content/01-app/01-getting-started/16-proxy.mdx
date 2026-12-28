@@ -1,0 +1,82 @@
+---
+title: الوكيل (Proxy)
+nav_title: الوكيل
+description: استخدم الوكيل (Proxy) في Next.js لإعادة الكتابة أو إعادة التوجيه أو تعديل الترويسات أو الرد مباشرةً قبل اكتمال الطلب.
+related:
+  title: مرجع API
+  description: اعرف المزيد عن الوكيل (Proxy)
+  links:
+    - app/api-reference/file-conventions/proxy
+    - app/guides/backend-for-frontend
+---
+
+## الوكيل (Proxy)
+
+> **معلومة مفيدة**: بدءًا من Next.js 16، أصبحت البرمجية الوسيطة (Middleware) تُسمّى الوكيل (Proxy) ليعبّر الاسم عن غرضها بصورة أفضل. تبقى الوظيفة نفسها.
+
+يتيح لك الوكيل تشغيل شيفرة قبل اكتمال الطلب. ثم، بناءً على الطلب الوارد، يمكنك تعديل الاستجابة بإعادة الكتابة (rewrite) أو إعادة التوجيه أو تعديل ترويسات الطلب أو الاستجابة، أو الرد مباشرةً.
+
+### حالات الاستخدام
+
+من السيناريوهات الشائعة التي يكون فيها الوكيل فعّالًا:
+
+- تعديل الترويسات لجميع الصفحات أو لمجموعة منها
+- إعادة الكتابة إلى صفحات مختلفة بناءً على اختبارات A/B أو التجارب
+- عمليات إعادة التوجيه البرمجية بناءً على خصائص الطلب الوارد
+
+لعمليات إعادة التوجيه البسيطة، فكّر أولًا في استخدام إعداد [`redirects`](/docs/app/api-reference/config/next-config-js/redirects) في `next.config.ts`. يجب استخدام الوكيل عندما تحتاج إلى الوصول إلى بيانات الطلب أو إلى منطق أكثر تعقيدًا.
+
+### القيود
+
+الوكيل _ليس_ مخصصًا لجلب البيانات البطيء. ورغم أنه قد يفيد في [الفحوصات المتفائلة](/docs/app/guides/authentication#optimistic-checks-with-proxy-optional) مثل إعادة التوجيه المبنية على الصلاحيات، فلا ينبغي استخدامه حلًا كاملًا لإدارة الجلسات أو التفويض.
+
+التوجيهات (directives) مثل [`use cache`](/docs/app/api-reference/directives/use-cache) و[`use server`](/docs/app/api-reference/directives/use-server) لا تأثير لها في الوكيل، لأن الوكيل لا يطبّق [تحويلات التوجيهات](/docs/app/api-reference/directives).
+
+كذلك لا تخزّن خيارات `fetch` مثل `cache` و`next.revalidate` و`next.tags` الاستجابات مؤقتًا. لإعادة استخدام البيانات المخزَّنة مؤقتًا في الوكيل، استخدم [ذاكرة تخزين مؤقت خارجية أو مخزن بيانات خارجيًا](/docs/app/guides/redirecting#managing-redirects-at-scale-advanced). أو انقل العمل إلى سياق مدعوم، مثل أحد مكوّنات الخادم (Server Components) أو معالج المسار (Route Handler).
+
+### الاصطلاح
+
+أنشئ ملف `proxy.ts` (أو `.js`) في جذر المشروع، أو داخل `src` إن وُجد، بحيث يكون في المستوى نفسه الذي يوجد فيه `pages` أو `app`.
+
+> **ملاحظة**: لا يُدعم إلا ملف `proxy.ts` واحد لكل مشروع، لكن يمكنك مع ذلك تنظيم منطق الوكيل في وحدات. افصل وظائف الوكيل في ملفات `.ts` أو `.js` منفصلة واستوردها في ملف `proxy.ts` الرئيسي. يتيح ذلك إدارة أنظف لمنطق الوكيل الخاص بكل مسار، مع تجميعه في `proxy.ts` للتحكم المركزي. وفرض ملف وكيل واحد يبسّط الإعداد، ويمنع التعارضات المحتملة، ويحسّن الأداء بتجنّب طبقات الوكيل المتعددة.
+
+### مثال
+
+يمكنك تصدير دالة الوكيل إما تصديرًا افتراضيًا (default export) أو تصديرًا مسمّى `proxy`:
+
+```ts filename="proxy.ts" switcher
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+// This function can be marked `async` if using `await` inside
+export function proxy(request: NextRequest) {
+  return NextResponse.redirect(new URL('/home', request.url))
+}
+
+// Alternatively, you can use a default export:
+// export default function proxy(request: NextRequest) { ... }
+
+export const config = {
+  matcher: '/about/:path*',
+}
+```
+
+```js filename="proxy.js" switcher
+import { NextResponse } from 'next/server'
+
+// This function can be marked `async` if using `await` inside
+export function proxy(request) {
+  return NextResponse.redirect(new URL('/home', request.url))
+}
+
+// Alternatively, you can use a default export:
+// export default function proxy(request) { ... }
+
+export const config = {
+  matcher: '/about/:path*',
+}
+```
+
+يتيح لك الإعداد `matcher` تقييد الوكيل ليعمل على مسارات محددة فقط. راجع توثيق [Matcher](/docs/app/api-reference/file-conventions/proxy#matcher) لمزيد من التفاصيل حول مطابقة المسارات.
+
+اقرأ المزيد عن [استخدام `proxy`](/docs/app/guides/backend-for-frontend#proxy)، أو راجع [مرجع API](/docs/app/api-reference/file-conventions/proxy) الخاص بـ`proxy`.

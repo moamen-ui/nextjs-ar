@@ -1,0 +1,1078 @@
+---
+title: كيف تستخدم Next.js كواجهة خلفية لواجهتك الأمامية
+nav_title: الواجهة الخلفية للواجهة الأمامية
+description: تعرّف على كيفية استخدام Next.js كإطار عمل للواجهة الخلفية
+related:
+  title: مرجع API
+  description: اعرف المزيد عن معالجات المسار وProxy وعمليات إعادة الكتابة
+  links:
+    - app/api-reference/file-conventions/route
+    - app/api-reference/file-conventions/proxy
+    - app/api-reference/config/next-config-js/rewrites
+---
+
+يدعم Next.js نمط "الواجهة الخلفية للواجهة الأمامية" (Backend for Frontend). يتيح لك هذا النمط إنشاء نقاط نهاية عامة لمعالجة طلبات HTTP وإرجاع أي نوع من المحتوى، وليس HTML فقط. ويمكنك أيضًا الوصول إلى مصادر البيانات وتنفيذ آثار جانبية (side effects) مثل تحديث بيانات بعيدة.
+
+إذا كنت تبدأ مشروعًا جديدًا، فإن استخدام `create-next-app` مع الراية (flag) `--api` يضيف تلقائيًا ملف `route.ts` كمثال في المجلد `app/` الخاص بمشروعك الجديد، ليوضح كيفية إنشاء نقطة نهاية API.
+
+```bash package="pnpm"
+pnpm create next-app --api
+```
+
+```bash package="npm"
+npx create-next-app@latest --api
+```
+
+```bash package="yarn"
+yarn create next-app --api
+```
+
+```bash package="bun"
+bun create next-app --api
+```
+
+> **معلومة مفيدة**: إمكانات الواجهة الخلفية في Next.js ليست بديلًا كاملًا للواجهة الخلفية. بل تعمل كطبقة API:
+>
+> - يمكن الوصول إليها علنًا
+> - تعالج أي طلب HTTP
+> - يمكنها إرجاع أي نوع من المحتوى
+
+لتنفيذ هذا النمط، استخدم:
+
+- [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route)
+- [`proxy`](/docs/app/api-reference/file-conventions/proxy)
+- في Pages Router، [مسارات API](/docs/pages/building-your-application/routing/api-routes)
+
+## نقاط النهاية العامة
+
+معالجات المسار هي نقاط نهاية HTTP عامة. يمكن لأي عميل الوصول إليها.
+
+أنشئ معالج مسار باستخدام اصطلاح الملف `route.ts` أو `route.js`:
+
+```ts filename="/app/api/route.ts" switcher
+export function GET(request: Request) {}
+```
+
+```js filename="/app/api/route.js" switcher
+export function GET(request) {}
+```
+
+يعالج هذا طلبات `GET` المرسلة إلى `/api`.
+
+استخدم كتل `try/catch` للعمليات التي قد ترمي استثناءً:
+
+```ts filename="/app/api/route.ts" switcher
+import { submit } from '@/lib/submit'
+
+export async function POST(request: Request) {
+  try {
+    await submit(request)
+    return new Response(null, { status: 204 })
+  } catch (reason) {
+    const message =
+      reason instanceof Error ? reason.message : 'Unexpected error'
+
+    return new Response(message, { status: 500 })
+  }
+}
+```
+
+```js filename="/app/api/route.js" switcher
+import { submit } from '@/lib/submit'
+
+export async function POST(request) {
+  try {
+    await submit(request)
+    return new Response(null, { status: 204 })
+  } catch (reason) {
+    const message =
+      reason instanceof Error ? reason.message : 'Unexpected error'
+
+    return new Response(message, { status: 500 })
+  }
+}
+```
+
+تجنّب كشف المعلومات الحساسة في رسائل الخطأ المرسلة إلى العميل.
+
+لتقييد الوصول، نفّذ المصادقة والتفويض. راجع [المصادقة](/docs/app/guides/authentication).
+
+## أنواع المحتوى
+
+تتيح لك معالجات المسار تقديم استجابات لا تتعلق بواجهة المستخدم، بما في ذلك JSON وXML والصور والملفات والنص العادي.
+
+يستخدم Next.js اصطلاحات الملفات لنقاط النهاية الشائعة:
+
+- [`sitemap.xml`](/docs/app/api-reference/file-conventions/metadata/sitemap)
+- [`opengraph-image.jpg`, `twitter-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image)
+- [favicon وأيقونة التطبيق وapple-icon](/docs/app/api-reference/file-conventions/metadata/app-icons)
+- [`manifest.json`](/docs/app/api-reference/file-conventions/metadata/manifest)
+- [`robots.txt`](/docs/app/api-reference/file-conventions/metadata/robots)
+
+ويمكنك أيضًا تعريف أنواع مخصصة، مثل:
+
+- `llms.txt`
+- `rss.xml`
+- `.well-known`
+
+على سبيل المثال، ينشئ `app/rss.xml/route.ts` معالج مسار للملف `rss.xml`.
+
+```ts filename="/app/rss.xml/route.ts" switcher
+export async function GET(request: Request) {
+  const rssResponse = await fetch(/* rss endpoint */)
+  const rssData = await rssResponse.json()
+
+  const rssFeed = `<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0">
+<channel>
+ <title>${rssData.title}</title>
+ <description>${rssData.description}</description>
+ <link>${rssData.link}</link>
+ <copyright>${rssData.copyright}</copyright>
+ ${rssData.items.map((item) => {
+   return `<item>
+    <title>${item.title}</title>
+    <description>${item.description}</description>
+    <link>${item.link}</link>
+    <pubDate>${item.publishDate}</pubDate>
+    <guid isPermaLink="false">${item.guid}</guid>
+ </item>`
+ })}
+</channel>
+</rss>`
+
+  const headers = new Headers({ 'content-type': 'application/xml' })
+
+  return new Response(rssFeed, { headers })
+}
+```
+
+```js filename="/app/rss.xml/route.js" switcher
+export async function GET(request) {
+  const rssResponse = await fetch(/* rss endpoint */)
+  const rssData = await rssResponse.json()
+
+  const rssFeed = `<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0">
+<channel>
+ <title>${rssData.title}</title>
+ <description>${rssData.description}</description>
+ <link>${rssData.link}</link>
+ <copyright>${rssData.copyright}</copyright>
+ ${rssData.items.map((item) => {
+   return `<item>
+    <title>${item.title}</title>
+    <description>${item.description}</description>
+    <link>${item.link}</link>
+    <pubDate>${item.publishDate}</pubDate>
+    <guid isPermaLink="false">${item.guid}</guid>
+ </item>`
+ })}
+</channel>
+</rss>`
+
+  const headers = new Headers({ 'content-type': 'application/xml' })
+
+  return new Response(rssFeed, { headers })
+}
+```
+
+نظّف (sanitize) أي مُدخل يُستخدم لتوليد الترميز.
+
+### التفاوض على المحتوى
+
+يمكنك استخدام [عمليات إعادة الكتابة (rewrites)](/docs/app/api-reference/config/next-config-js/rewrites) مع مطابقة الترويسات لتقديم أنواع محتوى مختلفة من عنوان URL نفسه بحسب ترويسة `Accept` في الطلب. يُعرف هذا بـ[التفاوض على المحتوى (content negotiation)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Content_negotiation).
+
+على سبيل المثال، قد يقدّم موقع توثيق صفحات HTML إلى المتصفحات وMarkdown خامًا إلى وكلاء الذكاء الاصطناعي من عناوين URL نفسها `/docs/…`.
+
+**1. اضبط عملية إعادة كتابة تطابق ترويسة `Accept`:**
+
+```js filename="next.config.js"
+module.exports = {
+  async rewrites() {
+    return [
+      {
+        source: '/docs/:slug*',
+        destination: '/docs/md/:slug*',
+        has: [
+          {
+            type: 'header',
+            key: 'accept',
+            value: '(.*)text/markdown(.*)',
+          },
+        ],
+      },
+    ]
+  },
+}
+```
+
+عندما يتضمن طلب إلى `/docs/getting-started` الترويسة `Accept: text/markdown`، توجّهه عملية إعادة الكتابة إلى `/docs/md/getting-started`. ويُرجع معالج مسار في ذلك المسار استجابة Markdown. أما العملاء الذين لا يرسلون `text/markdown` في ترويسة `Accept` فيواصلون تلقي صفحة HTML العادية.
+
+**2. أنشئ معالج مسار لاستجابة Markdown:**
+
+```ts filename="app/docs/md/[...slug]/route.ts" switcher
+import { getDocsMd, generateDocsStaticParams } from '@/lib/docs'
+
+export async function generateStaticParams() {
+  return generateDocsStaticParams()
+}
+
+export async function GET(_: Request, ctx: RouteContext<'/docs/md/[...slug]'>) {
+  const { slug } = await ctx.params
+  const mdDoc = await getDocsMd({ slug })
+
+  if (mdDoc == null) {
+    return new Response(null, { status: 404 })
+  }
+
+  return new Response(mdDoc, {
+    headers: {
+      'Content-Type': 'text/markdown; charset=utf-8',
+      Vary: 'Accept',
+    },
+  })
+}
+```
+
+```js filename="app/docs/md/[...slug]/route.js" switcher
+import { getDocsMd, generateDocsStaticParams } from '@/lib/docs'
+
+export async function generateStaticParams() {
+  return generateDocsStaticParams()
+}
+
+export async function GET(_, { params }) {
+  const { slug } = await params
+  const mdDoc = await getDocsMd({ slug })
+
+  if (mdDoc == null) {
+    return new Response(null, { status: 404 })
+  }
+
+  return new Response(mdDoc, {
+    headers: {
+      'Content-Type': 'text/markdown; charset=utf-8',
+      Vary: 'Accept',
+    },
+  })
+}
+```
+
+تخبر ترويسة الاستجابة [`Vary: Accept`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Vary) ذاكرات التخزين المؤقت بأن جسم الاستجابة يعتمد على ترويسة الطلب `Accept`. وبدونها، قد تقدّم ذاكرة تخزين مؤقت مشتركة استجابة Markdown مخزّنة إلى متصفح (أو العكس). تُدرج معظم شركات الاستضافة ترويسة `Accept` في مفتاح التخزين المؤقت لديها، لكن ضبط `Vary` صراحةً يضمن السلوك الصحيح عبر جميع شبكات CDN وذاكرات الوكيل المؤقتة.
+
+تتيح لك `generateStaticParams` عرض نسخ Markdown مسبقًا (prerendering) وقت البناء، بحيث يمكن تقديمها من الحافة (edge) دون الوصول إلى الخادم الأصلي مع كل طلب.
+
+**3. اختبرها باستخدام `curl`:**
+
+```bash
+# Returns Markdown
+curl -H "Accept: text/markdown" https://example.com/docs/getting-started
+
+# Returns the normal HTML page
+curl https://example.com/docs/getting-started
+```
+
+> **معلومة مفيدة**:
+>
+> - المسار `/docs/md/...` ما زال متاحًا مباشرةً دون عملية إعادة الكتابة. وإذا أردت قصره على التقديم عبر عملية إعادة الكتابة فقط، فاستخدم [`proxy`](/docs/app/api-reference/file-conventions/proxy) لحجب الطلبات المباشرة التي لا تتضمن ترويسة `Accept` المتوقعة.
+> - لمنطق تفاوض أكثر تقدمًا، يمكنك استخدام [`proxy`](/docs/app/api-reference/file-conventions/proxy) بدلًا من عمليات إعادة الكتابة للحصول على مرونة أكبر.
+
+### استهلاك حمولات الطلبات
+
+استخدم [دوال النسخة (instance methods)](https://developer.mozilla.org/en-US/docs/Web/API/Request#instance_methods) الخاصة بالكائن Request مثل `.json()` أو `.formData()` أو `.text()` للوصول إلى جسم الطلب.
+
+طلبات `GET` و`HEAD` لا تحمل جسمًا.
+
+```ts filename="/app/api/echo-body/route.ts" switcher
+export async function POST(request: Request) {
+  const res = await request.json()
+  return Response.json({ res })
+}
+```
+
+```js filename="/app/api/echo-body/route.js" switcher
+export async function POST(request) {
+  const res = await request.json()
+  return Response.json({ res })
+}
+```
+
+> **معلومة مفيدة**: تحقق من صحة البيانات قبل تمريرها إلى أنظمة أخرى
+
+```ts filename="/app/api/send-email/route.ts" switcher
+import { sendMail, validateInputs } from '@/lib/email-transporter'
+
+export async function POST(request: Request) {
+  const formData = await request.formData()
+  const email = formData.get('email')
+  const contents = formData.get('contents')
+
+  try {
+    await validateInputs({ email, contents })
+    const info = await sendMail({ email, contents })
+
+    return Response.json({ messageId: info.messageId })
+  } catch (reason) {
+    const message =
+      reason instanceof Error ? reason.message : 'Unexpected exception'
+
+    return new Response(message, { status: 500 })
+  }
+}
+```
+
+```js filename="/app/api/send-email/route.js" switcher
+import { sendMail, validateInputs } from '@/lib/email-transporter'
+
+export async function POST(request) {
+  const formData = await request.formData()
+  const email = formData.get('email')
+  const contents = formData.get('contents')
+
+  try {
+    await validateInputs({ email, contents })
+    const info = await sendMail({ email, contents })
+
+    return Response.json({ messageId: info.messageId })
+  } catch (reason) {
+    const message =
+      reason instanceof Error ? reason.message : 'Unexpected exception'
+
+    return new Response(message, { status: 500 })
+  }
+}
+```
+
+لا يمكنك قراءة جسم الطلب إلا مرة واحدة. انسخ الطلب (clone) إذا احتجت إلى قراءته مرة أخرى:
+
+```ts filename="/app/api/clone/route.ts" switcher
+export async function POST(request: Request) {
+  try {
+    const clonedRequest = request.clone()
+
+    await request.text()
+    await clonedRequest.text()
+    await request.text() // Throws error
+
+    return new Response(null, { status: 204 })
+  } catch {
+    return new Response(null, { status: 500 })
+  }
+}
+```
+
+```js filename="/app/api/clone/route.js" switcher
+export async function POST(request) {
+  try {
+    const clonedRequest = request.clone()
+
+    await request.text()
+    await clonedRequest.text()
+    await request.text() // Throws error
+
+    return new Response(null, { status: 204 })
+  } catch {
+    return new Response(null, { status: 500 })
+  }
+}
+```
+
+## التعامل مع الملفات
+
+لا يخزّن Next.js الملفات المرفوعة نيابةً عنك. ففي البيئات بلا خادم (serverless) وخدمات الاستضافة متعددة النُّسخ، تملك كل نسخة نظام ملفات مؤقتًا خاصًّا بها، راجع [بيئة النشر](#deployment-environment)، كما أن `next start` يقدّم فقط الملفات التي كانت في `public` عند بدء تشغيله.
+
+للتعامل مع رفع الملفات وتقديم الملفات المولّدة ديناميكيًا، استخدم خدمة تخزين مخصصة.
+
+يتطلب رفع الملفات وتقديمها عادةً التحقق من أن المستخدم مسموح له بالوصول إلى المورد، راجع [المصادقة](/docs/app/guides/authentication) و[الوصول إلى الموارد المحمية](#access-to-protected-resources). تستخدم الأمثلة أدناه دالة مساعدة `auth()` تُرجع الجلسة الحالية، وأداة مساعدة `storage` تمثّل SDK الخاص بمزوّد التخزين لديك.
+
+### الرفع مباشرةً إلى التخزين
+
+الرفع من المتصفح مباشرةً إلى مزوّد التخزين هو النهج الموصى به، لأن الملف لا يمر عبر Next.js:
+
+1. يطلب العميل من تطبيقك عنوان URL للرفع، مثلًا عبر إجراء خادم (Server Action).
+2. على الخادم، تحقق من المستخدم وأنشئ عنوان URL للرفع قصير العمر ومفوَّضًا مسبقًا باستخدام SDK الخاص بمزوّد التخزين. تسميه كثير من خدمات تخزين الكائنات عنوان URL موقَّعًا مسبقًا (presigned أو signed URL).
+3. يرسل العميل الملف مباشرةً إلى ذلك العنوان باستخدام `fetch`.
+4. اختياريًا، يُخبر العميل تطبيقك بأن الرفع انتهى، لتتمكن من تسجيله.
+
+وبما أن المتصفح يرسل الملف إلى أصل (origin) مختلف، فيجب أن تسمح خدمة التخزين بالرفع من أصل تطبيقك عبر [CORS](https://developer.mozilla.org/docs/Web/HTTP/CORS)، وإلا حجبها المتصفح. راجع توثيق مزوّد التخزين لمعرفة كيفية إنشاء عناوين URL للرفع وضبط CORS.
+
+### استقبال الملفات المرفوعة في معالج مسار
+
+عندما يجب أن يمر الملف عبر خادمك، مرّر [`request.body`](https://developer.mozilla.org/docs/Web/API/Request/body) كتدفق (stream) إلى وجهته أثناء وصوله، بدلًا من قراءة الجسم كاملًا في الذاكرة باستخدام `request.formData()`. وفي جهة العميل، أرسل `File` كجسم للطلب، وليس `FormData`.
+
+```ts filename="app/api/upload/route.ts"
+import { auth } from '@/lib/auth'
+import { storage } from '@/lib/storage'
+
+export async function POST(request: Request) {
+  const session = await auth()
+  if (!session?.user) {
+    return new Response('Unauthorized', { status: 401 })
+  }
+
+  const id = crypto.randomUUID()
+  await storage.upload(id, request.body)
+
+  return Response.json({ id })
+}
+```
+
+يُولَّد اسم الملف على الخادم بدلًا من الوثوق بالعميل. سجّل من يملك الملف حتى يمكن التحقق منه قبل تقديمه، وارفض الأجسام التي تتجاوز حدّ الحجم لديك، راجع [التحقق من الحمولات](#verify-payloads).
+
+يخزّن [Proxy](#proxy) أجسام الطلبات مؤقتًا في الذاكرة ويقتطعها عند تجاوز حدّه. وإذا كان يعمل على هذا المسار، فراجع الملاحظة في ذلك القسم.
+
+### إجراءات الخادم للملفات الصغيرة
+
+يُرسَل الملف إلى إجراء الخادم داخل [`FormData`](https://developer.mozilla.org/docs/Web/API/FormData)، حيث يصل كائن [`File`](https://developer.mozilla.org/docs/Web/API/File). راجع [النماذج](/docs/app/guides/forms) لمعرفة كيفية إرسال نموذج إلى إجراء خادم. يُحتفظ بالملف كاملًا في الذاكرة، ويقتصر جسم الطلب افتراضيًا على 1MB، راجع [`serverActions.bodySizeLimit`](/docs/app/api-reference/config/next-config-js/serverActions#bodysizelimit). وللملفات الأكبر، ارفعها مباشرةً إلى التخزين أو استخدم معالج مسار.
+
+```ts filename="app/actions.ts"
+'use server'
+
+import { auth } from '@/lib/auth'
+import { storage } from '@/lib/storage'
+
+export async function uploadAvatar(formData: FormData) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const file = formData.get('avatar')
+  if (!(file instanceof File)) return
+
+  await storage.upload(crypto.randomUUID(), file)
+}
+```
+
+### تقديم الملفات
+
+تُقدَّم الملفات الموجودة في المجلد `public` نيابةً عنك. استخدم معالج مسار للملفات التي تحتاج إلى فحص صلاحية الوصول أو التي تُنشأ بعد البناء، مثل الملفات التي يرفعها المستخدمون. إن فحص الملكية هو ما يحمي الملف، وليس اسمًا يصعب تخمينه: فالدالة `getAuthorizedUpload` لا تُرجع الملف المرفوع إلا إذا كان المستخدم الحالي يملكه، لذلك لا تكشف استجابة `404` ما إذا كان الملف موجودًا. ويُبثّ الملف من التخزين إلى الاستجابة:
+
+```ts filename="app/api/files/[id]/route.ts"
+import { getAuthorizedUpload } from '@/lib/uploads'
+import { storage } from '@/lib/storage'
+
+export async function GET(_: Request, ctx: RouteContext<'/api/files/[id]'>) {
+  const { id } = await ctx.params
+  const upload = await getAuthorizedUpload(id)
+  if (!upload) {
+    return new Response('Not found', { status: 404 })
+  }
+
+  const file = await storage.download(upload.id)
+  return new Response(file, {
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': 'attachment',
+    },
+  })
+}
+```
+
+تخبر الترويسة [`Content-Disposition`](https://developer.mozilla.org/docs/Web/HTTP/Headers/Content-Disposition) المضبوطة على `attachment` المتصفح بتنزيل الملف بدلًا من عرضه، فلا يمكن لملف HTML أو SVG مرفوع أن ينفّذ سكربتات داخل تطبيقك.
+
+## معالجة البيانات
+
+يمكن لمعالجات المسار تحويل البيانات من مصدر واحد أو أكثر وتصفيتها وتجميعها. يُبقي هذا المنطق خارج الواجهة الأمامية ويتجنب كشف الأنظمة الداخلية.
+
+ويمكنك أيضًا نقل الحسابات الثقيلة إلى الخادم وتقليل استهلاك بطارية العميل وبياناته.
+
+```ts file="/app/api/weather/route.ts" switcher
+import { parseWeatherData } from '@/lib/weather'
+
+export async function POST(request: Request) {
+  const body = await request.json()
+  const searchParams = new URLSearchParams({ lat: body.lat, lng: body.lng })
+
+  try {
+    const weatherResponse = await fetch(`${weatherEndpoint}?${searchParams}`)
+
+    if (!weatherResponse.ok) {
+      /* handle error */
+    }
+
+    const weatherData = await weatherResponse.text()
+    const payload = parseWeatherData.asJSON(weatherData)
+
+    return new Response(payload, { status: 200 })
+  } catch (reason) {
+    const message =
+      reason instanceof Error ? reason.message : 'Unexpected exception'
+
+    return new Response(message, { status: 500 })
+  }
+}
+```
+
+```js file="/app/api/weather/route.js" switcher
+import { parseWeatherData } from '@/lib/weather'
+
+export async function POST(request) {
+  const body = await request.json()
+  const searchParams = new URLSearchParams({ lat: body.lat, lng: body.lng })
+
+  try {
+    const weatherResponse = await fetch(`${weatherEndpoint}?${searchParams}`)
+
+    if (!weatherResponse.ok) {
+      /* handle error */
+    }
+
+    const weatherData = await weatherResponse.text()
+    const payload = parseWeatherData.asJSON(weatherData)
+
+    return new Response(payload, { status: 200 })
+  } catch (reason) {
+    const message =
+      reason instanceof Error ? reason.message : 'Unexpected exception'
+
+    return new Response(message, { status: 500 })
+  }
+}
+```
+
+> **معلومة مفيدة**: يستخدم هذا المثال `POST` لتجنّب وضع بيانات الموقع الجغرافي في عنوان URL. فقد تُخزَّن طلبات `GET` مؤقتًا أو تُسجَّل في السجلات، مما قد يكشف معلومات حساسة.
+
+## التمرير إلى واجهة خلفية (Proxying)
+
+لتمرير الطلبات إلى واجهة خلفية أخرى، استخدم [`rewrites`](/docs/app/api-reference/config/next-config-js/rewrites) في `next.config.js` أو [إعادة كتابة عبر `proxy`](#proxy). وعندما تحتاج إلى التحقق من الطلبات، أو المصادقة مع الواجهة الخلفية، أو تحويل استجابتها، فاستخدم معالج مسار.
+
+أرسل إلى الواجهة الخلفية الترويسات وبيانات الاعتماد التي تحتاج إليها فقط. فنسخ كل ترويسة واردة يمرّر أيضًا قيمتي `Cookie` و`Authorization` الخاصتين بالمستخدم. وإذا أرفقت بيانات اعتماد، فتأكد من أن الطلب لا يمكن أن يصل إلى خادم آخر.
+
+يكشف معالج المسار هذا مجموعة ثابتة من نقاط نهاية الواجهة الخلفية، ويتحقق من صحة طلب JSON الوارد، ويستدعي الواجهة الخلفية برمز يُحفظ على الخادم، ويحوّل الاستجابة قبل إرجاعها. وبما أن مسار الخادم المصدر (upstream) يأتي من الخريطة `ENDPOINTS` وليس من عنوان URL للطلب، فلا يستطيع المستدعي توجيه الطلب، أو رمزه، إلى وجهة أخرى.
+
+```ts filename="/app/api/[...slug]/route.ts" switcher
+import { isValidRequest } from '@/lib/utils'
+
+const BACKEND_ORIGIN = 'https://api.example.com'
+
+const ENDPOINTS = new Map([
+  ['checkout', '/v1/checkout'],
+  ['orders/preview', '/v1/orders/preview'],
+])
+
+export async function POST(request: Request, { params }) {
+  const { slug } = await params
+  const path = ENDPOINTS.get(slug.join('/'))
+
+  if (!path) {
+    return new Response(null, { status: 404, statusText: 'Not Found' })
+  }
+
+  const isValid = await isValidRequest(request.clone())
+
+  if (!isValid) {
+    return new Response(null, { status: 400, statusText: 'Bad Request' })
+  }
+
+  try {
+    const upstream = await fetch(new URL(path, BACKEND_ORIGIN), {
+      method: 'POST',
+      redirect: 'error',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.API_TOKEN}`,
+      },
+      body: await request.text(),
+    })
+
+    if (!upstream.ok) {
+      return Response.json(
+        { error: 'Upstream request failed' },
+        { status: 502 }
+      )
+    }
+
+    const data = await upstream.json()
+
+    return Response.json({ ...data, source: 'proxied-through-nextjs' })
+  } catch {
+    return Response.json({ error: 'Bad Gateway' }, { status: 502 })
+  }
+}
+```
+
+```js filename="/app/api/[...slug]/route.js" switcher
+import { isValidRequest } from '@/lib/utils'
+
+const BACKEND_ORIGIN = 'https://api.example.com'
+
+const ENDPOINTS = new Map([
+  ['checkout', '/v1/checkout'],
+  ['orders/preview', '/v1/orders/preview'],
+])
+
+export async function POST(request, { params }) {
+  const { slug } = await params
+  const path = ENDPOINTS.get(slug.join('/'))
+
+  if (!path) {
+    return new Response(null, { status: 404, statusText: 'Not Found' })
+  }
+
+  const isValid = await isValidRequest(request.clone())
+
+  if (!isValid) {
+    return new Response(null, { status: 400, statusText: 'Bad Request' })
+  }
+
+  try {
+    const upstream = await fetch(new URL(path, BACKEND_ORIGIN), {
+      method: 'POST',
+      redirect: 'error',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.API_TOKEN}`,
+      },
+      body: await request.text(),
+    })
+
+    if (!upstream.ok) {
+      return Response.json(
+        { error: 'Upstream request failed' },
+        { status: 502 }
+      )
+    }
+
+    const data = await upstream.json()
+
+    return Response.json({ ...data, source: 'proxied-through-nextjs' })
+  } catch {
+    return Response.json({ error: 'Bad Gateway' }, { status: 502 })
+  }
+}
+```
+
+> **معلومة مفيدة**: يقرأ هذا المثال الطلب كاملًا واستجابة الخادم المصدر كاملة في الذاكرة. وللحمولات الكبيرة أو الاستجابات المبثوثة، استخدم عمليات إعادة الكتابة بدلًا من ذلك.
+
+## NextRequest وNextResponse
+
+يوسّع Next.js واجهتَي الويب [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) و[`Response`](https://developer.mozilla.org/en-US/docs/Web/API/Response) بدوال تبسّط العمليات الشائعة. تتوفر هذه الامتدادات في معالجات المسار وProxy معًا.
+
+وكلاهما يوفّر دوال لقراءة ملفات تعريف الارتباط (cookies) ومعالجتها.
+
+يتضمن `NextRequest` الخاصية [`nextUrl`](/docs/app/api-reference/functions/next-request#nexturl)، التي تتيح القيم المحلَّلة من الطلب الوارد، فتسهّل مثلًا الوصول إلى مسار الطلب (pathname) ومعاملات البحث.
+
+ويوفّر `NextResponse` دوال مساعدة مثل `next()` و`json()` و`redirect()` و`rewrite()`.
+
+يمكنك تمرير `NextRequest` إلى أي دالة تتوقع `Request`. وبالمثل، يمكنك إرجاع `NextResponse` حيث يُتوقع `Response`.
+
+```ts filename="/app/echo-pathname/route.ts" switcher
+import { type NextRequest, NextResponse } from 'next/server'
+
+export async function GET(request: NextRequest) {
+  const nextUrl = request.nextUrl
+
+  if (nextUrl.searchParams.get('redirect')) {
+    return NextResponse.redirect(new URL('/', request.url))
+  }
+
+  if (nextUrl.searchParams.get('rewrite')) {
+    return NextResponse.rewrite(new URL('/', request.url))
+  }
+
+  return NextResponse.json({ pathname: nextUrl.pathname })
+}
+```
+
+```js filename="/app/echo-pathname/route.js" switcher
+import { NextResponse } from 'next/server'
+
+export async function GET(request) {
+  const nextUrl = request.nextUrl
+
+  if (nextUrl.searchParams.get('redirect')) {
+    return NextResponse.redirect(new URL('/', request.url))
+  }
+
+  if (nextUrl.searchParams.get('rewrite')) {
+    return NextResponse.rewrite(new URL('/', request.url))
+  }
+
+  return NextResponse.json({ pathname: nextUrl.pathname })
+}
+```
+
+اعرف المزيد عن [`NextRequest`](/docs/app/api-reference/functions/next-request) و[`NextResponse`](/docs/app/api-reference/functions/next-response).
+
+## Webhooks وعناوين URL لرد النداء
+
+استخدم معالجات المسار لاستقبال إشعارات الأحداث من تطبيقات الجهات الخارجية.
+
+على سبيل المثال، أعد التحقق من مسار (revalidate) عند تغيّر المحتوى في نظام إدارة المحتوى (CMS). اضبط نظام CMS ليستدعي نقطة نهاية محددة عند حدوث التغييرات.
+
+```ts filename="/app/webhook/route.ts" switcher
+import { revalidateTag } from 'next/cache'
+import { type NextRequest, NextResponse } from 'next/server'
+
+export async function GET(request: NextRequest) {
+  const token = request.nextUrl.searchParams.get('token')
+
+  if (token !== process.env.REVALIDATE_SECRET_TOKEN) {
+    return NextResponse.json({ success: false }, { status: 401 })
+  }
+
+  const tag = request.nextUrl.searchParams.get('tag')
+
+  if (!tag) {
+    return NextResponse.json({ success: false }, { status: 400 })
+  }
+
+  revalidateTag(tag, 'max')
+
+  return NextResponse.json({ success: true })
+}
+```
+
+```js filename="/app/webhook/route.js" switcher
+import { revalidateTag } from 'next/cache'
+import { NextResponse } from 'next/server'
+
+export async function GET(request) {
+  const token = request.nextUrl.searchParams.get('token')
+
+  if (token !== process.env.REVALIDATE_SECRET_TOKEN) {
+    return NextResponse.json({ success: false }, { status: 401 })
+  }
+
+  const tag = request.nextUrl.searchParams.get('tag')
+
+  if (!tag) {
+    return NextResponse.json({ success: false }, { status: 400 })
+  }
+
+  revalidateTag(tag, 'max')
+
+  return NextResponse.json({ success: true })
+}
+```
+
+> **معلومة مفيدة**: يتوقع مزوّدو webhooks عادةً استجابة سريعة ويعيدون محاولة التسليم عند انتهاء المهلة. ولتنفيذ عمل بطيء أو متعدد الخطوات لحدث ما، ابدأ [مهمة خلفية](/docs/app/guides/background-jobs) وأجب فورًا. وتعيد المهمة محاولة الخطوات الفاشلة، فلا يضيع الحدث بسبب فشل في منتصف التنفيذ.
+
+وتُعد عناوين URL لرد النداء (callback URLs) حالة استخدام أخرى. فعندما يُكمل المستخدم عملية لدى جهة خارجية، ترسله هذه الجهة إلى عنوان URL لرد النداء. استخدم معالج مسار للتحقق من الاستجابة وتحديد الوجهة التي سيُعاد توجيه المستخدم إليها.
+
+```ts filename="/app/auth/callback/route.ts" switcher
+import { type NextRequest, NextResponse } from 'next/server'
+
+export async function GET(request: NextRequest) {
+  const token = request.nextUrl.searchParams.get('session_token')
+  const redirectUrl = request.nextUrl.searchParams.get('redirect_url')
+
+  const destination = new URL(redirectUrl ?? '/', request.url)
+  // Prevent open redirects: only allow same-origin destinations
+  if (destination.origin !== request.nextUrl.origin) {
+    return new Response('Invalid redirect', { status: 400 })
+  }
+
+  const response = NextResponse.redirect(destination)
+
+  response.cookies.set({
+    value: token,
+    name: '_token',
+    path: '/',
+    secure: true,
+    httpOnly: true,
+    expires: undefined, // session cookie
+  })
+
+  return response
+}
+```
+
+```js filename="/app/auth/callback/route.js" switcher
+import { NextResponse } from 'next/server'
+
+export async function GET(request) {
+  const token = request.nextUrl.searchParams.get('session_token')
+  const redirectUrl = request.nextUrl.searchParams.get('redirect_url')
+
+  const destination = new URL(redirectUrl ?? '/', request.url)
+  // Prevent open redirects: only allow same-origin destinations
+  if (destination.origin !== request.nextUrl.origin) {
+    return new Response('Invalid redirect', { status: 400 })
+  }
+
+  const response = NextResponse.redirect(destination)
+
+  response.cookies.set({
+    value: token,
+    name: '_token',
+    path: '/',
+    secure: true,
+    httpOnly: true,
+    expires: undefined, // session cookie
+  })
+
+  return response
+}
+```
+
+## إعادة التوجيه
+
+```ts filename="app/api/route.ts" switcher
+import { redirect } from 'next/navigation'
+
+export async function GET(request: Request) {
+  redirect('https://nextjs.org/')
+}
+```
+
+```js filename="app/api/route.js" switcher
+import { redirect } from 'next/navigation'
+
+export async function GET(request) {
+  redirect('https://nextjs.org/')
+}
+```
+
+اعرف المزيد عن عمليات إعادة التوجيه في [`redirect`](/docs/app/api-reference/functions/redirect) و[`permanentRedirect`](/docs/app/api-reference/functions/permanentRedirect)
+
+## الوكيل (Proxy)
+
+يُسمح بملف `proxy` واحد فقط لكل مشروع. استخدم `config.matcher` لاستهداف مسارات محددة. اعرف المزيد عن [`proxy`](/docs/app/api-reference/file-conventions/proxy).
+
+استخدم `proxy` لتوليد استجابة قبل أن يصل الطلب إلى مسار.
+
+```ts filename="proxy.ts" switcher
+import { isAuthenticated } from '@lib/auth'
+
+export const config = {
+  matcher: '/api/:function*',
+}
+
+export function proxy(request: Request) {
+  if (!isAuthenticated(request)) {
+    return Response.json(
+      { success: false, message: 'authentication failed' },
+      { status: 401 }
+    )
+  }
+}
+```
+
+```js filename="proxy.js" switcher
+import { isAuthenticated } from '@lib/auth'
+
+export const config = {
+  matcher: '/api/:function*',
+}
+
+export function proxy(request) {
+  if (!isAuthenticated(request)) {
+    return Response.json(
+      { success: false, message: 'authentication failed' },
+      { status: 401 }
+    )
+  }
+}
+```
+
+يمكنك أيضًا تمرير الطلبات (proxying) باستخدام `proxy`. يقرأ هذا المثال `request.nextUrl`، لذلك يُحدَّد نوع `request` بأنه [`NextRequest`](#nextrequest-and-nextresponse):
+
+```ts filename="proxy.ts" switcher
+import { type NextRequest, NextResponse } from 'next/server'
+
+export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === '/proxy-this-path') {
+    const rewriteUrl = new URL('https://nextjs.org')
+    return NextResponse.rewrite(rewriteUrl)
+  }
+}
+```
+
+```js filename="proxy.js" switcher
+import { NextResponse } from 'next/server'
+
+export function proxy(request) {
+  if (request.nextUrl.pathname === '/proxy-this-path') {
+    const rewriteUrl = new URL('https://nextjs.org')
+    return NextResponse.rewrite(rewriteUrl)
+  }
+}
+```
+
+ومن أنواع الاستجابات الأخرى التي يستطيع `proxy` إنتاجها عمليات إعادة التوجيه:
+
+```ts filename="proxy.ts" switcher
+import { type NextRequest, NextResponse } from 'next/server'
+
+export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === '/v1/docs') {
+    request.nextUrl.pathname = '/v2/docs'
+    return NextResponse.redirect(request.nextUrl)
+  }
+}
+```
+
+```js filename="proxy.js" switcher
+import { NextResponse } from 'next/server'
+
+export function proxy(request) {
+  if (request.nextUrl.pathname === '/v1/docs') {
+    request.nextUrl.pathname = '/v2/docs'
+    return NextResponse.redirect(request.nextUrl)
+  }
+}
+```
+
+> **معلومة مفيدة**: عندما يعمل Proxy على طلب ما، يخزّن Next.js جسم الطلب مؤقتًا في الذاكرة ليتمكن Proxy والمسار كلاهما من قراءته. وتُقتطع الأجسام الأكبر من [`proxyClientMaxBodySize`](/docs/app/api-reference/config/next-config-js/proxyClientMaxBodySize) (10MB افتراضيًا) ويسجّل Next.js تحذيرًا، لذلك استثنِ المسارات التي تستقبل ملفات مرفوعة باستخدام [`matcher`](/docs/app/api-reference/file-conventions/proxy#matcher)، ونفّذ داخل المسار نفسه أي فحوصات يجريها Proxy لها، مثل المصادقة.
+
+## الأمان
+
+### التعامل مع الترويسات
+
+حدّد وجهة الترويسات بعناية، وتجنّب تمرير ترويسات الطلب الوارد مباشرةً إلى الاستجابة الصادرة.
+
+- **ترويسات الطلب الممرَّرة إلى الخادم (upstream)**: في Proxy، تعدّل `NextResponse.next({ request: { headers } })` الترويسات التي يتلقاها خادمك ولا تكشفها للعميل.
+- **ترويسات الاستجابة**: تُرسل `new Response(..., { headers })` و`NextResponse.json(..., { headers })` و`NextResponse.next({ headers })` و`response.headers.set(...)` الترويسات إلى العميل. وإذا أُضيفت قيم حساسة إلى هذه الترويسات، فستكون مرئية للعملاء.
+
+اعرف المزيد في [ترويسات NextResponse في Proxy](/docs/app/api-reference/functions/next-response#next).
+
+### تحديد معدل الطلبات
+
+يمكنك تنفيذ تحديد معدل الطلبات (rate limiting) في الواجهة الخلفية لـNext.js. وبالإضافة إلى الفحوصات المعتمدة على الشيفرة، فعّل أي ميزات لتحديد المعدل يوفّرها مزوّد الاستضافة لديك.
+
+```ts filename="/app/resource/route.ts" switcher
+import { NextResponse } from 'next/server'
+import { checkRateLimit } from '@/lib/rate-limit'
+
+export async function POST(request: Request) {
+  const { rateLimited } = await checkRateLimit(request)
+
+  if (rateLimited) {
+    return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 })
+  }
+
+  return new Response(null, { status: 204 })
+}
+```
+
+```js filename="/app/resource/route.js" switcher
+import { NextResponse } from 'next/server'
+import { checkRateLimit } from '@/lib/rate-limit'
+
+export async function POST(request) {
+  const { rateLimited } = await checkRateLimit(request)
+
+  if (rateLimited) {
+    return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 })
+  }
+
+  return new Response(null, { status: 204 })
+}
+```
+
+أداة تحديد المعدل التي تحتفظ بعدّاداتها في الذاكرة تتتبّع كل نسخة خادم على حدة، وتُصفَّر العدّادات عند إعادة تشغيل النسخة. وإذا كان تطبيقك يعمل على أكثر من نسخة، فاحتفظ بالعدّادات في مخزن بيانات مشترك أو استخدم ميزة تحديد المعدل لدى مزوّد الاستضافة.
+
+### التحقق من الحمولات
+
+لا تثق أبدًا ببيانات الطلب الوارد. تحقق من نوع المحتوى وحجمه، ونظّف البيانات للحماية من XSS قبل استخدامها.
+
+استخدم المهل الزمنية (timeouts) لمنع إساءة الاستخدام وحماية موارد الخادم.
+
+خزّن الأصول الثابتة التي ينشئها المستخدمون في خدمات مخصصة. وحيثما أمكن، ارفعها من المتصفح وخزّن المعرّف (URI) المُرجَع في قاعدة بياناتك لتقليل حجم الطلب. راجع [التعامل مع الملفات](#handling-files).
+
+### الوصول إلى الموارد المحمية
+
+تحقق دائمًا من بيانات الاعتماد قبل منح الوصول. لا تعتمد على proxy وحده في المصادقة والتفويض.
+
+لا تعمل الفحوصات في معالج المسار إلا عند تشغيل المعالج. وعندما تضبط استجابة الترويسة `Cache-Control: public` مع `max-age` أو `s-maxage`، يمكن لشبكة CDN تخزينها وتقديمها للطلبات اللاحقة على عنوان URL نفسه دون استدعاء المعالج. وتعتمد الترويسات التي تقرؤها CDN وما تدرجه في مفتاح التخزين المؤقت على مزوّد الاستضافة لديك. لا تنطبق فحوصات بيانات الاعتماد وحدود المعدل على الطلبات التي تُقدَّم من ذاكرة التخزين المؤقت، لذلك خزّن مؤقتًا فقط الاستجابات التي يكون تقديمها لأي شخص يملك عنوان URL آمنًا.
+
+أزل البيانات الحساسة أو غير الضرورية من الاستجابات وسجلات الواجهة الخلفية.
+
+بدّل بيانات الاعتماد ومفاتيح API بانتظام.
+
+## طلبات الفحص المسبق (Preflight)
+
+تستخدم طلبات الفحص المسبق الطريقة `OPTIONS` لسؤال الخادم عما إذا كان الطلب مسموحًا به بحسب الأصل والطريقة والترويسات.
+
+إذا لم تُعرَّف `OPTIONS`، يضيفها Next.js تلقائيًا ويضبط الترويسة `Allow` بناءً على الطرق الأخرى المعرَّفة.
+
+- [CORS](/docs/app/api-reference/file-conventions/route#cors)
+
+## أنماط المكتبات
+
+تستخدم مكتبات المجتمع غالبًا نمط المصنع (factory pattern) لمعالجات المسار.
+
+```ts filename="/app/api/[...path]/route.ts"
+import { createHandler } from 'third-party-library'
+
+const handler = createHandler({/* library-specific options */})
+
+export const GET = handler
+// or
+export { handler as POST }
+```
+
+ينشئ هذا معالجًا مشتركًا لطلبات `GET` و`POST`. وتخصّص المكتبة السلوك بناءً على `method` و`pathname` في الطلب.
+
+ويمكن للمكتبات أيضًا توفير مصنع `proxy`.
+
+```ts filename="proxy.ts"
+import { createMiddleware } from 'third-party-library'
+
+export default createMiddleware()
+```
+
+> **معلومة مفيدة**: قد تشير المكتبات الخارجية إلى `proxy` باسم `middleware`.
+
+## المزيد من الأمثلة
+
+اطّلع على المزيد من الأمثلة عن استخدام [معالجات المسار](/docs/app/api-reference/file-conventions/route#examples) و[`proxy`](/docs/app/api-reference/file-conventions/proxy#examples) في مرجع API.
+
+تتضمن هذه الأمثلة التعامل مع [ملفات تعريف الارتباط](/docs/app/api-reference/file-conventions/route#cookies)، و[الترويسات](/docs/app/api-reference/file-conventions/route#headers)، و[البثّ](/docs/app/api-reference/file-conventions/route#streaming)، و[المطابقة السالبة](/docs/app/api-reference/file-conventions/proxy#negative-matching) في Proxy، ومقتطفات شيفرة مفيدة أخرى.
+
+## محاذير
+
+### مكوّنات الخادم
+
+اجلب البيانات في مكوّنات الخادم مباشرةً من مصدرها، وليس عبر معالجات المسار.
+
+بالنسبة إلى مكوّنات الخادم التي تُعرض مسبقًا وقت البناء، فإن استخدام معالجات المسار يُفشل خطوة البناء. والسبب أنه لا يوجد خادم يستمع إلى هذه الطلبات أثناء البناء.
+
+وبالنسبة إلى مكوّنات الخادم التي تُصيَّر عند الطلب، فإن الجلب من معالجات المسار أبطأ بسبب رحلة HTTP إضافية ذهابًا وإيابًا بين المعالج وعملية التصيير.
+
+> يستخدم طلب `fetch` من جهة الخادم عناوين URL مطلقة. وهذا يعني رحلة HTTP ذهابًا وإيابًا إلى خادم خارجي. أثناء التطوير، يعمل خادم التطوير الخاص بك كخادم خارجي. وفي وقت البناء لا يوجد خادم، وفي وقت التشغيل يتاح الخادم عبر نطاقك العام.
+
+تغطي مكوّنات الخادم معظم احتياجات جلب البيانات. ومع ذلك، قد يكون جلب البيانات من جهة العميل ضروريًا في الحالات التالية:
+
+- البيانات التي تعتمد على واجهات الويب المتاحة في العميل فقط:
+  - واجهة الموقع الجغرافي (Geo-location API)
+  - واجهة التخزين (Storage API)
+  - واجهة الصوت (Audio API)
+  - واجهة الملفات (File API)
+- البيانات التي تُستطلع بشكل متكرر (polling)
+
+ولهذه الحالات، استخدم مكتبات المجتمع مثل [`swr`](https://swr.vercel.app/) أو [`react-query`](https://tanstack.com/query/latest/docs/framework/react/overview).
+
+### إجراءات الخادم
+
+تتيح لك [إجراءات الخادم](/docs/app/guides/server-actions) تشغيل شيفرة من جهة الخادم انطلاقًا من العميل. وغرضها الأساسي تعديل البيانات من الواجهة الأمامية لدى العميل.
+
+إجراءات الخادم توضع في قائمة انتظار. واستخدامها لجلب البيانات يجعل التنفيذ متسلسلًا.
+
+### وضع `export`
+
+يُخرج وضع `export` موقعًا ثابتًا بلا خادم يعمل وقت التشغيل. والميزات التي تتطلب بيئة تشغيل Next.js [غير مدعومة](/docs/app/guides/static-exports#unsupported-features)، لأن هذا الوضع ينتج موقعًا ثابتًا ولا يوجد خادم وقت التشغيل.
+
+في `export mode`، لا يُدعم إلا معالجات المسار من نوع `GET`، مع إعداد مقطع المسار [`dynamic`](/docs/app/guides/caching-without-cache-components#dynamic) على القيمة `'force-static'`.
+
+يمكن استخدام هذا لتوليد HTML أو JSON أو TXT ثابتة أو ملفات أخرى.
+
+```ts filename="app/hello-world/route.ts"
+export const dynamic = 'force-static'
+
+export function GET() {
+  return new Response('Hello World', { status: 200 })
+}
+```
+
+### بيئة النشر
+
+تنشر بعض خدمات الاستضافة معالجات المسار كدوال lambda. وهذا يعني:
+
+- لا يمكن لمعالجات المسار مشاركة البيانات بين الطلبات.
+- قد لا تدعم البيئة الكتابة إلى نظام الملفات.
+- قد تُنهى المعالجات طويلة التشغيل بسبب انتهاء المهلة. ولتشغيل مهام طويلة خارج الطلب، راجع [المهام الخلفية](/docs/app/guides/background-jobs).
+- لن تعمل WebSockets لأن الاتصال يُغلق عند انتهاء المهلة، أو بعد توليد الاستجابة.

@@ -1,0 +1,713 @@
+---
+title: تحسين الهيكل الثابت
+description: تعرّف على كيفية استخدام Cache Components للإبقاء على التخطيطات والتنقل وحالات التحميل المفيدة متاحة بينما يُبثّ المحتوى المعتمد على وقت الطلب.
+nav_title: تحسين الهيكل الثابت
+related:
+  title: اعرف المزيد
+  description: اعرف المزيد عن واجهات API المستخدمة في هذا الدليل.
+  links:
+    - app/api-reference/directives/use-cache
+    - app/api-reference/directives/use-cache-remote
+    - app/api-reference/functions/cacheLife
+    - app/api-reference/file-conventions/loading
+---
+
+يمكن لـ [Cache Components](/docs/app/getting-started/caching) أن تعرض مسبقًا هيكلًا ثابتًا (static shell) بينما يُبثّ المحتوى المعتمد على وقت الطلب. ويمكن للهيكل أن يُبقي تخطيط المسار (route) والتنقل والعناوين وحالات التحميل المركّزة ظاهرة، بدلًا من استبدال الصفحة بمحتوى بديل واحد واسع.
+
+كثيرًا ما تنتظر التطبيقات المكتوبة قبل Cache Components بيانات الطلب في أعلى التخطيط أو الصفحة. وعند تفعيل Cache Components قد يكون لهذه المسارات هيكل ثابت صغير بالفعل، يتكوّن أحيانًا من حالة تحميل واحدة واسعة.
+
+ستتعلم في هذا الدليل كيف توسّع الهيكل بتتبّع كل قراءة للبيانات إلى الواجهة التي تحتاجها، وبحفظ العمل القابل لإعادة الاستخدام في ذاكرة التخزين المؤقت، وبنقل العمل المعتمد على وقت الطلب خلف حدود `<Suspense>` مركّزة. تُبقي هذه الأنماط المحتوى المهم متاحًا مبكرًا، وتحجز المساحة بينما تُبثّ بقية الصفحة.
+
+> **معلومة مفيدة**: يركّز هذا الدليل على Cache Components، التي تتيح الهيكل الثابت والتحقق من التنقل الفوري الموصوفين أدناه. وكثير من الأنماط الأساسية، مثل نقل الوصول إلى البيانات أقرب إلى الواجهة التي تحتاجها، والبثّ عبر حدود `<Suspense>` مركّزة، وتجنّب التسلسل المتتابع للطلبات (waterfalls)، وتصميم حالات تحميل مستقرة، مفيدة أيضًا في تطبيقات App Router الأخرى. أما توجيهات التخزين المؤقت وسير عمل التحقق فتتطلب Cache Components.
+
+## استخدم مهارة المحسِّن (موصى به)
+
+تطبّق مهارة [`next-cache-components-optimizer`](/docs/app/guides/ai-agents#next-cache-components-optimizer) هذا الدليل بمساعدة وكيل برمجة. فهي تستخدم [حلقة التحقق `instant()`](#step-4-verify-the-instant-ui) الموضحة أدناه لالتقاط الهيكل الثابت المقصود، وإثبات السلوك الحالي، والإبقاء على الاختبار الناجح ليكشف أي تراجع لاحق في السلوك.
+
+ويمكن للمهارة أيضًا استهداف تنقّل من جهة العميل لا يجري الالتزام (commit) بواجهة وجهته فورًا. فهي تطبّق الأنماط نفسها على مقاطع الوجهة التي تتغير، ثم تتحقق من التنقل المسمّى عبر رابطه الحقيقي. وإذا كانت للوجهة واجهة فورية بالفعل وتريد تضمين محتوى إضافي خاص بعنوان URL قبل النقر، فاستخدم [تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching) بدلًا من ذلك.
+
+ثبّت المهارة:
+
+```bash filename="Terminal"
+npx skills add vercel/next.js --skill next-cache-components-optimizer
+```
+
+ثم أعطِ الوكيل المسار والواجهة التي يجب أن تكون في هيكله الثابت:
+
+```prompt
+Optimize the static shell for /[team]/settings using the next-cache-components-optimizer Skill. On an initial load, the settings frame and heading should be available immediately.
+```
+
+## المتطلبات الأساسية
+
+فعّل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) وعالج أولًا أخطاء التحقق الحاجبة الخاصة بالمسار. وللاطلاع على سير عمل الترحيل، راجع [الترحيل إلى Cache Components](/docs/app/guides/migrating-to-cache-components).
+
+```ts filename="next.config.ts" highlight={4}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+}
+
+export default nextConfig
+```
+
+وبالنسبة إلى التنقل من جهة العميل، فكّر في تفعيل [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/guides/adopting-partial-prefetching) أيضًا. فعند تفعيله يمكن لـ `<Link prefetch={true}>` تضمين محتوى مخزَّن مؤقتًا خاص بعنوان URL قبل النقر، مما يجعل مزيدًا من الواجهة متاحًا فورًا عند التنقل. راجع [تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching) لاختيار المحتوى الذي يُجلب مسبقًا.
+
+## الأنماط
+
+يمكن للأنماط التالية أن تجعل مزيدًا من الواجهة المفيدة متاحًا في الهيكل الثابت:
+
+| النمط                                                       | استخدمه عندما                                          | النتيجة                                             |
+| ----------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------- |
+| [أبقِ الواجهة الثابتة في الهيكل](#keep-static-ui-in-the-shell) | لا تحتاج الواجهة إلى بيانات                            | يمكن تصيير الواجهة في الهيكل الثابت                 |
+| [ابثّ العمل المعتمد على وقت الطلب](#stream-request-time-work) | تحتاج منطقة إلى بيانات لا تُعرف إلا وقت الطلب          | يمكن تصيير أقرب محتوى بديل (`<Suspense>` fallback) لها أولًا |
+| [خزّن العمل القابل لإعادة الاستخدام مؤقتًا](#cache-reusable-work) | يمكن إعادة استخدام النتيجة بين الطلبات                 | يمكن تصيير النتيجة المكتملة في الهيكل الثابت        |
+
+### أبقِ الواجهة الثابتة في الهيكل
+
+يحدد حدّ `<Suspense>` الجزء من الواجهة الذي يحلّ محتواه البديل محله عندما يُعلَّق أحد الأبناء (suspend). ولا مشكلة في وجود واجهة ثابتة داخل الحدّ. لكن إذا احتوى الحدّ نفسه أيضًا على عمل بطيء أو معتمد على وقت الطلب، فإن المحتوى البديل يحلّ مؤقتًا محل الواجهة الثابتة أيضًا.
+
+```tsx filename="app/products/page.tsx"
+// Before: one loading state replaces the whole page
+<Suspense fallback={<ProductsSkeleton />}>
+  <h1>Products</h1>
+  <p>Browse the latest products.</p>
+  <LiveInventory />
+</Suspense>
+```
+
+وللإبقاء على العناوين والتنقل والمحتوى المخزَّن مؤقتًا وغيرها من الواجهات المستقرة ظاهرة، أخرجها من أي حالة تحميل لا يلزم أن تكون جزءًا منها. ثم انقل الحدّ إلى الأسفل نحو المنطقة الأصغر التي يمكن أن تُعلَّق:
+
+```tsx filename="app/products/page.tsx" highlight={3-4}
+// After: only inventory uses the loading state
+<main>
+  <h1>Products</h1>
+  <p>Browse the latest products.</p>
+  <Suspense fallback={<InventorySkeleton />}>
+    <LiveInventory />
+  </Suspense>
+</main>
+```
+
+وعندما يعتمد العنوان الرئيسي أو أي [مرشح آخر لأكبر عنصر مرئي (Largest Contentful Paint)](/docs/app/guides/streaming#lcp-largest-contentful-paint) على بيانات قابلة لإعادة الاستخدام، فـ[خزّن تلك البيانات مؤقتًا](#cache-reusable-work) ليُصيَّر المحتوى المكتمل في الهيكل. وإذا كان لا بد من انتظار الطلب لجلب البيانات، فأبقِ حالة تحميلها مركّزة كي لا تؤخر بقية الصفحة.
+
+### ابثّ العمل المعتمد على وقت الطلب
+
+بعض البيانات لا يمكن معرفتها حتى يصل الطلب، أو يجب إعادة حسابها مع كل طلب، أو تكون مدة بقائها في ذاكرة التخزين المؤقت أقصر من أن تسمح بالعرض المسبق. وإذا انتظر التخطيط أو الصفحة هذا العمل قرب البداية، فقد يحجب ذلك تصيير الصفحة كلها. افصل المنطقة التي تحتاج إلى النتيجة، ودع تلك المنطقة وحدها تُعلَّق كي يُصيَّر باقي الصفحة أولًا.
+
+#### انقل الوصول إلى البيانات إلى الأسفل
+
+حلّ البيانات المعتمدة على وقت الطلب في المنطقة المنطقية من الواجهة التي تستخدمها. قد يكون ذلك مكوّن خادم ينتظر البيانات، أو مكوّن عميل يفكّ وعدًا (promise) مُمرَّرًا من الخادم.
+
+**انقل الوصول إلى البيانات إلى مكوّن خادم.** عندما تحلّ الصفحة بنفسها بيانات وقت الطلب، لا يمكن تصيير عنوانها ولا أي واجهة مستقلة أخرى فيها حتى ينتهي ذلك العمل:
+
+```tsx filename="app/products/[slug]/page.tsx"
+// Before: request-time work blocks the page
+export default async function ProductPage({
+  params,
+}: PageProps<'/products/[slug]'>) {
+  const { slug } = await params
+  const product = await db.products.findBySlug(slug)
+
+  return (
+    <main>
+      <h1>Product</h1>
+      <ProductDetails product={product} />
+    </main>
+  )
+}
+```
+
+انقل قراءة `params` أو `searchParams` أو أي بيانات أخرى معتمدة على وقت الطلب إلى مكوّن الخادم الذي يمثّل منطقة الواجهة المعنية. وضع ذلك المكوّن خلف `<Suspense>` ليُصيَّر الأشقاء بينما يُحلّ العمل:
+
+```tsx filename="app/products/[slug]/page.tsx"
+// After: only the product region waits
+import { Suspense } from 'react'
+
+export default function ProductPage({ params }: PageProps<'/products/[slug]'>) {
+  return (
+    <main>
+      <h1>Product</h1>
+      <Suspense fallback={<ProductSkeleton />}>
+        <Product params={params} />
+      </Suspense>
+    </main>
+  )
+}
+
+async function Product({
+  params,
+}: Pick<PageProps<'/products/[slug]'>, 'params'>) {
+  const { slug } = await params
+  const product = await db.products.findBySlug(slug)
+  return <ProductDetails product={product} />
+}
+```
+
+يمكن تصيير العنوان والمحتوى البديل للمنتج قبل أن ينتهي استعلام المنتج المعتمد على وقت الطلب. ويمكن أيضًا نقل واجهات API الخاصة بالطلب مثل `cookies()` و`headers()` إلى مكوّن مركّز:
+
+```tsx filename="app/dashboard/layout.tsx"
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+
+export default function DashboardLayout({ children }) {
+  return (
+    <DashboardShell>
+      <Suspense fallback={<UserMenuSkeleton />}>
+        <UserMenu />
+      </Suspense>
+      {children}
+    </DashboardShell>
+  )
+}
+
+async function UserMenu() {
+  const cookieStore = await cookies()
+  const menuStyle = cookieStore.get('menu-style')?.value ?? 'compact'
+
+  return <DashboardMenu menuStyle={menuStyle} />
+}
+```
+
+يمكن للتخطيط أن يُرجع `DashboardShell` قبل أن يقرأ `UserMenu` الطلب الوارد.
+
+**حلّ وعدًا داخل الشيفرة مباشرةً.** في المنطقة الصغيرة لا حاجة إلى إنشاء مكوّن آخر لمجرد انتظار وعد. حلّ `params` أو `searchParams` أو أي وعد آخر مباشرةً باستخدام `.then()` داخل الحدّ:
+
+```tsx filename="app/products/page.tsx"
+<Suspense fallback={<ProductTabsSkeleton />}>
+  {searchParams.then(({ tab = 'details' }) => (
+    <ProductTabs activeTab={tab} />
+  ))}
+</Suspense>
+```
+
+**مرّر وعدًا إلى مكوّن عميل.** قد يحتاج مكوّن عميل تفاعلي إلى بيانات تُجلب على الخادم. وانتظار تلك البيانات في المكوّن الأب سيؤخر أيضًا واجهته المستقرة:
+
+```tsx filename="app/dashboard/page.tsx"
+// Before: the page waits for the chart data
+export default async function DashboardPage() {
+  const activity = await getActivity()
+
+  return (
+    <main>
+      <h1>Dashboard</h1>
+      <ActivityChart data={activity} />
+    </main>
+  )
+}
+```
+
+ابدأ الطلب دون انتظاره، ثم مرّر الوعد إلى مكوّن العميل خلف `<Suspense>`:
+
+```tsx filename="app/dashboard/page.tsx"
+// After: the heading can render while the chart waits
+import { Suspense } from 'react'
+import { getActivity } from '@/app/lib/data'
+import { ActivityChart } from './activity-chart'
+
+export default function DashboardPage() {
+  const activityPromise = getActivity()
+
+  return (
+    <Suspense fallback={<ActivityChartSkeleton />}>
+      <ActivityChart dataPromise={activityPromise} />
+    </Suspense>
+  )
+}
+```
+
+يفكّ مكوّن العميل الوعد باستخدام [`use()`](https://react.dev/reference/react/use) من React:
+
+```tsx filename="app/dashboard/activity-chart.tsx"
+'use client'
+
+import { use } from 'react'
+
+type Activity = { date: string; value: number }
+
+export function ActivityChart({
+  dataPromise,
+}: {
+  dataPromise: Promise<Activity[]>
+}) {
+  const activity = use(dataPromise)
+
+  return <Chart data={activity} />
+}
+```
+
+وفي حالة بيانات URL، يمكن لمكوّن العميل في الغالب استدعاء [`useParams()`](/docs/app/api-reference/functions/use-params) أو [`useSearchParams()`](/docs/app/api-reference/functions/use-search-params) بدلًا من استلام وعد. ويُحلّ كلا الخطّافين بشكل متزامن أثناء التنقل من جهة العميل لأن الموجّه (router) يعرف عنوان URL بالفعل.
+
+راجع [ادفع الوصول الديناميكي إلى الأسفل](/docs/app/guides/streaming#push-dynamic-access-down) لمزيد من الأمثلة على حلّ العمل المعتمد على وقت الطلب بالقرب من الواجهة التي تستخدمه.
+
+#### صمّم حالات التحميل
+
+قبل إعادة الهيكلة هذه، ربما كان المسار يعتمد على ملف [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) واحد للمقطع كله. وهذا كافٍ في الغالب ما دامت الصفحة تُحمَّل بوصفها وحدة واحدة. ومع نقل الوصول إلى البيانات إلى الأسفل لإظهار مزيد من الواجهة المكتملة، استخدم [حدود `<Suspense>`](/docs/app/guides/streaming#granular-streaming-with-suspense) مركّزة، واختر حالات تحميلها بعناية أكبر. ويمكن أن يبقى ملف `loading.tsx` محتوىً بديلًا خارجيًا، أو يُحذف عندما لا يحتاج المسار إليه.
+
+**اعرض المناطق المستقلة كلًّا على حدة.** استخدم حدودًا شقيقة عندما يكون لكل منطقة مكتملة أبعاد متوقعة ويمكن أن تظهر وحدها. وينبغي أن يحجز كل محتوى بديل المساحة التي تحتاجها منطقته المكتملة:
+
+```tsx filename="app/account/page.tsx"
+<Suspense fallback={<AccountHeaderSkeleton />}>
+  <AccountHeader />
+</Suspense>
+<Suspense fallback={<ActivitySkeleton />}>
+  <Activity />
+</Suspense>
+```
+
+**اعرض المناطق المترابطة على مراحل.** اجعل الحدود متداخلة عندما يجب أن تظهر المجموعة معًا أولًا ثم تكشف مزيدًا من التفاصيل، أو عندما قد يؤدي إظهار منطقة متغيرة الارتفاع وحدها إلى إزاحة المحتوى الذي تحتها:
+
+```tsx filename="app/account/page.tsx"
+<Suspense fallback={<AccountSkeleton />}>
+  <AccountHeader />
+  <Suspense fallback={<ActivitySkeleton />}>
+    <Activity />
+  </Suspense>
+</Suspense>
+```
+
+يمكن لـ React مع ذلك أن يبدأ العمل المستقل الذي يمكن الوصول إليه أثناء التصيير نفسه. فالتداخل يغيّر ترتيب الكشف فقط، ولا يجعل الطلبات المستقلة متتابعة.
+
+وفي المحتوى متغيّر الطول، خيار آخر هو تصيير حالة مطوية متوقعة مع زر «عرض المزيد» أو «تحميل المزيد»، ليظهر المحتوى الذي تحتها دون أن يُزاح لاحقًا.
+
+وعندما يستخدم المسار فتحات متوازية (parallel slots)، يمكن لكل فتحة أن تُبثّ بحالة تحميل خاصة بها. راجع [واجهة التحميل والخطأ مع المسارات المتوازية](/docs/app/api-reference/file-conventions/parallel-routes#loading-and-error-ui).
+
+**استخدم التخطيط نفسه لواجهة التحميل والواجهة المكتملة.** قد تبتعد المحتويات البديلة عن الواجهة المكتملة مع تغيّر المكوّنات والتخطيطات المتجاوبة. أبقِ الحاوية التي تملك التخطيط خارج الحدود. في هذا المثال، تستخدم بطاقات الهيكل المؤقت (skeleton) وبطاقات المنتجات المكتملة الشبكة المتجاوبة نفسها:
+
+```tsx filename="app/products/page.tsx"
+<ProductGrid>
+  <Suspense fallback={<ProductCardSkeletons />}>
+    <ProductCards />
+  </Suspense>
+</ProductGrid>
+```
+
+> **معلومة مفيدة**: عند إعادة هيكلة الواجهة أو تحديثها، قد لا يعود الهيكل المؤقت (skeleton) مطابقًا لحجم المكوّن المكتمل أو تخطيطه المتجاوب. ووضع الهيكل المؤقت بجوار المكوّن، أو تصديره من الملف نفسه، يسهّل تحديثه وإعادة استخدامه كلما احتاج ذلك المكوّن إلى أن يُلَفّ بـ `<Suspense>`.
+
+استخدم محتوىً بديلًا فارغًا فقط عندما لا يكون للمكوّن بعد حلّه أي أثر مرئي أيضًا، مثل بوابة تفويض تُرجع `null`. وفيما عدا ذلك، وفّر محتوىً بديلًا يحجز مساحة للواجهة المكتملة.
+
+**أنماط جلب البيانات ذات الصلة.** بعد تقسيم العمل إلى مناطق تُبثّ، يمكن لهذه الأنماط أن تمنع بدء الطلبات نفسها متأخرةً أكثر من اللازم:
+
+- عندما يجب أن تبقى عدة طلبات مستقلة في منطقة واحدة، استخدم [الجلب المتوازي للبيانات](/docs/app/getting-started/fetching-data#parallel-data-fetching) لبدئها معًا.
+- وعندما يصل React إلى تبعية بيانات في وقت متأخر من التصيير، استخدم [التحميل المسبق](/docs/app/getting-started/fetching-data#preloading-data) لبدئها أبكر.
+
+### خزّن العمل القابل لإعادة الاستخدام مؤقتًا
+
+بعد عزل العمل الذي سيحجب تصيير الصفحة، تأمّل هل تحتاج كل شجرة فرعية غير متزامنة فعلًا إلى إعادة الحساب مع كل طلب. فتخزين دالة أو مكوّن مؤقتًا لا يخزّن آباءهما ولا أشقاءهما. وعندما يمكن إعادة استخدام النتيجة، خزّن الدالة أو المكوّن مؤقتًا لتُصيَّر واجهته المكتملة في الهيكل الثابت. وحدّد للنتيجة مدة بقاء بحسب مدى الحداثة التي تحتاجها البيانات:
+
+```tsx filename="app/products/product-list.tsx"
+// Before: the query runs for every request
+export async function ProductList() {
+  const products = await db.products.findMany()
+  return <List products={products} />
+}
+```
+
+```tsx filename="app/products/product-list.tsx" highlight={5-6}
+// After: the reusable result can render in the shell
+import { cacheLife } from 'next/cache'
+
+export async function ProductList() {
+  'use cache'
+  cacheLife('hours')
+
+  const products = await db.products.findMany()
+  return <List products={products} />
+}
+```
+
+وإذا كان التطبيق قادرًا على تغيير نتيجة مخزَّنة مؤقتًا، فاربط القراءة المخزَّنة بعمليات الكتابة الخاصة بها عبر [إعادة التحقق عند الطلب](/docs/app/getting-started/revalidating).
+
+**أنماط التخزين المؤقت ذات الصلة.** تغطي هذه الأنماط القيم المشتقة من الطلب، وإعادة الاستخدام داخل طلب واحد، والمسارات الديناميكية:
+
+- لتخزين نتيجة مؤقتًا باستخدام قيمة من `cookies()` أو `headers()` أو أي واجهة API أخرى لوقت التشغيل، [اقرأ القيمة خارج النطاق المخزَّن مؤقتًا ومرّرها وسيطًا](/docs/app/getting-started/caching#passing-runtime-values-to-cached-functions).
+- ولإزالة تكرار الاستدعاءات المتطابقة أثناء طلب خادم واحد دون حفظ النتيجة بين الطلبات، استخدم [`cache()` من React](/docs/app/getting-started/fetching-data#reusing-data-with-reactcache).
+- وللعرض المسبق للمسارات الديناميكية المعروفة وتوليد الباقي عند الطلب، راجع [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components).
+
+اعرف المزيد عن نطاقات التخزين المؤقت ومددها في [التخزين المؤقت](/docs/app/getting-started/caching#usage).
+
+## اتبع التحقق أثناء إعادة الهيكلة
+
+عند تفعيل Cache Components، يتحقق [`next dev` مما إذا كانت لكل تحميل صفحة أو تنقل من جهة العميل واجهة فورية](/docs/app/guides/instant-navigation#validate-instant-navigation). وقد تكون للمسار واجهة فورية بالفعل عند نقطة دخول واحدة لكنه يُظهر ملاحظة (insight) عند أخرى. فعلى سبيل المثال، قد يغطي محتوى بديل في تخطيط مشترك تحميل صفحة دون أن يغطي تنقلًا من جهة العميل داخل ذلك التخطيط.
+
+إذا ظهرت ملاحظة أثناء إعادة الهيكلة، فهذا يعني أن تحميل الصفحة أو التنقل من جهة العميل المحدد يحتاج إلى نتيجة فورية أو محتوى بديل. وهو هدف مفيد للأنماط أعلاه أو لمهارة المحسِّن، حتى لو كانت نقطة دخول أخرى إلى المسار نفسه فورية بالفعل. وتتوافق الإصلاحات المقترحة مع الأنماط أعلاه:
+
+<FixCardGrid>
+  <FixCard
+    group="cache"
+    title="خزّن المكوّن أو البيانات مؤقتًا"
+    href="/docs/messages/blocking-prerender-dynamic#cache-the-component-or-data"
+    snippets={[
+      { text: 'async function Posts() {' },
+      { text: '  "use cache"', highlight: true },
+      { text: '  return <List items={…} />' },
+    ]}
+  />
+  <FixCard
+    group="stream"
+    title="لُفّه بـ Suspense أو انقله إلى داخله"
+    href="/docs/messages/blocking-prerender-dynamic#wrap-in-or-move-into-suspense"
+    snippets={[
+      { text: '<Suspense fallback={…}>', highlight: true },
+      { text: '  <DataChild />' },
+      { text: '</Suspense>', highlight: true },
+    ]}
+  />
+</FixCardGrid>
+
+إن حلّ الملاحظة يجعل نقطة الدخول تلك فورية، لكنه لا يحدد أي واجهة ينبغي أن تكون متاحة فورًا. استخدم [Navigation Inspector](/docs/app/guides/instant-navigation#visualize-loading-states-with-the-nextjs-devtools) لفحص ما يظهر، وطبّق الأنماط أعلاه لتضمين مزيد من الواجهة المفيدة، أو أعطِ [مهارة المحسِّن](#use-the-optimizer-skill-recommended) المسار والواجهة الفورية المقصودة.
+
+## مثال
+
+لنفترض مسارًا لإعدادات الفريق ينتظر بيانات الطلب في أعلى تخطيطه وصفحته كليهما. قد تبدو هذه البنية طبيعية في تطبيق App Router كُتب قبل Cache Components. ويمكن أن تنتقل أيضًا من [Pages Router](/docs/app/guides/migrating/app-router-migration#step-6-migrating-data-fetching-methods)، حيث تحمّل دالة على مستوى المسار مثل `getServerSideProps` البيانات قبل تصيير الصفحة. وفي App Router، لا تترك البنية نفسها أي جزء من واجهة الإعدادات في الهيكل الثابت.
+
+يبدأ المثال بتخطيط واحد وصفحة واحدة:
+
+```text filename="Folder structure"
+app/[team]/settings/
+├── layout.tsx
+└── page.tsx
+```
+
+يُجري التخطيط المصادقة قبل تصيير إطار الإعدادات:
+
+```tsx filename="app/[team]/settings/layout.tsx"
+import { cookies, headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+
+export default async function SettingsLayout({ children }) {
+  const cookieStore = await cookies()
+  const requestHeaders = await headers()
+  const user = await getCurrentUser({ cookieStore, requestHeaders })
+
+  if (!user) redirect('/login')
+
+  return <SettingsShell>{children}</SettingsShell>
+}
+```
+
+ثم تنتظر الصفحة بيانات URL وإعدادات الفريق وأوصاف الخطط القابلة لإعادة الاستخدام قبل تصيير العنوان:
+
+```tsx filename="app/[team]/settings/page.tsx"
+export default async function SettingsPage({
+  params,
+  searchParams,
+}: PageProps<'/[team]/settings'>) {
+  const { team } = await params
+  const { section = 'profile' } = await searchParams
+  const [settings, plans] = await Promise.all([
+    getTeamSettings(team, section),
+    db.plan.findMany(),
+  ])
+
+  return (
+    <main>
+      <h1>Settings</h1>
+      <SettingsTabs activeSection={section} />
+      <PlanList plans={plans} />
+      <SettingsForm settings={settings} />
+    </main>
+  )
+}
+```
+
+تحافظ الخطوات التالية على الصفحة المكتملة وسلوك التفويض فيها، مع جعل جزء أكبر منها متاحًا في الهيكل الثابت.
+
+### الخطوة 1: انقل العمل المعتمد على عنوان URL خلف Suspense
+
+تحلّ الصفحة الحالية وعدَي URL كليهما قبل تصيير أي واجهة:
+
+```tsx filename="app/[team]/settings/page.tsx"
+// Before: URL data blocks the page
+export default async function SettingsPage({
+  params,
+  searchParams,
+}: PageProps<'/[team]/settings'>) {
+  const { team } = await params
+  const { section = 'profile' } = await searchParams
+  const settings = await getTeamSettings(team, section)
+
+  return (
+    <main>
+      <h1>Settings</h1>
+      <SettingsTabs activeSection={section} />
+      <SettingsForm settings={settings} />
+    </main>
+  )
+}
+```
+
+علامات تبويب الإعدادات تفاعلية، لذا يمكنها قراءة عنوان URL مباشرةً باستخدام `useSearchParams()`. أما النموذج المصيَّر على الخادم فيستلم وعدَي `params` و`searchParams` ويحلّهما حيث تلزم قيمهما.
+
+أثناء العرض المسبق تعتمد المنطقتان كلتاهما على عنوان URL، لذا يوفّر حدّ خارجي محتوىً بديلًا واحدًا للمجموعة. وما إن يتوفر عنوان URL حتى يمكن تصيير علامات التبويب. ويحتاج النموذج أيضًا إلى انتظار استعلام الإعدادات، لذا يُبقي حدّ متداخل حالة التحميل الخاصة به ظاهرة حتى ينتهي عمل الخادم:
+
+```tsx filename="app/[team]/settings/page.tsx"
+// After: the heading renders before URL-dependent content
+import { Suspense } from 'react'
+
+export default function SettingsPage({
+  params,
+  searchParams,
+}: PageProps<'/[team]/settings'>) {
+  return (
+    <main>
+      <h1>Settings</h1>
+      <Suspense fallback={<SettingsContentSkeleton />}>
+        <SettingsTabs />
+        <Suspense fallback={<SettingsFormSkeleton />}>
+          <TeamSettings params={params} searchParams={searchParams} />
+        </Suspense>
+      </Suspense>
+    </main>
+  )
+}
+```
+
+تقرأ علامات التبويب القسم النشط من عنوان URL:
+
+```tsx filename="app/[team]/settings/settings-tabs.tsx"
+'use client'
+
+import { useSearchParams } from 'next/navigation'
+
+export function SettingsTabs() {
+  const section = useSearchParams().get('section') ?? 'profile'
+
+  return <Tabs activeSection={section} />
+}
+```
+
+ينتظر النموذج وعدَي URL كليهما قبل بدء الاستعلام الذي يعتمد على قيمهما:
+
+```tsx filename="app/[team]/settings/team-settings.tsx"
+export async function TeamSettings({
+  params,
+  searchParams,
+}: PageProps<'/[team]/settings'>) {
+  const [{ team }, { section = 'profile' }] = await Promise.all([
+    params,
+    searchParams,
+  ])
+  const settings = await getTeamSettings(team, section)
+
+  return <SettingsForm settings={settings} />
+}
+```
+
+يعرض الهيكل المعروض مسبقًا `SettingsContentSkeleton`. وما إن يتوفر عنوان URL حتى تحلّ علامات التبويب محل ذلك المحتوى البديل، بينما يبقى حدّ النموذج المتداخل في حالة التحميل حتى ينتهي استعلام الإعدادات.
+
+لا يعتمد استعلام الخطط على أي من قيمتي URL. انقله إلى مكوّن شقيق ليتمكن React من بدئه بينما يكون الفرع المعتمد على عنوان URL معلّقًا. وما زال يعمل مع كل طلب في هذه المرحلة، لذا أبقِ حدًّا مؤقتًا:
+
+```tsx filename="app/[team]/settings/page.tsx"
+// After: the independent plan query starts with the page
+import { Suspense } from 'react'
+
+export default function SettingsPage({
+  params,
+  searchParams,
+}: PageProps<'/[team]/settings'>) {
+  return (
+    <main>
+      <h1>Settings</h1>
+      <Suspense fallback={<PlanOptionsSkeleton />}>
+        <PlanOptions />
+      </Suspense>
+      <Suspense fallback={<SettingsContentSkeleton />}>
+        <SettingsTabs />
+        <Suspense fallback={<SettingsFormSkeleton />}>
+          <TeamSettings params={params} searchParams={searchParams} />
+        </Suspense>
+      </Suspense>
+    </main>
+  )
+}
+```
+
+```tsx filename="app/[team]/settings/plan-options.tsx"
+export async function PlanOptions() {
+  const plans = await db.plan.findMany()
+  return <PlanList plans={plans} />
+}
+```
+
+يُصيَّر العنوان مباشرةً. ويمكن أن يبدأ `PlanOptions` والفرع المعتمد على عنوان URL في الإعدادات كلٌّ على حدة.
+
+### الخطوة 2: انقل المصادقة خلف Suspense
+
+يحلّ التخطيط الحالي واجهات API الخاصة بالطلب قبل تصيير إطار الإعدادات:
+
+```tsx filename="app/[team]/settings/layout.tsx"
+// Before: authentication blocks the layout
+import { cookies, headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+
+export default async function SettingsLayout({ children }) {
+  const cookieStore = await cookies()
+  const requestHeaders = await headers()
+  const user = await getCurrentUser({ cookieStore, requestHeaders })
+
+  if (!user) redirect('/login')
+
+  return <SettingsShell>{children}</SettingsShell>
+}
+```
+
+بدلًا من ذلك، انقل قراءتي `cookies()` و`headers()` إلى بوابة مصادقة خلف `<Suspense>`. عندها يمكن للتخطيط تصيير إطار الإعدادات دون انتظار المصادقة:
+
+```tsx filename="app/[team]/settings/layout.tsx"
+// After: only the authorization gate waits for the request
+import { Suspense } from 'react'
+import { cookies, headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+
+export default function SettingsLayout({ children }) {
+  return (
+    <SettingsShell>
+      <Suspense fallback={null}>
+        <AuthGate />
+      </Suspense>
+      {children}
+    </SettingsShell>
+  )
+}
+
+async function AuthGate() {
+  const [cookieStore, requestHeaders] = await Promise.all([
+    cookies(),
+    headers(),
+  ])
+  const user = await getCurrentUser({ cookieStore, requestHeaders })
+
+  if (!user) redirect('/login')
+
+  return null
+}
+```
+
+`AuthGate` هو المكوّن الوحيد الذي يحتاج إلى قيم الطلب، لذا فهو يملك تلك القراءات. ويتيح حدّه بقاء إطار الإعدادات والصفحة في الهيكل. ويناسب هذا الحدّ محتوى بديل فارغ لأن البوابة المصرَّح لها تُرجع `null` أيضًا.
+
+> **معلومة مفيدة**: إذا نُفّذت مقاطعة تفويض مثل [`unauthorized()`](/docs/app/api-reference/functions/unauthorized) أو [`forbidden()`](/docs/app/api-reference/functions/forbidden) بعد بدء البثّ، فيمكنها تصيير واجهتها، لكن حالة الاستجابة تبقى `200`. وإذا كانت حالة HTTP `401` أو `403` مهمة، فتحقق من الصلاحية قبل بدء البثّ. راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes).
+
+إن إعادة التوجيه من التخطيط لا تحمي استعلام قاعدة بيانات أو إجراء خادم (Server Action) بمفردها. أبقِ فحوص التفويض في دوال الوصول إلى البيانات التي تستخدمها الصفحة، ولا تضمّن في الهيكل قبل اكتمال المصادقة إلا واجهة آمنة. راجع [المصادقة مع Cache Components](/docs/app/guides/authentication-with-cache-components) للاطلاع على النمط الكامل.
+
+### الخطوة 3: خزّن بيانات الخطط القابلة لإعادة الاستخدام مؤقتًا
+
+يجب أن تبقى إعدادات الفريق حديثة، وأن يُتحقق من تفويض الوصول إليها مع كل طلب، لذا تظل عملًا معتمدًا على وقت الطلب خلف `<Suspense>`. أما أوصاف الخطط فمشتركة بين الفرق وتتغير وفق جدول معروف، لذا يمكن لـ `PlanOptions` أن يخزّنها مؤقتًا:
+
+```tsx filename="app/[team]/settings/plan-options.tsx"
+// Before: the query runs for every request
+export async function PlanOptions() {
+  const plans = await db.plan.findMany()
+  return <PlanList plans={plans} />
+}
+```
+
+```tsx filename="app/[team]/settings/plan-options.tsx" highlight={5-6}
+// After: the reusable plans can render in the shell
+import { cacheLife } from 'next/cache'
+
+export async function PlanOptions() {
+  'use cache'
+  cacheLife('hours')
+
+  const plans = await db.plan.findMany()
+  return <PlanList plans={plans} />
+}
+```
+
+لا يعتمد `PlanOptions` على وقت الطلب، لذا يمكن لـ Next.js حلّه أثناء توليد الهيكل الثابت. ولا يمنع حدّ `<Suspense>` الموجود حوله ذلك. والمحتوى البديل غير مطلوب لهذا المسار، لذا يمكن إزالة الحدّ. أبقِ الحدّ عندما يُصل إلى مكوّن مخزَّن مؤقتًا أول مرة بعد بيانات وقت الطلب، ليغطي حالة ذاكرة التخزين المؤقت الباردة.
+
+وإذا غيّرت عملية كتابة أوصاف الخطط، فاستخدم [إعادة التحقق عند الطلب](/docs/app/getting-started/revalidating) من عملية التعديل المقابلة.
+
+```tsx filename="app/[team]/settings/page.tsx" highlight={3}
+<main>
+  <h1>Settings</h1>
+  <PlanOptions />
+  <Suspense fallback={<SettingsContentSkeleton />}>
+    <SettingsTabs />
+    <Suspense fallback={<SettingsFormSkeleton />}>
+      <TeamSettings params={params} searchParams={searchParams} />
+    </Suspense>
+  </Suspense>
+</main>
+```
+
+بعد اكتمال إعادة الهيكلة، يُكشف المسار على ثلاث مراحل:
+
+1. **في الهيكل الثابت.** يُصيَّر العنوان وخيارات الخطط المخزَّنة مؤقتًا بينما تعرض المنطقة المعتمدة على عنوان URL محتواها البديل.
+
+   ```tsx
+   <h1>Settings</h1>
+   <PlanOptions />
+   <SettingsContentSkeleton />
+   ```
+
+2. **عندما يتوفر عنوان URL.** تحلّ علامات التبويب محل هيكل المحتوى المؤقت بينما يستمر استعلام الإعدادات خلف محتواه البديل المتداخل.
+
+   ```tsx
+   <h1>Settings</h1>
+   <PlanOptions />
+   <SettingsTabs />
+   <SettingsFormSkeleton />
+   ```
+
+3. **بعد تحميل الإعدادات.** يحلّ النموذج المكتمل محل هيكله المؤقت.
+
+   ```tsx
+   <h1>Settings</h1>
+   <PlanOptions />
+   <SettingsTabs />
+   <TeamSettings />
+   ```
+
+تُصيّر الصفحة الآن واجهة مفيدة فورًا، بينما يُبثّ المحتوى الخاص بالطلب إلى محتويات بديلة مركّزة. والخطوة التالية هي تثبيت هذا السلوك باختبار.
+
+### الخطوة 4: تحقق من الواجهة الفورية
+
+استخدم [`instant()`](/docs/app/guides/testing/playwright#testing-instant-navigations) لحجب محتوى الخادم المعتمد على وقت الطلب والتحقق من الأجزاء المتاحة فورًا من الصفحة. راجع [التحميل الأول للصفحة](/docs/app/guides/testing/playwright#initial-page-loads) لمعرفة كيف يؤثر الترطيب (hydration) في هذه التحققات.
+
+```ts filename="e2e/settings-navigation.test.ts" highlight={7-10,17,20-21,26-27}
+import { expect, test, type Page } from '@playwright/test'
+import { instant } from '@next/playwright'
+
+async function expectInstantSettingsUI(page: Page) {
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await expect(page.getByTestId('plan-options')).toBeVisible()
+  await expect(page.getByTestId('settings-tabs')).toBeVisible()
+  await expect(page.getByTestId('settings-form-skeleton')).toBeVisible()
+  await expect(page.getByTestId('settings-content-skeleton')).toHaveCount(0)
+  await expect(page.getByTestId('team-settings-form')).toHaveCount(0)
+}
+
+test('shows settings UI before request-time work completes', async ({
+  page,
+  baseURL,
+}) => {
+  await instant(
+    page,
+    async () => {
+      await page.goto('/acme/settings')
+      await expectInstantSettingsUI(page)
+    },
+    { baseURL }
+  )
+
+  await expect(page.getByTestId('team-settings-form')).toBeVisible()
+  await expect(page.getByTestId('settings-form-skeleton')).toHaveCount(0)
+})
+```
+
+داخل دالة رد النداء، يبقى العنوان وخيارات الخطط المخزَّنة مؤقتًا ظاهرين. فقد صيّر الترطيب علامات التبويب بالفعل من عنوان URL في المتصفح، بينما يُبقي `instant()` النموذج المعتمد على وقت الطلب خلف `SettingsFormSkeleton`. وتؤكد التحققات الأخيرة أن النموذج المكتمل يحلّ محل حالة تحميله بعد رفع الإيقاف المؤقت.
+
+وللاختبارات على `next start`، اتبع [إعداد الإنتاج](/docs/app/guides/testing/playwright#production-builds).
+
+ينبغي أن يملك المسار المكتمل بيانات الإعدادات وعمليات إعادة التوجيه وحالات الخطأ والتفاعلات نفسها التي كانت للمسار الأصلي.
+
+### الخطوة 5: ضمّن المحتوى الخاص بعنوان URL في الواجهة الفورية
+
+تبدأ الزيارة المباشرة بالهيكل الثابت المشترك و`SettingsContentSkeleton` لأن المسار لا يعرف `searchParams` أثناء العرض المسبق. وما إن يتوفر عنوان URL حتى تحلّ علامات التبويب محل ذلك المحتوى البديل.
+
+أثناء التنقل من جهة العميل، يمكن لـ `SettingsTabs` قراءة عنوان URL بشكل متزامن. أما محتوى الخادم الآخر الذي يعتمد على `params` أو `searchParams` الخاصة بالوجهة فليس جزءًا من الهيكل المشترك. وإذا كان هذا العمل قابلًا للتخزين المؤقت، فيمكن لجلب مسبق لكل رابط أن يحلّه قبل النقر بدلًا من بثّه بعد ذلك.
+
+استخدم [تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching) عندما ينبغي أن يكون المحتوى الخاص بعنوان URL جاهزًا قبل النقر على رابط مختار. ويغطي الدليل أيضًا كيفية اختيار سياسة الجلب المسبق بحسب كلفة العمل.

@@ -1,0 +1,265 @@
+---
+title: next/experimental/image-optimizer-transform
+description: مرجع API للوحدة next/experimental/image-optimizer-transform، وهي خط معالجة مستقل قائم على sharp لتغيير حجم الصور وتحويل صيغها، ويقوم عليه تحسين الصور في Next.js.
+version: experimental
+---
+
+تتيح الوحدة `next/experimental/image-optimizer-transform` خطوة التحويل في [تحسين الصور (Image Optimization)](/docs/app/api-reference/components/image) في Next.js بوصفها وحدة Node.js مستقلة ذات شجرة تبعيات صغيرة، بحيث يمكن إجراء تغيير حجم الصور وتحويل صيغها (بواسطة [sharp](https://sharp.pixelplumbing.com/)) خارج عملية الخادم الرئيسية.
+
+```ts filename="optimize.ts" highlight={1,3} switcher
+import { imageOptimizerTransform } from 'next/experimental/image-optimizer-transform'
+
+const result = await imageOptimizerTransform(
+  {
+    buffer: upstreamBuffer, // Buffer of the source image
+    contentType: null,
+    cacheControl: 'public, max-age=120',
+    etag: 'source-etag',
+  },
+  { href: '/me.png', width: 64, quality: 75, mimeType: 'image/webp' },
+  { minimumCacheTTL: 60 }
+)
+// result.contentType === 'image/webp'
+```
+
+```js filename="optimize.js" highlight={1,3} switcher
+import { imageOptimizerTransform } from 'next/experimental/image-optimizer-transform'
+
+const result = await imageOptimizerTransform(
+  {
+    buffer: upstreamBuffer, // Buffer of the source image
+    contentType: null,
+    cacheControl: 'public, max-age=120',
+    etag: 'source-etag',
+  },
+  { href: '/me.png', width: 64, quality: 75, mimeType: 'image/webp' },
+  { minimumCacheTTL: 60 }
+)
+// result.contentType === 'image/webp'
+```
+
+## المرجع
+
+### imageOptimizerTransform
+
+```ts
+async function imageOptimizerTransform(
+  imageUpstream: ImageUpstream,
+  paramsResult: ImageOptimizerTransformParams,
+  opts?: ImageOptimizerTransformOptions
+): Promise<ImageOptimizerResult>
+```
+
+تتحقق من صلاحية صورة المصدر (upstream)، وتحسّنها باستخدام sharp أو `@next/safe-image-optimization`، وتُرجع النتيجة مع بيانات التخزين المؤقت الوصفية.
+
+#### imageUpstream
+
+| الحقل          | النوع                         | الوصف                                                                                      |
+| -------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `buffer`       | `Buffer`                      | بايتات الصورة المصدر.                                                                      |
+| `contentType`  | `string \| null \| undefined` | نوع المحتوى الذي أبلغ عنه المصدر. لا يُوثق به؛ إذ يُكتشف النوع من المخزن المؤقت (buffer).   |
+| `cacheControl` | `string \| null \| undefined` | ترويسة `Cache-Control` من المصدر. تُستخدم لحساب `maxAge`.                                  |
+| `etag`         | `string`                      | قيمة ETag من المصدر. تُرجَع بالاسم `upstreamEtag`، وبالاسم `etag` عند تخطي التحسين.        |
+
+#### paramsResult
+
+| الحقل      | النوع    | الوصف                                                                    |
+| ---------- | -------- | ------------------------------------------------------------------------ |
+| `href`     | `string` | عنوان URL المصدر للصورة. يُستخدم في رسائل السجل والأخطاء.                |
+| `width`    | `number` | العرض المستهدف بالبكسل.                                                  |
+| `quality`  | `number` | الجودة المستهدفة، عدد صحيح بين 1 و100.                                   |
+| `mimeType` | `string` | نوع MIME المطلوب للمخرجات. السلسلة الفارغة تعني عدم وجود تفضيل.          |
+
+#### opts
+
+جميع الحقول اختيارية.
+
+| الحقل                   | النوع             | الافتراضي   | الوصف                                                                                                                                                                                                                      |
+| ----------------------- | ----------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dangerouslyAllowSVG`   | `boolean`         | `false`     | يسمح بمصادر SVG. عندما تكون `false`، يؤدي مصدر SVG إلى رمي الخطأ `ImageError`.                                                                                                                                                     |
+| `minimumCacheTTL`       | `number`          | `0`         | الحد الأدنى لقيمة `maxAge` في النتيجة، بالثواني.                                                                                                                                                                           |
+| `concurrency`           | `number \| null`  | `undefined` | مع sharp، عدد خيوط libvips المستخدمة لكل صورة. ومع `safeImageOptimization`، الحد الأقصى لعدد الصور التي تُحسَّن بالتوازي. وتُشتق القيمة الافتراضية من أنوية المعالج المتاحة.                                                |
+| `operationCache`        | `boolean \| null` | `undefined` | يفعّل ذاكرة العمليات المؤقتة في libvips أو يعطّلها. وإذا لم تكن القيمة منطقية، يُستخدم الافتراضي في sharp. يستخدمه sharp فقط.                                                                                                |
+| `maxInputPixels`        | `number`          | `67108864`  | الحد الأقصى لعدد وحدات البكسل في الصورة المصدر. مع sharp، تحصل مصادر AVIF على ربع هذه القيمة بعد التقريب إلى الأعلى. وتُرجَع الصور التي تتجاوز الحد دون تحسين.                                                              |
+| `sequentialRead`        | `boolean \| null` | `undefined` | يُمرَّر إلى sharp بوصفه [`sequentialRead`]. يستخدمه sharp فقط.                                                                                                                                                           |
+| `timeoutInSeconds`      | `number`          | `7`         | المهلة الزمنية لمعالجة كل صورة.                                                                                                                                                                                            |
+| `mozjpeg`               | `boolean`         | `true`      | يرمّز مخرجات JPEG باستخدام mozjpeg. أبطأ بكثير، لكنه ينتج ملفات أصغر.                                                                                                                                                      |
+| `safeImageOptimization` | `boolean`         | `false`     | يحسّن باستخدام `@next/safe-image-optimization` بدلًا من sharp.                                                                                                                                                             |
+| `signal`                | `AbortSignal`     | `undefined` | مع `safeImageOptimization`، يوقف الإلغاء العمل الجاري ويرفض الوعد (promise) بالقيمة `signal.reason`. ولا يمكن مقاطعة sharp، لذا تُرجَع الصورة المحسَّنة مع sharp رغم ذلك.                                                       |
+| `logger`                | `object`          | `undefined` | مسجِّل يحتوي على `error(...args)` و`warnOnce(message)`. وعند حذفه لا يحدث أي تسجيل.                                                                                                                                        |
+
+[`sequentialRead`]: https://sharp.pixelplumbing.com/api-constructor/#new
+
+تقابل هذه الحقول الخيارات [`images`](/docs/app/api-reference/config/next-config-js/images) و`experimental.imgOpt*` في `next.config.js`، لكن القيم الافتراضية ليست نفسها. فمثلًا، يضبط Next.js القيمة الافتراضية لـ `images.minimumCacheTTL` على `14400`. ويقابل `safeImageOptimization` الخيار `experimental.imgOptSafeMode.nextImage`.
+
+عندما تكون `safeImageOptimization` مساوية لـ `true`، لا تُدعم إلا مخرجات WebP وPNG وJPEG وGIF. وطلب نوع مخرجات آخر يُرجع صورة المصدر مع ضبط `error`. ويُتجاهل `operationCache` و`sequentialRead`.
+
+#### القيمة المُرجعة
+
+`Promise<ImageOptimizerResult>` بالحقول التالية:
+
+| الحقل          | النوع     | الوصف                                                                                 |
+| -------------- | --------- | ------------------------------------------------------------------------------------- |
+| `buffer`       | `Buffer`  | الصورة المحسَّنة، أو صورة المصدر عند تخطي التحسين أو فشله.                            |
+| `contentType`  | `string`  | نوع MIME للمخزن المؤقت `buffer`.                                                      |
+| `maxAge`       | `number`  | مدة البقاء في ذاكرة التخزين المؤقت بالثواني.                                                    |
+| `etag`         | `string`  | قيمة ETag للمخزن المؤقت المُرجَع.                                                     |
+| `upstreamEtag` | `string`  | قيمة ETag لصورة المصدر.                                                               |
+| `optimized`    | `boolean` | تكون `true` عندما حُوِّل `buffer`، و`false` عندما أُرجعت صورة المصدر.                 |
+| `error`        | `unknown` | يوجد فقط عندما يفشل التحسين وتُرجَع صورة المصدر بدلًا من الصورة المحسَّنة.                            |
+
+تنفّذ الدالة الخطوات التالية بالترتيب:
+
+1. تحسب `maxAge` على أنه الأكبر بين `opts.minimumCacheTTL` والتوجيه `s-maxage` أو `max-age` في ترويسة `Cache-Control` من المصدر.
+2. تكتشف نوع المحتوى من البايتات السحرية (magic bytes) في `imageUpstream.buffer`.
+3. ترمي `ImageError` بقيمة `statusCode` تساوي 400 عندما لا يكون المخزن المؤقت صورة معروفة، أو عندما تكون الصورة SVG وتكون `opts.dangerouslyAllowSVG` مساوية لـ `false`.
+4. تُرجع مصادر WebP وPNG وGIF المتحركة دون تحسين، وتستدعي `logger.warnOnce`.
+5. تُرجع مصادر SVG وICO وICNS وBMP وJXL وHEIC وTIFF دون تعديل.
+6. تختار نوع المخرجات: `paramsResult.mimeType` إذا لم يكن فارغًا، أو `image/jpeg` لمصادر WebP أو AVIF عندما لا يُطلب أي نوع، وإلا فنوع المصدر المكتشَف.
+7. تغيّر حجم الصورة وتعيد ترميزها. وتُدوَّر المخرجات تلقائيًا بحسب اتجاه EXIF في الصورة المصدر.
+8. عند الفشل، تُرجع مخزن المصدر المؤقت ونوع محتواه مع ضبط `maxAge` على `opts.minimumCacheTTL` ووضع القيمة المُلتقَطة في `result.error`. ولا يرمي الفشل خطأً، إلا إذا أُلغي `opts.signal`، فيُرفض الوعد بالقيمة `signal.reason`.
+
+### getMaxAge
+
+```ts
+function getMaxAge(cacheControl: string | null | undefined): number
+```
+
+تحلّل قيمة ترويسة `Cache-Control` وتُرجع التوجيه `s-maxage`، أو التوجيه `max-age` عند غياب `s-maxage`، على هيئة عدد صحيح من الثواني. وتُرجع `0` عندما لا يوجد أي من التوجيهين أو عندما لا تكون قيمته رقمًا. وهذا هو التحليل نفسه الذي يطبّقه محسِّن الصور على استجابات المصدر عند حساب `maxAge`.
+
+```ts
+const maxAge = getMaxAge('public, max-age=120') // 120
+```
+
+### getSharp
+
+```ts
+function getSharp(
+  concurrency: number | null | undefined,
+  operationCache: boolean | null | undefined
+): typeof import('sharp').default
+```
+
+تحمّل الوحدة `sharp` مرة واحدة، وتطبّق الإعدادات، وتُرجع النسخة المحفوظة (memoized).
+
+| المعامل          | النوع                          | الوصف                                                                                                                                                         |
+| ---------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `concurrency`    | `number \| null \| undefined`  | حجم مجموعة خيوط libvips. وعندما لا تكون القيمة رقمًا، تكون القيمة الافتراضية التزامن الحالي مقسومًا على 4 في التطوير أو على 2 في الإنتاج، بحد أدنى 1.          |
+| `operationCache` | `boolean \| null \| undefined` | عندما تكون القيمة منطقية، تُمرَّر إلى `sharp.cache()` لتفعيل ذاكرة العمليات المؤقتة في libvips أو تعطيلها.                                                    |
+
+عند أول تحميل، يقصر `getSharp` محمِّلات الصور في libvips على HEIF (AVIF) وJPEG وGIF وPNG وSVG وWebP. وإذا لم يكن `sharp` مثبّتًا، يرمي خطأً يقترح تشغيل `npm install --cpu=wasm32 sharp`.
+
+### ImageError
+
+```ts
+class ImageError extends Error {
+  statusCode: number
+  constructor(statusCode: number, message: string)
+}
+```
+
+نوع الخطأ الذي يرميه `imageOptimizerTransform` عند المدخلات غير الصالحة. يُحتفظ بالقيمة `statusCode` إذا كانت 400 أو أكبر. وأي قيمة أقل تُستبدل بـ 500.
+
+## معلومة مفيدة
+
+- الحزمة `sharp` مطلوبة وتُحمَّل تحميلًا كسولًا عند أول استدعاء لـ `getSharp` أو عند أول صورة يحسّنها `imageOptimizerTransform`. ويُعاد استخدام النسخة نفسها بعد ذلك.
+- لا يُستخدم `sharp` إذا كان `safeImageOptimization` مفعّلًا.
+- تستورد الوحدة عمدًا القليل جدًا، لتُحمَّل بسرعة في عملية منفصلة، مثل عامل (worker) أو عملية فرعية. ويُعد موقع ملفها وتصديراتها عقدًا عامًا مستقرًا.
+- لا يُستخدم الحقل `contentType` في `imageUpstream` للاكتشاف. إذ يُكتشف نوع المحتوى من البايتات الأولى في المخزن المؤقت.
+- إذا لم يُلغَ التحويل وفشل، فإن `imageOptimizerTransform` يُرجع مخزن المصدر المؤقت مع ضبط `error` في النتيجة.
+- إذا أُلغي التحويل بنجاح باستخدام `AbortSignal`، يُرفض الوعد بالقيمة `signal.reason`.
+- تُرجَع صور WebP وPNG وGIF المتحركة دون تحسين. أما صور SVG وICO وICNS وBMP وJXL وHEIC وTIFF فتُمرَّر دائمًا دون تحسين.
+
+### الإلغاء
+
+لإيقاف التحسين عند انقطاع اتصال العميل، مرّر `AbortSignal` الموجود في `request.signal` إلى `opts.signal`.
+
+تتطلب بعض المنصات [تفعيل إلغاء الطلبات صراحةً](https://vercel.com/docs/functions/functions-api-reference#cancel-requests). وبعد الإلغاء، يمكن استرداد سياق تنفيذ الدالة بلا خادم (serverless) في أي وقت، لذا غلّف أي عمليات كتابة في الذاكرة المؤقتة بـ [`after`](/docs/app/api-reference/functions/after).
+
+وإذا كنت تستخدم ذاكرة مؤقتة تدمج الطلبات المتطابقة (request coalescing)، فتجنّب إلغاء الطلبات المدمجة.
+
+## أمثلة
+
+### تحسين صورة مجلوبة
+
+اجلب صورة من المصدر وحوّلها إلى WebP، مع استخدام ترويسات الاستجابة بوصفها البيانات الوصفية للمصدر.
+
+```ts filename="optimize.ts" switcher
+import { imageOptimizerTransform } from 'next/experimental/image-optimizer-transform'
+
+const logger = {
+  error: (...args: unknown[]) => console.error(...args),
+  warnOnce: (message: string) => console.warn(message),
+}
+
+const upstream = await fetch('https://example.com/me.png')
+
+const result = await imageOptimizerTransform(
+  {
+    buffer: Buffer.from(await upstream.arrayBuffer()),
+    contentType: upstream.headers.get('content-type'),
+    cacheControl: upstream.headers.get('cache-control'),
+    etag: upstream.headers.get('etag') ?? 'unknown',
+  },
+  {
+    href: 'https://example.com/me.png',
+    width: 64,
+    quality: 75,
+    mimeType: 'image/webp',
+  },
+  { minimumCacheTTL: 60, timeoutInSeconds: 10, logger }
+)
+
+if (result.error) {
+  // Optimization failed. result.buffer contains the upstream image.
+}
+```
+
+```js filename="optimize.js" switcher
+import { imageOptimizerTransform } from 'next/experimental/image-optimizer-transform'
+
+const logger = {
+  error: (...args) => console.error(...args),
+  warnOnce: (message) => console.warn(message),
+}
+
+const upstream = await fetch('https://example.com/me.png')
+
+const result = await imageOptimizerTransform(
+  {
+    buffer: Buffer.from(await upstream.arrayBuffer()),
+    contentType: upstream.headers.get('content-type'),
+    cacheControl: upstream.headers.get('cache-control'),
+    etag: upstream.headers.get('etag') ?? 'unknown',
+  },
+  {
+    href: 'https://example.com/me.png',
+    width: 64,
+    quality: 75,
+    mimeType: 'image/webp',
+  },
+  { minimumCacheTTL: 60, timeoutInSeconds: 10, logger }
+)
+
+if (result.error) {
+  // Optimization failed. result.buffer contains the upstream image.
+}
+```
+
+### ضبط sharp باستخدام getSharp
+
+استخدم `getSharp` لتحميل sharp بقيود المحمِّلات وحدود التزامن نفسها التي يطبّقها محسِّن الصور في Next.js.
+
+```ts filename="metadata.ts" switcher
+import { getSharp } from 'next/experimental/image-optimizer-transform'
+
+const sharp = getSharp(1, false)
+const metadata = await sharp(buffer).metadata()
+```
+
+```js filename="metadata.js" switcher
+import { getSharp } from 'next/experimental/image-optimizer-transform'
+
+const sharp = getSharp(1, false)
+const metadata = await sharp(buffer).metadata()
+```

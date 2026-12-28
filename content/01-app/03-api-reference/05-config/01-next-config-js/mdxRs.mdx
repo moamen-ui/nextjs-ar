@@ -1,0 +1,21 @@
+---
+title: mdxRs
+description: استخدم مصرِّف Rust الجديد لتصريف ملفات MDX في App Router.
+version: experimental
+---
+
+للاستخدام التجريبي مع `@next/mdx`. يصرِّف ملفات MDX باستخدام مصرِّف Rust الجديد.
+
+```js filename="next.config.js"
+const withMDX = require('@next/mdx')()
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  pageExtensions: ['ts', 'tsx', 'mdx'],
+  experimental: {
+    mdxRs: true,
+  },
+}
+
+module.exports = withMDX(nextConfig)
+```

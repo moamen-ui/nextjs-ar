@@ -1,0 +1,91 @@
+---
+title: cacheLife
+description: تعرّف على كيفية إعداد خيارات cacheLife في Next.js.
+related:
+  title: ذو صلة
+  description: اطّلع على مراجع API ذات الصلة.
+  links:
+    - app/api-reference/directives/use-cache
+    - app/api-reference/config/next-config-js/cacheHandlers
+    - app/api-reference/functions/cacheLife
+---
+
+يتيح لك الخيار `cacheLife` تعريف **ملفات إعداد تخزين مؤقت مخصصة (cache profiles)** عند استخدام الدالة [`cacheLife`](/docs/app/api-reference/functions/cacheLife) داخل المكوّنات أو الدوال، وضمن نطاق [التوجيه `use cache`](/docs/app/api-reference/directives/use-cache).
+
+## الاستخدام
+
+لتعريف ملف إعداد (profile)، فعّل [الراية `cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) وأضف ملف إعداد التخزين المؤقت في الكائن `cacheLife` في ملف `next.config.js`. فمثلًا، ملف إعداد باسم `blog`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  cacheLife: {
+    blog: {
+      stale: 3600, // 1 hour
+      revalidate: 900, // 15 minutes
+      expire: 86400, // 1 day
+    },
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+module.exports = {
+  cacheComponents: true,
+  cacheLife: {
+    blog: {
+      stale: 3600, // 1 hour
+      revalidate: 900, // 15 minutes
+      expire: 86400, // 1 day
+    },
+  },
+}
+```
+
+يمكنك الآن استخدام إعداد `blog` المخصص هذا في مكوّنك أو دالتك على النحو التالي:
+
+```tsx filename="app/actions.ts" highlight={4,5} switcher
+import { cacheLife } from 'next/cache'
+
+export async function getCachedData() {
+  'use cache'
+  cacheLife('blog')
+  const res = await fetch('https://api.example.com/data')
+  const data = await res.json()
+  return data
+}
+```
+
+```jsx filename="app/actions.js" highlight={4,5} switcher
+import { cacheLife } from 'next/cache'
+
+export async function getCachedData() {
+  'use cache'
+  cacheLife('blog')
+  const res = await fetch('https://api.example.com/data')
+  const data = await res.json()
+  return data
+}
+```
+
+يمكنك أيضًا تجاوز ملف إعداد مدمج بتعريف ملف يحمل الاسم نفسه (`default` أو `seconds` أو `minutes` أو `hours` أو `days` أو `weeks` أو `max`). راجع [تجاوز ملفات إعداد التخزين المؤقت الافتراضية](/docs/app/api-reference/functions/cacheLife#overriding-the-default-cache-profiles).
+
+## المرجع
+
+يحتوي كائن الإعداد على مفاتيح وقيم بالصيغة التالية:
+
+| **الخاصية**  | **القيمة** | **الوصف**                                                                                                 | **المتطلب**                                 |
+| ------------ | ---------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `stale`      | `number`   | المدة التي ينبغي أن يحتفظ فيها العميل بالقيمة مخزّنة مؤقتًا دون الرجوع إلى الخادم.                      | اختياري                                     |
+| `revalidate` | `number`   | وتيرة تحديث ذاكرة التخزين المؤقت على الخادم؛ وقد تُقدَّم قيم قديمة (stale) أثناء إعادة التحقق.            | اختياري                                     |
+| `expire`     | `number`   | أقصى مدة يمكن أن تبقى فيها القيمة قديمة قبل التحول إلى التصيير الديناميكي.                               | اختياري - يجب أن تكون أطول من `revalidate` |
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------- |
+| `v16.0.0` | استقر `cacheLife` ونُقل من `experimental.cacheLife` إلى الخيار `cacheLife` في المستوى الأعلى. |

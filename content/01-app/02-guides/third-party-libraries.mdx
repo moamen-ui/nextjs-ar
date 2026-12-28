@@ -1,0 +1,474 @@
+---
+title: كيفية تحسين مكتبات الأطراف الثالثة
+nav_title: مكتبات الأطراف الثالثة
+description: حسّن أداء مكتبات الأطراف الثالثة في تطبيقك باستخدام الحزمة `@next/third-parties`.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+**`@next/third-parties`** مكتبة توفّر مجموعة من المكوّنات والأدوات المساعدة التي تحسّن الأداء وتجربة المطوّر عند تحميل مكتبات الأطراف الثالثة الشائعة في تطبيق Next.js الخاص بك.
+
+جميع تكاملات الأطراف الثالثة التي توفرها `@next/third-parties` محسّنة للأداء وسهولة الاستخدام.
+
+## البدء
+
+للبدء، ثبّت المكتبة `@next/third-parties`:
+
+```bash package="pnpm"
+pnpm add @next/third-parties@latest next@latest
+```
+
+```bash package="npm"
+npm install @next/third-parties@latest next@latest
+```
+
+```bash package="yarn"
+yarn add @next/third-parties@latest next@latest
+```
+
+```bash package="bun"
+bun add @next/third-parties@latest next@latest
+```
+
+{/* To do: Remove this paragraph once package becomes stable */}
+
+`@next/third-parties` مكتبة **تجريبية** حاليًا وقيد التطوير النشط. ننصح بتثبيتها باستخدام أحد الوسمين **latest** أو **canary** بينما نعمل على إضافة المزيد من تكاملات الأطراف الثالثة.
+
+## مكتبات الأطراف الثالثة من Google
+
+يمكن استيراد جميع مكتبات Google المدعومة من `@next/third-parties/google`.
+
+### Google Tag Manager
+
+يمكن استخدام المكوّن `GoogleTagManager` لإنشاء حاوية [Google Tag Manager](https://developers.google.com/tag-platform/tag-manager) في صفحتك. وهو يجلب افتراضيًا السكربت المضمّن الأصلي بعد حدوث الترطيب (hydration) في الصفحة.
+
+<AppOnly>
+
+لتحميل Google Tag Manager لجميع المسارات، ضمّن المكوّن مباشرةً في التخطيط الجذر (root layout) ومرّر إليه معرّف حاوية GTM الخاص بك:
+
+```tsx filename="app/layout.tsx" switcher
+import { GoogleTagManager } from '@next/third-parties/google'
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="en">
+      <GoogleTagManager gtmId="GTM-XYZ" />
+      <body>{children}</body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+import { GoogleTagManager } from '@next/third-parties/google'
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <GoogleTagManager gtmId="GTM-XYZ" />
+      <body>{children}</body>
+    </html>
+  )
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+لتحميل Google Tag Manager لجميع المسارات، ضمّن المكوّن مباشرةً في `_app` المخصص لديك
+ومرّر إليه معرّف حاوية GTM الخاص بك:
+
+```jsx filename="pages/_app.js"
+import { GoogleTagManager } from '@next/third-parties/google'
+
+export default function MyApp({ Component, pageProps }) {
+  return (
+    <>
+      <Component {...pageProps} />
+      <GoogleTagManager gtmId="GTM-XYZ" />
+    </>
+  )
+}
+```
+
+</PagesOnly>
+
+لتحميل Google Tag Manager لمسار واحد، ضمّن المكوّن في ملف الصفحة:
+
+<AppOnly>
+
+```jsx filename="app/page.js"
+import { GoogleTagManager } from '@next/third-parties/google'
+
+export default function Page() {
+  return <GoogleTagManager gtmId="GTM-XYZ" />
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```jsx filename="pages/index.js"
+import { GoogleTagManager } from '@next/third-parties/google'
+
+export default function Page() {
+  return <GoogleTagManager gtmId="GTM-XYZ" />
+}
+```
+
+</PagesOnly>
+
+#### إرسال الأحداث
+
+يمكن استخدام الدالة `sendGTMEvent` لتتبّع تفاعلات المستخدم في صفحتك عن طريق إرسال أحداث
+باستخدام الكائن `dataLayer`. ولكي تعمل هذه الدالة، يجب تضمين المكوّن `<GoogleTagManager />`
+في تخطيط أب أو صفحة أو مكوّن، أو مباشرةً في الملف نفسه.
+
+<AppOnly>
+
+```jsx filename="app/page.js"
+'use client'
+
+import { sendGTMEvent } from '@next/third-parties/google'
+
+export function EventButton() {
+  return (
+    <div>
+      <button
+        onClick={() => sendGTMEvent({ event: 'buttonClicked', value: 'xyz' })}
+      >
+        Send Event
+      </button>
+    </div>
+  )
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```jsx filename="pages/index.js"
+import { sendGTMEvent } from '@next/third-parties/google'
+
+export function EventButton() {
+  return (
+    <div>
+      <button
+        onClick={() => sendGTMEvent({ event: 'buttonClicked', value: 'xyz' })}
+      >
+        Send Event
+      </button>
+    </div>
+  )
+}
+```
+
+</PagesOnly>
+
+ارجع إلى [توثيق المطوّرين](https://developers.google.com/tag-platform/tag-manager/datalayer)
+الخاص بـ Tag Manager للتعرف على المتغيرات والأحداث المختلفة التي يمكن تمريرها إلى الدالة.
+
+#### الوسم من جهة الخادم (Server-side Tagging)
+
+إذا كنت تستخدم مدير وسوم من جهة الخادم وتقدّم سكربتات `gtm.js` من خادم الوسوم لديك، فيمكنك
+استخدام الخيار `gtmScriptUrl` لتحديد عنوان URL للسكربت.
+
+#### الخيارات
+
+الخيارات التي يمكن تمريرها إلى Google Tag Manager. للاطلاع على القائمة الكاملة للخيارات، اقرأ [توثيق Google Tag Manager](https://developers.google.com/tag-platform/tag-manager/datalayer).
+
+| الاسم            | النوع       | الوصف                                                              |
+| --------------- | ---------- | ------------------------------------------------------------------------ |
+| `gtmId`         | مطلوب\* | معرّف حاوية GTM الخاصة بك. يبدأ عادةً بـ `GTM-`.                       |
+| `gtmScriptUrl`  | اختياري\* | عنوان URL لسكربت GTM. الافتراضي هو `https://www.googletagmanager.com/gtm.js`.   |
+| `dataLayer`     | اختياري   | كائن طبقة البيانات (data layer) الذي تُنشأ به الحاوية.                     |
+| `dataLayerName` | اختياري   | اسم طبقة البيانات. الافتراضي هو `dataLayer`.                         |
+| `auth`          | اختياري   | قيمة معامل المصادقة (`gtm_auth`) لمقتطفات البيئات. |
+| `preview`       | اختياري   | قيمة معامل المعاينة (`gtm_preview`) لمقتطفات البيئات.     |
+
+\*يمكن حذف `gtmId` عند توفير `gtmScriptUrl` لدعم [بوابة وسوم Google للمعلنين (Google tag gateway for advertisers)](https://developers.google.com/tag-platform/tag-manager/gateway/setup-guide?setup=manual).
+
+### Google Analytics
+
+يمكن استخدام المكوّن `GoogleAnalytics` لإضافة [Google Analytics 4](https://developers.google.com/analytics/devguides/collection/ga4)
+إلى صفحتك عبر وسم Google (`gtag.js`). وهو يجلب افتراضيًا السكربتات الأصلية بعد حدوث الترطيب (hydration) في الصفحة.
+
+> **توصية**: إذا كان Google Tag Manager مضمّنًا في تطبيقك بالفعل، فيمكنك
+> ضبط Google Analytics مباشرةً من خلاله، بدلًا من تضمين Google Analytics كمكوّن
+> منفصل. ارجع إلى
+> [التوثيق](https://developers.google.com/analytics/devguides/collection/ga4/tag-options#what-is-gtm)
+> لمعرفة المزيد عن الفروق بين Tag Manager و`gtag.js`.
+
+<AppOnly>
+
+لتحميل Google Analytics لجميع المسارات، ضمّن المكوّن مباشرةً في التخطيط الجذر (root layout) ومرّر
+معرّف القياس (measurement ID) الخاص بك:
+
+```tsx filename="app/layout.tsx" switcher
+import { GoogleAnalytics } from '@next/third-parties/google'
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+      <GoogleAnalytics gaId="G-XYZ" />
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+import { GoogleAnalytics } from '@next/third-parties/google'
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+      <GoogleAnalytics gaId="G-XYZ" />
+    </html>
+  )
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+لتحميل Google Analytics لجميع المسارات، ضمّن المكوّن مباشرةً في `_app` المخصص لديك
+ومرّر معرّف القياس (measurement ID) الخاص بك:
+
+```jsx filename="pages/_app.js"
+import { GoogleAnalytics } from '@next/third-parties/google'
+
+export default function MyApp({ Component, pageProps }) {
+  return (
+    <>
+      <Component {...pageProps} />
+      <GoogleAnalytics gaId="G-XYZ" />
+    </>
+  )
+}
+```
+
+</PagesOnly>
+
+لتحميل Google Analytics لمسار واحد، ضمّن المكوّن في ملف الصفحة:
+
+<AppOnly>
+
+```jsx filename="app/page.js"
+import { GoogleAnalytics } from '@next/third-parties/google'
+
+export default function Page() {
+  return <GoogleAnalytics gaId="G-XYZ" />
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```jsx filename="pages/index.js"
+import { GoogleAnalytics } from '@next/third-parties/google'
+
+export default function Page() {
+  return <GoogleAnalytics gaId="G-XYZ" />
+}
+```
+
+</PagesOnly>
+
+#### إرسال الأحداث
+
+يمكن استخدام الدالة `sendGAEvent` لقياس تفاعلات المستخدم في صفحتك عن طريق إرسال أحداث
+باستخدام الكائن `dataLayer`. ولكي تعمل هذه الدالة، يجب تضمين المكوّن `<GoogleAnalytics />`
+في تخطيط أب أو صفحة أو مكوّن، أو مباشرةً في الملف نفسه.
+
+<AppOnly>
+
+```jsx filename="app/page.js"
+'use client'
+
+import { sendGAEvent } from '@next/third-parties/google'
+
+export function EventButton() {
+  return (
+    <div>
+      <button
+        onClick={() => sendGAEvent('event', 'buttonClicked', { value: 'xyz' })}
+      >
+        Send Event
+      </button>
+    </div>
+  )
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```jsx filename="pages/index.js"
+import { sendGAEvent } from '@next/third-parties/google'
+
+export function EventButton() {
+  return (
+    <div>
+      <button
+        onClick={() => sendGAEvent('event', 'buttonClicked', { value: 'xyz' })}
+      >
+        Send Event
+      </button>
+    </div>
+  )
+}
+```
+
+</PagesOnly>
+
+ارجع إلى [توثيق المطوّرين](https://developers.google.com/analytics/devguides/collection/ga4/event-parameters)
+الخاص بـ Google Analytics لمعرفة المزيد عن معاملات الأحداث.
+
+#### تتبّع مشاهدات الصفحات
+
+يتتبّع Google Analytics مشاهدات الصفحات تلقائيًا عندما تتغير حالة سجل المتصفح. وهذا يعني
+أن التنقلات من جهة العميل بين مسارات Next.js سترسل بيانات مشاهدة الصفحة دون أي إعداد.
+
+للتأكد من قياس التنقلات من جهة العميل بشكل صحيح، تحقق من أن خاصية القياس المحسّن
+[_"Enhanced Measurement"_](https://support.google.com/analytics/answer/9216061#enable_disable)
+مفعّلة في لوحة الإدارة، وأن خانة الاختيار _"Page changes based on browser history events"_
+(تغييرات الصفحة بناءً على أحداث سجل المتصفح) محددة.
+
+> **ملاحظة**: إذا قررت إرسال أحداث مشاهدة الصفحة يدويًا، فتأكد من تعطيل قياس
+> مشاهدة الصفحة الافتراضي لتجنب تكرار البيانات. ارجع إلى
+> [توثيق المطوّرين](https://developers.google.com/analytics/devguides/collection/ga4/views?client_type=gtag#manual_pageviews)
+> الخاص بـ Google Analytics لمعرفة المزيد.
+
+#### الخيارات
+
+الخيارات التي يمكن تمريرها إلى المكوّن `<GoogleAnalytics>`.
+
+| الاسم            | النوع     | الوصف                                                                                            |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| `gaId`          | مطلوب | [معرّف القياس (measurement ID)](https://support.google.com/analytics/answer/12270356) الخاص بك. يبدأ عادةً بـ `G-`. |
+| `dataLayerName` | اختياري | اسم طبقة البيانات. الافتراضي هو `dataLayer`.                                                       |
+| `debugMode`     | اختياري | تفعيل [وضع تصحيح الأخطاء](https://support.google.com/analytics/answer/7201382) في Google Analytics.             |
+| `nonce`         | اختياري | قيمة [nonce](/docs/app/guides/content-security-policy#nonces).                                            |
+
+### Google Maps Embed
+
+يمكن استخدام المكوّن `GoogleMapsEmbed` لإضافة [تضمين خرائط Google (Google Maps Embed)](https://developers.google.com/maps/documentation/embed/embedding-map)
+إلى صفحتك. وهو يستخدم افتراضيًا السمة `loading` لتحميل التضمين تحميلًا كسولًا
+عندما يكون أسفل الجزء المرئي من الصفحة.
+
+<AppOnly>
+
+```jsx filename="app/page.js"
+import { GoogleMapsEmbed } from '@next/third-parties/google'
+
+export default function Page() {
+  return (
+    <GoogleMapsEmbed
+      apiKey="XYZ"
+      height={200}
+      width="100%"
+      mode="place"
+      q="Brooklyn+Bridge,New+York,NY"
+    />
+  )
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```jsx filename="pages/index.js"
+import { GoogleMapsEmbed } from '@next/third-parties/google'
+
+export default function Page() {
+  return (
+    <GoogleMapsEmbed
+      apiKey="XYZ"
+      height={200}
+      width="100%"
+      mode="place"
+      q="Brooklyn+Bridge,New+York,NY"
+    />
+  )
+}
+```
+
+</PagesOnly>
+
+#### الخيارات
+
+الخيارات التي يمكن تمريرها إلى Google Maps Embed. للاطلاع على القائمة الكاملة للخيارات، اقرأ [توثيق Google Map Embed](https://developers.google.com/maps/documentation/embed/embedding-map).
+
+| الاسم              | النوع     | الوصف                                                                                         |
+| ----------------- | -------- | --------------------------------------------------------------------------------------------------- |
+| `apiKey`          | مطلوب | مفتاح API الخاص بك.                                                                                       |
+| `mode`            | مطلوب | [وضع الخريطة](https://developers.google.com/maps/documentation/embed/embedding-map#choosing_map_modes) |
+| `height`          | اختياري | ارتفاع التضمين. الافتراضي هو `auto`.                                                            |
+| `width`           | اختياري | عرض التضمين. الافتراضي هو `auto`.                                                             |
+| `style`           | اختياري | تمرير أنماط إلى iframe.                                                                          |
+| `allowfullscreen` | اختياري | خاصية للسماح لأجزاء معينة من الخريطة بملء الشاشة.                                              |
+| `loading`         | اختياري | الافتراضي هو lazy. فكّر في تغييره إذا كنت تعلم أن التضمين سيكون في الجزء المرئي من الصفحة.                  |
+| `q`               | اختياري | يحدد موقع علامة الخريطة. _قد يكون هذا مطلوبًا حسب وضع الخريطة_.                      |
+| `center`          | اختياري | يحدد مركز عرض الخريطة.                                                                 |
+| `zoom`            | اختياري | يضبط مستوى التكبير الأولي للخريطة.                                                                  |
+| `maptype`         | اختياري | يحدد نوع بلاطات الخريطة المراد تحميلها.                                                                  |
+| `language`        | اختياري | يحدد اللغة المستخدمة لعناصر الواجهة ولعرض التسميات على بلاطات الخريطة.             |
+| `region`          | اختياري | يحدد الحدود والتسميات المناسبة للعرض، بناءً على الحساسيات الجيوسياسية.        |
+
+### YouTube Embed
+
+يمكن استخدام المكوّن `YouTubeEmbed` لتحميل تضمين YouTube وعرضه. يُحمَّل هذا المكوّن
+أسرع لأنه يستخدم [`lite-youtube-embed`](https://github.com/paulirish/lite-youtube-embed)
+في الخلفية.
+
+<AppOnly>
+
+```jsx filename="app/page.js"
+import { YouTubeEmbed } from '@next/third-parties/google'
+
+export default function Page() {
+  return <YouTubeEmbed videoid="ogfYd705cRs" height={400} params="controls=0" />
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```jsx filename="pages/index.js"
+import { YouTubeEmbed } from '@next/third-parties/google'
+
+export default function Page() {
+  return <YouTubeEmbed videoid="ogfYd705cRs" height={400} params="controls=0" />
+}
+```
+
+</PagesOnly>
+
+#### الخيارات
+
+| الاسم        | النوع     | الوصف                                                                                                                                                                                                  |
+| ----------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `videoid`   | مطلوب | معرّف فيديو YouTube.                                                                                                                                                                                            |
+| `width`     | اختياري | عرض حاوية الفيديو. الافتراضي هو `auto`                                                                                                                                                             |
+| `height`    | اختياري | ارتفاع حاوية الفيديو. الافتراضي هو `auto`                                                                                                                                                             |
+| `playlabel` | اختياري | تسمية مخفية بصريًا لزر التشغيل لأغراض إمكانية الوصول.                                                                                                                                               |
+| `params`    | اختياري | معاملات مشغّل الفيديو المعرّفة [هنا](https://developers.google.com/youtube/player_parameters#Parameters). <br/> تُمرَّر المعاملات على شكل سلسلة استعلام (query string). <br/> مثال: `params="controls=0&start=10&end=30"` |
+| `style`     | اختياري | يُستخدم لتطبيق أنماط على حاوية الفيديو.                                                                                                                                                                 |

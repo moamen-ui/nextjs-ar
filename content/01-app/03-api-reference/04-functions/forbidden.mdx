@@ -1,0 +1,285 @@
+---
+title: forbidden
+description: مرجع API للدالة forbidden.
+version: experimental
+related:
+  links:
+    - app/api-reference/file-conventions/forbidden
+    - app/api-reference/functions/not-found
+    - app/api-reference/functions/unauthorized
+    - app/api-reference/config/next-config-js/authInterrupts
+---
+
+ترمي الدالة `forbidden` خطأً يؤدي إلى تصيير واجهة الحظر (forbidden). وهي مفيدة في معالجة أخطاء التفويض في تطبيقك. يمكنك تخصيص الواجهة باستخدام [الملف `forbidden.js`](/docs/app/api-reference/file-conventions/forbidden).
+
+يؤدي استدعاء `forbidden()` إلى رمي الخطأ `NEXT_HTTP_ERROR_FALLBACK;403` وإنهاء تصيير مقطع المسار (route segment) الذي رُمي فيه. كما يضيف Next.js الوسم `<meta name="robots" content="noindex" />` حتى لا تُفهرس الصفحة. ولأن الدالة تعمل برمي خطأ، استدعِها داخل مسار التصيير: في مكوّن، أو في دالة ينتظرها (`await`) مكوّن. أما الاستدعاء المتروك داخل وعد (promise) لا يُنتظر فيرمي الخطأ في موضع لا يلتقطه فيه شيء، ولا تُصيَّر أي واجهة حظر.
+
+للبدء في استخدام `forbidden`، فعّل خيار الإعداد التجريبي [`authInterrupts`](/docs/app/api-reference/config/next-config-js/authInterrupts) في ملف `next.config.js`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    authInterrupts: true,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+module.exports = {
+  experimental: {
+    authInterrupts: true,
+  },
+}
+```
+
+يمكن استدعاء `forbidden` في [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) و[دوال الخادم (Server Functions)](/docs/app/getting-started/mutating-data) و[معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route).
+
+```tsx filename="app/admin/page.tsx" switcher
+import { verifySession } from '@/app/lib/dal'
+import { forbidden } from 'next/navigation'
+
+export default async function AdminPage() {
+  const session = await verifySession()
+
+  // Check if the user has the 'admin' role
+  if (session.role !== 'admin') {
+    forbidden()
+  }
+
+  // Render the admin page for authorized users
+  return <></>
+}
+```
+
+```jsx filename="app/admin/page.js" switcher
+import { verifySession } from '@/app/lib/dal'
+import { forbidden } from 'next/navigation'
+
+export default async function AdminPage() {
+  const session = await verifySession()
+
+  // Check if the user has the 'admin' role
+  if (session.role !== 'admin') {
+    forbidden()
+  }
+
+  // Render the admin page for authorized users
+  return <></>
+}
+```
+
+## معلومة مفيدة
+
+- لا يمكن استدعاء الدالة `forbidden` في [التخطيط الجذر](/docs/app/api-reference/file-conventions/layout#root-layout).
+- لا حاجة إلى كتابة `return forbidden()`. فهي ترمي خطأ (نوع قيمتها المُرجعة في TypeScript هو [`never`](https://www.typescriptlang.org/docs/handbook/2/functions.html#never))، لذا يتوقف التنفيذ. ويؤدي وضع `try/catch` حول الاستدعاء إلى كتم المقاطعة فلا تُصيَّر أي واجهة حظر. استخدم [`unstable_rethrow`](/docs/app/api-reference/functions/unstable_rethrow) لتمريرها.
+- الاستدعاء `forbidden()` المتروك داخل وعد لا يُنتظر يرمي الخطأ في موضع لا يلتقطه فيه شيء، فلا تُصيَّر أي واجهة حظر. وفي التطوير يسجّل الخادم `⨯ unhandledRejection: NEXT_HTTP_ERROR_FALLBACK;403`. انتظر (`await`) دائمًا الدالة التي قد تستدعيها.
+
+## أمثلة
+
+### استدعاء `forbidden()` بعد بدء البثّ
+
+للإبقاء على هيكل الصفحة وواجهة التحميل ظاهرين أثناء التحقق من الجلسة، ضع التحقق من الدور في دالة [طبقة الوصول إلى البيانات (Data Access Layer)](/docs/app/guides/authentication#creating-a-data-access-layer-dal) التي تحمّل البيانات، وصيّرها في مكوّن مغلَّف بـ [`<Suspense>`](https://react.dev/reference/react/Suspense). يعمل التحقق داخل الحدّ، فيُبثّ الهيكل بينما تُحَلّ الجلسة:
+
+```tsx filename="app/projects/page.tsx" switcher highlight={8}
+import { Suspense } from 'react'
+import { verifySession } from '@/app/lib/dal'
+import { forbidden } from 'next/navigation'
+
+async function getProjects() {
+  const session = await verifySession()
+  if (session?.role !== 'admin') {
+    forbidden()
+  }
+  return db.projects.findMany()
+}
+
+async function Projects() {
+  const projects = await getProjects()
+  return (
+    <ul>
+      {projects.map((project) => (
+        <li key={project.id}>{project.name}</li>
+      ))}
+    </ul>
+  )
+}
+
+export default function ProjectsPage() {
+  return (
+    <main>
+      <h1>Projects</h1>
+      <Suspense fallback={<p>Loading...</p>}>
+        <Projects />
+      </Suspense>
+    </main>
+  )
+}
+```
+
+```jsx filename="app/projects/page.js" switcher highlight={8}
+import { Suspense } from 'react'
+import { verifySession } from '@/app/lib/dal'
+import { forbidden } from 'next/navigation'
+
+async function getProjects() {
+  const session = await verifySession()
+  if (session?.role !== 'admin') {
+    forbidden()
+  }
+  return db.projects.findMany()
+}
+
+async function Projects() {
+  const projects = await getProjects()
+  return (
+    <ul>
+      {projects.map((project) => (
+        <li key={project.id}>{project.name}</li>
+      ))}
+    </ul>
+  )
+}
+
+export default function ProjectsPage() {
+  return (
+    <main>
+      <h1>Projects</h1>
+      <Suspense fallback={<p>Loading...</p>}>
+        <Projects />
+      </Suspense>
+    </main>
+  )
+}
+```
+
+عندما لا تملك الجلسة صلاحية الوصول، تستدعي `getProjects` الدالة `forbidden()` فترمي خطأ. ولأن ذلك يحدث أثناء التصيير، ينتقل الاستثناء إلى أقرب حدّ [`forbidden`](/docs/app/api-reference/file-conventions/forbidden) فيُصيَّر بدلًا من المحتوى المبثوث، مع أن هيكل الصفحة أُرسل بالفعل.
+
+أضِف الملف `forbidden.tsx` بجانب المسار لتحديد تلك الواجهة:
+
+```tsx filename="app/projects/forbidden.tsx" switcher
+export default function Forbidden() {
+  return (
+    <main>
+      <h1>403 - Forbidden</h1>
+      <p>You don't have access to this page.</p>
+    </main>
+  )
+}
+```
+
+```jsx filename="app/projects/forbidden.js" switcher
+export default function Forbidden() {
+  return (
+    <main>
+      <h1>403 - Forbidden</h1>
+      <p>You don't have access to this page.</p>
+    </main>
+  )
+}
+```
+
+يبدأ بثّ الاستجابة من حدّ `<Suspense>` قبل تنفيذ `forbidden()`، لذا تحتفظ برمز الحالة `200`. ويضيف Next.js وسم `noindex`.
+
+يُرجع `forbidden()` الرمز `403` عندما يُنفَّذ قبل بدء الاستجابة، بما في ذلك أثناء العرض المسبق (prerendering). راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes).
+
+### حماية المسارات بحسب الأدوار
+
+يمكنك استخدام `forbidden` لتقييد الوصول إلى مسارات معينة بحسب أدوار المستخدمين. وهذا يضمن ألا يتمكن المستخدمون الذين جرت مصادقتهم لكنهم لا يملكون الصلاحيات المطلوبة من الوصول إلى المسار.
+
+```tsx filename="app/admin/page.tsx" switcher
+import { verifySession } from '@/app/lib/dal'
+import { forbidden } from 'next/navigation'
+
+export default async function AdminPage() {
+  const session = await verifySession()
+
+  // Check if the user has the 'admin' role
+  if (session.role !== 'admin') {
+    forbidden()
+  }
+
+  // Render the admin page for authorized users
+  return (
+    <main>
+      <h1>Admin Dashboard</h1>
+      <p>Welcome, {session.user.name}!</p>
+    </main>
+  )
+}
+```
+
+```jsx filename="app/admin/page.js" switcher
+import { verifySession } from '@/app/lib/dal'
+import { forbidden } from 'next/navigation'
+
+export default async function AdminPage() {
+  const session = await verifySession()
+
+  // Check if the user has the 'admin' role
+  if (session.role !== 'admin') {
+    forbidden()
+  }
+
+  // Render the admin page for authorized users
+  return (
+    <main>
+      <h1>Admin Dashboard</h1>
+      <p>Welcome, {session.user.name}!</p>
+    </main>
+  )
+}
+```
+
+### تعديل البيانات باستخدام إجراءات الخادم (Server Actions)
+
+عند تنفيذ تعديلات البيانات في إجراءات الخادم، يمكنك استخدام `forbidden` للسماح بتحديث البيانات الحساسة للمستخدمين الذين لديهم دور معين فقط.
+
+```ts filename="app/actions/update-role.ts" switcher
+'use server'
+
+import { verifySession } from '@/app/lib/dal'
+import { forbidden } from 'next/navigation'
+import db from '@/app/lib/db'
+
+export async function updateRole(formData: FormData) {
+  const session = await verifySession()
+
+  // Ensure only admins can update roles
+  if (session.role !== 'admin') {
+    forbidden()
+  }
+
+  // Perform the role update for authorized users
+  // ...
+}
+```
+
+```js filename="app/actions/update-role.js" switcher
+'use server'
+
+import { verifySession } from '@/app/lib/dal'
+import { forbidden } from 'next/navigation'
+import db from '@/app/lib/db'
+
+export async function updateRole(formData) {
+  const session = await verifySession()
+
+  // Ensure only admins can update roles
+  if (session.role !== 'admin') {
+    forbidden()
+  }
+
+  // Perform the role update for authorized users
+  // ...
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات            |
+| --------- | -------------------- |
+| `v15.1.0` | أُضيف `forbidden`.  |

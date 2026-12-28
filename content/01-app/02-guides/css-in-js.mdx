@@ -1,0 +1,321 @@
+---
+title: كيفية استخدام مكتبات CSS-in-JS
+nav_title: CSS-in-JS
+description: استخدم مكتبات CSS-in-JS مع Next.js
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+<AppOnly>
+
+> **تحذير:** يتطلب استخدام CSS-in-JS مع ميزات React الأحدث مثل مكوّنات الخادم (Server Components) والبثّ (Streaming) أن يدعم مؤلفو المكتبات أحدث إصدار من React، بما في ذلك [التصيير التزامني (concurrent rendering)](https://react.dev/blog/2022/03/29/react-v18#what-is-concurrent-react).
+
+المكتبات التالية مدعومة في مكوّنات العميل (Client Components) داخل المجلد `app` (بترتيب أبجدي):
+
+- [`ant-design`](https://ant.design/docs/react/use-with-next#using-app-router)
+- [`chakra-ui`](https://chakra-ui.com/getting-started/nextjs-app-guide)
+- [`@fluentui/react-components`](https://react.fluentui.dev/?path=/docs/concepts-developer-server-side-rendering-next-js-appdir-setup--page)
+- [`kuma-ui`](https://kuma-ui.com)
+- [`@mui/material`](https://mui.com/material-ui/guides/next-js-app-router/)
+- [`@mui/joy`](https://mui.com/joy-ui/integrations/next-js-app-router/)
+- [`pandacss`](https://panda-css.com)
+- [`styled-jsx`](#styled-jsx)
+- [`styled-components`](#styled-components)
+- [`stylex`](https://stylexjs.com)
+- [`tamagui`](https://tamagui.dev/docs/guides/next-js#server-components)
+- [`tss-react`](https://tss-react.dev/)
+- [`vanilla-extract`](https://vanilla-extract.style)
+
+المكتبات التالية تعمل حاليًا على إضافة الدعم:
+
+- [`emotion`](https://github.com/emotion-js/emotion/issues/2928)
+
+> **معلومة مفيدة**: نختبر حاليًا مكتبات CSS-in-JS المختلفة، وسنضيف المزيد من الأمثلة للمكتبات التي تدعم ميزات React 18 و/أو المجلد `app`.
+
+## إعداد CSS-in-JS في `app`
+
+إعداد CSS-in-JS عملية اختيارية من ثلاث خطوات، وهي:
+
+1. **سجل أنماط (style registry)** لجمع كل قواعد CSS في عملية تصيير واحدة.
+2. الخطّاف [`useServerInsertedHTML`](/docs/app/api-reference/functions/use-server-inserted-html) لحقن القواعد قبل أي محتوى قد يستخدمها.
+3. مكوّن عميل يغلّف تطبيقك بسجل الأنماط أثناء التصيير الأول من جهة الخادم.
+
+عند وجود السجل، تصبح قواعد CSS جزءًا من HTML المصيَّر على الخادم، مما يمنع [وميض المحتوى غير المنسَّق (FOUC)](/docs/app/guides/preventing-flash-before-hydration#css-in-js) عند تحميل الصفحة.
+
+### `styled-jsx`
+
+يتطلب استخدام `styled-jsx` في مكوّنات العميل استخدام الإصدار `v5.1.0`. أنشئ أولًا سجلًا جديدًا:
+
+```tsx filename="app/registry.tsx" switcher
+'use client'
+
+import React, { useState } from 'react'
+import { useServerInsertedHTML } from 'next/navigation'
+import { StyleRegistry, createStyleRegistry } from 'styled-jsx'
+
+export default function StyledJsxRegistry({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  // Only create stylesheet once with lazy initial state
+  // x-ref: https://reactjs.org/docs/hooks-reference.html#lazy-initial-state
+  const [jsxStyleRegistry] = useState(() => createStyleRegistry())
+
+  useServerInsertedHTML(() => {
+    const styles = jsxStyleRegistry.styles()
+    jsxStyleRegistry.flush()
+    return <>{styles}</>
+  })
+
+  return <StyleRegistry registry={jsxStyleRegistry}>{children}</StyleRegistry>
+}
+```
+
+```jsx filename="app/registry.js" switcher
+'use client'
+
+import React, { useState } from 'react'
+import { useServerInsertedHTML } from 'next/navigation'
+import { StyleRegistry, createStyleRegistry } from 'styled-jsx'
+
+export default function StyledJsxRegistry({ children }) {
+  // Only create stylesheet once with lazy initial state
+  // x-ref: https://reactjs.org/docs/hooks-reference.html#lazy-initial-state
+  const [jsxStyleRegistry] = useState(() => createStyleRegistry())
+
+  useServerInsertedHTML(() => {
+    const styles = jsxStyleRegistry.styles()
+    jsxStyleRegistry.flush()
+    return <>{styles}</>
+  })
+
+  return <StyleRegistry registry={jsxStyleRegistry}>{children}</StyleRegistry>
+}
+```
+
+ثم غلّف [التخطيط الجذر (root layout)](/docs/app/api-reference/file-conventions/layout#root-layout) بالسجل:
+
+```tsx filename="app/layout.tsx" switcher
+import StyledJsxRegistry from './registry'
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html>
+      <body>
+        <StyledJsxRegistry>{children}</StyledJsxRegistry>
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+import StyledJsxRegistry from './registry'
+
+export default function RootLayout({ children }) {
+  return (
+    <html>
+      <body>
+        <StyledJsxRegistry>{children}</StyledJsxRegistry>
+      </body>
+    </html>
+  )
+}
+```
+
+[اطلع على مثال هنا](https://github.com/vercel/next.js/tree/canary/examples/with-styled-jsx).
+
+### Styled Components
+
+فيما يلي مثال على كيفية إعداد `styled-components@6` أو إصدار أحدث:
+
+أولًا، فعّل styled-components في `next.config.js`.
+
+```js filename="next.config.js"
+module.exports = {
+  compiler: {
+    styledComponents: true,
+  },
+}
+```
+
+بعد ذلك، استخدم واجهة `styled-components` البرمجية لإنشاء مكوّن سجل عام يجمع كل قواعد أنماط CSS المولَّدة أثناء التصيير، ودالة تُرجع تلك القواعد. ثم استخدم الخطّاف `useServerInsertedHTML` لحقن الأنماط المجمَّعة في السجل داخل الوسم `<head>` في التخطيط الجذر.
+
+```tsx filename="lib/registry.tsx" switcher
+'use client'
+
+import React, { useState } from 'react'
+import { useServerInsertedHTML } from 'next/navigation'
+import { ServerStyleSheet, StyleSheetManager } from 'styled-components'
+
+export default function StyledComponentsRegistry({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  // Only create stylesheet once with lazy initial state
+  // x-ref: https://reactjs.org/docs/hooks-reference.html#lazy-initial-state
+  const [styledComponentsStyleSheet] = useState(() => new ServerStyleSheet())
+
+  useServerInsertedHTML(() => {
+    const styles = styledComponentsStyleSheet.getStyleElement()
+    styledComponentsStyleSheet.instance.clearTag()
+    return <>{styles}</>
+  })
+
+  if (typeof window !== 'undefined') return <>{children}</>
+
+  return (
+    <StyleSheetManager sheet={styledComponentsStyleSheet.instance}>
+      {children}
+    </StyleSheetManager>
+  )
+}
+```
+
+```jsx filename="lib/registry.js" switcher
+'use client'
+
+import React, { useState } from 'react'
+import { useServerInsertedHTML } from 'next/navigation'
+import { ServerStyleSheet, StyleSheetManager } from 'styled-components'
+
+export default function StyledComponentsRegistry({ children }) {
+  // Only create stylesheet once with lazy initial state
+  // x-ref: https://reactjs.org/docs/hooks-reference.html#lazy-initial-state
+  const [styledComponentsStyleSheet] = useState(() => new ServerStyleSheet())
+
+  useServerInsertedHTML(() => {
+    const styles = styledComponentsStyleSheet.getStyleElement()
+    styledComponentsStyleSheet.instance.clearTag()
+    return <>{styles}</>
+  })
+
+  if (typeof window !== 'undefined') return <>{children}</>
+
+  return (
+    <StyleSheetManager sheet={styledComponentsStyleSheet.instance}>
+      {children}
+    </StyleSheetManager>
+  )
+}
+```
+
+غلّف `children` في التخطيط الجذر بمكوّن سجل الأنماط:
+
+```tsx filename="app/layout.tsx" switcher
+import StyledComponentsRegistry from './lib/registry'
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html>
+      <body>
+        <StyledComponentsRegistry>{children}</StyledComponentsRegistry>
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+import StyledComponentsRegistry from './lib/registry'
+
+export default function RootLayout({ children }) {
+  return (
+    <html>
+      <body>
+        <StyledComponentsRegistry>{children}</StyledComponentsRegistry>
+      </body>
+    </html>
+  )
+}
+```
+
+[اطلع على مثال هنا](https://github.com/vercel/next.js/tree/canary/examples/with-styled-components).
+
+> **معلومة مفيدة**:
+>
+> - أثناء التصيير على الخادم، تُستخرج الأنماط إلى سجل عام ثم تُفرَّغ في `<head>` الخاص بصفحة HTML. هذا يضمن وضع قواعد الأنماط قبل أي محتوى قد يستخدمها. وقد نستخدم في المستقبل ميزة قادمة في React لتحديد مكان حقن الأنماط.
+> - أثناء البثّ، تُجمع الأنماط من كل جزء (chunk) وتُلحق بالأنماط الموجودة. وبعد اكتمال الترطيب (hydration) في جهة العميل، تتولى `styled-components` الأمر كالمعتاد وتحقن أي أنماط ديناميكية إضافية.
+> - نستخدم مكوّن عميل في أعلى الشجرة لسجل الأنماط تحديدًا لأن استخراج قواعد CSS بهذه الطريقة أكثر كفاءة. فهو يتجنب إعادة توليد الأنماط في عمليات التصيير اللاحقة على الخادم، ويمنع إرسالها ضمن حمولة مكوّنات الخادم.
+> - في الحالات المتقدمة التي تحتاج فيها إلى ضبط خصائص فردية لتصريف styled-components، يمكنك قراءة [مرجع styled-components في Next.js](/docs/architecture/nextjs-compiler#styled-components) لمعرفة المزيد.
+
+</AppOnly>
+
+<PagesOnly>
+
+<details>
+  <summary>أمثلة</summary>
+
+- [Styled JSX](https://github.com/vercel/next.js/tree/canary/examples/with-styled-jsx)
+- [Styled Components](https://github.com/vercel/next.js/tree/canary/examples/with-styled-components)
+- [Emotion](https://github.com/vercel/next.js/tree/canary/examples/with-emotion)
+- [Linaria](https://github.com/vercel/next.js/tree/canary/examples/with-linaria)
+- [Fela](https://github.com/vercel/next.js/tree/canary/examples/with-fela)
+
+</details>
+
+يمكنك استخدام أي حل CSS-in-JS موجود. أبسطها الأنماط المضمَّنة (inline styles):
+
+```jsx
+function HiThere() {
+  return <p style={{ color: 'red' }}>hi there</p>
+}
+
+export default HiThere
+```
+
+نضمّن [styled-jsx](https://github.com/vercel/styled-jsx) لتوفير دعم CSS معزول النطاق.
+والهدف هو دعم "shadow CSS" على غرار Web Components، التي للأسف [لا تدعم التصيير على الخادم وتعمل بـ JS فقط](https://github.com/w3c/webcomponents/issues/71).
+
+اطلع على الأمثلة أعلاه لحلول CSS-in-JS الشائعة الأخرى (مثل Styled Components).
+
+يبدو المكوّن الذي يستخدم `styled-jsx` كما يلي:
+
+```jsx
+function HelloWorld() {
+  return (
+    <div>
+      Hello world
+      <p>scoped!</p>
+      <style jsx>{`
+        p {
+          color: blue;
+        }
+        div {
+          background: red;
+        }
+        @media (max-width: 600px) {
+          div {
+            background: blue;
+          }
+        }
+      `}</style>
+      <style global jsx>{`
+        body {
+          background: black;
+        }
+      `}</style>
+    </div>
+  )
+}
+
+export default HelloWorld
+```
+
+راجع [توثيق styled-jsx](https://github.com/vercel/styled-jsx) لمزيد من الأمثلة.
+
+### تعطيل JavaScript
+
+نعم، إذا عطّلت JavaScript فسيظل CSS يُحمَّل في نسخة الإنتاج (`next start`). أما أثناء التطوير، فنشترط تفعيل JavaScript لتوفير أفضل تجربة للمطوّر مع [Fast Refresh](https://nextjs.org/blog/next-9-4#fast-refresh).
+
+</PagesOnly>

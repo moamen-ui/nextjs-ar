@@ -1,0 +1,599 @@
+---
+title: تعديل البيانات
+description: تعلّم كيف تعدّل البيانات باستخدام دوال الخادم (Server Functions) وإجراءات الخادم (Server Actions) في Next.js.
+related:
+  title: الخطوات التالية
+  description: اعرف المزيد عن إجراءات الخادم وواجهات API المذكورة في هذه الصفحة.
+  links:
+    - app/guides/server-actions
+    - app/api-reference/functions/revalidatePath
+    - app/api-reference/functions/revalidateTag
+    - app/api-reference/functions/redirect
+---
+
+يمكنك تعديل البيانات في Next.js باستخدام [دوال الخادم في React (Server Functions)](https://react.dev/reference/rsc/server-functions). ستشرح لك هذه الصفحة كيف [تنشئ](#creating-server-functions) دوال الخادم و[تستدعيها](#invoking-server-functions). وللاطلاع على السلوكيات الخاصة بـ Next.js (الاستجابة في رحلة ذهاب وإياب واحدة، والإرسال المتسلسل، والأمان، والنشر)، راجع [إجراءات الخادم وتعديل البيانات](/docs/app/guides/server-actions).
+
+## ما هي دوال الخادم؟
+
+**دالة الخادم (Server Function)** هي دالة غير متزامنة تعمل على الخادم. يمكنك استدعاؤها من العميل عبر طلب شبكي، ولهذا يجب أن تكون غير متزامنة.
+
+وفي سياق `action` أو التعديل، تسمى أيضًا **إجراءات الخادم (Server Actions)**.
+
+بحسب العُرف، إجراء الخادم هو دالة غير متزامنة تُستخدم مع [`startTransition`](https://react.dev/reference/react/startTransition). ويحدث ذلك تلقائيًا عندما تكون الدالة:
+
+- مُمرَّرة إلى `<form>` باستخدام الخاصية `action`.
+- مُمرَّرة إلى `<button>` باستخدام الخاصية `formAction`.
+
+عند استدعاء إجراء، يمكن لـ Next.js أن يُرجع واجهة المستخدم المحدّثة والبيانات الجديدة معًا في رحلة ذهاب وإياب واحدة إلى الخادم.
+
+خلف الكواليس، تستخدم الإجراءات الطريقة `POST`، وهذه هي طريقة HTTP الوحيدة القادرة على استدعائها.
+
+> [!WARNING]
+> يمكن الوصول إلى دوال الخادم عبر طلبات POST مباشرة، وليس فقط من خلال واجهة تطبيقك. تحقق دائمًا من المصادقة والتفويض داخل كل دالة خادم. راجع [دليل أمان البيانات](/docs/app/guides/data-security#authentication-and-authorization) للاطلاع على الأنماط الموصى بها.
+
+> **معلومة مفيدة**: إجراء الخادم هو دالة خادم تُستخدم بطريقة محددة (لمعالجة إرسال النماذج والتعديلات). أما دالة الخادم فهي المصطلح الأعم.
+
+## إنشاء دوال الخادم
+
+يمكن تعريف دالة الخادم باستخدام التوجيه (directive) [`use server`](https://react.dev/reference/rsc/use-server). يمكنك وضع التوجيه في أعلى دالة **غير متزامنة** لتحديدها كدالة خادم، أو في أعلى ملف منفصل لتحديد كل ما يُصدَّر منه.
+
+```ts filename="app/lib/actions.ts" switcher
+import { auth } from '@/lib/auth'
+
+export async function createPost(formData: FormData) {
+  'use server'
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const title = formData.get('title')
+  const content = formData.get('content')
+
+  // Mutate data
+  // Revalidate cache
+}
+
+export async function deletePost(formData: FormData) {
+  'use server'
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const id = formData.get('id')
+
+  // Verify the user owns this resource before deleting
+  // Mutate data
+  // Revalidate cache
+}
+```
+
+```js filename="app/lib/actions.js" switcher
+import { auth } from '@/lib/auth'
+
+export async function createPost(formData) {
+  'use server'
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const title = formData.get('title')
+  const content = formData.get('content')
+
+  // Mutate data
+  // Revalidate cache
+}
+
+export async function deletePost(formData) {
+  'use server'
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const id = formData.get('id')
+
+  // Verify the user owns this resource before deleting
+  // Mutate data
+  // Revalidate cache
+}
+```
+
+### مكوّنات الخادم
+
+يمكن تضمين دوال الخادم داخل مكوّنات الخادم بإضافة التوجيه `"use server"` في أعلى جسم الدالة:
+
+```tsx filename="app/page.tsx" switcher
+export default function Page() {
+  // Server Action
+  async function createPost(formData: FormData) {
+    'use server'
+    // ...
+  }
+
+  return <></>
+}
+```
+
+```jsx filename="app/page.js" switcher
+export default function Page() {
+  // Server Action
+  async function createPost(formData) {
+    'use server'
+    // ...
+  }
+
+  return <></>
+}
+```
+
+> **معلومة مفيدة**: تدعم مكوّنات الخادم التحسين التدريجي (progressive enhancement) افتراضيًا، أي أن النماذج التي تستدعي إجراءات الخادم ستُرسَل حتى لو لم تكن JavaScript قد حُمِّلت بعد أو كانت معطّلة.
+
+### مكوّنات العميل
+
+لا يمكن تعريف دوال الخادم في مكوّنات العميل. ومع ذلك، يمكنك استدعاؤها في مكوّنات العميل باستيرادها من ملف يحتوي على التوجيه `"use server"` في أعلاه:
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+export async function createPost() {}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+export async function createPost() {}
+```
+
+```tsx filename="app/ui/button.tsx" switcher
+'use client'
+
+import { createPost } from '@/app/actions'
+
+export function Button() {
+  return <button formAction={createPost}>Create</button>
+}
+```
+
+```jsx filename="app/ui/button.js" switcher
+'use client'
+
+import { createPost } from '@/app/actions'
+
+export function Button() {
+  return <button formAction={createPost}>Create</button>
+}
+```
+
+> **معلومة مفيدة**: في مكوّنات العميل، ستوضع عمليات إرسال النماذج التي تستدعي إجراءات الخادم في قائمة انتظار إذا لم تكن JavaScript قد حُمِّلت بعد، وستُعطى الأولوية في الترطيب (hydration). وبعد الترطيب، لا يُحدّث المتصفح الصفحة عند إرسال النموذج.
+
+### تمرير الإجراءات كخصائص
+
+يمكنك أيضًا تمرير إجراء إلى مكوّن عميل كخاصية (prop):
+
+```jsx
+<ClientComponent updateItemAction={updateItem} />
+```
+
+```tsx filename="app/client-component.tsx" switcher
+'use client'
+
+export default function ClientComponent({
+  updateItemAction,
+}: {
+  updateItemAction: (formData: FormData) => void
+}) {
+  return <form action={updateItemAction}>{/* ... */}</form>
+}
+```
+
+```jsx filename="app/client-component.js" switcher
+'use client'
+
+export default function ClientComponent({ updateItemAction }) {
+  return <form action={updateItemAction}>{/* ... */}</form>
+}
+```
+
+## استدعاء دوال الخادم
+
+هناك طريقتان رئيسيتان لاستدعاء دالة الخادم:
+
+1. [النماذج](#forms) في مكوّنات الخادم ومكوّنات العميل
+2. [معالجات الأحداث](#event-handlers) و[useEffect](#useeffect) في مكوّنات العميل
+
+> **معلومة مفيدة**: صُمّمت دوال الخادم للتعديلات من جهة الخادم. يرسلها العميل وينتظرها واحدة تلو الأخرى. راجع [الإرسال المتسلسل على العميل](/docs/app/guides/server-actions#sequential-dispatch-on-the-client). وإذا كنت تحتاج إلى جلب البيانات على التوازي، فاستخدم [جلب البيانات](/docs/app/getting-started/fetching-data#server-components) في مكوّنات الخادم، أو نفّذ العمل المتوازي داخل دالة خادم واحدة أو [معالج مسار (Route Handler)](/docs/app/guides/backend-for-frontend#manipulating-data).
+
+### النماذج
+
+يوسّع React عنصر HTML [`<form>`](https://react.dev/reference/react-dom/components/form) ليسمح باستدعاء دالة الخادم عبر الخاصية `action` في HTML.
+
+عند استدعائها في نموذج، تستقبل الدالة كائن [`FormData`](https://developer.mozilla.org/docs/Web/API/FormData/FormData) تلقائيًا. يمكنك استخراج البيانات باستخدام [دوال `FormData`](https://developer.mozilla.org/en-US/docs/Web/API/FormData#instance_methods) الأصلية:
+
+```tsx filename="app/ui/form.tsx" switcher
+import { createPost } from '@/app/actions'
+
+export function Form() {
+  return (
+    <form action={createPost}>
+      <input type="text" name="title" />
+      <input type="text" name="content" />
+      <button type="submit">Create</button>
+    </form>
+  )
+}
+```
+
+```jsx filename="app/ui/form.js" switcher
+import { createPost } from '@/app/actions'
+
+export function Form() {
+  return (
+    <form action={createPost}>
+      <input type="text" name="title" />
+      <input type="text" name="content" />
+      <button type="submit">Create</button>
+    </form>
+  )
+}
+```
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { auth } from '@/lib/auth'
+
+export async function createPost(formData: FormData) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const title = formData.get('title')
+  const content = formData.get('content')
+
+  // Mutate data
+  // Revalidate cache
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { auth } from '@/lib/auth'
+
+export async function createPost(formData) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const title = formData.get('title')
+  const content = formData.get('content')
+
+  // Mutate data
+  // Revalidate cache
+}
+```
+
+### معالجات الأحداث
+
+يمكنك استدعاء دالة الخادم في مكوّن عميل باستخدام معالجات الأحداث مثل `onClick`.
+
+```tsx filename="app/like-button.tsx" switcher
+'use client'
+
+import { incrementLike } from './actions'
+import { useState } from 'react'
+
+export default function LikeButton({ initialLikes }: { initialLikes: number }) {
+  const [likes, setLikes] = useState(initialLikes)
+
+  return (
+    <>
+      <p>Total Likes: {likes}</p>
+      <button
+        onClick={async () => {
+          const updatedLikes = await incrementLike()
+          setLikes(updatedLikes)
+        }}
+      >
+        Like
+      </button>
+    </>
+  )
+}
+```
+
+```jsx filename="app/like-button.js" switcher
+'use client'
+
+import { incrementLike } from './actions'
+import { useState } from 'react'
+
+export default function LikeButton({ initialLikes }) {
+  const [likes, setLikes] = useState(initialLikes)
+
+  return (
+    <>
+      <p>Total Likes: {likes}</p>
+      <button
+        onClick={async () => {
+          const updatedLikes = await incrementLike()
+          setLikes(updatedLikes)
+        }}
+      >
+        Like
+      </button>
+    </>
+  )
+}
+```
+
+## أمثلة
+
+### عرض حالة الانتظار
+
+أثناء تنفيذ دالة الخادم، يمكنك عرض مؤشر تحميل باستخدام الخطّاف (Hook) [`useActionState`](https://react.dev/reference/react/useActionState) من React. يُرجع هذا الخطّاف قيمة منطقية اسمها `pending`:
+
+```tsx filename="app/ui/button.tsx" switcher
+'use client'
+
+import { useActionState, startTransition } from 'react'
+import { createPost } from '@/app/actions'
+import { LoadingSpinner } from '@/app/ui/loading-spinner'
+
+export function Button() {
+  const [state, action, pending] = useActionState(createPost, false)
+
+  return (
+    <button onClick={() => startTransition(action)}>
+      {pending ? <LoadingSpinner /> : 'Create Post'}
+    </button>
+  )
+}
+```
+
+```jsx filename="app/ui/button.js" switcher
+'use client'
+
+import { useActionState, startTransition } from 'react'
+import { createPost } from '@/app/actions'
+import { LoadingSpinner } from '@/app/ui/loading-spinner'
+
+export function Button() {
+  const [state, action, pending] = useActionState(createPost, false)
+
+  return (
+    <button onClick={() => startTransition(action)}>
+      {pending ? <LoadingSpinner /> : 'Create Post'}
+    </button>
+  )
+}
+```
+
+راجع دليل [بناء تطبيقات تفاعلية](/docs/app/guides/interactive-apps) لشرح أعمق للتفاعلات السريعة الاستجابة، بما في ذلك الاستجابة البصرية أثناء الانتظار، والواجهة المتفائلة (optimistic UI)، والانتقالات (transitions)، ومعالجة الأخطاء.
+
+> **معلومة مفيدة**: عند تفعيل إعداد [`useOffline`](/docs/app/guides/offline-support) **التجريبي**، يبقى إجراء الخادم الذي انقطع بسبب فقدان الاتصال في حالة انتظار، ويكتمل عند عودة الشبكة.
+
+### تحديث البيانات
+
+بعد التعديل، قد ترغب في تحديث الصفحة الحالية لعرض أحدث البيانات. يمكنك فعل ذلك باستدعاء [`refresh`](/docs/app/api-reference/functions/refresh) من `next/cache` في إجراء الخادم:
+
+```ts filename="app/lib/actions.ts" switcher
+'use server'
+
+import { auth } from '@/lib/auth'
+import { refresh } from 'next/cache'
+
+export async function updatePost(formData: FormData) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+  // Mutate data
+  // ...
+
+  refresh()
+}
+```
+
+```js filename="app/lib/actions.js" switcher
+'use server'
+
+import { auth } from '@/lib/auth'
+import { refresh } from 'next/cache'
+
+export async function updatePost(formData) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+  // Mutate data
+  // ...
+
+  refresh()
+}
+```
+
+يحدّث هذا موجّه العميل (client router) ويضمن أن تعكس واجهة المستخدم أحدث حالة. لا تعيد الدالة `refresh()` التحقق من البيانات الموسومة. ولإعادة التحقق من البيانات الموسومة، استخدم [`updateTag`](/docs/app/api-reference/functions/updateTag) أو [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) بدلًا منها.
+
+### إعادة التحقق من البيانات
+
+بعد تنفيذ تعديل، يمكنك إعادة التحقق (revalidate) من ذاكرة التخزين المؤقت في Next.js وعرض البيانات المحدّثة باستدعاء [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath) أو [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) داخل دالة الخادم:
+
+```ts filename="app/lib/actions.ts" switcher
+import { auth } from '@/lib/auth'
+import { revalidatePath } from 'next/cache'
+
+export async function createPost(formData: FormData) {
+  'use server'
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+  // Mutate data
+  // ...
+
+  revalidatePath('/posts')
+}
+```
+
+```js filename="app/lib/actions.js" switcher
+import { auth } from '@/lib/auth'
+import { revalidatePath } from 'next/cache'
+
+export async function createPost(formData) {
+  'use server'
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+  // Mutate data
+  // ...
+  revalidatePath('/posts')
+}
+```
+
+### إعادة التوجيه بعد التعديل
+
+قد ترغب في إعادة توجيه المستخدم إلى صفحة مختلفة بعد التعديل. يمكنك فعل ذلك باستدعاء [`redirect`](/docs/app/api-reference/functions/redirect) داخل دالة الخادم.
+
+```ts filename="app/lib/actions.ts" switcher
+'use server'
+
+import { auth } from '@/lib/auth'
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+
+export async function createPost(formData: FormData) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+  // Mutate data
+  // ...
+
+  revalidatePath('/posts')
+  redirect('/posts')
+}
+```
+
+```js filename="app/lib/actions.js" switcher
+'use server'
+
+import { auth } from '@/lib/auth'
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+
+export async function createPost(formData) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+  // Mutate data
+  // ...
+
+  revalidatePath('/posts')
+  redirect('/posts')
+}
+```
+
+استدعاء `redirect` [يرمي](/docs/app/api-reference/functions/redirect#behavior) استثناء لتدفق التحكم يعالجه إطار العمل. ولن تُنفَّذ أي شيفرة بعده. وإذا كنت تحتاج إلى بيانات حديثة، فاستدعِ [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath) أو [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) قبل ذلك.
+
+### ملفات تعريف الارتباط (Cookies)
+
+يمكنك قراءة ملفات تعريف الارتباط وضبطها وحذفها (`get` و`set` و`delete`) داخل إجراء الخادم باستخدام واجهة [`cookies`](/docs/app/api-reference/functions/cookies).
+
+عندما [تضبط ملف تعريف ارتباط أو تحذفه](/docs/app/api-reference/functions/cookies#understanding-cookie-behavior-in-server-functions) في إجراء الخادم، يعيد Next.js تصيير الصفحة الحالية وتخطيطاتها على الخادم لتعكس **واجهة المستخدم القيمة الجديدة لملف تعريف الارتباط**.
+
+> **معلومة مفيدة**: يُطبَّق تحديث الخادم على شجرة React الحالية، فيعيد تصيير المكوّنات أو تركيبها أو إزالتها بحسب الحاجة. وتُحفظ حالة العميل للمكوّنات التي أُعيد تصييرها، ويُعاد تشغيل التأثيرات (Effects) إذا تغيّرت تبعياتها.
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { cookies } from 'next/headers'
+
+export async function exampleAction() {
+  const cookieStore = await cookies()
+
+  // Get cookie
+  cookieStore.get('name')?.value
+
+  // Set cookie
+  cookieStore.set('name', 'Delba')
+
+  // Delete cookie
+  cookieStore.delete('name')
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { cookies } from 'next/headers'
+
+export async function exampleAction() {
+  // Get cookie
+  const cookieStore = await cookies()
+
+  // Get cookie
+  cookieStore.get('name')?.value
+
+  // Set cookie
+  cookieStore.set('name', 'Delba')
+
+  // Delete cookie
+  cookieStore.delete('name')
+}
+```
+
+### useEffect
+
+يمكنك استخدام الخطّاف [`useEffect`](https://react.dev/reference/react/useEffect) من React لاستدعاء إجراء الخادم عند تركيب المكوّن أو عند تغيّر إحدى التبعيات. وهذا مفيد للتعديلات التي تعتمد على أحداث عامة أو التي تحتاج إلى تشغيل تلقائي. على سبيل المثال، `onKeyDown` لاختصارات التطبيق، أو خطّاف مراقب التقاطع (intersection observer) للتمرير اللانهائي، أو عند تركيب المكوّن لتحديث عدد المشاهدات:
+
+```tsx filename="app/view-count.tsx" switcher
+'use client'
+
+import { incrementViews } from './actions'
+import { useState, useEffect, useTransition } from 'react'
+
+export default function ViewCount({ initialViews }: { initialViews: number }) {
+  const [views, setViews] = useState(initialViews)
+  const [isPending, startTransition] = useTransition()
+
+  useEffect(() => {
+    startTransition(async () => {
+      const updatedViews = await incrementViews()
+      setViews(updatedViews)
+    })
+  }, [])
+
+  // You can use `isPending` to give users feedback
+  return <p>Total Views: {views}</p>
+}
+```
+
+```jsx filename="app/view-count.js" switcher
+'use client'
+
+import { incrementViews } from './actions'
+import { useState, useEffect, useTransition } from 'react'
+
+export default function ViewCount({ initialViews }) {
+  const [views, setViews] = useState(initialViews)
+  const [isPending, startTransition] = useTransition()
+
+  useEffect(() => {
+    startTransition(async () => {
+      const updatedViews = await incrementViews()
+      setViews(updatedViews)
+    })
+  }, [])
+
+  // You can use `isPending` to give users feedback
+  return <p>Total Views: {views}</p>
+}
+```

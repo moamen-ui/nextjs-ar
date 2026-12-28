@@ -1,0 +1,242 @@
+---
+title: useLinkStatus
+description: مرجع API للخطّاف useLinkStatus.
+related:
+  title: الخطوات التالية
+  description: اعرف المزيد عن الميزات المذكورة في هذه الصفحة بقراءة مرجع API.
+  links:
+    - app/api-reference/components/link
+    - app/api-reference/file-conventions/loading
+---
+
+يتيح لك الخطّاف (Hook) `useLinkStatus` تتبّع حالة **الانتظار** (pending) لرابط `<Link>`. استخدمه لتقديم استجابة بصرية خفيفة داخل السطر، مثل تأثير لمعان فوق الرابط الذي نقرت عليه، إلى أن يكتمل التنقل. ويُفضَّل استخدام المحتوى البديل (fallback) على مستوى المسار مع `loading.js`، والجلب المسبق (prefetching) للحصول على انتقالات فورية.
+
+يكون `useLinkStatus` مفيدًا عندما:
+
+- يكون [الجلب المسبق](/docs/app/getting-started/linking-and-navigating#prefetching) معطّلًا أو جاريًا، أي أن التنقل محجوب.
+- يكون المسار الوجهة ديناميكيًا **ولا** يتضمن ملف [`loading.js`](/docs/app/api-reference/file-conventions/loading) الذي يتيح تنقلًا فوريًا.
+
+```tsx filename="app/hint.tsx" switcher
+'use client'
+
+import Link from 'next/link'
+import { useLinkStatus } from 'next/link'
+
+function Hint() {
+  const { pending } = useLinkStatus()
+  return (
+    <span aria-hidden className={`link-hint ${pending ? 'is-pending' : ''}`} />
+  )
+}
+
+export default function Header() {
+  return (
+    <header>
+      <Link href="/dashboard" prefetch={false}>
+        <span className="label">Dashboard</span> <Hint />
+      </Link>
+    </header>
+  )
+}
+```
+
+```jsx filename="app/hint.js" switcher
+'use client'
+
+import Link from 'next/link'
+import { useLinkStatus } from 'next/link'
+
+function Hint() {
+  const { pending } = useLinkStatus()
+  return (
+    <span aria-hidden className={`link-hint ${pending ? 'is-pending' : ''}`} />
+  )
+}
+
+export default function Header() {
+  return (
+    <header>
+      <Link href="/dashboard" prefetch={false}>
+        <span className="label">Dashboard</span> <Hint />
+      </Link>
+    </header>
+  )
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - يجب استخدام `useLinkStatus` داخل مكوّن يقع تحت المكوّن `Link` في الشجرة
+> - يكون الخطّاف أكثر فائدة عند ضبط `prefetch={false}` على المكوّن `Link`
+> - إذا كان المسار المرتبط قد جُلب مسبقًا، فستُتخطى حالة الانتظار
+> - عند النقر على عدة روابط بتتابع سريع، تُعرض حالة الانتظار للرابط الأخير فقط
+> - هذا الخطّاف غير مدعوم في Pages Router ويُرجع دائمًا `{ pending: false }`
+> - قد تتسبب المؤشرات داخل السطر بسهولة في انزياح التخطيط (layout shift). فضّل عنصر تلميح ثابت الحجم يُصيَّر دائمًا وبدّل شفافيته (opacity)، أو استخدم حركة (animation).
+
+## قد لا تحتاج إلى `useLinkStatus`
+
+قبل إضافة استجابة بصرية داخل السطر، فكّر فيما إذا كان:
+
+- المسار الوجهة ثابتًا ومجلوبًا مسبقًا في بيئة الإنتاج، ولذلك قد تُتخطى مرحلة الانتظار.
+- للمسار ملف `loading.js`، مما يتيح انتقالات فورية مع محتوى بديل على مستوى المسار.
+
+التنقل عادةً سريع. استخدم `useLinkStatus` كحلّ سريع مؤقت عندما تكتشف انتقالًا بطيئًا، ثم عالج السبب الجذري بالجلب المسبق أو بمحتوى بديل عبر `loading.js`.
+
+## المعاملات
+
+```tsx
+const { pending } = useLinkStatus()
+```
+
+لا يقبل `useLinkStatus` أي معاملات.
+
+## القيمة المُرجعة
+
+يُرجع `useLinkStatus` كائنًا له خاصية واحدة:
+
+| الخاصية | النوع   | الوصف                                        |
+| ------- | ------- | -------------------------------------------- |
+| pending | boolean | `true` قبل تحديث السجل، و`false` بعد تحديثه |
+
+## مثال
+
+### تلميح الرابط داخل السطر
+
+أضف تلميحًا خفيفًا وثابت الحجم لا يؤثر في التخطيط، لتأكيد النقر عندما لا يكون الجلب المسبق قد اكتمل.
+
+```tsx filename="app/components/loading-indicator.tsx" switcher
+'use client'
+
+import { useLinkStatus } from 'next/link'
+
+export default function LoadingIndicator() {
+  const { pending } = useLinkStatus()
+  return (
+    <span aria-hidden className={`link-hint ${pending ? 'is-pending' : ''}`} />
+  )
+}
+```
+
+```jsx filename="app/components/loading-indicator.js" switcher
+'use client'
+
+import { useLinkStatus } from 'next/link'
+
+export default function LoadingIndicator() {
+  const { pending } = useLinkStatus()
+  return (
+    <span aria-hidden className={`link-hint ${pending ? 'is-pending' : ''}`} />
+  )
+}
+```
+
+```tsx filename="app/shop/layout.tsx" switcher
+import Link from 'next/link'
+import LoadingIndicator from './components/loading-indicator'
+
+const links = [
+  { href: '/shop/electronics', label: 'Electronics' },
+  { href: '/shop/clothing', label: 'Clothing' },
+  { href: '/shop/books', label: 'Books' },
+]
+
+function Menubar() {
+  return (
+    <div>
+      {links.map((link) => (
+        <Link key={link.label} href={link.href}>
+          <span className="label">{link.label}</span> <LoadingIndicator />
+        </Link>
+      ))}
+    </div>
+  )
+}
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <div>
+      <Menubar />
+      {children}
+    </div>
+  )
+}
+```
+
+```jsx filename="app/shop/layout.js" switcher
+import Link from 'next/link'
+import LoadingIndicator from './components/loading-indicator'
+
+const links = [
+  { href: '/shop/electronics', label: 'Electronics' },
+  { href: '/shop/clothing', label: 'Clothing' },
+  { href: '/shop/books', label: 'Books' },
+]
+
+function Menubar() {
+  return (
+    <div>
+      {links.map((link) => (
+        <Link key={link.label} href={link.href}>
+          <span className="label">{link.label}</span> <LoadingIndicator />
+        </Link>
+      ))}
+    </div>
+  )
+}
+
+export default function Layout({ children }) {
+  return (
+    <div>
+      <Menubar />
+      {children}
+    </div>
+  )
+}
+```
+
+## التعامل بسلاسة مع التنقل السريع
+
+إذا كان التنقل إلى مسار جديد سريعًا، فقد يرى المستخدمون وميضًا غير ضروري للتلميح. إحدى طرق تحسين تجربة المستخدم وعرض التلميح فقط حين يستغرق التنقل وقتًا هي إضافة تأخير ابتدائي للحركة (مثل 100ms) وبدء الحركة بحالة غير مرئية (مثل `opacity: 0`).
+
+```css filename="app/styles/global.css"
+.link-hint {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: 0.25rem;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0;
+  visibility: hidden; /* reserve space without showing the hint */
+}
+
+.link-hint.is-pending {
+  /* Animation 1: fade in after 100ms and keep final opacity */
+  /* Animation 2: subtle pulsing while pending */
+  visibility: visible;
+  animation-name: fadeIn, pulse;
+  animation-duration: 200ms, 1s;
+  /* Appear only if navigation actually takes time */
+  animation-delay: 100ms, 100ms;
+  animation-timing-function: ease, ease-in-out;
+  animation-iteration-count: 1, infinite;
+  animation-fill-mode: forwards, none;
+}
+
+@keyframes fadeIn {
+  to {
+    opacity: 0.35;
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.15;
+  }
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                   |
+| --------- | --------------------------- |
+| `v15.3.0` | أُضيف `useLinkStatus`.      |

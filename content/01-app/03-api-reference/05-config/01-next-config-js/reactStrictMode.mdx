@@ -1,0 +1,22 @@
+---
+title: reactStrictMode
+description: أصبحت بيئة تشغيل Next.js كاملةً متوافقة مع Strict Mode، تعرّف على كيفية تفعيله
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+> **معلومة مفيدة**: منذ Next.js 13.5.1، تكون قيمة Strict Mode هي `true` افتراضيًا مع موجّه `app`، لذا فإن الإعداد أعلاه ضروري لـ `pages` فقط. ويمكنك مع ذلك تعطيل Strict Mode بضبط `reactStrictMode: false`.
+
+> **مقترح**: نوصي بشدة بتفعيل Strict Mode في تطبيق Next.js لديك لتهيئة تطبيقك بصورة أفضل لمستقبل React.
+
+[Strict Mode](https://react.dev/reference/react/StrictMode) في React ميزة لوضع التطوير فقط تُبرز المشكلات المحتملة في التطبيق. وهي تساعد على اكتشاف دورات الحياة غير الآمنة واستخدام واجهات API القديمة وعدد من الأمور الأخرى.
+
+بيئة تشغيل Next.js متوافقة مع Strict Mode. ولتفعيل Strict Mode، اضبط الخيار التالي في `next.config.js`:
+
+```js filename="next.config.js"
+module.exports = {
+  reactStrictMode: true,
+}
+```
+
+وإذا لم تكن أنت أو فريقك جاهزين لاستخدام Strict Mode في تطبيقك بأكمله، فلا بأس بذلك! يمكنك الترحيل تدريجيًا صفحةً صفحةً باستخدام `<React.StrictMode>`.

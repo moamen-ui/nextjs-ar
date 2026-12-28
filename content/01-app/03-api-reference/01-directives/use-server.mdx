@@ -1,0 +1,202 @@
+---
+title: use server
+description: تعرّف على كيفية استخدام التوجيه (directive) use server لتنفيذ الشيفرة على الخادم.
+---
+
+يحدد التوجيه `use server` أن دالة أو ملفًا يُنفَّذ على **جهة الخادم**. يمكن وضعه في أعلى الملف للدلالة على أن جميع الدوال في الملف تعمل على الخادم، أو وضعه مباشرةً (inline) في أعلى دالة لتمييزها بوصفها [دالة خادم (Server Function)](https://19.react.dev/reference/rsc/server-functions). وهذه ميزة في React.
+
+للاطلاع على السلوكيات الخاصة بـ Next.js في إجراءات الخادم (Server Actions)، مثل نموذج الاستجابة والأمان والإعدادات والنشر، راجع [إجراءات الخادم وتعديل البيانات](/docs/app/guides/server-actions).
+
+> **معلومة مفيدة**: لا يطبّق [Proxy](/docs/app/api-reference/file-conventions/proxy) [تحويلات التوجيهات](/docs/app/api-reference/directives)، لذا لا يكون لـ `use server` أي أثر داخل Proxy. وإذا استورد Proxy دالة هي دالة خادم في أماكن أخرى من تطبيقك، فإنها تعمل كدالة عادية.
+
+## استخدام `use server` في أعلى الملف
+
+يوضح المثال التالي ملفًا يحتوي على التوجيه `use server` في أعلاه. تُنفَّذ جميع الدوال في الملف على الخادم.
+
+```tsx filename="app/actions.ts" highlight={1} switcher
+'use server'
+import { db } from '@/lib/db' // Your database client
+import { auth } from '@/lib/auth'
+
+export async function createUser(data: { name: string; email: string }) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const user = await db.user.create({ data })
+  return { id: user.id, name: user.name }
+}
+```
+
+```jsx filename="app/actions.js" highlight={1} switcher
+'use server'
+import { db } from '@/lib/db' // Your database client
+import { auth } from '@/lib/auth'
+
+export async function createUser(data) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const user = await db.user.create({ data })
+  return { id: user.id, name: user.name }
+}
+```
+
+> **معلومة مفيدة**: لا يمكن لملف يحتوي على `use server` في أعلاه أن يصدّر وقت التشغيل إلا دوالَّ غير متزامنة (async). يؤدي تصدير قيم أخرى إلى ظهور الخطأ [Invalid "use server" Value](/docs/messages/invalid-use-server-value). أما عمليات التصدير وإعادة التصدير الخاصة بأنواع TypeScript عبر `export type`، مثل `export type { ActionResult } from './types'`، فتُحذف أثناء التصريف (compilation) وهي مسموح بها.
+
+### استخدام دوال الخادم في مكوّن عميل
+
+لاستخدام دوال الخادم في مكوّنات العميل، أنشئ دوال الخادم في ملف مخصص لها مع وضع التوجيه `use server` في أعلاه. بعد ذلك يمكن استيراد هذه الدوال في مكوّنات العميل ومكوّنات الخادم وتنفيذها.
+
+لنفترض أن لديك دالة الخادم `fetchUsers` في الملف `actions.ts`:
+
+```tsx filename="app/actions.ts" highlight={1} switcher
+'use server'
+import { db } from '@/lib/db' // Your database client
+import { auth } from '@/lib/auth'
+
+export async function fetchUsers() {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const users = await db.user.findMany({
+    select: { id: true, name: true, email: true },
+  })
+  return users
+}
+```
+
+```jsx filename="app/actions.js" highlight={1} switcher
+'use server'
+import { db } from '@/lib/db' // Your database client
+import { auth } from '@/lib/auth'
+
+export async function fetchUsers() {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const users = await db.user.findMany({
+    select: { id: true, name: true, email: true },
+  })
+  return users
+}
+```
+
+يمكنك بعد ذلك استيراد دالة الخادم `fetchUsers` في مكوّن عميل وتنفيذها على جهة العميل.
+
+```tsx filename="app/components/my-button.tsx" highlight={1,2,5} switcher
+'use client'
+import { fetchUsers } from '../actions'
+
+export default function MyButton() {
+  return <button onClick={() => fetchUsers()}>Fetch Users</button>
+}
+```
+
+```jsx filename="app/components/my-button.js" highlight={1,2,5} switcher
+'use client'
+import { fetchUsers } from '../actions'
+
+export default function MyButton() {
+  return <button onClick={() => fetchUsers()}>Fetch Users</button>
+}
+```
+
+## استخدام `use server` داخل دالة (inline)
+
+في المثال التالي، يُستخدم `use server` مباشرةً في أعلى دالة لتمييزها بوصفها [دالة خادم (Server Function)](https://19.react.dev/reference/rsc/server-functions):
+
+```tsx filename="app/posts/[id]/page.tsx" switcher highlight={9}
+import { EditPost } from './edit-post'
+import { revalidatePath } from 'next/cache'
+
+export default async function PostPage({ params }: PageProps<'/posts/[id]'>) {
+  const { id } = await params
+  const post = await getPost(id)
+
+  async function updatePost(formData: FormData) {
+    'use server'
+    // Verify auth before saving (e.g. inside savePost)
+    await savePost(id, formData)
+    revalidatePath(`/posts/${id}`)
+  }
+
+  return <EditPost updatePostAction={updatePost} post={post} />
+}
+```
+
+```jsx filename="app/posts/[id]/page.js" switcher highlight={9}
+import { EditPost } from './edit-post'
+import { revalidatePath } from 'next/cache'
+
+export default async function PostPage({ params }) {
+  const { id } = await params
+  const post = await getPost(id)
+
+  async function updatePost(formData) {
+    'use server'
+    // Verify auth before saving (e.g. inside savePost)
+    await savePost(id, formData)
+    revalidatePath(`/posts/${id}`)
+  }
+
+  return <EditPost updatePostAction={updatePost} post={post} />
+}
+```
+
+## اعتبارات الأمان
+
+صمّم دوال الوصول إلى البيانات لديك كوحدات أساسية آمنة: تحقق من المدخلات، وافحص المصادقة والتفويض، وقيّد أنواع القيم المُرجعة بما يحتاجه المستدعي فقط. وعندما تفوّض دوال الخادم المهمة إلى [طبقة الوصول إلى البيانات](/docs/app/guides/data-security#using-a-data-access-layer-for-mutations)، تتركز هذه الضمانات في مكان واحد وتُطبَّق بشكل متسق.
+
+{/* TODO: showcase input validation */}
+
+### المصادقة والتفويض
+
+صادِق على المستخدمين وفوّضهم دائمًا قبل تنفيذ العمليات الحساسة على الخادم. اقرأ المصادقة من ملفات تعريف الارتباط (cookies) أو الترويسات بدلًا من قبول الرموز (tokens) كمعاملات للدالة.
+
+```tsx filename="app/actions.ts" highlight={1,7,8,9,10} switcher
+'use server'
+
+import { db } from '@/lib/db' // Your database client
+import { auth } from '@/lib/auth' // Your authentication library
+
+export async function createUser(data: { name: string; email: string }) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+  const newUser = await db.user.create({ data })
+  return { id: newUser.id, name: newUser.name }
+}
+```
+
+```jsx filename="app/actions.js" highlight={1,7,8,9,10} switcher
+'use server'
+
+import { db } from '@/lib/db' // Your database client
+import { auth } from '@/lib/auth' // Your authentication library
+
+export async function createUser(data) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+  const newUser = await db.user.create({ data })
+  return { id: newUser.id, name: newUser.name }
+}
+```
+
+### القيم المُرجعة
+
+تُسلسَل القيم التي تُرجعها دوال الخادم وتُرسل إلى العميل. أرجِع البيانات التي تحتاجها واجهة المستخدم فقط، وليس سجلات قاعدة البيانات الخام. راجع [دليل أمان البيانات](/docs/app/guides/data-security#controlling-return-values) لمزيد من التفاصيل.
+
+## المرجع
+
+راجع [توثيق React](https://react.dev/reference/rsc/use-server) لمزيد من المعلومات عن `use server`.

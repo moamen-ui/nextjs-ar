@@ -1,0 +1,66 @@
+---
+title: turbopackScopeHoisting
+description: اضبط ما إذا كان Turbopack يدمج الوحدات في نطاق مشترك في عمليات البناء للإنتاج.
+version: experimental
+related:
+  links:
+    - app/api-reference/turbopack
+---
+
+يتحكم الخيار `experimental.turbopackScopeHoisting` في رفع النطاق (scope hoisting) في عمليات بناء Turbopack للإنتاج. يدمج رفع النطاق الوحدات في نطاق مشترك لتقليل حجم الحزمة وتحسين الأداء وقت التشغيل. وهو مفعّل افتراضيًا في `next build` ومعطّل دائمًا في `next dev`.
+
+لتعطيله، اضبط الخيار على `false`:
+
+```ts filename="next.config.ts" switcher highlight={5}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    turbopackScopeHoisting: false,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher highlight={4}
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    turbopackScopeHoisting: false,
+  },
+}
+
+module.exports = nextConfig
+```
+
+## المرجع
+
+| القيمة  | الوصف                                                                             |
+| ------- | --------------------------------------------------------------------------------- |
+| `true`  | يفعّل رفع النطاق في `next build`. وهذا هو الافتراضي.                              |
+| `false` | يعطّل رفع النطاق. تحتفظ كل وحدة بنطاقها الخاص في بناء الإنتاج.                    |
+
+لا أثر للخيار في `next dev`، حيث يكون رفع النطاق معطّلًا دائمًا.
+
+## قيود معروفة
+
+### استدعاءات أعضاء فضاء الأسماء تفقد `this`
+
+عندما تقرأ دالة مُصدَّرة قيمة `this`، فإن استدعاءها عبر استيراد فضاء الأسماء (namespace import) يمرّر كائن فضاء الأسماء بوصفه `this`:
+
+```js filename="utils.js"
+export function getReceiver() {
+  return this
+}
+```
+
+```js filename="app.js"
+import * as utils from './utils'
+
+utils.getReceiver() // `this` should be the `utils` namespace object
+```
+
+إذا دمج Turbopack الملف `utils.js` في النطاق نفسه الذي فيه `app.js`، يصبح الاستدعاء استدعاءً عاديًا `getReceiver()`، وتكون قيمة `this` هي `undefined`. ويؤثر ذلك أيضًا في الاستدعاءات الاختيارية (`utils.getReceiver?.()`) وفي القوالب الموسومة (tagged templates) (`` utils.tag`...` ``).
+
+تجنّب الاعتماد على `this` في الدوال المُصدَّرة. ومرّر القيم بوصفها وسطاء صريحة بدلًا من ذلك. وإذا تعذّر عليك تغيير الشيفرة، فاضبط `turbopackScopeHoisting` على `false`.

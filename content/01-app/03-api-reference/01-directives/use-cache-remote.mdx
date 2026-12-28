@@ -1,0 +1,639 @@
+---
+title: 'use cache: remote'
+description: 'تعرّف على كيفية استخدام التوجيه "use cache: remote" للتخزين المؤقت الدائم والمشترك باستخدام معالجات تخزين مؤقت بعيدة.'
+related:
+  title: ذو صلة
+  description: اطّلع على مراجع API ذات الصلة.
+  links:
+    - app/api-reference/directives/use-cache
+    - app/api-reference/directives/use-cache-private
+    - app/api-reference/config/next-config-js/cacheComponents
+    - app/api-reference/config/next-config-js/cacheHandlers
+    - app/api-reference/functions/cacheLife
+    - app/api-reference/functions/cacheTag
+    - app/api-reference/functions/connection
+---
+
+التوجيه `use cache` كافٍ لمعظم احتياجات التطبيقات، لكنك قد تلاحظ أن العمليات المخزَّنة مؤقتًا يُعاد تنفيذها بوتيرة أكبر من المتوقع، أو أن الخدمات المصدرية (upstream) لديك (نظام إدارة المحتوى، وقواعد البيانات، وواجهات API الخارجية) تتلقى طلبات أكثر مما تتوقع. يحدث هذا لأن `use cache` يخزّن الإدخالات في الذاكرة، ولهذا قيود ملازمة له:
+
+- إزالة إدخالات من ذاكرة التخزين المؤقت لإفساح المجال لإدخالات جديدة
+- قيود الذاكرة في بيئة النشر لديك
+- عدم بقاء ذاكرة التخزين المؤقت بين الطلبات أو عند إعادة تشغيل الخادم
+
+لاحظ أن `use cache` يظل مفيدًا بما يتجاوز التخزين المؤقت على الخادم: فهو يخبر Next.js بما يمكن جلبه مسبقًا، ويحدد مدد الصلاحية (stale times) للتنقل في جهة العميل.
+
+يتيح لك التوجيه `'use cache: remote'` أن تحدد بصورة تصريحية أن المخرجات المخزَّنة مؤقتًا يجب أن تُخزَّن في ذاكرة تخزين مؤقت بعيدة بدلًا من الذاكرة، مما يوفّر تخزينًا مؤقتًا دائمًا ومشتركًا بين جميع نسخ الخادم. ويأتي ذلك مع مقايضات: تكلفة البنية التحتية وزمن الاستجابة عبر الشبكة أثناء البحث في ذاكرة التخزين المؤقت.
+
+## الاستخدام
+
+لاستخدام `'use cache: remote'`، فعّل الراية (flag) [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في ملف `next.config.ts`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  cacheComponents: true,
+}
+
+module.exports = nextConfig
+```
+
+ثم أضف `'use cache: remote'` إلى الدوال أو المكوّنات التي ترى أن التخزين المؤقت البعيد مبرَّر فيها. يُضبط تنفيذ المعالج عبر [`cacheHandlers`](/docs/app/api-reference/config/next-config-js/cacheHandlers)، مع أن مزوّدي الاستضافة ينبغي عادةً أن يوفّروه تلقائيًا. وإذا كنت تستضيف التطبيق ذاتيًا، فراجع مرجع إعدادات `cacheHandlers` لتجهيز مخزن ذاكرة التخزين المؤقت.
+
+### متى تتجنب التخزين المؤقت البعيد
+
+- إذا كان لديك أصلًا مخزن مفاتيح وقيم مؤقت على الخادم يغلّف طبقة البيانات، فقد يكفي `use cache` لتضمين البيانات في الهيكل الثابت (static shell) دون إضافة طبقة تخزين مؤقت أخرى
+- إذا كانت العمليات سريعة أصلًا (أقل من 50 مللي ثانية) بسبب القرب أو الوصول المحلي، فقد لا يحسّن البحث في ذاكرة التخزين المؤقت البعيدة الأداء
+- إذا كانت مفاتيح التخزين المؤقت فريدة في الغالب لكل طلب (مرشحات البحث، ونطاقات الأسعار، والمعاملات الخاصة بالمستخدم)، فسيكون استخدام ذاكرة التخزين المؤقت شبه معدوم
+- إذا كانت البيانات تتغير كثيرًا (كل بضع ثوانٍ إلى دقائق)، فستصبح نتائج ذاكرة التخزين المؤقت قديمة (stale) بسرعة، مما يؤدي إلى تكرار عدم العثور (miss) وانتظار إعادة التحقق من المصدر
+
+### متى يكون التخزين المؤقت البعيد مناسبًا
+
+يقدّم التخزين المؤقت البعيد أكبر قيمة عندما يُؤجَّل المحتوى إلى وقت الطلب (خارج الهيكل الثابت). يحدث هذا عادةً عندما يصل مكوّن إلى قيم الطلب مثل [`cookies()`](/docs/app/api-reference/functions/cookies) أو [`headers()`](/docs/app/api-reference/functions/headers) أو [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional)، فيوضع داخل حدّ Suspense. في هذا السياق:
+
+- ينفّذ كل طلب المكوّن ويبحث في ذاكرة التخزين المؤقت
+- في البيئات بلا خادم (serverless)، لكل نسخة ذاكرة خاصة بها سريعة الزوال، ونسبة العثور في ذاكرة التخزين المؤقت (hit) منخفضة
+- يوفّر التخزين المؤقت البعيد ذاكرة تخزين مؤقت مشتركة بين جميع النسخ، مما يحسّن نسب العثور ويقلّل الحمل على الواجهة الخلفية (backend)
+
+حالات تبرّر استخدام `'use cache: remote'`:
+
+- **واجهات API ذات معدل الطلبات المحدود**: تفرض الخدمة المصدرية لديك حدودًا لمعدل الطلبات أو حصصًا تخشى بلوغها
+- **حماية الواجهات الخلفية البطيئة**: تصبح قاعدة بياناتك أو واجهة API لديك عنق زجاجة عند كثافة الزيارات
+- **العمليات المكلفة**: استعلامات قواعد البيانات أو الحسابات التي يكلّف تشغيلها المتكرر كثيرًا
+- **الخدمات المتقلبة أو غير الموثوقة**: خدمات خارجية تفشل أحيانًا أو تعاني مشكلات في التوفر
+
+في هذه الحالات، تكون تكلفة التخزين المؤقت البعيد وزمن استجابته مبرَّرين لأنه يجنّبك نتائج أسوأ (أخطاء تجاوز حد الطلبات، أو إرهاق الواجهة الخلفية، أو فواتير حوسبة مرتفعة، أو تدهور تجربة المستخدم).
+
+بالنسبة إلى محتوى الهيكل الثابت، يكفي `use cache` عادةً. وإذا كان المصدر لا يتحمل طلبات إعادة التحقق في الوقت نفسه (مثل نظام إدارة محتوى ذي حدود على الطلبات)، فإن `use cache: remote` يعمل بوصفه طبقة تخزين مؤقت مشتركة. وهذا هو النمط نفسه المتمثل في وضع مخزن مفاتيح وقيم أمام قاعدة بيانات، لكنه معلن في الشيفرة.
+
+### الفرق بين `use cache: remote` و`use cache` و`use cache: private`
+
+يوفّر Next.js ثلاثة توجيهات للتخزين المؤقت، صُمّم كل منها لحالات استخدام مختلفة:
+
+| الميزة                                  | `use cache`                     | `'use cache: remote'`             | `'use cache: private'` |
+| --------------------------------------- | ------------------------------- | --------------------------------- | ---------------------- |
+| **التخزين المؤقت على الخادم**           | في الذاكرة أو عبر معالج تخزين مؤقت | معالج تخزين مؤقت بعيد             | لا يوجد                |
+| **نطاق ذاكرة التخزين المؤقت**           | مشتركة بين جميع المستخدمين      | مشتركة بين جميع المستخدمين        | لكل عميل (متصفح)       |
+| **الوصول المباشر إلى cookies/headers**  | لا (يجب تمريرها وسائط)          | لا (يجب تمريرها وسائط)            | نعم                    |
+| **استخدام ذاكرة التخزين المؤقت على الخادم** | قد يكون منخفضًا خارج الهيكل الثابت | مرتفع (مشترك بين النسخ)           | غير منطبق              |
+| **تكاليف إضافية**                       | لا توجد                         | البنية التحتية (التخزين، الشبكة)  | لا توجد                |
+| **التأثير في زمن الاستجابة**            | لا يوجد                         | البحث في معالج التخزين المؤقت     | لا يوجد                |
+| **الاستمرار عبر عمليات النشر**           | مع معالج تخزين مؤقت دائم        | مع معالج تخزين مؤقت دائم          | غير منطبق              |
+
+### الاستمرار عبر عمليات النشر
+
+يمكن أن تستمر إدخالات ذاكرة التخزين المؤقت عبر عمليات النشر عندما يكون [معالج التخزين المؤقت](/docs/app/api-reference/config/next-config-js/cacheHandlers) الذي يخزّنها دائمًا. عند البناء للإنتاج باستخدام Turbopack، يُشتق مفتاح التخزين المؤقت من شيفرة الدالة المخزَّنة مؤقتًا، وإصدار Next.js، ومتغيرات البيئة التي تقرؤها تلك الشيفرة وقت التشغيل، لذا يعيد النشر الجديد استخدام الإدخال ما دامت هذه المدخلات لم تتغير، ولم تنتهِ صلاحية الإدخال، ولم يُبطَل. راجع [مفاتيح التخزين المؤقت](/docs/app/api-reference/directives/use-cache#cache-keys) لمعرفة تركيب المفتاح كاملًا.
+
+المعالج الدائم هو الحالة المعتادة مع `use cache: remote`، حيث يوفّر مزوّد الاستضافة المعالج أو تضبطه أنت. ويُبنى مفتاح التخزين المؤقت بالطريقة نفسها لكل دالة تستخدم `use cache`، لذا ينطبق الأمر نفسه على `use cache` إذا ضبطت له معالجًا دائمًا. أما مع المعالج الذي يعمل في الذاكرة، فلا تبقى الإدخالات بعد زوال النشر الذي أنشأها.
+
+النشر الذي يغيّر أحد هذه المدخلات ينتج مفاتيح جديدة، ولا يعود بالإمكان الوصول إلى الإدخالات السابقة. فإعادة هيكلة دالة مخزَّنة مؤقتًا، أو ترقية عميل نظام إدارة المحتوى، أو تغيير تبعية قد ينتج قيمة لا تطابق ما تتوقعه الشيفرة الجديدة، لذلك يُعاد حساب تلك الإدخالات.
+
+#### متى لا يُعاد استخدام الإدخالات
+
+لا يعيد Next.js استخدام إدخال عبر عمليات النشر إلا عندما يعرف كل متغير بيئة تقرؤه الشيفرة المخزَّنة مؤقتًا. وإلا فإن مفتاح التخزين المؤقت يتضمن معرّف البناء (build ID)، ويُعاد حساب إدخالات الدالة بعد كل نشر. يحدث ذلك في حالتين:
+
+- **الوصول الديناميكي إلى `process.env`**: تقرأ وحدة الدالة المخزَّنة مؤقتًا، أو وحدة تستوردها، `process.env` بطريقة لا يمكن تحليلها تحليلًا ثابتًا. قد يؤثر أي متغير في النتيجة، لذا لا يستطيع Next.js معرفة ما إذا كان إدخال من نشر سابق لا يزال صالحًا.
+- **البناء باستخدام webpack**: يتضمن مفتاح التخزين المؤقت معرّف البناء دائمًا.
+
+للإبقاء على إمكانية إعادة استخدام الإدخالات عبر عمليات النشر، اقرأ متغيرات البيئة بأسمائها في الشيفرة المخزَّنة مؤقتًا:
+
+```ts filename="lib/config.ts"
+// Reusable across deploys, the variable name is known at build time
+const apiUrl = process.env.API_URL
+
+// Not reusable across deploys, any variable could be read
+const region = process.env[regionKey]
+const settings = loadSettings(process.env)
+```
+
+وللبيانات التي يجب أن تستمر عبر عمليات النشر في هذه الحالات، استخدم [`unstable_cache`](/docs/app/api-reference/functions/unstable_cache) للدوال التي لا تستخدم `fetch`، أو اعتمد على ذاكرة التخزين المؤقت الخاصة بـ [`fetch`](/docs/app/api-reference/functions/fetch).
+
+### التخزين المؤقت مع بيانات وقت التشغيل
+
+لا يستطيع `use cache` ولا `'use cache: remote'` الوصول مباشرةً إلى قيم وقت التشغيل مثل ملفات تعريف الارتباط (cookies) أو معاملات البحث (search params). يمكنك استخراج هذه القيم وتمريرها وسائطَ إلى الدوال المخزَّنة مؤقتًا. راجع [التخزين المؤقت مع بيانات وقت التشغيل](/docs/app/getting-started/caching#working-with-runtime-apis) لمعرفة هذا النمط.
+
+> **معلومة مفيدة**: يخزّن `use cache` الإدخالات في الذاكرة. وفي البيئات بلا خادم، لا تُشارَك الذاكرة بين النسخ، وتُمحى عادةً بعد خدمة الطلب، مما يؤدي إلى تكرار عدم العثور (miss) عند التخزين المؤقت وقت التشغيل.
+
+### اعتبارات مفتاح التخزين المؤقت
+
+تأنَّ في اختيار القيم التي تضمّنها في مفاتيح التخزين المؤقت. فكل قيمة فريدة تنشئ إدخال تخزين مؤقت منفصلًا، مما يقلّل الاستفادة من ذاكرة التخزين المؤقت. تأمل هذا المثال الذي يستخدم مرشحات البحث:
+
+```tsx filename="app/products/[category]/page.tsx"
+import { Suspense } from 'react'
+
+export default async function ProductsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ category: string }>
+  searchParams: Promise<{ minPrice?: string }>
+}) {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ProductList params={params} searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function ProductList({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ category: string }>
+  searchParams: Promise<{ minPrice?: string }>
+}) {
+  const { category } = await params
+
+  const { minPrice } = await searchParams
+
+  // Cache only on category (few unique values)
+  // Don't include price filter (many unique values)
+  const products = await getProductsByCategory(category)
+
+  // Filter price in memory instead of creating cache entries
+  // for every price value
+  const filtered = minPrice
+    ? products.filter((p) => p.price >= parseFloat(minPrice))
+    : products
+
+  return <div>{/* render filtered products */}</div>
+}
+
+async function getProductsByCategory(category: string) {
+  'use cache: remote'
+  // Only category is part of the cache key
+  // Much better utilization than caching every price filter value
+  return db.products.findByCategory(category)
+}
+```
+
+في هذا المثال، يخزّن المعالج البعيد بيانات أكثر في كل إدخال تخزين مؤقت (جميع المنتجات في فئة ما) لتحقيق نسب عثور أفضل في ذاكرة التخزين المؤقت. يستحق ذلك عندما تفوق تكلفة عدم العثور (الوصول إلى الواجهة الخلفية) تكلفة تخزين الإدخالات الأكبر.
+
+ينطبق المبدأ نفسه على البيانات الخاصة بالمستخدم. فبدلًا من تخزين بيانات كل مستخدم مؤقتًا مباشرةً، استخدم تفضيلات المستخدم لتحديد البيانات المشتركة التي ستخزّنها مؤقتًا.
+
+مثلًا، إذا كان للمستخدمين تفضيل لغة في جلستهم، فاستخرج هذا التفضيل واستخدمه لتخزين المحتوى المشترك مؤقتًا:
+
+- بدلًا من التخزين المؤقت البعيد لـ `getUserProfile(sessionID)`، الذي ينشئ إدخالًا واحدًا لكل مستخدم
+- خزّن `getCMSContent(language)` مؤقتًا في ذاكرة بعيدة لإنشاء إدخال واحد لكل لغة
+
+```tsx filename="app/components/welcome-message.tsx"
+import { cookies } from 'next/headers'
+import { cacheLife } from 'next/cache'
+
+export async function WelcomeMessage() {
+  // Extract the language preference (not unique per user)
+  const language = (await cookies()).get('language')?.value || 'en'
+
+  // Cache based on language (few unique values: en, es, fr, de, etc.)
+  // All users who prefer 'en' share the same cache entry
+  const content = await getCMSContent(language)
+
+  return <div>{content.welcomeMessage}</div>
+}
+
+async function getCMSContent(language: string) {
+  'use cache: remote'
+  cacheLife({ expire: 3600 })
+  // Creates ~10-50 cache entries (one per language)
+  // instead of thousands (one per user)
+  return cms.getHomeContent(language)
+}
+```
+
+بهذه الطريقة يتشارك جميع المستخدمين الذين يفضّلون اللغة نفسها إدخال تخزين مؤقت واحدًا، مما يحسّن الاستفادة من ذاكرة التخزين المؤقت ويقلّل الحمل على نظام إدارة المحتوى لديك.
+
+النمط واحد في المثالين: ابحث عن البُعد الأقل في عدد قيمه الفريدة (الفئة مقابل السعر، واللغة مقابل معرّف المستخدم)، وخزّن مؤقتًا على أساس هذا البُعد، ثم صفِّ بقية البيانات أو اخترها في الذاكرة.
+
+إذا كانت الخدمة التي يستخدمها `getUserProfile` لا تستطيع التوسع لتحمّل حمل واجهتك الأمامية، فربما لا يزال بإمكانك استخدام التوجيه `use cache` مع `cacheLife` قصير للتخزين المؤقت في الذاكرة. لكن في معظم بيانات المستخدم، من الأفضل غالبًا أن تجلبها مباشرةً من المصدر (الذي قد يكون مغلَّفًا أصلًا بمخزن مفاتيح وقيم كما ذُكر في الإرشادات أعلاه).
+
+لا تستخدم [`'use cache: private'`](/docs/app/api-reference/directives/use-cache-private) إلا إذا كانت لديك متطلبات امتثال أو لا يمكنك إعادة الهيكلة لتمرير بيانات وقت التشغيل وسائطَ.
+
+### قواعد التداخل
+
+لذاكرات التخزين المؤقت البعيدة قواعد تداخل محددة:
+
+- **يمكن** تداخل ذاكرات التخزين المؤقت البعيدة داخل ذاكرات تخزين مؤقت بعيدة أخرى (`'use cache: remote'`)
+- **يمكن** تداخل ذاكرات التخزين المؤقت البعيدة داخل ذاكرات التخزين المؤقت العادية (`'use cache'`)
+- **لا يمكن** تداخل ذاكرات التخزين المؤقت البعيدة داخل ذاكرات التخزين المؤقت الخاصة (`'use cache: private'`)
+- **لا يمكن** تداخل ذاكرات التخزين المؤقت الخاصة داخل ذاكرات التخزين المؤقت البعيدة
+
+```tsx
+// VALID: Remote inside remote
+async function outerRemote() {
+  'use cache: remote'
+  const result = await innerRemote()
+  return result
+}
+
+async function innerRemote() {
+  'use cache: remote'
+  return getData()
+}
+
+// VALID: Remote inside regular cache
+async function outerCache() {
+  'use cache'
+  // The inner remote cache will work when deferred to request time
+  const result = await innerRemote()
+  return result
+}
+
+async function innerRemote() {
+  'use cache: remote'
+  return getData()
+}
+
+// INVALID: Remote inside private
+async function outerPrivate() {
+  'use cache: private'
+  const result = await innerRemote() // Error!
+  return result
+}
+
+async function innerRemote() {
+  'use cache: remote'
+  return getData()
+}
+
+// INVALID: Private inside remote
+async function outerRemote() {
+  'use cache: remote'
+  const result = await innerPrivate() // Error!
+  return result
+}
+
+async function innerPrivate() {
+  'use cache: private'
+  return getData()
+}
+```
+
+## أمثلة
+
+توضح الأمثلة التالية أنماطًا شائعة لاستخدام `'use cache: remote'`. للاطلاع على تفاصيل معاملات `cacheLife` (`stale` و`revalidate` و`expire`)، راجع [مرجع `cacheLife`](/docs/app/api-reference/functions/cacheLife).
+
+### مع تفضيلات المستخدم
+
+خزّن أسعار المنتجات مؤقتًا بحسب تفضيل المستخدم للعملة. وبما أن العملة مخزَّنة في ملف تعريف ارتباط (cookie)، فإن هذا المكوّن يُصيَّر وقت الطلب. التخزين المؤقت البعيد مفيد هنا لأن جميع المستخدمين الذين لديهم العملة نفسها يتشاركون السعر المخزَّن مؤقتًا، وفي البيئات بلا خادم تتشارك جميع النسخ ذاكرة التخزين المؤقت البعيدة نفسها.
+
+```tsx filename="app/product/[id]/page.tsx" switcher
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+import { cacheTag, cacheLife } from 'next/cache'
+
+export async function generateStaticParams() {
+  return [{ id: '1' }, { id: '2' }, { id: '3' }]
+}
+
+export default async function ProductPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+
+  return (
+    <div>
+      <ProductDetails id={id} />
+      <Suspense fallback={<div>Loading price...</div>}>
+        <ProductPrice productId={id} />
+      </Suspense>
+    </div>
+  )
+}
+
+function ProductDetails({ id }: { id: string }) {
+  return <div>Product: {id}</div>
+}
+
+async function ProductPrice({ productId }: { productId: string }) {
+  // Reading cookies defers this component to request time
+  const currency = (await cookies()).get('currency')?.value ?? 'USD'
+
+  // Cache the price per product and currency combination
+  // All users with the same currency share this cache entry
+  const price = await getProductPrice(productId, currency)
+
+  return (
+    <div>
+      Price: {price} {currency}
+    </div>
+  )
+}
+
+async function getProductPrice(productId: string, currency: string) {
+  'use cache: remote'
+  cacheTag(`product-price-${productId}`)
+  cacheLife({ expire: 3600 }) // 1 hour
+
+  // Cached per (productId, currency) - few currencies means high cache utilization
+  return db.products.getPrice(productId, currency)
+}
+```
+
+```jsx filename="app/product/[id]/page.js" switcher
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+import { cacheTag, cacheLife } from 'next/cache'
+
+export async function generateStaticParams() {
+  return [{ id: '1' }, { id: '2' }, { id: '3' }]
+}
+
+export default async function ProductPage({ params }) {
+  const { id } = await params
+
+  return (
+    <div>
+      <ProductDetails id={id} />
+      <Suspense fallback={<div>Loading price...</div>}>
+        <ProductPrice productId={id} />
+      </Suspense>
+    </div>
+  )
+}
+
+function ProductDetails({ id }) {
+  return <div>Product: {id}</div>
+}
+
+async function ProductPrice({ productId }) {
+  // Reading cookies defers this component to request time
+  const currency = (await cookies()).get('currency')?.value ?? 'USD'
+
+  // Cache the price per product and currency combination
+  // All users with the same currency share this cache entry
+  const price = await getProductPrice(productId, currency)
+
+  return (
+    <div>
+      Price: {price} {currency}
+    </div>
+  )
+}
+
+async function getProductPrice(productId, currency) {
+  'use cache: remote'
+  cacheTag(`product-price-${productId}`)
+  cacheLife({ expire: 3600 }) // 1 hour
+
+  // Cached per (productId, currency) - few currencies means high cache utilization
+  return db.products.getPrice(productId, currency)
+}
+```
+
+### تقليل الحمل على قاعدة البيانات
+
+خزّن استعلامات قاعدة البيانات المكلفة مؤقتًا لتقليل الحمل على قاعدة بياناتك. في هذا المثال، لا نصل إلى `cookies()` أو `headers()` أو `searchParams`. ولو كان لدينا شرط ألا تُضمَّن هذه الإحصاءات في الهيكل الثابت، لأمكننا استخدام [`connection()`](/docs/app/api-reference/functions/connection) لتأجيلها صراحةً إلى وقت الطلب:
+
+```tsx filename="app/dashboard/page.tsx"
+import { Suspense } from 'react'
+import { connection } from 'next/server'
+import { cacheLife, cacheTag } from 'next/cache'
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<div>Loading stats...</div>}>
+      <DashboardStats />
+    </Suspense>
+  )
+}
+
+async function DashboardStats() {
+  // Defer to request time
+  await connection()
+
+  const stats = await getGlobalStats()
+
+  return <StatsDisplay stats={stats} />
+}
+
+async function getGlobalStats() {
+  'use cache: remote'
+  cacheTag('global-stats')
+  cacheLife({ expire: 60 }) // 1 minute
+
+  // This expensive database query is cached and shared across all users,
+  // reducing load on your database
+  const stats = await db.analytics.aggregate({
+    total_users: 'count',
+    active_sessions: 'count',
+    revenue: 'sum',
+  })
+
+  return stats
+}
+```
+
+بهذا الإعداد، لا تتلقى قاعدة البيانات المصدرية لديك أكثر من طلب واحد في الدقيقة، مهما كان عدد المستخدمين الذين يزورون لوحة المعلومات.
+
+### استجابات API في سياقات البثّ
+
+خزّن مؤقتًا استجابات API التي تُجلب أثناء البثّ أو بعد العمليات الديناميكية:
+
+```tsx filename="app/feed/page.tsx"
+import { Suspense } from 'react'
+import { connection } from 'next/server'
+import { cacheLife, cacheTag } from 'next/cache'
+
+export default async function FeedPage() {
+  return (
+    <div>
+      <Suspense fallback={<Skeleton />}>
+        <FeedItems />
+      </Suspense>
+    </div>
+  )
+}
+
+async function FeedItems() {
+  // Defer to request time
+  await connection()
+
+  const items = await getFeedItems()
+
+  return items.map((item) => <FeedItem key={item.id} item={item} />)
+}
+
+async function getFeedItems() {
+  'use cache: remote'
+  cacheTag('feed-items')
+  cacheLife({ expire: 120 }) // 2 minutes
+
+  // This API call is cached, reducing requests to your external service
+  const response = await fetch('https://api.example.com/feed')
+  return response.json()
+}
+```
+
+### بيانات محسوبة بعد فحوص ديناميكية
+
+خزّن مؤقتًا الحسابات المكلفة التي تحدث بعد فحوص أمنية أو فحوص ميزات ديناميكية:
+
+```tsx filename="app/reports/page.tsx"
+import { connection } from 'next/server'
+import { cacheLife } from 'next/cache'
+
+export default async function ReportsPage() {
+  // Defer to request time (for security check)
+  await connection()
+
+  const report = await generateReport()
+
+  return <ReportViewer report={report} />
+}
+
+async function generateReport() {
+  'use cache: remote'
+  cacheLife({ expire: 3600 }) // 1 hour
+
+  // This expensive computation is cached and shared across all authorized users,
+  // avoiding repeated calculations
+  const data = await db.transactions.findMany()
+
+  return {
+    totalRevenue: calculateRevenue(data),
+    topProducts: analyzeProducts(data),
+    trends: calculateTrends(data),
+  }
+}
+```
+
+### استراتيجيات تخزين مؤقت مختلطة
+
+اجمع بين التخزين المؤقت الثابت والبعيد والخاص لتحقيق أفضل أداء:
+
+```tsx filename="app/product/[id]/page.tsx"
+import { Suspense } from 'react'
+import { connection } from 'next/server'
+import { cookies } from 'next/headers'
+import { cacheLife, cacheTag } from 'next/cache'
+
+// Static product data - prerendered at build time
+async function getProduct(id: string) {
+  'use cache'
+  cacheTag(`product-${id}`)
+
+  // This is cached at build time and shared across all users
+  return db.products.find({ where: { id } })
+}
+
+// Shared pricing data - cached at runtime in remote handler
+async function getProductPrice(id: string) {
+  'use cache: remote'
+  cacheTag(`product-price-${id}`)
+  cacheLife({ expire: 300 }) // 5 minutes
+
+  // This is cached at runtime and shared across all users
+  return db.products.getPrice({ where: { id } })
+}
+
+// User-specific recommendations - private cache per user
+async function getRecommendations(productId: string) {
+  'use cache: private'
+  cacheLife({ expire: 60 }) // 1 minute
+
+  const sessionId = (await cookies()).get('session-id')?.value
+
+  // This is cached per-user and never shared
+  return db.recommendations.findMany({
+    where: { productId, sessionId },
+  })
+}
+
+export default async function ProductPage({ params }) {
+  const { id } = await params
+
+  // Static product data
+  const product = await getProduct(id)
+
+  return (
+    <div>
+      <ProductDetails product={product} />
+
+      {/* Dynamic shared price */}
+      <Suspense fallback={<PriceSkeleton />}>
+        <ProductPriceComponent productId={id} />
+      </Suspense>
+
+      {/* Dynamic personalized recommendations */}
+      <Suspense fallback={<RecommendationsSkeleton />}>
+        <ProductRecommendations productId={id} />
+      </Suspense>
+    </div>
+  )
+}
+
+function ProductDetails({ product }) {
+  return (
+    <div>
+      <h1>{product.name}</h1>
+      <p>{product.description}</p>
+    </div>
+  )
+}
+
+async function ProductPriceComponent({ productId }) {
+  // Defer to request time
+  await connection()
+
+  const price = await getProductPrice(productId)
+  return <div>Price: ${price}</div>
+}
+
+async function ProductRecommendations({ productId }) {
+  const recommendations = await getRecommendations(productId)
+  return <RecommendationsList items={recommendations} />
+}
+
+function PriceSkeleton() {
+  return <div>Loading price...</div>
+}
+
+function RecommendationsSkeleton() {
+  return <div>Loading recommendations...</div>
+}
+
+function RecommendationsList({ items }) {
+  return (
+    <ul>
+      {items.map((item) => (
+        <li key={item.id}>{item.name}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - تُخزَّن ذاكرات التخزين المؤقت البعيدة في معالجات تخزين مؤقت على الخادم وتُشارَك بين جميع المستخدمين
+> - يعمل `'use cache: remote'` خارج الهيكل الثابت حيث قد لا يوفّر [`use cache`](/docs/app/api-reference/directives/use-cache) عثورًا (hit) في ذاكرة التخزين المؤقت على الخادم
+> - استخدم [`cacheTag()`](/docs/app/api-reference/functions/cacheTag) و[`revalidateTag()`](/docs/app/api-reference/functions/revalidateTag) لإبطال ذاكرات التخزين المؤقت البعيدة عند الطلب
+> - استخدم [`cacheLife()`](/docs/app/api-reference/functions/cacheLife) لضبط انتهاء صلاحية ذاكرة التخزين المؤقت
+> - للبيانات الخاصة بالمستخدم، استخدم [`'use cache: private'`](/docs/app/api-reference/directives/use-cache-private) بدلًا من `'use cache: remote'`
+> - تقلّل ذاكرات التخزين المؤقت البعيدة الحمل على المصدر بتخزين البيانات المحسوبة أو المجلوبة على الخادم
+
+## دعم المنصات
+
+| خيار النشر                                                          | مدعوم |
+| ------------------------------------------------------------------- | --------- |
+| [خادم Node.js](/docs/app/getting-started/deploying#nodejs-server) | نعم       |
+| [حاوية Docker](/docs/app/getting-started/deploying#docker)      | نعم       |
+| [التصدير الثابت (Static export)](/docs/app/getting-started/deploying#static-export)  | لا        |
+| [المحوّلات (Adapters)](/docs/app/getting-started/deploying#adapters)            | نعم       |
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                             |
+| --------- | ------------------------------------------------------------------- |
+| `v16.0.0` | يُفعَّل `"use cache: remote"` مع ميزة Cache Components. |

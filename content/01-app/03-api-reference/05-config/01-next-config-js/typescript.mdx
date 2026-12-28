@@ -1,0 +1,60 @@
+---
+title: typescript
+description: اضبط كيف يتعامل Next.js مع أخطاء TypeScript أثناء عمليات البناء للإنتاج، وحدد ملف tsconfig مخصصًا.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+اضبط سلوك TypeScript عبر الخيار `typescript` في `next.config.js`:
+
+```js filename="next.config.js"
+module.exports = {
+  typescript: {
+    ignoreBuildErrors: false,
+    tsconfigPath: 'tsconfig.json',
+  },
+}
+```
+
+## الخيارات
+
+| الخيار              | النوع     | الافتراضي         | الوصف                                                            |
+| ------------------- | --------- | ----------------- | ---------------------------------------------------------------- |
+| `ignoreBuildErrors` | `boolean` | `false`           | السماح باكتمال عمليات البناء للإنتاج حتى مع وجود أخطاء TypeScript. |
+| `tsconfigPath`      | `string`  | `'tsconfig.json'` | مسار ملف `tsconfig.json` مخصص.                                   |
+
+## `ignoreBuildErrors`
+
+يُفشل Next.js **بناء الإنتاج** (`next build`) عند وجود أخطاء TypeScript في مشروعك.
+
+إذا أردت أن ينتج Next.js شيفرة للإنتاج حتى عندما يحتوي تطبيقك على أخطاء، رغم خطورة ذلك، فيمكنك تعطيل خطوة فحص الأنواع المدمجة.
+
+لاحظ أن هذا يتخطى خطوة فحص أنواع TypeScript تمامًا. فهو لا يشغّل TypeScript ثم يُخفي الأخطاء، بل يتجاوز الفحص بالكامل.
+
+إذا عطّلتها، فتأكد من تشغيل فحوص الأنواع ضمن عملية البناء أو النشر لديك، وإلا فقد يكون ذلك خطيرًا جدًا.
+
+```js filename="next.config.js"
+module.exports = {
+  typescript: {
+    // !! WARN !!
+    // Dangerously allow production builds to successfully complete even if
+    // your project has type errors.
+    // !! WARN !!
+    ignoreBuildErrors: true,
+  },
+}
+```
+
+## `tsconfigPath`
+
+استخدم ملف إعداد TypeScript مختلفًا للبناء أو للأدوات:
+
+```js filename="next.config.js"
+module.exports = {
+  typescript: {
+    tsconfigPath: 'tsconfig.build.json',
+  },
+}
+```
+
+راجع صفحة [إعداد TypeScript](/docs/app/api-reference/config/typescript#custom-tsconfig-path) لمزيد من التفاصيل.

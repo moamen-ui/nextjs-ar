@@ -1,0 +1,840 @@
+---
+title: كيف تستخدم markdown وMDX في Next.js
+nav_title: MDX
+description: تعرّف على كيفية إعداد MDX واستخدامه في تطبيقات Next.js.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+[Markdown](https://daringfireball.net/projects/markdown/syntax) لغة ترميز (markup) خفيفة تُستخدم لتنسيق النصوص. فهي تتيح لك الكتابة بصياغة (syntax) النص العادي وتحويلها إلى HTML صالح من حيث البنية. وتُستخدم عادةً لكتابة المحتوى في المواقع والمدونات.
+
+أنت تكتب...
+
+```md
+I **love** using [Next.js](https://nextjs.org/)
+```
+
+المخرجات:
+
+```html
+<p>I <strong>love</strong> using <a href="https://nextjs.org/">Next.js</a></p>
+```
+
+[MDX](https://mdxjs.com/) هو امتداد لـ markdown يشمل كل ما فيه (superset) ويتيح لك كتابة [JSX](https://react.dev/learn/writing-markup-with-jsx) مباشرةً داخل ملفات markdown. وهو وسيلة قوية لإضافة تفاعل ديناميكي وتضمين مكوّنات (components) React داخل محتواك.
+
+يدعم Next.js محتوى MDX المحلي داخل تطبيقك، وكذلك ملفات MDX البعيدة التي تُجلب ديناميكيًا على الخادم. وتتولى إضافة (plugin) Next.js تحويل markdown ومكوّنات React إلى HTML، بما في ذلك دعم استخدامها في مكوّنات الخادم (Server Components)، وهي الخيار الافتراضي في App Router.
+
+> **معلومة مفيدة**: اطّلع على قالب [Portfolio Starter Kit](https://vercel.com/templates/next.js/portfolio-starter-kit) للحصول على مثال عملي كامل.
+
+## تثبيت التبعيات
+
+تُستخدم الحزمة `@next/mdx` والحزم المرتبطة بها لإعداد Next.js كي يتمكن من معالجة markdown وMDX. **وهي تستمد البيانات من ملفات محلية**، مما يتيح لك إنشاء صفحات بامتداد `.md` أو `.mdx` مباشرةً في المجلد `/pages` أو `/app`.
+
+ثبّت هذه الحزم لتصيير MDX باستخدام Next.js:
+
+```bash package="pnpm"
+pnpm add @next/mdx @mdx-js/loader @mdx-js/react @types/mdx
+```
+
+```bash package="npm"
+npm install @next/mdx @mdx-js/loader @mdx-js/react @types/mdx
+```
+
+```bash package="yarn"
+yarn add @next/mdx @mdx-js/loader @mdx-js/react @types/mdx
+```
+
+```bash package="bun"
+bun add @next/mdx @mdx-js/loader @mdx-js/react @types/mdx
+```
+
+## إعداد `next.config.mjs`
+
+حدّث الملف `next.config.mjs` في جذر مشروعك لإعداده كي يستخدم MDX:
+
+```js filename="next.config.mjs"
+import createMDX from '@next/mdx'
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Configure `pageExtensions` to include markdown and MDX files
+  pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
+  // Optionally, add any other Next.js config below
+}
+
+const withMDX = createMDX({
+  // Add markdown plugins here, as desired
+})
+
+// Merge MDX config with Next.js config
+export default withMDX(nextConfig)
+```
+
+يتيح هذا لملفات `.mdx` أن تعمل كصفحات أو مسارات (routes) أو عمليات استيراد في تطبيقك.
+
+### التعامل مع ملفات `.md`
+
+افتراضيًا، لا تصرّف `@next/mdx` سوى الملفات ذات الامتداد `.mdx`. وللتعامل مع ملفات `.md` باستخدام webpack، حدّث الخيار `extension`:
+
+```js filename="next.config.mjs"
+const withMDX = createMDX({
+  extension: /\.(md|mdx)$/,
+})
+```
+
+## أضف ملف `mdx-components.tsx`
+
+أنشئ ملف `mdx-components.tsx` (أو `.js`) في جذر مشروعك لتعريف مكوّنات MDX العامة. على سبيل المثال، في المستوى نفسه الذي يوجد فيه `pages` أو `app`، أو داخل `src` إن وُجد.
+
+```tsx filename="mdx-components.tsx" switcher
+import type { MDXComponents } from 'mdx/types'
+
+const components: MDXComponents = {}
+
+export function useMDXComponents(): MDXComponents {
+  return components
+}
+```
+
+```js filename="mdx-components.js" switcher
+const components = {}
+
+export function useMDXComponents() {
+  return components
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - الملف `mdx-components.tsx` **مطلوب** لاستخدام `@next/mdx` مع App Router ولن تعمل بدونه.
+> - اعرف المزيد عن [اصطلاح الملف `mdx-components.tsx`](/docs/app/api-reference/file-conventions/mdx-components).
+> - تعرّف على كيفية [استخدام الأنماط والمكوّنات المخصصة](#using-custom-styles-and-components).
+
+## تصيير MDX
+
+يمكنك تصيير MDX باستخدام التوجيه المعتمد على الملفات في Next.js أو باستيراد ملفات MDX إلى صفحات أخرى.
+
+### استخدام التوجيه المعتمد على الملفات
+
+عند استخدام التوجيه المعتمد على الملفات، يمكنك استخدام صفحات MDX كأي صفحة أخرى.
+
+<AppOnly>
+
+وفي تطبيقات App Router، يشمل ذلك إمكانية استخدام [البيانات الوصفية](/docs/app/getting-started/metadata-and-og-images).
+
+أنشئ صفحة MDX جديدة داخل المجلد `/app`:
+
+```txt
+  my-project
+  ├── app
+  │   └── mdx-page
+  │       └── page.(mdx/md)
+  |── mdx-components.(tsx/js)
+  └── package.json
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+أنشئ صفحة MDX جديدة داخل المجلد `/pages`:
+
+```txt
+  my-project
+  |── mdx-components.(tsx/js)
+  ├── pages
+  │   └── mdx-page.(mdx/md)
+  └── package.json
+```
+
+</PagesOnly>
+
+يمكنك استخدام MDX في هذه الملفات، بل واستيراد مكوّنات React مباشرةً داخل صفحة MDX:
+
+```mdx
+import { MyComponent } from 'my-component'
+
+# Welcome to my MDX page!
+
+This is some **bold** and _italics_ text.
+
+This is a list in markdown:
+
+- One
+- Two
+- Three
+
+Checkout my React component:
+
+<MyComponent />
+```
+
+يجب أن يعرض الانتقال إلى المسار `/mdx-page` صفحة MDX المصيَّرة.
+
+### استخدام الاستيراد
+
+<AppOnly>
+
+أنشئ صفحة جديدة داخل المجلد `/app` وملف MDX في أي مكان تريده:
+
+```txt
+  .
+  ├── app/
+  │   └── mdx-page/
+  │       └── page.(tsx/js)
+  ├── markdown/
+  │   └── welcome.(mdx/md)
+  ├── mdx-components.(tsx/js)
+  └── package.json
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+أنشئ صفحة جديدة داخل المجلد `/pages` وملف MDX في أي مكان تريده:
+
+```txt
+  .
+  ├── markdown/
+  │   └── welcome.(mdx/md)
+  ├── pages/
+  │   └── mdx-page.(tsx/js)
+  ├── mdx-components.(tsx/js)
+  └── package.json
+```
+
+</PagesOnly>
+
+يمكنك استخدام MDX في هذه الملفات، بل واستيراد مكوّنات React مباشرةً داخل صفحة MDX:
+
+```mdx filename="markdown/welcome.mdx" switcher
+import { MyComponent } from 'my-component'
+
+# Welcome to my MDX page!
+
+This is some **bold** and _italics_ text.
+
+This is a list in markdown:
+
+- One
+- Two
+- Three
+
+Checkout my React component:
+
+<MyComponent />
+```
+
+استورد ملف MDX داخل الصفحة لعرض المحتوى:
+
+<AppOnly>
+
+```tsx filename="app/mdx-page/page.tsx" switcher
+import Welcome from '@/markdown/welcome.mdx'
+
+export default function Page() {
+  return <Welcome />
+}
+```
+
+```jsx filename="app/mdx-page/page.js" switcher
+import Welcome from '@/markdown/welcome.mdx'
+
+export default function Page() {
+  return <Welcome />
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="pages/mdx-page.tsx" switcher
+import Welcome from '@/markdown/welcome.mdx'
+
+export default function Page() {
+  return <Welcome />
+}
+```
+
+```jsx filename="pages/mdx-page.js" switcher
+import Welcome from '@/markdown/welcome.mdx'
+
+export default function Page() {
+  return <Welcome />
+}
+```
+
+</PagesOnly>
+
+يجب أن يعرض الانتقال إلى المسار `/mdx-page` صفحة MDX المصيَّرة.
+
+<AppOnly>
+
+### استخدام الاستيراد الديناميكي
+
+يمكنك استيراد مكوّنات MDX ديناميكية بدلًا من استخدام التوجيه المعتمد على نظام الملفات لملفات MDX.
+
+على سبيل المثال، يمكنك استخدام مقطع مسار (route segment) ديناميكي يحمّل مكوّنات MDX من مجلد منفصل:
+
+<Image
+  alt="مقاطع المسار لمكوّنات MDX الديناميكية"
+  srcLight="/docs/light/mdx-files.png"
+  srcDark="/docs/dark/mdx-files.png"
+  width="1600"
+  height="849"
+/>
+
+يمكن استخدام [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) لعرض المسارات المقدَّمة عرضًا مسبقًا (prerendering). تحقق من أن الـ slug المطلوب يطابق ملفًا حقيقيًا قبل استيراده، واستدعِ [`notFound()`](/docs/app/api-reference/functions/not-found) إذا لم يكن الملف موجودًا:
+
+```tsx filename="app/blog/[slug]/page.tsx" switcher
+import { notFound } from 'next/navigation'
+
+const contentSlugs = ['welcome', 'about']
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+
+  if (!contentSlugs.includes(slug)) {
+    notFound()
+  }
+
+  const { default: Post } = await import(`@/content/${slug}.mdx`)
+
+  return <Post />
+}
+
+export function generateStaticParams() {
+  return contentSlugs.map((slug) => ({ slug }))
+}
+```
+
+```jsx filename="app/blog/[slug]/page.js" switcher
+import { notFound } from 'next/navigation'
+
+const contentSlugs = ['welcome', 'about']
+
+export default async function Page({ params }) {
+  const { slug } = await params
+
+  if (!contentSlugs.includes(slug)) {
+    notFound()
+  }
+
+  const { default: Post } = await import(`@/content/${slug}.mdx`)
+
+  return <Post />
+}
+
+export function generateStaticParams() {
+  return contentSlugs.map((slug) => ({ slug }))
+}
+```
+
+> **معلومة مفيدة**: احرص على تحديد امتداد الملف `.mdx` في الاستيراد. ورغم أن استخدام [الأسماء المستعارة لمسارات الوحدات](/docs/app/getting-started/installation#set-up-absolute-imports-and-module-path-aliases) (مثل `@/content`) ليس مطلوبًا، فإنه يبسّط مسار الاستيراد.
+
+</AppOnly>
+
+## استخدام الأنماط والمكوّنات المخصصة
+
+عند تصيير markdown، يُحوَّل إلى عناصر HTML أصلية. فعلى سبيل المثال، كتابة markdown التالي:
+
+```md
+## This is a heading
+
+This is a list in markdown:
+
+- One
+- Two
+- Three
+```
+
+تنتج HTML التالي:
+
+```html
+<h2>This is a heading</h2>
+
+<p>This is a list in markdown:</p>
+
+<ul>
+  <li>One</li>
+  <li>Two</li>
+  <li>Three</li>
+</ul>
+```
+
+ولتنسيق markdown، يمكنك توفير مكوّنات مخصصة تقابل عناصر HTML المُنتَجة. ويمكن تطبيق الأنماط والمكوّنات بشكل عام أو محلي أو عبر تخطيطات (layouts) مشتركة.
+
+### الأنماط والمكوّنات العامة
+
+إضافة الأنماط والمكوّنات في `mdx-components.tsx` ستؤثر في _جميع_ ملفات MDX في تطبيقك.
+
+```tsx filename="mdx-components.tsx" switcher
+import type { MDXComponents } from 'mdx/types'
+import Image, { ImageProps } from 'next/image'
+
+// This file allows you to provide custom React components
+// to be used in MDX files. You can import and use any
+// React component you want, including inline styles,
+// components from other libraries, and more.
+
+const components = {
+  // Allows customizing built-in components, e.g. to add styling.
+  h1: ({ children }) => (
+    <h1 style={{ color: 'red', fontSize: '48px' }}>{children}</h1>
+  ),
+  img: (props) => (
+    <Image
+      sizes="100vw"
+      style={{ width: '100%', height: 'auto' }}
+      {...(props as ImageProps)}
+    />
+  ),
+} satisfies MDXComponents
+
+export function useMDXComponents(): MDXComponents {
+  return components
+}
+```
+
+```jsx filename="mdx-components.js" switcher
+import Image from 'next/image'
+
+// This file allows you to provide custom React components
+// to be used in MDX files. You can import and use any
+// React component you want, including inline styles,
+// components from other libraries, and more.
+
+const components = {
+  // Allows customizing built-in components, e.g. to add styling.
+  h1: ({ children }) => (
+    <h1 style={{ color: 'red', fontSize: '48px' }}>{children}</h1>
+  ),
+  img: (props) => (
+    <Image sizes="100vw" style={{ width: '100%', height: 'auto' }} {...props} />
+  ),
+}
+
+export function useMDXComponents() {
+  return components
+}
+```
+
+### الأنماط والمكوّنات المحلية
+
+يمكنك تطبيق أنماط ومكوّنات محلية على صفحات محددة بتمريرها إلى مكوّنات MDX المستوردة. وستُدمج هذه مع [الأنماط والمكوّنات العامة](#global-styles-and-components) وتتجاوزها.
+
+<AppOnly>
+
+```tsx filename="app/mdx-page/page.tsx" switcher
+import Welcome from '@/markdown/welcome.mdx'
+
+function CustomH1({ children }) {
+  return <h1 style={{ color: 'blue', fontSize: '100px' }}>{children}</h1>
+}
+
+const overrideComponents = {
+  h1: CustomH1,
+}
+
+export default function Page() {
+  return <Welcome components={overrideComponents} />
+}
+```
+
+```jsx filename="app/mdx-page/page.js" switcher
+import Welcome from '@/markdown/welcome.mdx'
+
+function CustomH1({ children }) {
+  return <h1 style={{ color: 'blue', fontSize: '100px' }}>{children}</h1>
+}
+
+const overrideComponents = {
+  h1: CustomH1,
+}
+
+export default function Page() {
+  return <Welcome components={overrideComponents} />
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="pages/mdx-page.tsx" switcher
+import Welcome from '@/markdown/welcome.mdx'
+
+function CustomH1({ children }) {
+  return <h1 style={{ color: 'blue', fontSize: '100px' }}>{children}</h1>
+}
+
+const overrideComponents = {
+  h1: CustomH1,
+}
+
+export default function Page() {
+  return <Welcome components={overrideComponents} />
+}
+```
+
+```jsx filename="pages/mdx-page.js" switcher
+import Welcome from '@/markdown/welcome.mdx'
+
+function CustomH1({ children }) {
+  return <h1 style={{ color: 'blue', fontSize: '100px' }}>{children}</h1>
+}
+
+const overrideComponents = {
+  h1: CustomH1,
+}
+
+export default function Page() {
+  return <Welcome components={overrideComponents} />
+}
+```
+
+</PagesOnly>
+
+### التخطيطات المشتركة
+
+<AppOnly>
+
+لمشاركة تخطيط عبر صفحات MDX، يمكنك استخدام [الدعم المدمج للتخطيطات](/docs/app/api-reference/file-conventions/layout) في App Router.
+
+```tsx filename="app/mdx-page/layout.tsx" switcher
+export default function MdxLayout({ children }: { children: React.ReactNode }) {
+  // Create any shared layout or styles here
+  return <div style={{ color: 'blue' }}>{children}</div>
+}
+```
+
+```jsx filename="app/mdx-page/layout.js" switcher
+export default function MdxLayout({ children }) {
+  // Create any shared layout or styles here
+  return <div style={{ color: 'blue' }}>{children}</div>
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+لمشاركة تخطيط بين صفحات MDX، أنشئ مكوّن تخطيط:
+
+```tsx filename="components/mdx-layout.tsx" switcher
+export default function MdxLayout({ children }: { children: React.ReactNode }) {
+  // Create any shared layout or styles here
+  return <div style={{ color: 'blue' }}>{children}</div>
+}
+```
+
+```jsx filename="components/mdx-layout.js" switcher
+export default function MdxLayout({ children }) {
+  // Create any shared layout or styles here
+  return <div style={{ color: 'blue' }}>{children}</div>
+}
+```
+
+ثم استورد مكوّن التخطيط إلى صفحة MDX، وغلّف محتوى MDX بالتخطيط، وصدّره:
+
+```mdx
+import MdxLayout from '../components/mdx-layout'
+
+# Welcome to my MDX page!
+
+export default function MDXPage({ children }) {
+  return <MdxLayout>{children}</MdxLayout>
+
+}
+```
+
+</PagesOnly>
+
+### استخدام إضافة Tailwind typography
+
+إذا كنت تستخدم [Tailwind](https://tailwindcss.com) لتنسيق تطبيقك، فإن استخدام [الإضافة `@tailwindcss/typography`](https://tailwindcss.com/docs/plugins#typography) سيتيح لك إعادة استخدام إعدادات Tailwind وأنماطه في ملفات markdown.
+
+تضيف هذه الإضافة مجموعة من الأصناف `prose` يمكن استخدامها لإضافة أنماط طباعية إلى كتل المحتوى القادمة من مصادر مثل markdown.
+
+[ثبّت Tailwind typography](https://github.com/tailwindlabs/tailwindcss-typography?tab=readme-ov-file#installation) واستخدمه مع [التخطيطات المشتركة](#shared-layouts) لإضافة `prose` التي تريدها.
+
+<AppOnly>
+
+```tsx filename="app/mdx-page/layout.tsx" switcher
+export default function MdxLayout({ children }: { children: React.ReactNode }) {
+  // Create any shared layout or styles here
+  return (
+    <div className="prose prose-headings:mt-8 prose-headings:font-semibold prose-headings:text-black prose-h1:text-5xl prose-h2:text-4xl prose-h3:text-3xl prose-h4:text-2xl prose-h5:text-xl prose-h6:text-lg dark:prose-headings:text-white">
+      {children}
+    </div>
+  )
+}
+```
+
+```jsx filename="app/mdx-page/layout.js" switcher
+export default function MdxLayout({ children }) {
+  // Create any shared layout or styles here
+  return (
+    <div className="prose prose-headings:mt-8 prose-headings:font-semibold prose-headings:text-black prose-h1:text-5xl prose-h2:text-4xl prose-h3:text-3xl prose-h4:text-2xl prose-h5:text-xl prose-h6:text-lg dark:prose-headings:text-white">
+      {children}
+    </div>
+  )
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+لمشاركة تخطيط بين صفحات MDX، أنشئ مكوّن تخطيط:
+
+```tsx filename="components/mdx-layout.tsx" switcher
+export default function MdxLayout({ children }: { children: React.ReactNode }) {
+  // Create any shared layout or styles here
+  return (
+    <div className="prose prose-headings:mt-8 prose-headings:font-semibold prose-headings:text-black prose-h1:text-5xl prose-h2:text-4xl prose-h3:text-3xl prose-h4:text-2xl prose-h5:text-xl prose-h6:text-lg dark:prose-headings:text-white">
+      {children}
+    </div>
+  )
+}
+```
+
+```jsx filename="components/mdx-layout.js" switcher
+export default function MdxLayout({ children }) {
+  // Create any shared layout or styles here
+  return (
+    <div className="prose prose-headings:mt-8 prose-headings:font-semibold prose-headings:text-black prose-h1:text-5xl prose-h2:text-4xl prose-h3:text-3xl prose-h4:text-2xl prose-h5:text-xl prose-h6:text-lg dark:prose-headings:text-white">
+      {children}
+    </div>
+  )
+}
+```
+
+ثم استورد مكوّن التخطيط إلى صفحة MDX، وغلّف محتوى MDX بالتخطيط، وصدّره:
+
+```mdx
+import MdxLayout from '../components/mdx-layout'
+
+# Welcome to my MDX page!
+
+export default function MDXPage({ children }) {
+  return <MdxLayout>{children}</MdxLayout>
+
+}
+```
+
+</PagesOnly>
+
+## Frontmatter
+
+الـ Frontmatter هو أزواج مفتاح/قيمة بصيغة شبيهة بـ YAML، يمكن استخدامها لتخزين بيانات عن الصفحة. **لا** تدعم `@next/mdx` الـ frontmatter افتراضيًا، مع أن هناك حلولًا كثيرة لإضافته إلى محتوى MDX لديك، مثل:
+
+- [remark-frontmatter](https://github.com/remarkjs/remark-frontmatter)
+- [remark-mdx-frontmatter](https://github.com/remcohaszing/remark-mdx-frontmatter)
+- [gray-matter](https://github.com/jonschlinkert/gray-matter)
+
+أما `@next/mdx` فهي **تتيح** لك استخدام التصديرات (exports) كما في أي مكوّن JavaScript آخر:
+
+```mdx filename="content/blog-post.mdx" switcher
+export const metadata = {
+  author: 'John Doe',
+}
+
+# Blog post
+```
+
+يمكن الآن الرجوع إلى البيانات الوصفية من خارج ملف MDX:
+
+<AppOnly>
+
+```tsx filename="app/blog/page.tsx" switcher
+import BlogPost, { metadata } from '@/content/blog-post.mdx'
+
+export default function Page() {
+  console.log('metadata: ', metadata)
+  //=> { author: 'John Doe' }
+  return <BlogPost />
+}
+```
+
+```jsx filename="app/blog/page.js" switcher
+import BlogPost, { metadata } from '@/content/blog-post.mdx'
+
+export default function Page() {
+  console.log('metadata: ', metadata)
+  //=> { author: 'John Doe' }
+  return <BlogPost />
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="pages/blog.tsx" switcher
+import BlogPost, { metadata } from '@/content/blog-post.mdx'
+
+export default function Page() {
+  console.log('metadata: ', metadata)
+  //=> { author: 'John Doe' }
+  return <BlogPost />
+}
+```
+
+```jsx filename="pages/blog.js" switcher
+import BlogPost, { metadata } from '@/content/blog-post.mdx'
+
+export default function Page() {
+  console.log('metadata: ', metadata)
+  //=> { author: 'John Doe' }
+  return <BlogPost />
+}
+```
+
+</PagesOnly>
+
+من الحالات الشائعة لذلك أن تريد المرور على مجموعة من ملفات MDX واستخراج البيانات منها. فعلى سبيل المثال، إنشاء صفحة فهرس للمدونة من جميع تدويناتها. ويمكنك استخدام حزم مثل [وحدة `fs` في Node](https://nodejs.org/api/fs.html) أو [globby](https://www.npmjs.com/package/globby) لقراءة مجلد التدوينات واستخراج البيانات الوصفية.
+
+> **معلومة مفيدة**:
+>
+> - لا يمكن استخدام `fs` و`globby` وغيرهما إلا من جهة الخادم.
+> - اطّلع على قالب [Portfolio Starter Kit](https://vercel.com/templates/next.js/portfolio-starter-kit) للحصول على مثال عملي كامل.
+
+## إضافات remark وrehype
+
+يمكنك اختياريًا توفير إضافات remark وrehype لتحويل محتوى MDX.
+
+فعلى سبيل المثال، يمكنك استخدام [`remark-gfm`](https://github.com/remarkjs/remark-gfm) لدعم GitHub Flavored Markdown.
+
+وبما أن منظومة remark وrehype تدعم ESM فقط، فعليك استخدام `next.config.mjs` أو `next.config.ts` كملف للإعداد.
+
+```js filename="next.config.mjs"
+import remarkGfm from 'remark-gfm'
+import createMDX from '@next/mdx'
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Allow .mdx extensions for files
+  pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
+  // Optionally, add any other Next.js config below
+}
+
+const withMDX = createMDX({
+  // Add markdown plugins here, as desired
+  options: {
+    remarkPlugins: [remarkGfm],
+    rehypePlugins: [],
+  },
+})
+
+// Combine MDX and Next.js config
+export default withMDX(nextConfig)
+```
+
+### استخدام الإضافات مع Turbopack
+
+لاستخدام الإضافات مع [Turbopack](/docs/app/api-reference/turbopack)، حدّث إلى أحدث إصدار من `@next/mdx` وحدّد أسماء الإضافات باستخدام سلسلة نصية:
+
+```js filename="next.config.mjs"
+import createMDX from '@next/mdx'
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
+}
+
+const withMDX = createMDX({
+  options: {
+    remarkPlugins: [
+      // Without options
+      'remark-gfm',
+      // With options
+      ['remark-toc', { heading: 'The Table' }],
+    ],
+    rehypePlugins: [
+      // Without options
+      'rehype-slug',
+      // With options
+      ['rehype-katex', { strict: true, throwOnError: true }],
+    ],
+  },
+})
+
+export default withMDX(nextConfig)
+```
+
+> **معلومة مفيدة**:
+>
+> لا يمكن حتى الآن استخدام إضافات remark وrehype التي ليس لها خيارات قابلة للتسلسل مع [Turbopack](/docs/app/api-reference/turbopack)، لأن دوال JavaScript لا يمكن تمريرها إلى Rust.
+
+## نظرة معمّقة: كيف تحوّل markdown إلى HTML؟
+
+لا يفهم React صيغة markdown من تلقاء نفسه. ولذلك يجب أولًا تحويل النص العادي بصيغة markdown إلى HTML. ويمكن تحقيق ذلك باستخدام `remark` و`rehype`.
+
+`remark` منظومة من الأدوات المتعلقة بـ markdown. و`rehype` مثلها ولكن لـ HTML. فعلى سبيل المثال، تحوّل المقتطفة البرمجية التالية markdown إلى HTML:
+
+```js
+import { unified } from 'unified'
+import remarkParse from 'remark-parse'
+import remarkRehype from 'remark-rehype'
+import rehypeSanitize from 'rehype-sanitize'
+import rehypeStringify from 'rehype-stringify'
+
+main()
+
+async function main() {
+  const file = await unified()
+    .use(remarkParse) // Convert into markdown AST
+    .use(remarkRehype) // Transform to HTML AST
+    .use(rehypeSanitize) // Sanitize HTML input
+    .use(rehypeStringify) // Convert AST into serialized HTML
+    .process('Hello, Next.js!')
+
+  console.log(String(file)) // <p>Hello, Next.js!</p>
+}
+```
+
+تحتوي منظومة `remark` و`rehype` على إضافات لـ [تلوين الصياغة](https://github.com/atomiks/rehype-pretty-code) و[ربط العناوين](https://github.com/rehypejs/rehype-autolink-headings) و[إنشاء جدول المحتويات](https://github.com/remarkjs/remark-toc) وغير ذلك.
+
+وعند استخدام `@next/mdx` كما هو موضح أعلاه، **لا** تحتاج إلى استخدام `remark` أو `rehype` مباشرةً، إذ يجري التعامل معهما نيابةً عنك. ونحن نشرح ذلك هنا لتفهم بعمق أكبر ما تفعله الحزمة `@next/mdx` في الخلفية.
+
+## استخدام مصرِّف MDX المبني على Rust (تجريبي)
+
+يدعم Next.js مصرِّف MDX جديدًا مكتوبًا بلغة Rust. لا يزال هذا المصرِّف تجريبيًا ولا يُنصح باستخدامه في الإنتاج. ولاستخدام المصرِّف الجديد، عليك إعداد `next.config.js` عند تمريره إلى `withMDX`:
+
+```js filename="next.config.js"
+module.exports = withMDX({
+  experimental: {
+    mdxRs: true,
+  },
+})
+```
+
+كما تقبل `mdxRs` كائنًا لإعداد كيفية تحويل ملفات mdx.
+
+```js filename="next.config.js"
+module.exports = withMDX({
+  experimental: {
+    mdxRs: {
+      jsxRuntime?: string            // Custom jsx runtime
+      jsxImportSource?: string       // Custom jsx import source,
+      providerImportSource?: string  // Module providing a `useMDXComponents` context
+      mdxType?: 'gfm' | 'commonmark' // Configure what kind of mdx syntax will be used to parse & transform
+    },
+  },
+})
+```
+
+## روابط مفيدة
+
+- [MDX](https://mdxjs.com)
+- [`@next/mdx`](https://www.npmjs.com/package/@next/mdx)
+- [remark](https://github.com/remarkjs/remark)
+- [rehype](https://github.com/rehypejs/rehype)
+- [Markdoc](https://markdoc.dev/docs/nextjs)

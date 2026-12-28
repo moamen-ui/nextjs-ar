@@ -1,0 +1,229 @@
+---
+title: cacheTag
+description: تعرّف على كيفية استخدام الدالة cacheTag لإدارة إبطال ذاكرة التخزين المؤقت في تطبيق Next.js.
+related:
+  title: ذو صلة
+  description: اطّلع على مراجع API ذات الصلة.
+  links:
+    - app/api-reference/config/next-config-js/cacheComponents
+    - app/api-reference/directives/use-cache
+    - app/api-reference/functions/revalidateTag
+    - app/api-reference/functions/updateTag
+    - app/api-reference/functions/cacheLife
+---
+
+تتيح لك الدالة `cacheTag` وسم البيانات المخزّنة مؤقتًا لإبطالها عند الطلب. فبربط الوسوم بإدخالات ذاكرة التخزين المؤقت، يمكنك أن تنتقي إدخالات محددة لتطهيرها أو إعادة التحقق منها (revalidation) دون التأثير في بقية البيانات المخزّنة مؤقتًا.
+
+## الاستخدام
+
+لاستخدام `cacheTag`، فعّل [الراية (flag) `cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في ملف `next.config.js`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+const nextConfig = {
+  cacheComponents: true,
+}
+
+module.exports = nextConfig
+```
+
+تقبل الدالة `cacheTag` قيمة نصية واحدة أو أكثر.
+
+```tsx filename="app/data.ts" switcher
+import { cacheTag } from 'next/cache'
+
+export async function getData() {
+  'use cache'
+  cacheTag('my-data')
+  const res = await fetch('https://api.example.com/data')
+  const data = await res.json()
+  return data
+}
+```
+
+```jsx filename="app/data.js" switcher
+import { cacheTag } from 'next/cache'
+
+export async function getData() {
+  'use cache'
+  cacheTag('my-data')
+  const res = await fetch('https://api.example.com/data')
+  const data = await res.json()
+  return data
+}
+```
+
+يمكنك بعد ذلك تطهير ذاكرة التخزين المؤقت عند الطلب من [دالة خادم (Server Function)](/docs/app/getting-started/mutating-data) أو من [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route):
+
+- استخدم [`updateTag`](/docs/app/api-reference/functions/updateTag) في سيناريوهات قراءة كتاباتك بنفسك (read-your-own-writes)، مثل النماذج وغيرها من تعديلات البيانات التي يطلقها المستخدم، حيث يجري المستخدم تغييرًا ويجب أن تجلب القراءة التالية بيانات حديثة فورًا. الدالة `updateTag` متاحة داخل دوال الخادم فقط.
+- استخدم [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) عندما يكون من المقبول تقديم بيانات قديمة (stale) أثناء إعادة التحقق في الخلفية، أو عند إجراء إعادة التحقق من داخل [معالج مسار](/docs/app/api-reference/file-conventions/route) أو سياق آخر.
+
+على سبيل المثال، تضيف دالة الخادم هذه مقالة ثم تطهّر كل إدخال في ذاكرة التخزين المؤقت موسوم بـ `'my-data'` حتى تعكس القراءة التالية هذا التغيير:
+
+```tsx filename="app/action.ts" switcher
+'use server'
+
+import { updateTag } from 'next/cache'
+
+export default async function submit() {
+  await addPost()
+  updateTag('my-data')
+}
+```
+
+```jsx filename="app/action.js" switcher
+'use server'
+
+import { updateTag } from 'next/cache'
+
+export default async function submit() {
+  await addPost()
+  updateTag('my-data')
+}
+```
+
+في حالة النشر على عدة نسخ من الخادم، راجع [تنسيق الوسوم الموزّع](/docs/app/api-reference/config/next-config-js/cacheHandlers#distributed-tag-coordination).
+
+## معلومة مفيدة
+
+- **الوسوم لا يتغير أثرها بالتكرار (Idempotent)**: تطبيق الوسم نفسه أكثر من مرة لا يُحدث أي أثر إضافي.
+- **وسوم متعددة**: يمكنك إسناد عدة وسوم إلى إدخال واحد في ذاكرة التخزين المؤقت بتمرير عدة قيم نصية إلى `cacheTag`.
+
+```tsx
+cacheTag('tag-one', 'tag-two')
+```
+
+- **الحدود**: يقبل استدعاء `cacheTag()` الواحد ما يصل إلى 128 وسمًا، بحد أقصى 256 حرفًا لكل وسم. تُتجاهل الوسوم التي يتجاوز طولها 256 حرفًا، وتُهمل الوسوم التي تزيد على الوسم رقم 128 في الاستدعاء الواحد. وفي الحالتين يُسجَّل تحذير في وحدة التحكم.
+
+## أمثلة
+
+### وسم المكوّنات أو الدوال
+
+اوسم بياناتك المخزّنة مؤقتًا باستدعاء `cacheTag` داخل دالة أو مكوّن مخزّن مؤقتًا:
+
+```tsx filename="app/components/bookings.tsx" switcher
+import { cacheTag } from 'next/cache'
+
+interface BookingsProps {
+  type: string
+}
+
+export async function Bookings({ type = 'haircut' }: BookingsProps) {
+  'use cache'
+  cacheTag('bookings-data')
+
+  async function getBookingsData() {
+    const response = await fetch(
+      `https://api.example.com/bookings?type=${encodeURIComponent(type)}`
+    )
+    const data = await response.json()
+    return data
+  }
+
+  return //...
+}
+```
+
+```jsx filename="app/components/bookings.js" switcher
+import { cacheTag } from 'next/cache'
+
+export async function Bookings({ type = 'haircut' }) {
+  'use cache'
+  cacheTag('bookings-data')
+
+  async function getBookingsData() {
+    const response = await fetch(
+      `https://api.example.com/bookings?type=${encodeURIComponent(type)}`
+    )
+    const data = await response.json()
+    return data
+  }
+
+  return //...
+}
+```
+
+### إنشاء الوسوم من بيانات خارجية
+
+يمكنك استخدام البيانات التي تُرجعها دالة غير متزامنة (async) لوسم إدخال ذاكرة التخزين المؤقت.
+
+```tsx filename="app/components/bookings.tsx" switcher
+import { cacheTag } from 'next/cache'
+
+interface BookingsProps {
+  type: string
+}
+
+export async function Bookings({ type = 'haircut' }: BookingsProps) {
+  async function getBookingsData() {
+    'use cache'
+    const response = await fetch(
+      `https://api.example.com/bookings?type=${encodeURIComponent(type)}`
+    )
+    const data = await response.json()
+    cacheTag('bookings-data', data.id)
+    return data
+  }
+  return //...
+}
+```
+
+```jsx filename="app/components/bookings.js" switcher
+import { cacheTag } from 'next/cache'
+
+export async function Bookings({ type = 'haircut' }) {
+  async function getBookingsData() {
+    'use cache'
+    const response = await fetch(
+      `https://api.example.com/bookings?type=${encodeURIComponent(type)}`
+    )
+    const data = await response.json()
+    cacheTag('bookings-data', data.id)
+    return data
+  }
+  return //...
+}
+```
+
+### إبطال ذاكرة التخزين المؤقت الموسومة
+
+باستخدام [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag)، يمكنك إبطال ذاكرة التخزين المؤقت لوسم محدد عند الحاجة:
+
+```tsx filename="app/actions.ts" switcher
+'use server'
+
+import { revalidateTag } from 'next/cache'
+
+export async function updateBookings() {
+  await updateBookingData()
+  revalidateTag('bookings-data', 'max')
+}
+```
+
+```jsx filename="app/actions.js" switcher
+'use server'
+
+import { revalidateTag } from 'next/cache'
+
+export async function updateBookings() {
+  await updateBookingData()
+  revalidateTag('bookings-data', 'max')
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                              |
+| --------- | ------------------------------------------------------ |
+| `v16.0.0` | استقرّ `cacheTag`. أصبح `unstable_cacheTag` مهملًا.   |
+
+راجع [دليل الترقية إلى Next.js 16](/docs/app/guides/upgrading/version-16#cachelife-and-cachetag) لتحديث الاستيرادات من `unstable_cacheTag` إلى `cacheTag`.

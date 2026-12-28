@@ -1,0 +1,64 @@
+---
+title: المسارات الديناميكية
+description: المسارات الديناميكية صفحات تتيح لك إضافة معاملات (params) مخصصة إلى عناوين URL الخاصة بك. ابدأ بإنشاء مسارات ديناميكية واعرف المزيد هنا.
+related:
+  title: الخطوات التالية
+  description: لمزيد من المعلومات حول ما يمكنك فعله بعد ذلك، نوصي بالأقسام التالية
+  links:
+    - pages/building-your-application/routing/linking-and-navigating
+    - pages/api-reference/functions/use-router
+---
+
+عندما لا تعرف أسماء المقاطع بدقة مسبقًا وتريد إنشاء مسارات من بيانات ديناميكية، يمكنك استخدام المقاطع الديناميكية (Dynamic Segments) التي تُملأ وقت الطلب، أو [تُعرض عرضًا مسبقًا (prerendered)](/docs/pages/building-your-application/data-fetching/get-static-paths) وقت البناء.
+
+## الاصطلاح
+
+يمكن إنشاء مقطع ديناميكي بوضع اسم ملف أو مجلد بين قوسين مربعين: `[segmentName]`. على سبيل المثال، `[id]` أو `[slug]`.
+
+يمكن الوصول إلى المقاطع الديناميكية من [`useRouter`](/docs/pages/api-reference/functions/use-router).
+
+## مثال
+
+على سبيل المثال، قد تتضمن مدونة المسار `pages/blog/[slug].js`، حيث `[slug]` هو المقطع الديناميكي لمقالات المدونة.
+
+```jsx
+import { useRouter } from 'next/router'
+
+export default function Page() {
+  const router = useRouter()
+  return <p>Post: {router.query.slug}</p>
+}
+```
+
+| المسار                 | مثال URL    | `params`        |
+| ---------------------- | ----------- | --------------- |
+| `pages/blog/[slug].js` | `/blog/a`   | `{ slug: 'a' }` |
+| `pages/blog/[slug].js` | `/blog/b`   | `{ slug: 'b' }` |
+| `pages/blog/[slug].js` | `/blog/c`   | `{ slug: 'c' }` |
+
+## المقاطع الشاملة (Catch-all)
+
+يمكن توسيع المقاطع الديناميكية لتكون **شاملة** (catch-all) لما يليها من المقاطع، بإضافة ثلاث نقاط داخل القوسين `[...segmentName]`.
+
+على سبيل المثال، سيطابق `pages/shop/[...slug].js` المسار `/shop/clothes`، وكذلك `/shop/clothes/tops` و`/shop/clothes/tops/t-shirts` وهكذا.
+
+| المسار                    | مثال URL      | `params`                    |
+| ------------------------- | ------------- | --------------------------- |
+| `pages/shop/[...slug].js` | `/shop/a`     | `{ slug: ['a'] }`           |
+| `pages/shop/[...slug].js` | `/shop/a/b`   | `{ slug: ['a', 'b'] }`      |
+| `pages/shop/[...slug].js` | `/shop/a/b/c` | `{ slug: ['a', 'b', 'c'] }` |
+
+## المقاطع الشاملة الاختيارية (Optional Catch-all)
+
+يمكن جعل المقاطع الشاملة **اختيارية** بوضع المعامل بين قوسين مربعين مزدوجين: `[[...segmentName]]`.
+
+على سبيل المثال، سيطابق `pages/shop/[[...slug]].js` المسار `/shop` **أيضًا**، إضافةً إلى `/shop/clothes` و`/shop/clothes/tops` و`/shop/clothes/tops/t-shirts`.
+
+الفرق بين المقاطع **الشاملة** والمقاطع **الشاملة الاختيارية** أنه مع الاختيارية يُطابَق المسار الخالي من المعامل أيضًا (`/shop` في المثال أعلاه).
+
+| المسار                      | مثال URL      | `params`                    |
+| --------------------------- | ------------- | --------------------------- |
+| `pages/shop/[[...slug]].js` | `/shop`       | `{ slug: undefined }`       |
+| `pages/shop/[[...slug]].js` | `/shop/a`     | `{ slug: ['a'] }`           |
+| `pages/shop/[[...slug]].js` | `/shop/a/b`   | `{ slug: ['a', 'b'] }`      |
+| `pages/shop/[[...slug]].js` | `/shop/a/b/c` | `{ slug: ['a', 'b', 'c'] }` |

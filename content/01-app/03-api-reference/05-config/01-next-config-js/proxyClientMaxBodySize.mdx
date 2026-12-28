@@ -1,0 +1,118 @@
+---
+title: proxyClientMaxBodySize
+description: اضبط الحد الأقصى لحجم جسم الطلب عند استخدام الوكيل (proxy).
+version: experimental
+---
+
+عند استخدام الوكيل (proxy)، ينسخ Next.js جسم الطلب تلقائيًا ويخزّنه مؤقتًا في الذاكرة لإتاحة قراءته أكثر من مرة، سواء في الوكيل أو في معالج المسار (Route Handler) الذي يليه. ولمنع الاستهلاك المفرط للذاكرة، يضع هذا الخيار حدًا لحجم الجسم المخزَّن مؤقتًا.
+
+افتراضيًا يكون الحد الأقصى لحجم الجسم **10MB**. وإذا تجاوز جسم الطلب هذا الحد، يُخزَّن الجسم مؤقتًا حتى الحد فقط، ويُسجَّل تحذير يوضح أي مسار تجاوز الحد.
+
+## الخيارات
+
+### صيغة السلسلة النصية (الموصى بها)
+
+حدّد الحجم بصيغة سلسلة نصية مقروءة:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    proxyClientMaxBodySize: '1mb',
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    proxyClientMaxBodySize: '1mb',
+  },
+}
+
+module.exports = nextConfig
+```
+
+الوحدات المدعومة: `b` و`kb` و`mb` و`gb`
+
+### صيغة الرقم
+
+أو حدّد الحجم بالبايت على شكل رقم:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    proxyClientMaxBodySize: 1048576, // 1MB in bytes
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    proxyClientMaxBodySize: 1048576, // 1MB in bytes
+  },
+}
+
+module.exports = nextConfig
+```
+
+## السلوك
+
+عندما يتجاوز جسم الطلب الحد المضبوط:
+
+1. سيخزّن Next.js مؤقتًا أول N بايت فقط (حتى الحد)
+2. سيُسجَّل تحذير في وحدة التحكم يوضح المسار الذي تجاوز الحد
+3. ستستمر معالجة الطلب بصورة طبيعية، لكن الجزء المخزَّن فقط من الجسم سيكون متاحًا
+4. **لن** يفشل الطلب ولن يُرجع خطأً إلى العميل
+
+إذا كان تطبيقك يحتاج إلى معالجة جسم الطلب كاملًا، فعليك إما:
+
+- رفع الحد `proxyClientMaxBodySize`
+- التعامل مع الجسم الجزئي بسلاسة في منطق تطبيقك
+
+## مثال
+
+```ts filename="proxy.ts"
+import { NextRequest, NextResponse } from 'next/server'
+
+export async function proxy(request: NextRequest) {
+  // Next.js automatically buffers the body with the configured size limit
+  // You can read the body in proxy...
+  const body = await request.text()
+
+  // If the body exceeded the limit, only partial data will be available
+  console.log('Body size:', body.length)
+
+  return NextResponse.next()
+}
+```
+
+```ts filename="app/api/upload/route.ts"
+import { NextRequest, NextResponse } from 'next/server'
+
+export async function POST(request: NextRequest) {
+  // ...and the body is still available in your route handler
+  const body = await request.text()
+
+  console.log('Body in route handler:', body.length)
+
+  return NextResponse.json({ received: body.length })
+}
+```
+
+## معلومة مفيدة
+
+- يُطبَّق هذا الإعداد فقط عند استخدام الوكيل (proxy) في تطبيقك
+- صُمم الحد الافتراضي البالغ 10MB للموازنة بين استهلاك الذاكرة وحالات الاستخدام المعتادة
+- يُطبَّق الحد لكل طلب، وليس على مستوى جميع الطلبات المتزامنة
+- بالنسبة إلى التطبيقات التي تعالج رفع ملفات كبيرة، فكّر في رفع الحد بما يناسب

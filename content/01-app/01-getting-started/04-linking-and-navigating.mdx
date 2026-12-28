@@ -1,0 +1,438 @@
+---
+title: الربط والتنقل
+description: تعرّف على آلية عمل تحسينات التنقل المدمجة، بما في ذلك الجلب المسبق والعرض المسبق والتنقل من جهة العميل، وكيفية تحسين التنقل في المسارات الديناميكية والشبكات البطيئة.
+related:
+  links:
+    - app/api-reference/components/link
+    - app/api-reference/file-conventions/loading
+    - app/guides/optimizing-prefetching
+    - app/guides/prefetching
+---
+
+في Next.js، تُصيَّر المسارات على الخادم افتراضيًا. وهذا يعني غالبًا أن على العميل انتظار استجابة الخادم قبل أن يظهر المسار الجديد. يأتي Next.js مزوّدًا بـ[الجلب المسبق](#prefetching) و[البثّ](#streaming) و[الانتقالات من جهة العميل](#client-side-transitions) المدمجة، لضمان بقاء التنقل سريعًا وسريع الاستجابة.
+
+يشرح هذا الدليل كيف يعمل التنقل في Next.js وكيف يمكنك تحسينه في [المسارات الديناميكية](#dynamic-routes-without-loadingtsx) و[الشبكات البطيئة](#slow-networks).
+
+## كيف يعمل التنقل
+
+لفهم كيفية عمل التنقل في Next.js، من المفيد أن تكون على دراية بالمفاهيم التالية:
+
+- [التصيير من جهة الخادم](#server-rendering)
+- [الجلب المسبق](#prefetching)
+- [البثّ](#streaming)
+- [الانتقالات من جهة العميل](#client-side-transitions)
+
+### التصيير من جهة الخادم
+
+في Next.js، تكون [التخطيطات والصفحات](/docs/app/getting-started/layouts-and-pages) [مكوّنات خادم في React](https://react.dev/reference/rsc/server-components) افتراضيًا. في الزيارة الأولى وفي عمليات التنقل اللاحقة، تُولَّد [حمولة مكوّن الخادم (Server Component Payload)](/docs/app/getting-started/server-and-client-components#how-do-server-and-client-components-work-in-nextjs) على الخادم قبل إرسالها إلى العميل.
+
+هناك نوعان من التصيير من جهة الخادم، بحسب _وقت_ حدوثه:
+
+- يحدث **العرض المسبق (Prerendering)** وقت البناء أو أثناء [إعادة التحقق](/docs/app/getting-started/revalidating)، وتُخزَّن النتيجة مؤقتًا.
+- يحدث **التصيير الديناميكي (Dynamic Rendering)** وقت الطلب استجابةً لطلب من العميل.
+
+الثمن الذي يقابل التصيير من جهة الخادم هو أن على العميل انتظار استجابة الخادم قبل أن يظهر المسار الجديد. ويعالج Next.js هذا التأخير عبر [الجلب المسبق](#prefetching) للمسارات التي يُرجَّح أن يزورها المستخدم، وتنفيذ [انتقالات من جهة العميل](#client-side-transitions).
+
+> **معلومة مفيدة**: يُولَّد HTML أيضًا للزيارة الأولى.
+
+### الجلب المسبق
+
+الجلب المسبق (prefetching) هو عملية تحميل مسار في الخلفية قبل أن ينتقل إليه المستخدم. وهذا يجعل التنقل بين مسارات تطبيقك يبدو فوريًا، لأنه بحلول الوقت الذي ينقر فيه المستخدم على رابط، تكون البيانات اللازمة لتصيير المسار التالي متاحة بالفعل في جهة العميل.
+
+يجلب Next.js مسبقًا وبشكل تلقائي المسارات المرتبطة عبر [المكوّن `<Link>`](/docs/app/api-reference/components/link) عندما تدخل منفذ العرض (viewport) لدى المستخدم.
+
+```tsx filename="app/layout.tsx" switcher
+import Link from 'next/link'
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html>
+      <body>
+        <nav>
+          {/* Prefetched when the link is hovered or enters the viewport */}
+          <Link href="/blog">Blog</Link>
+          {/* No prefetching */}
+          <a href="/contact">Contact</a>
+        </nav>
+        {children}
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+import Link from 'next/link'
+
+export default function Layout({ children }) {
+  return (
+    <html>
+      <body>
+        <nav>
+          {/* Prefetched when the link is hovered or enters the viewport */}
+          <Link href="/blog">Blog</Link>
+          {/* No prefetching */}
+          <a href="/contact">Contact</a>
+        </nav>
+        {children}
+      </body>
+    </html>
+  )
+}
+```
+
+يعتمد مقدار ما يُجلب مسبقًا من المسار على كونه ثابتًا أو ديناميكيًا:
+
+- **المسار الثابت**: يُجلب المسار كاملًا مسبقًا.
+- **المسار الديناميكي**: يُتخطى الجلب المسبق، أو يُجلب المسار مسبقًا جزئيًا إذا وُجد الملف [`loading.tsx`](/docs/app/api-reference/file-conventions/loading).
+
+بتخطي الجلب المسبق للمسارات الديناميكية أو جلبها مسبقًا جزئيًا، يتجنب Next.js عملًا غير ضروري على الخادم لمسارات قد لا يزورها المستخدمون أبدًا. غير أن انتظار استجابة الخادم قبل التنقل قد يعطي المستخدمين انطباعًا بأن التطبيق لا يستجيب.
+
+<Image
+  alt="التصيير من جهة الخادم دون بثّ"
+  srcLight="/docs/light/server-rendering-without-streaming.png"
+  srcDark="/docs/dark/server-rendering-without-streaming.png"
+  width="1600"
+  height="748"
+/>
+
+> **معلومة مفيدة**: راجع [دليل الجلب المسبق](/docs/app/guides/prefetching) لمعرفة السلوك الكامل، بما في ذلك كيفية التحكم في الجلب المسبق لكل رابط وكيف يتغير عند اعتماد [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/guides/adopting-partial-prefetching). ولتضمين محتوى يعتمد على عنوان URL في الجلب المسبق للرابط، راجع [تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching).
+
+لتحسين تجربة التنقل إلى المسارات الديناميكية، يمكنك استخدام [البثّ](#streaming).
+
+### البثّ
+
+يتيح البثّ للخادم إرسال أجزاء من مسار ديناميكي إلى العميل فور جاهزيتها، بدلًا من انتظار تصيير المسار بأكمله. وهذا يعني أن المستخدمين يرون شيئًا أبكر، حتى لو كانت أجزاء من الصفحة لا تزال قيد التحميل. راجع [دليل البثّ](/docs/app/guides/streaming) لتعمّق أكبر في كيفية عمل البثّ في Next.js.
+
+وبالنسبة إلى المسارات الديناميكية، يعني هذا أنه يمكن **جلبها مسبقًا جزئيًا**. أي أنه يمكن طلب التخطيطات المشتركة وهياكل التحميل المؤقتة (loading skeletons) مقدمًا.
+
+<Image
+  alt="كيف يعمل التصيير من جهة الخادم مع البثّ"
+  srcLight="/docs/light/server-rendering-with-streaming.png"
+  srcDark="/docs/dark/server-rendering-with-streaming.png"
+  width="1600"
+  height="785"
+/>
+
+لاستخدام البثّ، أنشئ الملف `loading.tsx` في مجلد مسارك:
+
+<Image
+  alt="الملف الخاص loading.js"
+  srcLight="/docs/light/loading-special-file.png"
+  srcDark="/docs/dark/loading-special-file.png"
+  width="1600"
+  height="606"
+/>
+
+```tsx filename="app/dashboard/loading.tsx" switcher
+export default function Loading() {
+  // Add fallback UI that will be shown while the route is loading.
+  return <LoadingSkeleton />
+}
+```
+
+```jsx filename="app/dashboard/loading.js" switcher
+export default function Loading() {
+  // Add fallback UI that will be shown while the route is loading.
+  return <LoadingSkeleton />
+}
+```
+
+خلف الكواليس، سيغلّف Next.js محتويات `page.tsx` تلقائيًا بحدّ `<Suspense>`. وستظهر واجهة المحتوى البديل (fallback) المجلوبة مسبقًا أثناء تحميل المسار، ثم تُستبدل بالمحتوى الفعلي عندما يصبح جاهزًا.
+
+> **معلومة مفيدة**: يمكنك أيضًا استخدام [`<Suspense>`](https://react.dev/reference/react/Suspense) لإنشاء واجهة تحميل للمكوّنات المتداخلة.
+
+فوائد `loading.tsx`:
+
+- تنقل فوري واستجابة بصرية للمستخدم.
+- تبقى التخطيطات المشتركة تفاعلية، ويمكن مقاطعة التنقل.
+- تحسين مؤشرات Core Web Vitals: [TTFB](https://web.dev/articles/ttfb) و[FCP](https://web.dev/articles/fcp) و[TTI](https://web.dev/articles/tti).
+
+ولمواصلة تحسين تجربة التنقل، ينفّذ Next.js [انتقالًا من جهة العميل](#client-side-transitions) عبر المكوّن `<Link>`.
+
+### الانتقالات من جهة العميل
+
+تقليديًا، يؤدي التنقل إلى صفحة مصيَّرة على الخادم إلى تحميل كامل للصفحة. وهذا يمسح الحالة، ويعيد ضبط موضع التمرير، ويحجب التفاعل.
+
+يتجنب Next.js ذلك بالانتقالات من جهة العميل باستخدام المكوّن `<Link>`. فبدلًا من إعادة تحميل الصفحة، يحدّث المحتوى ديناميكيًا عبر:
+
+- الإبقاء على أي تخطيطات وواجهات مشتركة.
+- استبدال الصفحة الحالية بحالة التحميل المجلوبة مسبقًا، أو بصفحة جديدة إن كانت متاحة.
+
+تجعل الانتقالات من جهة العميل التطبيقات المصيَّرة على الخادم _تبدو_ كأنها تطبيقات مصيَّرة على العميل. وعند اقترانها بـ[الجلب المسبق](#prefetching) و[البثّ](#streaming)، فإنها تتيح انتقالات سريعة، حتى في المسارات الديناميكية.
+
+كما يتولى Next.js [التمرير إلى أعلى الصفحة](/docs/app/api-reference/components/link#scroll) أثناء الانتقالات من جهة العميل. وإذا مرّ المحتوى خلف رأس صفحة ثابت (sticky أو fixed) بعد التنقل، يمكنك إصلاح ذلك باستخدام خاصية CSS [`scroll-padding-top`](/docs/app/api-reference/components/link#scroll-offset-with-sticky-headers).
+
+عند تفعيل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents)، يحافظ App Router على حالة مكوّنات العميل عبر عمليات التنقل باستخدام `<Activity>` في React. راجع [حفظ حالة الواجهة](/docs/app/guides/preserving-ui-state).
+
+## ما الذي قد يبطئ الانتقالات؟
+
+تجعل تحسينات Next.js هذه التنقل سريعًا وسريع الاستجابة. ومع ذلك، قد _تبدو_ الانتقالات بطيئة في ظروف معينة. إليك بعض الأسباب الشائعة وكيفية تحسين تجربة المستخدم:
+
+### المسارات الديناميكية دون `loading.tsx`
+
+عند التنقل إلى مسار ديناميكي، يجب على العميل انتظار استجابة الخادم قبل عرض النتيجة. وقد يعطي هذا المستخدمين انطباعًا بأن التطبيق لا يستجيب.
+
+نوصي بإضافة `loading.tsx` إلى المسارات الديناميكية لتمكين الجلب المسبق الجزئي، وتفعيل التنقل الفوري، وعرض واجهة تحميل أثناء تصيير المسار.
+
+```tsx filename="app/blog/[slug]/loading.tsx" switcher
+export default function Loading() {
+  return <LoadingSkeleton />
+}
+```
+
+```jsx filename="app/blog/[slug]/loading.js" switcher
+export default function Loading() {
+  return <LoadingSkeleton />
+}
+```
+
+> **معلومة مفيدة**: في وضع التطوير، يمكنك استخدام Next.js Devtools لمعرفة ما إذا كان المسار ثابتًا أم ديناميكيًا. راجع [`devIndicators`](/docs/app/api-reference/config/next-config-js/devIndicators) لمزيد من المعلومات.
+
+### المقاطع الديناميكية دون `generateStaticParams`
+
+إذا كان يمكن عرض [مقطع ديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes) مسبقًا لكنه لا يُعرض لأن [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) غير موجود، فسيعود المسار إلى التصيير الديناميكي وقت الطلب.
+
+تأكد من توليد المسار بشكل ثابت وقت البناء بإضافة `generateStaticParams`:
+
+```tsx filename="app/blog/[slug]/page.tsx" switcher
+export async function generateStaticParams() {
+  const posts = await fetch('https://.../posts').then((res) => res.json())
+
+  return posts.map((post) => ({
+    slug: post.slug,
+  }))
+}
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  // ...
+}
+```
+
+```jsx filename="app/blog/[slug]/page.js" switcher
+export async function generateStaticParams() {
+  const posts = await fetch('https://.../posts').then((res) => res.json())
+
+  return posts.map((post) => ({
+    slug: post.slug,
+  }))
+}
+
+export default async function Page({ params }) {
+  const { slug } = await params
+  // ...
+}
+```
+
+### الشبكات البطيئة
+
+في الشبكات البطيئة أو غير المستقرة، قد لا ينتهي الجلب المسبق قبل أن ينقر المستخدم على رابط. وقد يؤثر ذلك في المسارات الثابتة والديناميكية على حد سواء. في هذه الحالات، قد لا يظهر المحتوى البديل (fallback) من `loading.js` فورًا لأنه لم يُجلب مسبقًا بعد.
+
+لتحسين الأداء المُدرَك، يمكنك استخدام [الخطّاف `useLinkStatus`](/docs/app/api-reference/functions/use-link-status) لإظهار استجابة بصرية فورية أثناء الانتقال.
+
+```tsx filename="app/ui/loading-indicator.tsx" switcher
+'use client'
+
+import { useLinkStatus } from 'next/link'
+
+export default function LoadingIndicator() {
+  const { pending } = useLinkStatus()
+  return (
+    <span aria-hidden className={`link-hint ${pending ? 'is-pending' : ''}`} />
+  )
+}
+```
+
+```jsx filename="app/ui/loading-indicator.js" switcher
+'use client'
+
+import { useLinkStatus } from 'next/link'
+
+export default function LoadingIndicator() {
+  const { pending } = useLinkStatus()
+  return (
+    <span aria-hidden className={`link-hint ${pending ? 'is-pending' : ''}`} />
+  )
+}
+```
+
+يمكنك "تأخير" (debounce) هذا التلميح بإضافة تأخير ابتدائي للحركة (مثل 100ms) والبدء بحالة غير مرئية (مثل `opacity: 0`). وهذا يعني أن مؤشر التحميل لن يظهر إلا إذا استغرق التنقل وقتًا أطول من التأخير المحدد. راجع [مرجع `useLinkStatus`](/docs/app/api-reference/functions/use-link-status#gracefully-handling-fast-navigation) للاطلاع على مثال CSS.
+
+> **معلومة مفيدة**: يمكن لخطّاف [`useOffline`](/docs/app/api-reference/config/next-config-js/useOffline) **التجريبي** إبقاء المسارات المجلوبة مسبقًا قابلة للتنقل أثناء انقطاع الاتصال. راجع [دليل دعم العمل دون اتصال](/docs/app/guides/offline-support).
+
+> **معلومة مفيدة**: يمكنك استخدام أنماط أخرى للاستجابة البصرية، مثل شريط التقدم. اطلع على مثال [هنا](https://github.com/vercel/react-transition-progress).
+
+يمكن للتنقل الذي يحدّث معاملات البحث فقط أن يُبقي الصفحة الحالية ظاهرة إلى أن يصبح المحتوى الجديد جاهزًا. راجع [الاستجابة البصرية أثناء الانتظار](/docs/app/guides/interactive-apps#step-3-filter-with-pending-feedback) للاطلاع على مثال.
+
+### تعطيل الجلب المسبق
+
+يمكنك إلغاء الجلب المسبق بتعيين الخاصية `prefetch` إلى `false` في المكوّن `<Link>`. وهذا مفيد لتجنب الاستهلاك غير الضروري للموارد عند تصيير قوائم كبيرة من الروابط (مثل جدول بتمرير لا نهائي).
+
+```tsx
+<Link prefetch={false} href="/blog">
+  Blog
+</Link>
+```
+
+لكن تعطيل الجلب المسبق ينطوي على مقايضات:
+
+- لن تُجلب **المسارات الثابتة** إلا عندما ينقر المستخدم على الرابط.
+- ستحتاج **المسارات الديناميكية** إلى التصيير على الخادم أولًا قبل أن يتمكن العميل من الانتقال إليها.
+
+لتقليل استهلاك الموارد دون تعطيل الجلب المسبق تمامًا، يمكنك الجلب المسبق عند المرور بالمؤشر فقط. وهذا يحصر الجلب المسبق في المسارات التي _يُرجَّح_ أكثر أن يزورها المستخدم، بدلًا من جميع الروابط في منفذ العرض.
+
+```tsx filename="app/ui/hover-prefetch-link.tsx" switcher
+'use client'
+
+import Link from 'next/link'
+import { useState } from 'react'
+
+function HoverPrefetchLink({
+  href,
+  children,
+}: {
+  href: string
+  children: React.ReactNode
+}) {
+  const [active, setActive] = useState(false)
+
+  return (
+    <Link
+      href={href}
+      prefetch={active ? null : false}
+      onMouseEnter={() => setActive(true)}
+    >
+      {children}
+    </Link>
+  )
+}
+```
+
+```jsx filename="app/ui/hover-prefetch-link.js" switcher
+'use client'
+
+import Link from 'next/link'
+import { useState } from 'react'
+
+function HoverPrefetchLink({ href, children }) {
+  const [active, setActive] = useState(false)
+
+  return (
+    <Link
+      href={href}
+      prefetch={active ? null : false}
+      onMouseEnter={() => setActive(true)}
+    >
+      {children}
+    </Link>
+  )
+}
+```
+
+### عدم اكتمال الترطيب
+
+`<Link>` مكوّن عميل ويجب ترطيبه (hydration) قبل أن يتمكن من الجلب المسبق للمسارات. في الزيارة الأولى، قد تؤخر حزم JavaScript الكبيرة الترطيب، مما يمنع بدء الجلب المسبق فورًا.
+
+يخفف React من ذلك بالترطيب الانتقائي (Selective Hydration)، ويمكنك تحسين ذلك أكثر عبر:
+
+- استخدام الإضافة [`@next/bundle-analyzer`](/docs/app/guides/package-bundling#nextbundle-analyzer-for-webpack) لتحليل حجم الحزمة وتقليله عبر إزالة التبعيات الكبيرة.
+- نقل المنطق من العميل إلى الخادم حيثما أمكن. راجع توثيق [مكوّنات الخادم ومكوّنات العميل](/docs/app/getting-started/server-and-client-components) للإرشاد.
+
+## أمثلة
+
+### واجهة History API الأصلية
+
+يتيح لك Next.js استخدام الدالتين الأصليتين [`window.history.pushState`](https://developer.mozilla.org/en-US/docs/Web/API/History/pushState) و[`window.history.replaceState`](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState) لتحديث سجل التنقل في المتصفح دون إعادة تحميل الصفحة.
+
+يدمج Next.js استدعاءات `pushState` و`replaceState` في الموجّه (router)، فتتحدث المكوّنات التي تُصيَّر باستخدام [`usePathname`](/docs/app/api-reference/functions/use-pathname) أو [`useSearchParams`](/docs/app/api-reference/functions/use-search-params) عند تغيّر عنوان URL. وعندما يكون معالج الحدث هو المكان الوحيد الذي يحتاج فيه المكوّن إلى عنوان URL، اقرأ `window.location` داخل المعالج بدلًا من استدعاء `usePathname` أو `useSearchParams`. فكلا الخطّافين يؤثر في [العرض المسبق](/docs/app/api-reference/functions/use-search-params#prerendering).
+
+> **معلومة مفيدة**: تحدّث `pushState` و`replaceState` الكائن `window.location` بشكل متزامن، بينما يجدول Next.js تحديثات `usePathname` و`useSearchParams` ضمن [انتقال React (Transition)](https://react.dev/reference/react/startTransition). وقد تظهر تحديثات الحالة المحلية في معالج الحدث نفسه على الشاشة قبل أن يعكس هذان الخطّافان عنوان URL الجديد.
+
+#### `window.history.pushState`
+
+استخدمها لإضافة إدخال جديد إلى سجل التنقل في المتصفح. يمكن للمستخدم الرجوع إلى الحالة السابقة. على سبيل المثال، لفرز قائمة من المنتجات:
+
+```tsx fileName="app/ui/sort-products.tsx" switcher
+'use client'
+
+export default function SortProducts() {
+  function updateSorting(sortOrder: string) {
+    const params = new URLSearchParams(window.location.search)
+    params.set('sort', sortOrder)
+    window.history.pushState(null, '', `?${params.toString()}`)
+  }
+
+  return (
+    <>
+      <button onClick={() => updateSorting('asc')}>Sort Ascending</button>
+      <button onClick={() => updateSorting('desc')}>Sort Descending</button>
+    </>
+  )
+}
+```
+
+```jsx fileName="app/ui/sort-products.js" switcher
+'use client'
+
+export default function SortProducts() {
+  function updateSorting(sortOrder) {
+    const params = new URLSearchParams(window.location.search)
+    params.set('sort', sortOrder)
+    window.history.pushState(null, '', `?${params.toString()}`)
+  }
+
+  return (
+    <>
+      <button onClick={() => updateSorting('asc')}>Sort Ascending</button>
+      <button onClick={() => updateSorting('desc')}>Sort Descending</button>
+    </>
+  )
+}
+```
+
+#### `window.history.replaceState`
+
+استخدمها لاستبدال الإدخال الحالي في سجل التنقل في المتصفح. لا يستطيع المستخدم الرجوع إلى الحالة السابقة. على سبيل المثال، لتبديل اللغة المحلية (locale) للتطبيق:
+
+```tsx fileName="app/ui/locale-switcher.tsx" switcher
+'use client'
+
+export function LocaleSwitcher() {
+  function switchLocale(locale: string) {
+    // e.g. '/en/about' or '/fr/contact'
+    const newPath = `/${locale}${window.location.pathname}`
+    window.history.replaceState(null, '', newPath)
+  }
+
+  return (
+    <>
+      <button onClick={() => switchLocale('en')}>English</button>
+      <button onClick={() => switchLocale('fr')}>French</button>
+    </>
+  )
+}
+```
+
+```jsx fileName="app/ui/locale-switcher.js" switcher
+'use client'
+
+export function LocaleSwitcher() {
+  function switchLocale(locale) {
+    // e.g. '/en/about' or '/fr/contact'
+    const newPath = `/${locale}${window.location.pathname}`
+    window.history.replaceState(null, '', newPath)
+  }
+
+  return (
+    <>
+      <button onClick={() => switchLocale('en')}>English</button>
+      <button onClick={() => switchLocale('fr')}>French</button>
+    </>
+  )
+}
+```

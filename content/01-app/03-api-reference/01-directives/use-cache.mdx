@@ -1,0 +1,801 @@
+---
+title: use cache
+description: تعرّف على كيفية استخدام التوجيه "use cache" لتخزين البيانات مؤقتًا في تطبيق Next.js.
+related:
+  title: ذو صلة
+  description: اطّلع على مراجع API ذات الصلة.
+  links:
+    - app/api-reference/directives/use-cache-private
+    - app/api-reference/config/next-config-js/cacheComponents
+    - app/api-reference/config/next-config-js/cacheLife
+    - app/api-reference/config/next-config-js/cacheHandlers
+    - app/api-reference/functions/cacheTag
+    - app/api-reference/functions/cacheLife
+    - app/api-reference/functions/revalidateTag
+---
+
+يتيح لك التوجيه (directive) `use cache` تحديد مسار (route) أو مكوّن (component) React أو دالة على أنها قابلة للتخزين المؤقت. يمكن وضعه في أعلى الملف للدلالة على أن جميع الصادرات (exports) في الملف يجب تخزينها مؤقتًا، أو وضعه مباشرةً (inline) في أعلى دالة أو مكوّن لتخزين القيمة المُرجعة مؤقتًا. ويجب أن تكون الدوال والمكوّنات التي تستخدم `use cache` غير متزامنة (async).
+
+> **معلومة مفيدة**:
+>
+> - لاستخدام ملفات تعريف الارتباط (cookies) أو الترويسات (headers)، اقرأها خارج النطاقات المخزَّنة مؤقتًا ومرّر القيم كوسائط. وهذا هو النمط المفضّل.
+> - إذا لم تكن ذاكرة التخزين المؤقت في الذاكرة (in-memory) كافية لبيانات وقت التشغيل، فإن [`'use cache: remote'`](/docs/app/api-reference/directives/use-cache-remote) يتيح للمنصات توفير معالج تخزين مؤقت (cache handler) مخصص، لكنه يتطلب رحلة ذهاب وإياب عبر الشبكة للتحقق من الذاكرة المؤقتة، وتترتب عليه عادةً رسوم من المنصة.
+> - لمتطلبات الامتثال، أو عندما لا يمكنك إعادة هيكلة الشيفرة لتمرير بيانات وقت التشغيل كوسائط إلى نطاق `use cache`، راجع [`'use cache: private'`](/docs/app/api-reference/directives/use-cache-private).
+
+## الاستخدام
+
+`use cache` ميزة من ميزات Cache Components. لتفعيله، أضف الخيار [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) إلى ملف `next.config.ts`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  cacheComponents: true,
+}
+
+module.exports = nextConfig
+```
+
+ثم أضف `use cache` على مستوى الدالة أو المكوّن أو الملف. يجب أن تكون الدوال والمكوّنات المخزَّنة مؤقتًا غير متزامنة:
+
+```tsx
+// Function level
+export async function getData() {
+  'use cache'
+  const res = await fetch('https://api.example.com/data')
+  const data = await res.json()
+  return data
+}
+
+// Component level
+export async function MyComponent() {
+  'use cache'
+  return <></>
+}
+```
+
+وعند استخدامه على مستوى الملف، تصبح كل دالة مُصدَّرة دالةً مخزَّنة مؤقتًا، ويجب أن تكون غير متزامنة أيضًا:
+
+```tsx
+// File level
+'use cache'
+
+export default async function Page() {
+  // ...
+}
+```
+
+## كيف يعمل `use cache`
+
+### مفاتيح التخزين المؤقت
+
+يُولَّد مفتاح (key) إدخال الذاكرة المؤقتة باستخدام نسخة مسلسَلة من مدخلاته، وتتضمن:
+
+1. **معرّف الدالة (Function ID)** - تجزئة (hash) آمنة لموقع الدالة وتوقيعها في الشيفرة.
+2. **الوسائط القابلة للتسلسل** - الخصائص (props) في حالة المكوّنات، أو وسائط الدالة.
+3. **التنفيذ (Implementation)** - تجزئة لوحدة الدالة المخزَّنة مؤقتًا والوحدات التي تستوردها، مع إصدار Next.js. يؤدي تعديل تلك الشيفرة أو ترقية Next.js إلى إبطال إدخالات الذاكرة المؤقتة الخاصة بالدالة.
+4. **متغيرات البيئة وقت التشغيل** - تجزئة لقيم متغيرات البيئة التي تقرؤها الشيفرة المخزَّنة مؤقتًا وقت التشغيل.
+5. **تجزئة تحديث HMR** (في التطوير فقط) - تبطل الذاكرة المؤقتة عند الاستبدال الفوري للوحدات (HMR).
+
+يحسب Next.js تجزئة التنفيذ عند البناء للإنتاج باستخدام Turbopack. أما في التطوير، أو مع webpack، أو عندما تقرأ الشيفرة المخزَّنة مؤقتًا `process.env` بطريقة لا يمكن تحليلها تحليلًا ثابتًا (مثل `process.env[key]`)، فيتضمن المفتاح معرّف البناء (build ID) بدلًا من تجزئة التنفيذ ومتغيرات البيئة، وبذلك يبطل أي بناء جديد جميع إدخالات الذاكرة المؤقتة. وإذا ضُبط [`deploymentId`](/docs/app/api-reference/config/next-config-js/deploymentId)، فإنه يحل محل معرّف البناء لأغراض مفتاح التخزين المؤقت.
+
+عندما تشير دالة مخزَّنة مؤقتًا إلى متغيرات من نطاقات خارجية، تُلتقط تلك المتغيرات تلقائيًا وتُربط كوسائط، فتصبح جزءًا من مفتاح التخزين المؤقت.
+
+```tsx filename="lib/data.ts"
+async function Component({ userId }: { userId: string }) {
+  const getData = async (filter: string) => {
+    'use cache'
+    // Cache key includes both userId (from closure) and filter (argument)
+    const res = await fetch(
+      `https://api.example.com/users/${userId}/data?filter=${filter}`
+    )
+    return res.json()
+  }
+
+  return getData('active')
+}
+```
+
+في المقتطف أعلاه، يُلتقط `userId` من النطاق الخارجي ويُمرَّر `filter` كوسيط، فيصبح كلاهما جزءًا من مفتاح التخزين المؤقت للدالة `getData`. وهذا يعني أن كل توليفة مختلفة من المستخدم والمرشّح سيكون لها إدخال مستقل في الذاكرة المؤقتة.
+
+> **معلومة مفيدة**: عندما تقرأ دالة مخزَّنة مؤقتًا [معاملات الجذر (root parameters)](/docs/app/api-reference/functions/next-root-params)، لا يصبح جزءًا من مفتاحها إلا ما تقرؤه فعلًا منها.
+
+### مخرجات التخزين المؤقت
+
+تُنتج الدالة المخزَّنة مؤقتًا المخرجات نفسها للمدخلات نفسها. يشغّل الاستدعاء الأول بمجموعة معينة من المدخلات متن الدالة ويخزّن مخرجاتها. وكل استدعاء لاحق بالمدخلات نفسها يعيد استخدام تلك المخرجات، داخل مرحلة التصيير الواحدة وعبر الطلبات، ما دام الإدخال صالحًا.
+
+تُخزَّن المخرجات بواسطة [معالج تخزين مؤقت (cache handler)](/docs/app/api-reference/config/next-config-js/cacheHandlers)، [في الذاكرة](#runtime-caching-considerations) افتراضيًا، وتبقى إلى أن [يُعاد التحقق منها](#revalidation).
+
+```tsx filename="lib/orders.ts"
+import { cacheLife } from 'next/cache'
+
+export async function getOrderSummary(accountId: string) {
+  'use cache'
+  cacheLife('hours')
+
+  const orders = await getOrders(accountId)
+  const totals = await getOrderTotals(accountId)
+
+  return { orders, totals }
+}
+
+export async function getOrders(accountId: string) {
+  'use cache'
+  cacheLife('hours')
+
+  return db.orders.findMany({ where: { accountId } })
+}
+
+export async function getOrderTotals(accountId: string) {
+  return db.orders.aggregate({ where: { accountId }, _sum: { amount: true } })
+}
+```
+
+في المثال أعلاه، لكل `accountId` إدخال خاص به للدالة `getOrderSummary`، يحتوي على الكائن المسلسَل `{ orders, totals }` الذي تُرجعه. وللاستدعاءات إلى `getOrders` إدخالاتها الخاصة، بالمفتاح نفسه `accountId`. فإذا كان استدعاء سابق، عبر الملخص أو مباشرةً، قد ملأ أحد الإدخالات، فلن يُنفَّذ `db.orders.findMany` وتصبح طلبيات الشراء تلك جزءًا من مخرجات الملخص. راجع [سلوك التخزين المؤقت المتداخل](/docs/app/api-reference/functions/cacheLife#nested-caching-behavior) لمعرفة كيف تؤثر مدة صلاحية داخلية في الإدخال المحيط بها.
+
+لاحظ أن `getOrderTotals` غير مخزَّنة مؤقتًا. وهي مُصدَّرة لتتمكن أجزاء التطبيق الأخرى من قراءة مجاميع حديثة في نطاق غير مخزَّن مؤقتًا. أما داخل `getOrderSummary` فلا يُنفَّذ استعلام المجاميع إلا عندما تُنفَّذ تلك الدالة وفق مدة الصلاحية `'hours'` المضبوطة فيها.
+
+مع [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، يملأ العرض المسبق (prerendering) الإدخال ويواصل التصيير، لذا تسهم هذه المخرجات في [الهيكل الثابت (static shell)](/docs/app/getting-started/caching#prerendering) للمسار، ويمكن أن تسهم في [جلبه المسبق](/docs/app/getting-started/caching#prefetching). أما مدة صلاحية الذاكرة المؤقتة القصيرة جدًا بحيث لا يمكن تخزينها بأمان، فتترك فجوة تُملأ وقت الطلب بدلًا من ذلك. راجع [سلوك العرض المسبق](/docs/app/api-reference/functions/cacheLife#prerendering-behavior) لمعرفة العتبات.
+
+## التسلسل
+
+يجب أن تكون وسائط الدوال المخزَّنة مؤقتًا وقيمها المُرجعة قابلة للتسلسل (serializable).
+
+للاطلاع على مرجع كامل، راجع:
+
+- [الوسائط القابلة للتسلسل](https://react.dev/reference/rsc/use-server#serializable-parameters-and-return-values) - تستخدم تسلسل **React Server Components**
+- [أنواع القيم المُرجعة القابلة للتسلسل](https://react.dev/reference/rsc/use-client#serializable-types) - تستخدم تسلسل **React Client Components**
+
+> **معلومة مفيدة**: تستخدم الوسائط والقيم المُرجعة نظامَي تسلسل مختلفين. وتسلسل مكوّنات الخادم (للوسائط) أكثر تقييدًا من تسلسل مكوّنات العميل (للقيم المُرجعة). وهذا يعني أنه يمكنك إرجاع عناصر JSX لكن لا يمكنك قبولها كوسائط إلا باستخدام أنماط التمرير المباشر (pass-through).
+
+### الأنواع المدعومة
+
+**الوسائط:**
+
+- الأنواع الأولية: `string` و`number` و`boolean` و`null` و`undefined`
+- الكائنات العادية: `{ key: value }`
+- المصفوفات: `[1, 2, 3]`
+- Dates وMaps وSets وTypedArrays وArrayBuffers
+- عناصر React (للتمرير المباشر فقط)
+
+**القيم المُرجعة:**
+
+- مثل الوسائط، بالإضافة إلى عناصر JSX
+
+### الأنواع غير المدعومة
+
+- نسخ الأصناف (Class instances)
+- الدوال (إلا في التمرير المباشر)
+- Symbols وWeakMaps وWeakSets
+- نسخ URL
+
+```tsx filename="app/components/user-card.tsx"
+// Valid - primitives and plain objects
+async function UserCard({
+  id,
+  config,
+}: {
+  id: string
+  config: { theme: string }
+}) {
+  'use cache'
+  return <div>{id}</div>
+}
+
+// Invalid - class instance
+async function UserProfile({ user }: { user: UserClass }) {
+  'use cache'
+  // Error: Cannot serialize class instance
+  return <div>{user.name}</div>
+}
+```
+
+### التمرير المباشر (وسائط غير قابلة للتسلسل)
+
+يمكنك قبول قيم غير قابلة للتسلسل **ما دمت لا تفحصها**. وهذا يتيح أنماط التركيب مع `children` وإجراءات الخادم (Server Actions):
+
+```tsx filename="app/components/cached-wrapper.tsx"
+async function CachedWrapper({ children }: { children: ReactNode }) {
+  'use cache'
+  // Don't read or modify children - just pass it through
+  return (
+    <div className="wrapper">
+      <header>Cached Header</header>
+      {children}
+    </div>
+  )
+}
+
+// Usage: children can be dynamic
+export default function Page() {
+  return (
+    <CachedWrapper>
+      <DynamicComponent /> {/* Not cached, passed through */}
+    </CachedWrapper>
+  )
+}
+```
+
+يمكنك أيضًا تمرير إجراءات الخادم عبر المكوّنات المخزَّنة مؤقتًا:
+
+```tsx filename="app/components/cached-form.tsx"
+async function CachedForm({ action }: { action: () => Promise<void> }) {
+  'use cache'
+  // Don't call action here - just pass it through
+  return <form action={action}>{/* ... */}</form>
+}
+```
+
+### الأخطاء المرمية
+
+تعبر الأخطاء المرمية داخل دالة مخزَّنة مؤقتًا حدّ تسلسل، حتى لو التقطتها دالة أخرى على الخادم. ويتلقى المستدعي خطأً أُعيد بناؤه. ولا تُحفظ أصناف الأخطاء المخصصة ولا خصائصها، مثل `code` أو `status`، لذلك تفشل فحوصات مثل `error instanceof CustomError`.
+
+في التطوير، يحتفظ الخطأ بـ `name` و`message` والمكدس (stack) الأصلية لأغراض تصحيح الأخطاء. أما في الإنتاج، فيُستبدل الاسم والرسالة الأصليان بخطأ عام، ويُضاف `digest` لربطه بالخطأ الأصلي في سجلات الخادم.
+
+بالنسبة إلى [حالات الفشل المتوقعة](/docs/app/getting-started/error-handling#handling-expected-errors)، أرجِع قيمة قابلة للتسلسل، مثل `{ ok: false, code: 'NOT_FOUND' }`، ثم تفرّع بحسب القيمة المُرجعة في المستدعي.
+
+يُخزَّن الفشل المُرجَع مؤقتًا كأي قيمة أخرى. وفي حالة الفشل المؤقت، مثل عدم توفر خدمة ما، استدعِ `cacheLife` بمدة صلاحية أقصر قبل الإرجاع، حتى تُنفِّذ إعادة المحاولة الدالة من جديد. راجع [مدد صلاحية الذاكرة المؤقتة الشرطية](/docs/app/api-reference/functions/cacheLife#conditional-cache-lifetimes).
+
+## القيود
+
+تُنفَّذ الدوال المخزَّنة مؤقتًا في بيئة معزولة. وتضمن القيود التالية أن يبقى سلوك التخزين المؤقت متوقعًا وآمنًا.
+
+### واجهات وقت الطلب
+
+**لا يمكن** للدوال والمكوّنات المخزَّنة مؤقتًا الوصول إلى واجهات وقت التشغيل مثل `cookies()` و`headers()` و`searchParams`، ويتبع هذا القيد مكدس الاستدعاءات: فالدالة المساعدة التي تستدعيها الدالة المخزَّنة مؤقتًا وتقرأ أيًّا منها تفشل بالطريقة نفسها، مع الخطأ [`next-request-in-use-cache`](/docs/messages/next-request-in-use-cache). وفي المسار الذي يُصيَّر ديناميكيًا يظهر ذلك عند تشغيل المسار، لذا قد ينجح `next build` ثم يفشل المسار عند `next start`. اقرأ هذه القيم خارج النطاق المخزَّن مؤقتًا ومرّرها كوسائط.
+
+### اعتبارات التخزين المؤقت وقت التشغيل
+
+على الرغم من أن `use cache` مصمَّم أساسًا لتضمين البيانات غير المخزَّنة مؤقتًا في الهيكل الثابت، فإنه يستطيع أيضًا تخزين البيانات مؤقتًا وقت التشغيل باستخدام تخزين LRU (الأقل استخدامًا مؤخرًا) في الذاكرة.
+
+مع معالج الذاكرة الافتراضي، يعتمد سلوك التخزين المؤقت وقت التشغيل على بيئة الاستضافة:
+
+| البيئة              | سلوك التخزين المؤقت وقت التشغيل                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **بلا خادم (Serverless)** | لا تستمر إدخالات الذاكرة المؤقتة عادةً عبر الطلبات (إذ قد يُخدَّم كل طلب بنسخة مختلفة)، ولا أثناء إعادة التحقق. ويعمل التخزين المؤقت وقت البناء بصورة طبيعية. |
+| **الاستضافة الذاتية** | تستمر إدخالات الذاكرة المؤقتة عبر الطلبات. تحكّم في حجم الذاكرة المؤقتة باستخدام [`cacheMaxMemorySize`](/docs/app/api-reference/config/next-config-js/cacheMaxMemorySize). |
+
+فعلى سبيل المثال، في بيئة بلا خادم، تُنفَّذ الدالة المخزَّنة مؤقتًا المشتركة بين صفحتين عند كل إعادة تحقق من الهيكل الثابت، بينما في الاستضافة الذاتية أو البيئات ذات الذاكرة الدائمة، يُعاد استخدام المخرجات المخزَّنة إذا كانت لا تزال حديثة.
+
+للإبطال بالوسوم (tags) عبر نسخ الخادم المتعددة، راجع [تنسيق الوسوم الموزّع](/docs/app/api-reference/config/next-config-js/cacheHandlers#distributed-tag-coordination).
+
+يمكن لمزودي الاستضافة استبدال معالج التخزين المؤقت الافتراضي، وبعضهم لا يخزّن مخرجات `use cache` وقت التشغيل. ويظل بإمكان الطلبات اللاحقة إعادة استخدام القيم المحسوبة أثناء العرض المسبق، بخلاف القيم المحسوبة وقت الطلب. راجع توثيق مزود الاستضافة لديك لمعرفة سلوكه في التخزين المؤقت وقت التشغيل.
+
+إذا لم تكن الذاكرة المؤقتة الافتراضية في الذاكرة كافية، أو كان مزودك لا يخزّن المخرجات وقت التشغيل، ففكّر في استخدام **[`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote)** الذي يتيح للمنصات توفير معالج تخزين مؤقت مخصص (مثل Redis أو قاعدة بيانات KV). وهذا يساعد على تقليل الضغط على مصادر البيانات التي لم تُهيَّأ لتحمّل إجمالي حركة المرور لديك، لكنه يأتي بتكاليف (التخزين، وزمن الاستجابة عبر الشبكة، ورسوم المنصة).
+
+> [!NOTE]
+> مع المعالج الافتراضي في الذاكرة، تكون النسخ في البيئات بلا خادم سريعة الزوال، لذا قد لا يُعاد استخدام الإدخالات بين الطلبات، بخلاف `use cache: remote`. كما تضيع الإدخالات في الذاكرة عند كل نشر جديد، بينما يمكن إعادة استخدام الإدخالات في معالج تخزين مؤقت دائم. راجع [الاستمرار عبر عمليات النشر](/docs/app/api-reference/directives/use-cache-remote#persistence-across-deploys).
+
+نادرًا جدًا، لمتطلبات الامتثال أو عندما لا يمكنك إعادة هيكلة شيفرتك لتمرير بيانات وقت التشغيل كوسائط إلى نطاق `use cache`، قد تحتاج إلى [`use cache: private`](/docs/app/api-reference/directives/use-cache-private).
+
+### وضع المسودة (Draft Mode)
+
+عندما يكون [وضع المسودة (Draft Mode)](/docs/app/guides/draft-mode) مفعّلًا، يُعاد تنفيذ جميع الدوال والمكوّنات المخزَّنة مؤقتًا عند كل طلب، ولا تُحفظ النتائج في الذاكرة المؤقتة. وهذا يضمن أن يكون محتوى المسودة حديثًا دائمًا دون الحاجة إلى أي تغيير في شيفرة التخزين المؤقت.
+
+يمكنك قراءة `isEnabled` من [`draftMode()`](/docs/app/api-reference/functions/draft-mode) داخل نطاق `use cache`، لكن واجهات وقت التشغيل الأخرى مثل `cookies()` و`headers()` غير مسموح بها، حتى عندما يكون وضع المسودة نشطًا. راجع [تمرير قيم وقت التشغيل إلى الدوال المخزَّنة مؤقتًا](/docs/app/getting-started/caching#passing-runtime-values-to-cached-functions) للاطلاع على النمط الموصى به.
+
+```tsx filename="app/components/content.tsx"
+import { draftMode } from 'next/headers'
+
+async function Content() {
+  'use cache'
+
+  const { isEnabled } = await draftMode()
+  const url = isEnabled
+    ? 'https://draft.example.com/content'
+    : 'https://production.example.com/content'
+
+  const data = await fetch(url)
+  return <article>{/* ... */}</article>
+}
+```
+
+كما أن استدعاء `enable()` أو `disable()` داخل نطاق توجيه تخزين مؤقت سيرمي خطأً. ولا يمكن تبديل وضع المسودة إلا في [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) أو [إجراءات الخادم (Server Actions)](/docs/app/getting-started/mutating-data).
+
+### عزل React.cache
+
+تعمل [`React.cache`](https://react.dev/reference/react/cache) في نطاق معزول داخل حدود `use cache`. والقيم المخزَّنة عبر `React.cache` خارج دالة `use cache` لا تكون مرئية داخلها.
+
+وهذا يعني أنه لا يمكنك استخدام `React.cache` لتمرير البيانات إلى نطاق `use cache`:
+
+```tsx
+import { cache } from 'react'
+
+const store = cache(() => ({ current: null as string | null }))
+
+function Parent() {
+  const shared = store()
+  shared.current = 'value from parent'
+  return <Child />
+}
+
+async function Child() {
+  'use cache'
+  const shared = store()
+  // shared.current is null, not 'value from parent'
+  // use cache has its own isolated React.cache scope
+  return <div>{shared.current}</div>
+}
+```
+
+يضمن هذا العزل أن يكون سلوك الدوال المخزَّنة مؤقتًا متوقعًا ومكتفيًا بذاته. ولتمرير البيانات إلى نطاق `use cache`، استخدم وسائط الدالة بدلًا من ذلك.
+
+## `use cache` وقت التشغيل
+
+على **الخادم**، تُخزَّن إدخالات الذاكرة المؤقتة في الذاكرة وتراعي المدتين `revalidate` و`expire` من إعدادات `cacheLife` لديك. ويمكنك تخصيص تخزين الذاكرة المؤقتة بضبط [`cacheHandlers`](/docs/app/api-reference/config/next-config-js/cacheHandlers) في ملف `next.config.js`.
+
+وعلى **العميل**، يُخزَّن المحتوى القادم من ذاكرة الخادم المؤقتة في ذاكرة المتصفح طوال المدة المحددة بمدة الصلاحية `stale` (stale time). ويفرض موجّه العميل (client router) **حدًّا أدنى لمدة الصلاحية قدره 30 ثانية**، بصرف النظر عن الإعدادات.
+
+تنقل ترويسة الاستجابة `x-nextjs-stale-time` مدة صلاحية الذاكرة المؤقتة من الخادم إلى العميل، مما يضمن سلوكًا منسقًا.
+
+## إعادة التحقق
+
+يُعاد التحقق من الدوال المخزَّنة مؤقتًا بناءً على المدتين `revalidate` و`expire` في ملف إعداد `cacheLife` الخاص بها، أو عند الطلب عبر الوسوم (tags). وهذان الأسلوبان ليسا متعارضين وغالبًا ما يُستخدمان معًا:
+
+- **[قائم على الوقت](#time-based-revalidation)**: التحديث تلقائيًا بعد مدة محددة باستخدام [`cacheLife`](/docs/app/api-reference/functions/cacheLife).
+- **[عند الطلب](#on-demand-revalidation)**: الإبطال بعد تعديل البيانات (mutation) باستخدام [`cacheTag`](/docs/app/api-reference/functions/cacheTag) مع [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) أو [`updateTag`](/docs/app/api-reference/functions/updateTag).
+
+فعلى سبيل المثال، يمكن لمقال مدونة لا يتغير إلا عندما يعدّله كاتبه أن يستخدم `cacheLife` طويلًا مثل `max` مع `cacheTag`، ثم يُبطَل عند الطلب حين يُحفظ المقال. أما قائمة المقالات الأخيرة التي تُحدَّث على مدار اليوم، فيمكنها استخدام ملف إعداد أقصر مدةً مثل `hours` لتُحدَّث من تلقاء نفسها دون إبطال يدوي.
+
+### إعادة التحقق المبنية على الوقت
+
+حدّد مدة صلاحية صريحة للذاكرة المؤقتة باستخدام [`cacheLife`](/docs/app/api-reference/functions/cacheLife) في كل نطاق `use cache`. فهذا يوضح سلوك التخزين المؤقت في موضع الاستدعاء، بدلًا من الاعتماد على ملف الإعداد `default` أو الذاكرات المؤقتة المحيطة.
+
+```tsx filename="lib/data.ts"
+import { cacheLife } from 'next/cache'
+
+async function getData() {
+  'use cache'
+  cacheLife('hours') // Use built-in 'hours' profile
+  const res = await fetch('https://api.example.com/data')
+  return res.json()
+}
+```
+
+إذا حذفت `cacheLife`، يُطبَّق ملف الإعداد `default` ولا تعود مدة الصلاحية صريحة في موضع الاستدعاء:
+
+- **stale**: 5 دقائق (على جهة العميل)
+- **revalidate**: 15 دقيقة (على جهة الخادم)
+- **expire**: لا تنتهي صلاحيتها بالوقت
+
+```tsx filename="lib/data.ts"
+async function getData() {
+  'use cache'
+  // Implicitly uses the 'default' profile
+  const res = await fetch('https://api.example.com/data')
+  return res.json()
+}
+```
+
+يؤدي تداخل `use cache` قصير العمر داخل `use cache` آخر ليس له [cacheLife](/docs/app/api-reference/functions/cacheLife) صريح إلى فشل البناء أثناء العرض المسبق. راجع [الذاكرات المؤقتة القصيرة العمر المتداخلة](/docs/app/api-reference/functions/cacheLife#nested-short-lived-caches) لمعرفة القاعدة والحل.
+
+### إعادة التحقق عند الطلب
+
+استخدم [`cacheTag`](/docs/app/api-reference/functions/cacheTag) أو [`updateTag`](/docs/app/api-reference/functions/updateTag) أو [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) لإبطال الذاكرة المؤقتة عند الطلب:
+
+```tsx filename="lib/data.ts"
+import { cacheTag } from 'next/cache'
+
+async function getProducts() {
+  'use cache'
+  cacheTag('products')
+  const res = await fetch('https://api.example.com/products')
+  return res.json()
+}
+```
+
+```tsx filename="app/actions.ts"
+'use server'
+
+import { updateTag } from 'next/cache'
+
+export async function updateProduct() {
+  await db.products.update(...)
+  updateTag('products') // Invalidates all 'products' caches
+}
+```
+
+يتكامل كل من `cacheLife` و`cacheTag` عبر طبقتي التخزين المؤقت على العميل والخادم، أي أنك تضبط دلالات التخزين المؤقت في مكان واحد فتنطبق في كل مكان.
+
+## أمثلة
+
+### تخزين مخرجات دالة مؤقتًا باستخدام `use cache`
+
+يمكنك إضافة `use cache` إلى أي دالة غير متزامنة، وليس إلى المكوّنات والمسارات فقط. قد ترغب في تخزين طلب شبكة أو استعلام قاعدة بيانات أو عملية حسابية بطيئة مؤقتًا.
+
+```tsx filename="app/actions.ts" highlight={2} switcher
+export async function getData() {
+  'use cache'
+
+  const res = await fetch('https://api.example.com/data')
+  const data = await res.json()
+  return data
+}
+```
+
+```jsx filename="app/actions.js" highlight={2} switcher
+export async function getData() {
+  'use cache'
+
+  const res = await fetch('https://api.example.com/data')
+  const data = await res.json()
+  return data
+}
+```
+
+لا يطبّق [Proxy](/docs/app/api-reference/file-conventions/proxy) [تحويلات التوجيهات](/docs/app/api-reference/directives)، لذا لا يكون لـ `use cache` أي أثر داخل Proxy. وإذا استورد Proxy دالة مخزَّنة مؤقتًا في أماكن أخرى من تطبيقك، فإنها تعمل كدالة عادية.
+
+واستدعاء [`cacheLife`](/docs/app/api-reference/functions/cacheLife) أو [`cacheTag`](/docs/app/api-reference/functions/cacheTag) في تلك الدالة يرمي خطأً لأن Proxy لا ينشئ نطاق تخزين مؤقت.
+
+### تخزين مخرجات مكوّن مؤقتًا باستخدام `use cache`
+
+يمكنك استخدام `use cache` على مستوى المكوّن لتخزين أي عمليات جلب أو حسابات تُنفَّذ داخل ذلك المكوّن مؤقتًا. وسيُعاد استخدام إدخال الذاكرة المؤقتة ما دامت الخصائص المسلسَلة تنتج القيمة نفسها في كل نسخة.
+
+```tsx filename="app/components/bookings.tsx" highlight={2} switcher
+export async function Bookings({ type = 'haircut' }: BookingsProps) {
+  'use cache'
+  async function getBookingsData() {
+    const response = await fetch(
+      `https://api.example.com/bookings?type=${encodeURIComponent(type)}`
+    )
+    const data = await response.json()
+    return data
+  }
+  return //...
+}
+
+interface BookingsProps {
+  type: string
+}
+```
+
+```jsx filename="app/components/bookings.js" highlight={2} switcher
+export async function Bookings({ type = 'haircut' }) {
+  'use cache'
+  async function getBookingsData() {
+    const response = await fetch(
+      `https://api.example.com/bookings?type=${encodeURIComponent(type)}`
+    )
+    const data = await response.json()
+    return data
+  }
+  return //...
+}
+```
+
+### التداخل (Interleaving)
+
+في React، يُعد التركيب باستخدام `children` أو الفتحات (slots) نمطًا معروفًا لبناء مكوّنات مرنة. وعند استخدام `use cache`، يمكنك مواصلة تركيب واجهة المستخدم بهذه الطريقة. فأي شيء يُضمَّن بوصفه `children`، أو غيره من فتحات التركيب، في JSX المُرجَع يُمرَّر عبر المكوّن المخزَّن مؤقتًا دون التأثير في إدخال الذاكرة المؤقتة الخاص به.
+
+وما دمت لا تشير مباشرةً إلى أي من فتحات JSX داخل متن الدالة القابلة للتخزين المؤقت نفسها، فلن يؤثر وجودها في المخرجات المُرجَعة في إدخال الذاكرة المؤقتة.
+
+```tsx filename="app/page.tsx" switcher
+export default async function Page() {
+  const uncachedData = await getData()
+  return (
+    // Pass compositional slots as props, e.g. header and children
+    <CacheComponent header={<h1>Home</h1>}>
+      {/* DynamicComponent is provided as the children slot */}
+      <DynamicComponent data={uncachedData} />
+    </CacheComponent>
+  )
+}
+
+async function CacheComponent({
+  header, // header: a compositional slot, injected as a prop
+  children, // children: another slot for nested composition
+}: {
+  header: ReactNode
+  children: ReactNode
+}) {
+  'use cache'
+  const res = await fetch('https://api.example.com/cached-data')
+  const cachedData = await res.json()
+  return (
+    <div>
+      {header}
+      <PrerenderedComponent data={cachedData} />
+      {children}
+    </div>
+  )
+}
+```
+
+```jsx filename="app/page.js" switcher
+export default async function Page() {
+  const uncachedData = await getData()
+  return (
+    // Pass compositional slots as props, e.g. header and children
+    <CacheComponent header={<h1>Home</h1>}>
+      {/* DynamicComponent is provided as the children slot */}
+      <DynamicComponent data={uncachedData} />
+    </CacheComponent>
+  )
+}
+
+async function CacheComponent({
+  header, // header: a compositional slot, injected as a prop
+  children, // children: another slot for nested composition
+}) {
+  'use cache'
+  const res = await fetch('https://api.example.com/cached-data')
+  const cachedData = await res.json()
+  return (
+    <div>
+      {header}
+      <PrerenderedComponent data={cachedData} />
+      {children}
+    </div>
+  )
+}
+```
+
+يمكنك أيضًا تمرير إجراءات الخادم عبر المكوّنات المخزَّنة مؤقتًا إلى مكوّنات العميل دون استدعائها داخل الدالة القابلة للتخزين المؤقت.
+
+```tsx filename="app/page.tsx" switcher
+import ClientComponent from './ClientComponent'
+
+export default async function Page() {
+  const performUpdate = async () => {
+    'use server'
+    // Perform some server-side update
+    await db.update(...)
+  }
+
+  return <CachedComponent performUpdate={performUpdate} />
+}
+
+async function CachedComponent({
+  performUpdate,
+}: {
+  performUpdate: () => Promise<void>
+}) {
+  'use cache'
+  // Do not call performUpdate here
+  return <ClientComponent action={performUpdate} />
+}
+```
+
+```jsx filename="app/page.js" switcher
+import ClientComponent from './ClientComponent'
+
+export default async function Page() {
+  const performUpdate = async () => {
+    'use server'
+    // Perform some server-side update
+    await db.update(...)
+  }
+
+  return <CachedComponent performUpdate={performUpdate} />
+}
+
+async function CachedComponent({ performUpdate }) {
+  'use cache'
+  // Do not call performUpdate here
+  return <ClientComponent action={performUpdate} />
+}
+```
+
+```tsx filename="app/ClientComponent.tsx" switcher
+'use client'
+
+export default function ClientComponent({
+  action,
+}: {
+  action: () => Promise<void>
+}) {
+  return <button onClick={action}>Update</button>
+}
+```
+
+```jsx filename="app/ClientComponent.js" switcher
+'use client'
+
+export default function ClientComponent({ action }) {
+  return <button onClick={action}>Update</button>
+}
+```
+
+### تخزين صادرات وحدة مؤقتًا باستخدام `use cache`
+
+يغطي وضع التوجيه في أعلى الملف كل الصادرات، بدلًا من تكراره على كل واحدة منها. ويجب أن تكون كل دالة مُصدَّرة يغطيها غير متزامنة.
+
+```tsx filename="app/lib/reports.ts"
+'use cache'
+
+export async function getMonthlyTotals(accountId: string) {
+  return db.orders.aggregate({ where: { accountId }, _sum: { amount: true } })
+}
+
+export async function getTopProducts() {
+  return db.products.findMany({ orderBy: { sales: 'desc' }, take: 10 })
+}
+```
+
+يشمل التوجيه دوال إطار العمل المُصدَّرة كغيرها، لذا يجب أن يكون [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata) و[`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) غير متزامنين في ملف كهذا.
+
+> **معلومة مفيدة**:
+>
+> - عندما يكون توجيه تخزين مؤقت (`use cache` أو [`use cache: private`](/docs/app/api-reference/directives/use-cache-private) أو [`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote)) في أعلى ملف، يمكنك استيراد دواله المُصدَّرة في مكوّن عميل واستدعاؤها مباشرةً؛ فهي تعمل على الخادم وتُرجع النتيجة، على نحو مشابه لـ[دالة خادم (Server Function)](/docs/app/glossary#server-function). يُفضَّل استدعاء الدوال المخزَّنة مؤقتًا على الخادم وتمرير النتائج إلى الأسفل كخصائص.
+> - الدوال المُصدَّرة وحدها متاحة لمكوّنات العميل. أما الصادرات الأخرى، مثل الثوابت والكائنات، فتُحذف مما يتلقاه العميل، لذا يؤدي استيراد أحدها إلى فشل البناء بخطأ "export doesn't exist". انقل القيم المشتركة إلى ملف منفصل لا يحتوي على التوجيه.
+
+### تخزين مخرجات مقطع مسار مؤقتًا باستخدام `use cache`
+
+ملف `page` أو `layout` هو وحدة (module) أيضًا، لذا يتبع التوجيه على مستوى الملف هناك القواعد نفسها. وكل مقطع مسار (route segment) نقطة دخول منفصلة ويُخزَّن مؤقتًا على نحو مستقل. ولعرض مسار كامل مسبقًا، أضف `use cache` في أعلى كل ملف مقطع يصيّره: `page` و`layout` وأي فتحات لـ[المسارات المتوازية](/docs/app/api-reference/file-conventions/parallel-routes).
+
+```tsx filename="app/layout.tsx" switcher
+'use cache'
+
+export default async function Layout({ children }: { children: ReactNode }) {
+  return <div>{children}</div>
+}
+```
+
+```jsx filename="app/layout.js" switcher
+'use cache'
+
+export default async function Layout({ children }) {
+  return <div>{children}</div>
+}
+```
+
+لا يؤدي تخزين `layout` مؤقتًا إلى تخزين الـ `children` التي يصيّرها، لأن الفتحات تمرّ عبره دون التأثير في إدخاله. راجع [التداخل](#interleaving).
+
+```tsx filename="app/page.tsx" switcher
+'use cache'
+
+async function Users() {
+  const res = await fetch('https://api.example.com/users')
+  const users = await res.json()
+  // loop through users
+}
+
+export default async function Page() {
+  return (
+    <main>
+      <Users />
+    </main>
+  )
+}
+```
+
+```jsx filename="app/page.js" switcher
+'use cache'
+
+async function Users() {
+  const res = await fetch('https://api.example.com/users')
+  const users = await res.json()
+  // loop through users
+}
+
+export default async function Page() {
+  return (
+    <main>
+      <Users />
+    </main>
+  )
+}
+```
+
+## استكشاف الأخطاء وإصلاحها
+
+### تصحيح أخطاء سلوك الذاكرة المؤقتة
+
+#### التسجيل المفصّل
+
+اضبط `NEXT_PRIVATE_DEBUG_CACHE=1` لتفعيل تسجيل مفصّل للذاكرة المؤقتة:
+
+```bash
+NEXT_PRIVATE_DEBUG_CACHE=1 npm run dev
+# or for production
+NEXT_PRIVATE_DEBUG_CACHE=1 npm run start
+```
+
+> **معلومة مفيدة**: يسجّل متغير البيئة هذا أيضًا ISR وآليات التخزين المؤقت الأخرى. راجع [التحقق من صحة السلوك في الإنتاج](/docs/app/guides/incremental-static-regeneration#verifying-correct-production-behavior) لمزيد من التفاصيل.
+
+#### إعادة عرض سجلات وحدة التحكم
+
+في التطوير، تظهر سجلات وحدة التحكم (console) القادمة من الدوال المخزَّنة مؤقتًا مع البادئة `Cache`.
+
+### تعليق البناء (انتهاء مهلة الذاكرة المؤقتة)
+
+إذا تعلّق البناء، فأنت تصل إلى وعود (promises) تُحَلّ إلى بيانات غير مخزَّنة مؤقتًا أو بيانات وقت التشغيل، وقد أُنشئت خارج حدود `use cache`. تنتظر الدالة المخزَّنة مؤقتًا بيانات لا يمكن حلّها أثناء البناء، مما يسبب انتهاء المهلة بعد 54 ثانية افتراضيًا.
+
+وعند انتهاء مهلة البناء سترى رسالة الخطأ هذه:
+
+> Error: Route "/blog/[slug]": A `"use cache"` function took too long during prerendering. The most common cause is passing unresolved request-specific arguments, such as `params` or `searchParams`, into the cached function. Resolve the data before calling the function and pass only the values you need.
+
+ومن الطرق الشائعة لحدوث ذلك: تمرير هذه الوعود كخصائص، أو الوصول إليها عبر الإغلاق (closure)، أو استرجاعها من تخزين مشترك (Maps).
+
+> **معلومة مفيدة**: استدعاء `cookies()` أو `headers()` مباشرةً داخل `use cache` يفشل فورًا بـ[خطأ مختلف](/docs/messages/next-request-in-use-cache)، وليس بانتهاء المهلة.
+
+**تمرير وعود ببيانات وقت التشغيل كخصائص:**
+
+```tsx filename="app/page.tsx"
+import { cookies } from 'next/headers'
+import { Suspense } from 'react'
+
+export default function Page() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <Dynamic />
+    </Suspense>
+  )
+}
+
+async function Dynamic() {
+  const cookieStore = cookies()
+  return <Cached promise={cookieStore} /> // Build hangs
+}
+
+async function Cached({ promise }: { promise: Promise<unknown> }) {
+  'use cache'
+  const data = await promise // Waits for runtime data during build
+  return <p>..</p>
+}
+```
+
+انتظر (await) مخزن `cookies` في المكوّن `Dynamic`، ومرّر قيمة ملف تعريف ارتباط إلى المكوّن `Cached`.
+
+**تخزين مشترك لإزالة التكرار:**
+
+```tsx filename="app/page.tsx"
+// Problem: Map stores dynamic Promises, accessed by cached code
+import { Suspense } from 'react'
+
+const cache = new Map<string, Promise<string>>()
+
+export default function Page() {
+  return (
+    <>
+      <Suspense fallback={<div>Loading...</div>}>
+        <Dynamic id="data" />
+      </Suspense>
+      <Cached id="data" />
+    </>
+  )
+}
+
+async function Dynamic({ id }: { id: string }) {
+  // Stores dynamic Promise in shared Map
+  cache.set(
+    id,
+    fetch(`https://api.example.com/${id}`).then((r) => r.text())
+  )
+  return <p>Dynamic</p>
+}
+
+async function Cached({ id }: { id: string }) {
+  'use cache'
+  return <p>{await cache.get(id)}</p> // Build hangs - retrieves dynamic Promise
+}
+```
+
+استخدم إزالة التكرار المدمجة في `fetch()` من Next.js، أو استخدم Maps منفصلة للسياقات المخزَّنة مؤقتًا وغير المخزَّنة.
+
+## دعم المنصات
+
+| خيار النشر                                                          | مدعوم             |
+| ------------------------------------------------------------------- | ----------------- |
+| [خادم Node.js](/docs/app/getting-started/deploying#nodejs-server)   | نعم               |
+| [حاوية Docker](/docs/app/getting-started/deploying#docker)          | نعم               |
+| [التصدير الثابت](/docs/app/getting-started/deploying#static-export) | لا                |
+| [المحوّلات (Adapters)](/docs/app/getting-started/deploying#adapters) | بحسب المنصة       |
+
+تعرّف على كيفية [إعداد التخزين المؤقت](/docs/app/guides/self-hosting#caching-and-isr) عند الاستضافة الذاتية لـ Next.js.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                  |
+| --------- | -------------------------------------------------------------------------- |
+| `v16.0.0` | استقرّ `"use cache"` وأصبح يُفعَّل مع ميزة Cache Components.                |
+| `v15.0.0` | أُدخل `"use cache"` كميزة تجريبية.                                          |

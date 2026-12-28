@@ -1,0 +1,71 @@
+---
+title: التصيير من جهة العميل (CSR)
+description: تعرّف على كيفية تنفيذ التصيير من جهة العميل في Pages Router.
+related:
+  description: تعرّف على طرق التصيير البديلة في Next.js.
+  links:
+    - pages/building-your-application/rendering/server-side-rendering
+    - pages/building-your-application/rendering/static-site-generation
+    - pages/guides/incremental-static-regeneration
+---
+
+في التصيير من جهة العميل (CSR) مع React، ينزّل المتصفح صفحة HTML بسيطة جدًا وشيفرة JavaScript اللازمة للصفحة. ثم تُستخدم JavaScript لتحديث DOM وتصيير الصفحة. وعند تحميل التطبيق أول مرة، قد يلاحظ المستخدم تأخرًا بسيطًا قبل أن يرى الصفحة كاملة، لأن الصفحة لا تُصيَّر بالكامل إلا بعد تنزيل كل شيفرة JavaScript وتحليلها وتنفيذها.
+
+بعد تحميل الصفحة أول مرة، يكون التنقل إلى صفحات أخرى في الموقع نفسه أسرع عادةً، إذ لا يلزم جلب سوى البيانات الضرورية، ويمكن لـ JavaScript إعادة تصيير أجزاء من الصفحة دون الحاجة إلى تحديث الصفحة كاملة.
+
+في Next.js، هناك طريقتان لتنفيذ التصيير من جهة العميل:
+
+1. استخدام الخطّاف `useEffect()` من React داخل صفحاتك بدلًا من دوال التصيير من جهة الخادم ([`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) و[`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props)).
+2. استخدام مكتبة لجلب البيانات مثل [SWR](https://swr.vercel.app/) أو [TanStack Query](https://tanstack.com/query/latest/) لجلب البيانات في العميل (موصى به).
+
+إليك مثالًا على استخدام `useEffect()` داخل صفحة Next.js:
+
+```jsx filename="pages/index.js"
+import React, { useState, useEffect } from 'react'
+
+export function Page() {
+  const [data, setData] = useState(null)
+
+  useEffect(() => {
+    const fetchData = async () => {
+      const response = await fetch('https://api.example.com/data')
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      const result = await response.json()
+      setData(result)
+    }
+
+    fetchData().catch((e) => {
+      // handle the error as needed
+      console.error('An error occurred while fetching the data: ', e)
+    })
+  }, [])
+
+  return <p>{data ? `Your data: ${data}` : 'Loading...'}</p>
+}
+```
+
+في المثال أعلاه، يبدأ المكوّن بتصيير `Loading...`. ثم، بعد جلب البيانات، يُعاد تصييره ويعرض البيانات.
+
+ورغم أن جلب البيانات داخل `useEffect` نمط قد تراه في تطبيقات React الأقدم، فإننا نوصي باستخدام مكتبة لجلب البيانات للحصول على أداء أفضل، وتخزين مؤقت، وتحديثات متفائلة (optimistic updates)، وغير ذلك. وفيما يلي مثال بسيط يستخدم [SWR](https://swr.vercel.app/) لجلب البيانات في العميل:
+
+```jsx filename="pages/index.js"
+import useSWR from 'swr'
+
+export function Page() {
+  const { data, error, isLoading } = useSWR(
+    'https://api.example.com/data',
+    fetcher
+  )
+
+  if (error) return <p>Failed to load.</p>
+  if (isLoading) return <p>Loading...</p>
+
+  return <p>Your Data: {data}</p>
+}
+```
+
+> **معلومة مفيدة**:
+>
+> ضع في اعتبارك أن CSR قد يؤثر في تحسين محركات البحث (SEO). فقد لا تنفّذ بعض زواحف محركات البحث JavaScript، وبالتالي لا ترى سوى الحالة الأولية الفارغة أو حالة التحميل لتطبيقك. وقد يؤدي أيضًا إلى مشكلات في الأداء للمستخدمين ذوي الاتصال البطيء بالإنترنت أو الأجهزة الضعيفة، لأنهم يحتاجون إلى انتظار تحميل كل JavaScript وتشغيلها قبل أن يروا الصفحة كاملة. ويشجّع Next.js على نهج هجين يتيح لك الجمع بين [التصيير من جهة الخادم](/docs/pages/building-your-application/rendering/server-side-rendering) و[توليد المواقع الثابتة](/docs/pages/building-your-application/rendering/static-site-generation) والتصيير من جهة العميل، **بحسب احتياجات كل صفحة** في تطبيقك. وفي App Router، يمكنك أيضًا استخدام [واجهة التحميل مع Suspense](/docs/app/api-reference/file-conventions/loading) لعرض مؤشر تحميل أثناء تصيير الصفحة.

@@ -1,0 +1,1001 @@
+---
+title: الترحيل إلى Cache Components
+nav_title: الترحيل إلى Cache Components
+description: تعرّف على كيفية الترحيل من إعدادات مقاطع المسار (route segment configs) إلى Cache Components في Next.js.
+related:
+  title: الخطوات التالية
+  description: تعرّف على تغييرات السلوك الأخرى عند تفعيل Cache Components.
+  links:
+    - app/guides/optimizing-the-static-shell
+    - app/guides/instant-navigation
+    - app/guides/preserving-ui-state
+    - app/guides/incremental-static-regeneration-cache-components
+    - app/getting-started/caching
+---
+
+عند تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، تحلّ [`use cache`](/docs/app/api-reference/directives/use-cache) و[`cacheLife`](/docs/app/api-reference/functions/cacheLife) محلّ إعدادات مقاطع المسار مثل `dynamic` و`revalidate` و`fetchCache`.
+
+يقود عملية الترحيل **التحقق من التنقل الفوري**. فمع تفعيل Cache Components، يتحقق Next.js أثناء التطوير مما إذا كان كل مسار يُصيَّر فورًا عند التنقل إليه، ويعرض الشيفرة التي ستحجب ذلك على شكل خطأ أو ملاحظة (insight).
+
+## استخدم مهارة الاعتماد (موصى به)
+
+تقود المهارة [`next-cache-components-adoption`](/docs/app/guides/ai-agents#next-cache-components-adoption) هذا الترحيل مع وكيل برمجة، ميزةً بعد ميزة، مع التوقف للمراجعة عند حدود كل ميزة. وهي تدعم وضعين:
+
+- **تدريجي.** يفتح طلب سحب (PR) آليًا واحدًا يُخرج كل المسارات من التحقق، ثم يسلّم كل ميزة في طلب سحب لاحق. وهذا يؤتمت سير [الاعتماد التدريجي](#adopting-incrementally) أدناه.
+- **مباشر.** يتبنّى كل المسارات في مكانها على فرع واحد.
+
+ثبّت المهارة:
+
+```bash filename="Terminal"
+npx skills add vercel/next.js --skill next-cache-components-adoption
+```
+
+ثم أعطِ الوكيل هذا الموجّه النصي (prompt):
+
+```prompt
+Adopt Cache Components in this project using the next-cache-components-adoption skill.
+```
+
+## أو رحّل يدويًا
+
+يتبع ترحيل تطبيق قائم يدويًا بضع خطوات، بالترتيب:
+
+1. [فعّل Cache Components](#enable-cache-components) في `next.config.ts`.
+2. حدّد نهجك: حوّل كل المسارات الآن، أو [تبنَّ التغيير تدريجيًا](#adopting-incrementally) بأن [تُخرج المسارات من التحقق](#opting-out-of-validation) أولًا ثم تحوّلها واحدًا تلو الآخر.
+3. [اتبع أخطاء التحقق وملاحظاته](#following-validation) التي يعرضها، مستبدلًا كل إعداد لمقطع مسار بما يكافئه في Cache Components، ومخزّنًا مؤقتًا البيانات غير المخزّنة باستخدام [`use cache`](/docs/app/api-reference/directives/use-cache) أو مغلّفًا بيانات وقت التشغيل بـ [`<Suspense>`](https://react.dev/reference/react/Suspense). وتغطي الأقسام أدناه، مفتاحًا مفتاحًا، كل إعداد وكل واجهة API.
+
+يستمر التخزين المؤقت الحالي عبر `fetch` و`unstable_cache` في العمل. وترحيل `unstable_cache` اختياري ويمكن أن يتم لاحقًا.
+
+لبعض الأجزاء خطواتها الخاصة:
+
+- للمسارات ذات المعاملات الديناميكية، اتبع إرشادات [`generateStaticParams`](#generatestaticparams-and-dynamicparams).
+- وللبيانات الوصفية، اتبع إرشادات [`generateMetadata` و`generateViewport`](#generatemetadata-and-generateviewport).
+
+تغطي الأقسام أدناه كل إعداد وكل واجهة API وما ينبغي فعله بها في ظل Cache Components.
+
+## فعّل Cache Components
+
+يتطلب Cache Components الإصدار 16 من Next.js. وإذا كنت تستخدم Next.js 15 أو أقدم، فابدأ بالترقية باتباع [دليل الترقية إلى الإصدار 16](/docs/app/guides/upgrading/version-16). وإذا كنت قادمًا من إصدار أقدم، فمرّ على [أدلة الترقية](/docs/app/guides/upgrading) لتصل إلى 16 قبل المتابعة.
+
+ثم فعّل الراية [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في `next.config.ts`:
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+}
+
+export default nextConfig
+```
+
+> **معلومة مفيدة**: إذا كنت تستخدم `experimental.dynamicIO` أو `experimental.useCache`، فإن `cacheComponents` تحلّ محلهما. راجع [دليل الترقية إلى الإصدار 16](/docs/app/guides/upgrading/version-16#experimentaldynamicio-and-experimentalusecache).
+
+بعد تفعيل الراية، ستُظهر مقاطع المسار التي ما زالت تصدّر `dynamic` أو `revalidate` أو `fetchCache` خطأً. ابدأ باستبدال هذه الإعدادات. وتشرح الأقسام أدناه ما ينبغي فعله مع كل منها.
+
+## الإخراج من التحقق
+
+تخبرك ملاحظة التحقق أو خطؤه بأن مسارًا لن يُصيَّر فورًا. عالجه باتباع التوصية: خزّن البيانات مؤقتًا باستخدام [`use cache`](/docs/app/api-reference/directives/use-cache) أو غلّفها بـ [`<Suspense>`](https://react.dev/reference/react/Suspense). وإذا لم تكن مستعدًا لمعالجته بعد، فاضبط الإعداد [`instant`](/docs/app/api-reference/file-conventions/route-segment-config/instant) على `false` في المقطع الذي أثاره (تخطيط layout أو صفحة أو فتحة متوازية)، ثم عد إليه لاحقًا.
+
+```tsx filename="app/dashboard/layout.tsx"
+export const instant = false
+```
+
+> **معلومة مفيدة**: `instant = false` يعلّم المقطع بأنه _مسموح له بالإعاقة_. وهو لا يجبر المسار على أن يكون ديناميكيًا، لذا يظل المسار القابل للعرض المسبق فعلًا يُسلّم هيكلًا ثابتًا (static shell). كما أنه لا يزيل أخطاء البناء الخاصة بالإدخال/الإخراج المتزامن: فاستدعاءات مثل `new Date()` و`Math.random()` و`crypto.randomUUID()` ما زالت تُفشل العرض المسبق. راجع [الاعتماد التدريجي](#adopting-incrementally).
+
+## الاعتماد التدريجي
+
+لست مضطرًا إلى ترحيل كل المسارات دفعة واحدة. يتيح لك `instant = false` أن تجعل التطبيق كله يُبنى ويعمل أولًا، ثم تحوّل المسارات واحدًا تلو الآخر:
+
+1. **فعّل الراية ورحّل كل إعداد لمقطع مسار.** اتبع الأقسام ذات الصلة أدناه: [`dynamic = "force-dynamic"`](#dynamic--force-dynamic) و[`dynamic = "force-static"`](#dynamic--force-static) و[`dynamic = "error"`](#dynamic--error) و[`revalidate`](#revalidate) و[`fetchCache`](#fetchcache). وللمسارات ذات المعاملات الديناميكية، اتبع أيضًا إرشادات [`generateStaticParams`](#generatestaticparams-and-dynamicparams). أما المسارات التي ما زالت تُصيَّر فورًا فلا تحتاج إلى أي عمل إضافي.
+2. **أخرج المسارات غير الجاهزة.** حيثما تظهر ملاحظة أو خطأ، اضبط `instant = false` على المقطع الذي أثارها. ولتنفيذ ذلك دفعة واحدة على التطبيق كله، شغّل أداة تعديل الشيفرة (codemod) [`cache-components-instant-false`](/docs/app/guides/upgrading/codemods#cache-components-instant-false)، التي تضيف الإخراج من التحقق إلى كل `page` و`layout` و`default` لم يعلن `instant` بعد:
+
+   ```bash filename="Terminal"
+   npx @next/codemod@canary cache-components-instant-false ./app
+   ```
+
+   > **معلومة مفيدة**: مرّر `./src/app` في مشروع يستخدم `src/`. المسار الخاطئ يعرض `0 ok` بدلًا من أن يفشل، لذا تحقق من عدد الملفات.
+
+   يستمر التطبيق في البناء والعمل، لكن مع تأجيل التحقق للمسارات التي أُخرجت منه.
+
+3. **أصلح أخطاء الإدخال/الإخراج المتزامن.** ضبط `instant = false` لا يزيل أخطاء العرض المسبق الخاصة بـ [`Date.now()` أو `new Date()`](/docs/messages/blocking-prerender-current-time) أو [`Math.random()`](/docs/messages/blocking-prerender-random) أو [واجهات التشفير (crypto)](/docs/messages/blocking-prerender-crypto). فللحصول على قيمة جديدة في أحد مكوّنات الخادم، غلّف المكوّن بـ `<Suspense>` و[انتظر `io()`](/docs/app/api-reference/functions/io) قبل القراءة. وخزّن القيمة مؤقتًا بدلًا من ذلك إذا أمكن مشاركتها. وإذا كان أحد مكوّنات العميل يقرأ القيمة أثناء التصيير، فـ[غلّفه بـ Suspense](/docs/messages/blocking-prerender-current-time-client#wrap-in-or-move-into-suspense).
+
+4. **حوّل مسارًا واحدًا في كل مرة.** أزل `instant = false` من مسار، ثم عالج ملاحظاته بتخزين البيانات مؤقتًا باستخدام [`use cache`](/docs/app/api-reference/directives/use-cache) أو بتغليف بيانات وقت التشغيل بـ [`<Suspense>`](https://react.dev/reference/react/Suspense). كرّر ذلك حتى لا يبقى أي مسار خارج التحقق.
+
+## اتباع التحقق
+
+يتحقق Cache Components من مساراتك أثناء التطوير ويعرض الأخطاء والملاحظات في طبقة التطوير (dev overlay). وبعضها يبدو هكذا، ويسمّي المكوّن المتأثر ويشير إلى الإصلاح:
+
+<FixCardGrid>
+  <FixCard
+    group="cache"
+    title="خزّن المكوّن أو البيانات مؤقتًا"
+    href="/docs/messages/blocking-prerender-dynamic#cache-the-component-or-data"
+    snippets={[
+      { text: 'async function Posts() {' },
+      { text: '  "use cache"', highlight: true },
+      { text: '  return <List items={…} />' },
+      { text: '}' },
+    ]}
+  />
+  <FixCard
+    group="stream"
+    title="غلّف بـ Suspense أو انقل إلى داخله"
+    href="/docs/messages/blocking-prerender-dynamic#wrap-in-or-move-into-suspense"
+    snippets={[
+      { text: '<Suspense fallback={…}>', highlight: true },
+      { text: '  <DataChild />' },
+      { text: '</Suspense>', highlight: true },
+    ]}
+  />
+</FixCardGrid>
+
+كل بطاقة قابلة للنقر وتفتح صفحة فيها أنماط وأمثلة شيفرة ومفاضلات. اعمل على الملاحظات والأخطاء حتى تختفي. ولمعرفة سير التحقق الكامل وأدوات DevTools والاختبار في CI، راجع [دليل التنقل الفوري](/docs/app/guides/instant-navigation).
+
+لا تظهر الملاحظات في استجابة HTTP. فالمسار المخالف يُرجع في التطوير `200` مع HTML مصيَّر. وتظهر الملاحظة فقط في طبقة التطوير أو في سجل خادم التطوير أو في [أداة MCP `get_errors`](/docs/app/guides/mcp). ولرؤيتها، اقرأ الطبقة (أو استعلم من MCP).
+
+## `dynamic = "force-dynamic"`
+
+**أزل الإعداد.** من دون Cache Components، كان `dynamic = 'force-dynamic'` يصيّر المسار كله عند كل طلب ويجعل طلبات `fetch` فيه غير مخزّنة مؤقتًا. ومع Cache Components، تُجلب البيانات غير المخزّنة مؤقتًا وتعمل [واجهات وقت الطلب (Request-time APIs)](/docs/app/glossary#request-time-apis) وقت الطلب أصلًا. ويعرض Next.js مسبقًا أي واجهة ثابتة أو مخزّنة مؤقتًا حولها.
+
+بعد إزالة الإعداد، [اتبع أي أخطاء تحقق أو ملاحظات](#following-validation) تظهر.
+
+```tsx filename="app/page.tsx" switcher
+// Before
+export const dynamic = 'force-dynamic'
+
+export default function Page() {
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+// Before
+export const dynamic = 'force-dynamic'
+
+export default function Page() {
+  return <div>...</div>
+}
+```
+
+```tsx filename="app/page.tsx" switcher
+// After
+export default function Page() {
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+// After
+export default function Page() {
+  return <div>...</div>
+}
+```
+
+## `dynamic = "force-static"`
+
+**أزل الإعداد، ثم اجعل تخزينه المؤقت صريحًا.** من دون Cache Components، كان `dynamic = 'force-static'` يُجبر المسار على العرض المسبق، ويخزّن بياناته مؤقتًا، ويجعل `cookies()` و`headers()` و`useSearchParams()` تُرجع قيمًا فارغة.
+
+خزّن مؤقتًا البيانات التي ينبغي إعادة استخدامها باستخدام [`use cache`](/docs/app/api-reference/directives/use-cache) مع [`cacheLife`](/docs/app/api-reference/functions/cacheLife) مناسب. وبعد إزالة الإعداد، تقرأ واجهات وقت الطلب القيم الفعلية للطلب. أزل هذه التبعيات إذا كان لا بد أن يبقى المسار معروضًا مسبقًا بالكامل.
+
+```tsx filename="app/page.tsx" switcher
+// Before
+export const dynamic = 'force-static'
+
+export default async function Page() {
+  const data = await fetch('https://api.example.com/data')
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+// Before
+export const dynamic = 'force-static'
+
+export default async function Page() {
+  const data = await fetch('https://api.example.com/data')
+  return <div>...</div>
+}
+```
+
+```tsx filename="app/page.tsx" switcher
+import { cacheLife } from 'next/cache'
+
+// After
+export default async function Page() {
+  'use cache'
+  cacheLife('max')
+  const data = await fetch('https://api.example.com/data')
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+import { cacheLife } from 'next/cache'
+
+// After
+export default async function Page() {
+  'use cache'
+  cacheLife('max')
+  const data = await fetch('https://api.example.com/data')
+  return <div>...</div>
+}
+```
+
+### فرض مخرجات ثابتة
+
+> **معلومة مفيدة**: `ensureStatic` متاحة في Next.js 16.4 وما بعده. هذه الخطوة اختيارية. أضفها فقط إذا ظل للمسار متطلب مخرجات ثابتة بعد الترحيل.
+
+لاشتراط أن يكون المسار ثابتًا بالكامل، أضف [`ensureStatic = 'navigation'`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic#navigation) بعد ترحيل تخزينه المؤقت:
+
+```tsx filename="app/page.tsx" switcher
+export const ensureStatic = 'navigation'
+```
+
+```jsx filename="app/page.js" switcher
+export const ensureStatic = 'navigation'
+```
+
+وعلى خلاف `dynamic = 'force-static'`، لا تجعل `ensureStatic` واجهات وقت الطلب تُرجع قيمًا فارغة. بل تُبلغ عن خطأ إذا كان عمل الخادم الخاص بالطلب يمنع عرض المسار مسبقًا. وإذا كان المطلوب أن يبقى ثابتًا هو App Shell فقط أو الجلب المسبق لكل رابط، فاختر مستوى أقل صرامة. راجع [إبقاء الصفحات ثابتة](/docs/app/guides/keeping-pages-static).
+
+## `dynamic = "error"`
+
+**أزل الإعداد.** من دون Cache Components، كان `dynamic = 'error'` يشترط أن يُعرض المسار مسبقًا ويعامل طلبات `fetch` على أنها مخزّنة مؤقتًا افتراضيًا. ولم يكن يرفع خطأ إلا عندما تمنع بيانات غير مخزّنة أو إحدى واجهات وقت الطلب العرض المسبق.
+
+بعد إزالة الإعداد، لا يعود `fetch` يرث ذلك التخزين المؤقت الافتراضي. ولإبقاء سلوك التخزين المؤقت الحالي للمسار، غلّف تلك الطلبات بـ [`use cache`](/docs/app/api-reference/directives/use-cache) واضبط مدة بقائها باستخدام [`cacheLife`](/docs/app/api-reference/functions/cacheLife). وإذا لم يكن المسار يعتمد على ذلك السلوك الافتراضي، فلا حاجة إلى بديل.
+
+### فرض التحقق من الثبات
+
+> **معلومة مفيدة**: `ensureStatic` متاحة في Next.js 16.4 وما بعده. هذه الخطوة اختيارية. أضفها فقط إذا ظل للمسار متطلب مخرجات ثابتة بعد الترحيل.
+
+لاشتراط أن يكون المسار ثابتًا بالكامل، أضف [`ensureStatic = 'navigation'`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic#navigation) بعد جعل التخزين المؤقت للمسار صريحًا:
+
+```tsx filename="app/page.tsx" switcher
+export const ensureStatic = 'navigation'
+```
+
+```jsx filename="app/page.js" switcher
+export const ensureStatic = 'navigation'
+```
+
+استخدم مستوى أقل صرامة عندما يكون المطلوب أن يبقى ثابتًا هو App Shell فقط أو الجلب المسبق لكل رابط. راجع [إبقاء الصفحات ثابتة](/docs/app/guides/keeping-pages-static) لمعرفة كيف تختار المستوى.
+
+## `revalidate`
+
+**استبدل أوقات إعادة التحقق الأكبر من صفر بـ `cacheLife`.** من دون Cache Components، كان `revalidate` يضبط وقت إعادة التحقق الافتراضي لمسار كامل. ومع Cache Components، ضع [`use cache`](/docs/app/api-reference/directives/use-cache) حول البيانات أو الواجهة التي ينبغي تخزينها مؤقتًا، ثم اضبط مدة بقائها باستخدام [`cacheLife`](/docs/app/api-reference/functions/cacheLife).
+
+```tsx filename="app/page.tsx" switcher
+// Before
+export const revalidate = 3600 // 1 hour
+
+export default async function Page() {
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+// Before
+export const revalidate = 3600 // 1 hour
+
+export default async function Page() {
+  return <div>...</div>
+}
+```
+
+```tsx filename="app/page.tsx" switcher
+// After
+import { cacheLife } from 'next/cache'
+
+export default async function Page() {
+  'use cache'
+  cacheLife('hours')
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+// After
+import { cacheLife } from 'next/cache'
+
+export default async function Page() {
+  'use cache'
+  cacheLife('hours')
+  return <div>...</div>
+}
+```
+
+> **معلومة مفيدة**: إذا لم تطابق قيمة `revalidate` لديك أيًّا من ملفات إعداد التخزين المؤقت (profiles) المدمجة في [`cacheLife`](/docs/app/api-reference/functions/cacheLife) (`'seconds'` و`'minutes'` و`'hours'` و`'days'` و`'weeks'` و`'max'`)، فاختر الأقرب إليها أو عرّف [ملف إعداد مخصصًا](/docs/app/api-reference/functions/cacheLife#custom-cache-profiles) يتوافق مع أعرافك. ويمكنك أيضًا [إعادة تعريف ملف إعداد مدمج](/docs/app/api-reference/functions/cacheLife#overriding-the-default-cache-profiles)، بما في ذلك `default`، عندما لا تناسب مدده حاجات التخزين المؤقت في تطبيقك.
+
+أما في حالة `revalidate = 0`، فأزل الإعداد. فالبيانات غير المخزّنة مؤقتًا تُجلب أصلًا وقت الطلب مع Cache Components. وأبقِ البيانات خارج نطاق `use cache` عندما يجب أن تُجلب عند كل طلب.
+
+## `fetchCache`
+
+**أزل الإعداد واضبط التخزين المؤقت عند مصدر البيانات.** من دون Cache Components، كان `fetchCache` يغيّر الخيار `cache` أو يقيّده لكل طلب `fetch` في المسار. ومع Cache Components، تكون طلبات الجلب غير مخزّنة مؤقتًا ما لم تعمل داخل نطاق `use cache`.
+
+وفي حالات `default-cache` أو `only-cache` أو `force-cache`، غلّف البيانات التي ينبغي أن تبقى مخزّنة مؤقتًا بـ [`use cache`](/docs/app/api-reference/directives/use-cache). وفي حالات `default-no-store` أو `only-no-store` أو `force-no-store`، اترك البيانات خارج نطاق التخزين المؤقت. وإذا كان `force-no-store` قد تجاوز سابقًا خيار تخزين مؤقت صريحًا، فأزل ذلك الخيار أيضًا.
+
+```tsx filename="app/page.tsx" switcher
+// Before
+export const fetchCache = 'force-cache'
+```
+
+```jsx filename="app/page.js" switcher
+// Before
+export const fetchCache = 'force-cache'
+```
+
+```tsx filename="app/page.tsx" switcher
+// After
+export default async function Page() {
+  'use cache'
+  // All fetches here are cached
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+// After
+export default async function Page() {
+  'use cache'
+  // All fetches here are cached
+  return <div>...</div>
+}
+```
+
+## خيارات التخزين المؤقت في `fetch`
+
+**انقل الخيارين `cache` و`next` إلى `use cache`.**
+
+من دون Cache Components، تخزّن الطلب مؤقتًا باستخدام `cache: 'force-cache'` وتضبطه باستخدام `next: { revalidate, tags }`.
+
+ومع Cache Components، غلّف الجلب في دالة [`use cache`](/docs/app/api-reference/directives/use-cache). تُخزَّن عمليات الجلب داخل ذلك النطاق مؤقتًا تلقائيًا، ويتحوّل `revalidate` و`tags` إلى [`cacheLife`](/docs/app/api-reference/functions/cacheLife) و[`cacheTag`](/docs/app/api-reference/functions/cacheTag).
+
+```tsx filename="app/page.tsx" switcher
+// Before
+export default async function Page() {
+  const res = await fetch('https://api.example.com/data', {
+    cache: 'force-cache',
+    next: { revalidate: 3600, tags: ['data'] },
+  })
+  const data = await res.json()
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+// Before
+export default async function Page() {
+  const res = await fetch('https://api.example.com/data', {
+    cache: 'force-cache',
+    next: { revalidate: 3600, tags: ['data'] },
+  })
+  const data = await res.json()
+  return <div>...</div>
+}
+```
+
+```tsx filename="app/page.tsx" switcher
+// After
+import { cacheLife, cacheTag } from 'next/cache'
+
+async function getData() {
+  'use cache'
+  cacheLife('hours')
+  cacheTag('data')
+  const res = await fetch('https://api.example.com/data')
+  return res.json()
+}
+
+export default async function Page() {
+  const data = await getData()
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+// After
+import { cacheLife, cacheTag } from 'next/cache'
+
+async function getData() {
+  'use cache'
+  cacheLife('hours')
+  cacheTag('data')
+  const res = await fetch('https://api.example.com/data')
+  return res.json()
+}
+
+export default async function Page() {
+  const data = await getData()
+  return <div>...</div>
+}
+```
+
+لاحظ الفرق في الاستمرارية. فذاكرة البيانات المؤقتة (Data Cache) الخاصة بـ `fetch` تُبقي الاستجابات المخزّنة مؤقتًا عبر عمليات النشر وعبر النسخ التي تعمل بلا خادم (serverless).
+
+أما `use cache` فتستخدم افتراضيًا التخزين في الذاكرة، لذا تُحذف إدخالاتها عندما تُنهى النسخة. استخدم [`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote) أو [معالج ذاكرة مؤقتة (cache handler)](/docs/app/api-reference/config/next-config-js/cacheHandlers) لتخزين يبقى بعد إنهاء النسخة. ومع التخزين الدائم، يمكن للإدخالات أيضًا [أن تبقى عبر عمليات النشر](/docs/app/api-reference/directives/use-cache-remote#persistence-across-deploys) ما دامت شيفرة الدالة المخزّنة مؤقتًا لم تتغير.
+
+## `unstable_cache`
+
+**لا يلزم أي تغيير.**
+
+يستمر `unstable_cache` في العمل مع Cache Components. يمكنك تركه في مكانه وترحيله لاحقًا.
+
+وإذا اخترت ترحيلها، فحوّل الدالة المغلَّفة إلى دالة تحمل التوجيه (directive) `'use cache'`. يُشتق مفتاح الذاكرة المؤقتة تلقائيًا من الوسائط، لذا لم تعد مصفوفة أجزاء المفتاح مطلوبة، ويقابل الكائن `options` كلًّا من [`cacheLife`](/docs/app/api-reference/functions/cacheLife) و[`cacheTag`](/docs/app/api-reference/functions/cacheTag).
+
+```tsx filename="app/lib/data.ts" switcher
+// Before
+import { unstable_cache } from 'next/cache'
+import { db } from '@/lib/db'
+
+export const getUser = unstable_cache(
+  async (id: string) => {
+    return db.query.users.findFirst({ where: eq(users.id, id) })
+  },
+  ['user'], // cache key prefix
+  { tags: ['users'], revalidate: 3600 }
+)
+```
+
+```js filename="app/lib/data.js" switcher
+// Before
+import { unstable_cache } from 'next/cache'
+import { db } from '@/lib/db'
+
+export const getUser = unstable_cache(
+  async (id) => {
+    return db.query.users.findFirst({ where: eq(users.id, id) })
+  },
+  ['user'], // cache key prefix
+  { tags: ['users'], revalidate: 3600 }
+)
+```
+
+```tsx filename="app/lib/data.ts" switcher
+// After
+import { cacheLife, cacheTag } from 'next/cache'
+import { db } from '@/lib/db'
+
+export async function getUser(id: string) {
+  'use cache'
+  cacheLife('hours')
+  cacheTag('users')
+  return db.query.users.findFirst({ where: eq(users.id, id) })
+}
+```
+
+```js filename="app/lib/data.js" switcher
+// After
+import { cacheLife, cacheTag } from 'next/cache'
+import { db } from '@/lib/db'
+
+export async function getUser(id) {
+  'use cache'
+  cacheLife('hours')
+  cacheTag('users')
+  return db.query.users.findFirst({ where: eq(users.id, id) })
+}
+```
+
+وكما هو الحال مع ذاكرة البيانات المؤقتة الخاصة بـ `fetch`، يُبقي `unstable_cache` القيم المخزّنة مؤقتًا عبر عمليات النشر والنسخ التي تعمل بلا خادم. أما مع `use cache`، فتتطلب الاستمرارية نفسها تخزينًا دائمًا. راجع [خيارات التخزين المؤقت في `fetch`](#fetch-cache-options) أعلاه لتفاصيل التخزين.
+
+## `React.cache`
+
+**لا تغيير عادةً.** يستمر `React.cache` في إزالة التكرار بين الاستدعاءات المتطابقة داخل عملية تصيير React واحدة.
+
+لكن لكل دالة ذاكرة مؤقتة (Cache Function) نطاق ذاكرة React مؤقتة معزولًا. فالاستدعاءات الصادرة من دوال ذاكرة مؤقتة منفصلة لا تتشارك نتيجة `React.cache`، كما في حالة أن تجلب إحدى هذه الدوال البيانات مسبقًا وتستهلكها دالة أخرى.
+
+وعندما تقرأ دالة مساعدة بيانات الطلب ويجب أن تتشارك الاستدعاءات المتطابقة العمل عبر نطاقات دوال الذاكرة المؤقتة، فاستبدل غلاف React بـ [`'use cache: private'`](/docs/app/api-reference/directives/use-cache-private). وإذا كانت الدالة تحتاج فقط إلى إزالة التكرار على مستوى الطلب، فاستخدم `cacheLife({ stale: Infinity })` كي لا تخفض مدة الصلاحية (stale time) للمسار. ولا تُخزَّن نتائج دوال الذاكرة المؤقتة الخاصة (Private) في ذاكرة مؤقتة على الخادم عبر طلبات الإنتاج.
+
+## إعادة التحقق عند الطلب (`revalidateTag` و`revalidatePath` و`updateTag`)
+
+ما زال الإبطال عند الطلب يعمل بوسم البيانات المخزّنة مؤقتًا وإنهاء صلاحيتها بعد حدث ما. ضع الوسم على البيانات باستخدام [`cacheTag`](/docs/app/api-reference/functions/cacheTag) داخل دالة `use cache` بدلًا من الخيار `next.tags` في `fetch`، ثم اختر واجهة الإبطال حسب السلوك الذي تريده:
+
+- [`updateTag`](/docs/app/api-reference/functions/updateTag): لتعديلات البيانات التي يجب أن يرى المستخدم نتيجتها فورًا (أي أن يقرأ ما كتبه بنفسه، read-your-own-writes). وعند استدعائها من إجراء خادم (Server Action)، تُنهي صلاحية الوسم فينتظر الطلب التالي بيانات جديدة بدلًا من تقديم محتوى قديم.
+- [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag): لنمط stale-while-revalidate. ملف إعداد التخزين المؤقت **مطلوب** وسيطًا ثانيًا، فمثلًا استخدم `'max'` لتقديم البيانات المخزّنة مؤقتًا بينما تُحدَّث في الخلفية. وتعمل في إجراءات الخادم ومعالجات المسار (Route Handlers).
+- [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath): دون تغيير عن نموذج التخزين المؤقت السابق.
+
+لا يقتصر `updateTag` على Cache Components (فهو يعمل أيضًا مع نموذج التخزين المؤقت السابق)، لكن الترحيل وقت مناسب لاعتماده. وبعد تعديل البيانات في إجراء خادم، استخدمه عندما ينبغي أن يرى المستخدم تغييره فورًا.
+
+```tsx filename="app/actions.ts" switcher
+'use server'
+import { updateTag } from 'next/cache'
+
+export async function createPost(formData: FormData) {
+  // Create the post, then show it immediately on the next request
+  updateTag('posts')
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+import { updateTag } from 'next/cache'
+
+export async function createPost(formData) {
+  // Create the post, then show it immediately on the next request
+  updateTag('posts')
+}
+```
+
+> **معلومة مفيدة**: لا يمكن استدعاء `updateTag` إلا من إجراء خادم؛ واستدعاؤها في مكان آخر يرمي خطأً. وفي معالجات المسار أو الـ webhooks، استخدم `revalidateTag` مع ملف إعداد للتخزين المؤقت.
+
+مرّر `'max'` وسيطًا ثانيًا إلى `revalidateTag` لإنهاء صلاحية الوسم وفق سلوك stale-while-revalidate:
+
+```tsx filename="app/api/webhook/route.ts" switcher
+// Before
+import { revalidateTag } from 'next/cache'
+
+export async function POST() {
+  revalidateTag('posts')
+  return Response.json({ ok: true })
+}
+```
+
+```js filename="app/api/webhook/route.js" switcher
+// Before
+import { revalidateTag } from 'next/cache'
+
+export async function POST() {
+  revalidateTag('posts')
+  return Response.json({ ok: true })
+}
+```
+
+```tsx filename="app/api/webhook/route.ts" switcher
+// After - Pass a cache profile
+import { revalidateTag } from 'next/cache'
+
+export async function POST() {
+  revalidateTag('posts', 'max')
+  return Response.json({ ok: true })
+}
+```
+
+```js filename="app/api/webhook/route.js" switcher
+// After - Pass a cache profile
+import { revalidateTag } from 'next/cache'
+
+export async function POST() {
+  revalidateTag('posts', 'max')
+  return Response.json({ ok: true })
+}
+```
+
+## `unstable_noStore`
+
+**غير لازم.** يُخرج `unstable_noStore` (`noStore()`) مكوّنًا من التخزين المؤقت. ومع Cache Components، لا يُخزَّن شيء مؤقتًا ما لم تضف `use cache`، لذا يمكنك إزالته. وإذا كان لا بد أن يعمل مكوّن وقت الطلب، فاستدعِ [`connection()`](/docs/app/api-reference/functions/connection) قبل العمل وغلّفه بـ `<Suspense>`.
+
+```tsx filename="app/page.tsx" switcher
+// Before
+import { unstable_noStore as noStore } from 'next/cache'
+
+export default async function Page() {
+  noStore()
+  const data = await db.query('...')
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+// Before
+import { unstable_noStore as noStore } from 'next/cache'
+
+export default async function Page() {
+  noStore()
+  const data = await db.query('...')
+  return <div>...</div>
+}
+```
+
+```tsx filename="app/page.tsx" switcher
+// After - uncached by default, just remove noStore()
+export default async function Page() {
+  const data = await db.query('...')
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+// After - uncached by default, just remove noStore()
+export default async function Page() {
+  const data = await db.query('...')
+  return <div>...</div>
+}
+```
+
+## `generateStaticParams` و`dynamicParams`
+
+يغيّر Cache Components طريقة تعامل [المسارات الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes) مع المعاملات (params).
+
+### يجب أن يُرجع `generateStaticParams` معاملًا واحدًا على الأقل
+
+**إرجاع مصفوفة فارغة يسبب الآن خطأً.** من دون Cache Components، كان إرجاع `[]` يؤجّل كل مسار إلى أول زيارة وقت التشغيل. ومع Cache Components، يجب أن يُرجع [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) معاملًا واحدًا على الأقل كي يتمكن Next.js من عرض المسار مسبقًا والتحقق من أنه ينتج [هيكلًا ثابتًا (static shell)](/docs/app/glossary#static-shell) غير فارغ. وتؤدي المصفوفة الفارغة إلى الخطأ [`empty-generate-static-params`](/docs/messages/empty-generate-static-params).
+
+أبقِ `generateStaticParams` وأرجع معاملًا حقيقيًا واحدًا على الأقل. فإزالة التصدير تُخرج المسار من ISR، فيصيّره Next.js عند كل طلب، حتى لو استخدم `use cache` للبيانات. اقرأ [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components) لتعرف كيف يعرض `generateStaticParams` المسارات الديناميكية مسبقًا وكيف تتصرف المسارات غير المدرجة.
+
+```tsx filename="app/blog/[slug]/page.tsx" switcher
+// Before - defer all paths to runtime
+export async function generateStaticParams() {
+  return []
+}
+```
+
+```jsx filename="app/blog/[slug]/page.js" switcher
+// Before - defer all paths to runtime
+export async function generateStaticParams() {
+  return []
+}
+```
+
+```tsx filename="app/blog/[slug]/page.tsx" switcher
+// After - return at least one param to prerender
+export async function generateStaticParams() {
+  const posts = await fetch('https://.../posts').then((res) => res.json())
+  return posts.slice(0, 1).map((post) => ({ slug: post.slug }))
+}
+```
+
+```jsx filename="app/blog/[slug]/page.js" switcher
+// After - return at least one param to prerender
+export async function generateStaticParams() {
+  const posts = await fetch('https://.../posts').then((res) => res.json())
+  return posts.slice(0, 1).map((post) => ({ slug: post.slug }))
+}
+```
+
+أما المسارات التي لا تُرجعها فتظل تُقدَّم وقت الطلب.
+
+> **معلومة مفيدة**: عندما تستخدم `generateStaticParams` دون الجلب المسبق الجزئي (Partial Prefetching)، انتظر `params` خارج `<Suspense>` للحفاظ على ISR للمسارات غير المدرجة. ولتقديم محتوى بديل (fallback) بينما يُصيَّر مسار غير مدرج، فعّل [الجلب المسبق الجزئي](/docs/app/api-reference/config/next-config-js/partialPrefetching) وانتظر `params` داخل `<Suspense>`. راجع [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components) للتفاصيل.
+
+### `dynamicParams` غير مدعومة
+
+أزل تصديرات `dynamicParams` عند تفعيل Cache Components. راجع [`dynamicParams` مع Cache Components](/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams#with-cache-components) لمعرفة كيفية التعامل مع المحتوى المفقود.
+
+### انتظر `params` داخل `<Suspense>`
+
+في المسارات التي لا تستخدم `generateStaticParams`، مرّر الوعد (promise) `params` إلى حدّ [`<Suspense>`](/docs/app/api-reference/file-conventions/loading) بدلًا من انتظاره في أعلى المكوّن. وهذا يتيح لـ Next.js أن يعرض مسبقًا هيكلًا ثابتًا بينما تبقى المعاملات مجهولة. أما في المسارات التي تستخدم `generateStaticParams`، فاتبع إرشادات ISR أعلاه.
+
+```tsx filename="app/blog/[slug]/page.tsx" switcher
+// Before - awaiting params at the top blocks the shell
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  return <Post slug={slug} />
+}
+```
+
+```jsx filename="app/blog/[slug]/page.js" switcher
+// Before - awaiting params at the top blocks the shell
+export default async function Page({ params }) {
+  const { slug } = await params
+  return <Post slug={slug} />
+}
+```
+
+```tsx filename="app/blog/[slug]/page.tsx" switcher
+import { Suspense } from 'react'
+
+// After - await inside Suspense so the shell can prerender
+export default function Page({ params }: PageProps<'/blog/[slug]'>) {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <Post params={params} />
+    </Suspense>
+  )
+}
+
+async function Post({ params }: Pick<PageProps<'/blog/[slug]'>, 'params'>) {
+  const { slug } = await params
+  // ...
+}
+```
+
+```jsx filename="app/blog/[slug]/page.js" switcher
+import { Suspense } from 'react'
+
+// After - await inside Suspense so the shell can prerender
+export default function Page({ params }) {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <Post params={params} />
+    </Suspense>
+  )
+}
+
+async function Post({ params }) {
+  const { slug } = await params
+  // ...
+}
+```
+
+تتبع خطّافات العميل التي تقرأ المسار نمط Suspense نفسه. فعندما يكون الـ pathname معروفًا بالكامل، تُحَلّ هذه الخطّافات أثناء العرض المسبق ولا تحتاج إلى حدّ. وعندما يعتمد الـ pathname على معاملات ديناميكية غير معروفة بعد، تُعلَّق الخطّافات (suspend) أينما كان موضع المكوّن. فمثلًا، يُعلَّق شريط التنقل أو مسار التنقل الهرمي (breadcrumb) في تخطيط مشترك أثناء توليد Next.js للهيكل الثابت لأي مسار تحته له معاملات ديناميكية. غلّف المكوّن الذي يقرأ الخطّاف بـ `<Suspense>` (وادفع القراءة إلى أصغر مكوّن طرفي ممكن كي يبقى الباقي معروضًا مسبقًا)، وإلا فشل البناء:
+
+- [`usePathname`](/docs/app/api-reference/functions/use-pathname)
+- [`useParams`](/docs/app/api-reference/functions/use-params)
+- [`useSelectedLayoutSegment`](/docs/app/api-reference/functions/use-selected-layout-segment)
+- [`useSelectedLayoutSegments`](/docs/app/api-reference/functions/use-selected-layout-segments)
+
+يحتاج الخطّاف [`useSearchParams`](/docs/app/api-reference/functions/use-search-params) دائمًا إلى حدّ `<Suspense>`، لأن معاملات البحث لا تُعرف إلا وقت الطلب. راجع [Next.js encountered URL data in a Client Component outside of Suspense](/docs/messages/blocking-prerender-client-hook) لمعرفة الحلول.
+
+## `cookies` و`headers` و`searchParams`
+
+**غلّف الوصول إلى بيانات وقت التشغيل بـ `<Suspense>`.** من دون Cache Components، تؤدي قراءة [`cookies()`](/docs/app/api-reference/functions/cookies) أو [`headers()`](/docs/app/api-reference/functions/headers) أو [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) إلى إدخال المسار كله في التصيير الديناميكي. ومع Cache Components، يؤدي الوصول إليها خارج حدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) إلى ظهور [ملاحظة **blocking-prerender-runtime**](/docs/messages/blocking-prerender-runtime). انقل الوصول إلى مكوّن مغلَّف بـ `<Suspense>` كي تُعرض بقية الصفحة مسبقًا هيكلًا ثابتًا ويُبثّ الجزء الديناميكي وقت الطلب.
+
+```tsx filename="app/page.tsx" switcher
+import { cookies } from 'next/headers'
+
+// Before - reading cookies at the top makes the whole route dynamic
+export default async function Page() {
+  const theme = (await cookies()).get('theme')?.value
+  return <Dashboard theme={theme} />
+}
+```
+
+```jsx filename="app/page.js" switcher
+import { cookies } from 'next/headers'
+
+// Before - reading cookies at the top makes the whole route dynamic
+export default async function Page() {
+  const theme = (await cookies()).get('theme')?.value
+  return <Dashboard theme={theme} />
+}
+```
+
+```tsx filename="app/page.tsx" switcher
+import { cookies } from 'next/headers'
+import { Suspense } from 'react'
+
+// After - the page prerenders; only Dashboard streams at request time
+export default function Page() {
+  return (
+    <Suspense fallback={<p>Loading...</p>}>
+      <Dashboard />
+    </Suspense>
+  )
+}
+
+async function Dashboard() {
+  const theme = (await cookies()).get('theme')?.value
+  // ...
+}
+```
+
+```jsx filename="app/page.js" switcher
+import { cookies } from 'next/headers'
+import { Suspense } from 'react'
+
+// After - the page prerenders; only Dashboard streams at request time
+export default function Page() {
+  return (
+    <Suspense fallback={<p>Loading...</p>}>
+      <Dashboard />
+    </Suspense>
+  )
+}
+
+async function Dashboard() {
+  const theme = (await cookies()).get('theme')?.value
+  // ...
+}
+```
+
+تتلقى صفحتك `params` و`searchParams` كخصائص (props)، وكلاهما وعد (promise). طبّق النمط نفسه: مرّر الوعد مباشرةً إلى المكوّن المغلَّف بـ `<Suspense>` كخاصية وانتظره (`await`) هناك، بدلًا من أعلى الصفحة. ويمكنك أيضًا فكّ الوعد في مكانه باستخدام `.then()` وتمرير قيمة عادية إلى الأسفل؛ راجع [البث (Streaming)](/docs/app/guides/streaming#push-dynamic-access-down) لنمط مشابه.
+
+```tsx filename="app/page.tsx" switcher
+import { Suspense } from 'react'
+
+export default function Page({ searchParams }: PageProps<'/'>) {
+  return (
+    <Suspense fallback={<p>Loading...</p>}>
+      <Results searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function Results({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
+  const { query } = await searchParams
+  // ...
+}
+```
+
+```jsx filename="app/page.js" switcher
+import { Suspense } from 'react'
+
+export default function Page({ searchParams }) {
+  return (
+    <Suspense fallback={<p>Loading...</p>}>
+      <Results searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function Results({ searchParams }) {
+  const { query } = await searchParams
+  // ...
+}
+```
+
+> **معلومة مفيدة**: عندما تتحكم قيمة ملف تعريف ارتباط (cookie) أو ترويسة في سمة على العنصر `<html>` في التخطيط الجذر (`lang` أو `dir` أو `data-theme` وغيرها)، فإن قراءتها على الخادم تجعل الشجرة الفرعية كلها مرتبطة بالطلب، فلا يوجد ابن يمكن تغليفه بـ `<Suspense>`. أما وسم `<script>` مضمّن في `<head>` يضبط السمة قبل الرسم فيُبقي الهيكل ثابتًا؛ راجع [منع الوميض قبل الترطيب (hydration)](/docs/app/guides/preventing-flash-before-hydration) لمعرفة النمط.
+
+## معالجات المسار (`GET`)
+
+**استبدل `dynamic = 'force-static'` و`revalidate` بـ `use cache` و`cacheLife`.**
+
+مع Cache Components، تتبع [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) من نوع `GET` النموذج نفسه المتبع في الصفحات: فهي تُعرض مسبقًا عندما لا تصل إلى بيانات غير مخزّنة مؤقتًا أو بيانات وقت التشغيل. أزل الإعدادين `dynamic` و`revalidate` وانقل الوصول إلى البيانات التي ينبغي تخزينها مؤقتًا إلى دالة منفصلة موسومة بـ `use cache`. واضبط وقت إعادة التحقق لها باستخدام [`cacheLife`](/docs/app/api-reference/functions/cacheLife). لا يمكن تطبيق التوجيه على التصدير `GET` نفسه، لذا يستدعي المعالج دالة مساعدة مخزّنة مؤقتًا.
+
+> **معلومة مفيدة**: بعد إزالة `dynamic = 'force-static'`، تأكد من أن المعالج ما زال يُعرض مسبقًا بالتحقق من أنه موسوم بـ `○` (Static) في جدول المسارات الذي تطبعه `next build`. أما المعالج الذي ما زال ينفّذ عملًا غير مخزّن مؤقتًا، مثل `fetch` أو استعلام قاعدة بيانات أو [قيمة عشوائية أو طابع زمني](/docs/app/getting-started/caching#random-values-and-timestamps)، فيعمل عند كل طلب بدلًا من ذلك، ولا يُبلغ البناء عن خطأ.
+
+```ts filename="app/api/products/route.ts" switcher
+// Before
+export const dynamic = 'force-static'
+
+export async function GET() {
+  const products = await db.query('SELECT * FROM products')
+  return Response.json(products)
+}
+```
+
+```js filename="app/api/products/route.js" switcher
+// Before
+export const dynamic = 'force-static'
+
+export async function GET() {
+  const products = await db.query('SELECT * FROM products')
+  return Response.json(products)
+}
+```
+
+```ts filename="app/api/products/route.ts" switcher
+// After
+import { cacheLife } from 'next/cache'
+
+export async function GET() {
+  const products = await getProducts()
+  return Response.json(products)
+}
+
+async function getProducts() {
+  'use cache'
+  cacheLife('hours')
+  return db.query('SELECT * FROM products')
+}
+```
+
+```js filename="app/api/products/route.js" switcher
+// After
+import { cacheLife } from 'next/cache'
+
+export async function GET() {
+  const products = await getProducts()
+  return Response.json(products)
+}
+
+async function getProducts() {
+  'use cache'
+  cacheLife('hours')
+  return db.query('SELECT * FROM products')
+}
+```
+
+> **معلومة مفيدة**: قراءة بيانات غير مخزّنة مؤقتًا أو بيانات وقت التشغيل في معالج `GET` تُلغي العرض المسبق عن طريق **الرمي (throwing)**. وأي `try/catch` موجود لديك حول عمليات أخرى سيلتقط هذا الإلغاء. وإذا كانت كتلة `catch` تسجّل الخطأ، فإنها تضيف ضجيجًا إلى مخرجات البناء. اضبط `experimental.hideLogsAfterAbort: true` لإخفاء السجلات الصادرة بعد الإلغاء.
+
+### ملفات Sitemap التي تقرأ الوقت الحالي أو قيمًا عشوائية
+
+**أضف `use cache` و`cacheLife` إلى دالة `sitemap` تضبط `lastModified` باستخدام `new Date()`.**
+
+على خلاف التصدير `GET`، تقبل الدالة `sitemap` في ملف [`sitemap.js`](/docs/app/api-reference/file-conventions/metadata/sitemap) التوجيه `use cache` مباشرةً، لذا اجعل الدالة `async` وأضف التوجيه إليها. راجع [العرض المسبق لـ sitemap مع Cache Components](/docs/app/api-reference/file-conventions/metadata/sitemap#prerendering-with-cache-components) للاطلاع على مثال.
+
+قبل Cache Components، كان sitemap الذي يقرأ الوقت الحالي يُعرض مسبقًا وقت البناء. ومع Cache Components ودون التوجيه، يُولَّد sitemap عند كل طلب، ولا يُبلغ البناء عن خطأ. وينطبق الأمر نفسه على [القيم العشوائية والطوابع الزمنية](/docs/app/getting-started/caching#random-values-and-timestamps) الأخرى، مثل `Math.random()` و`crypto.randomUUID()`. وللتأكد من النتيجة، افحص جدول المسارات الذي تطبعه `next build`، حيث يُوسَم sitemap المعروض مسبقًا بـ `○` (Static).
+
+## `generateMetadata` و`generateViewport`
+
+**خزّن البيانات الخارجية مؤقتًا باستخدام `use cache`، أو علّم الصفحات التي تقصد أن تكون ديناميكية.** في ظل Cache Components، تتبع [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata) و[`generateViewport`](/docs/app/api-reference/functions/generate-viewport) القواعد نفسها المتبعة في المكوّنات. فإذا قرأتا بيانات وقت التشغيل (`cookies()` أو `headers()` أو `params` أو `searchParams`) أو جلبتا بيانات غير مخزّنة مؤقتًا بينما بقية الصفحة قابلة للعرض المسبق، يرفع Next.js خطأً كي يكون الاختيار صريحًا. وإذا كانت البيانات الوصفية تعتمد على بيانات خارجية لكنها ليست من بيانات وقت التشغيل، فأضف `use cache`.
+
+```tsx filename="app/page.tsx" switcher
+// Before
+export async function generateMetadata() {
+  const { title, description } = await db.query('site-metadata')
+  return { title, description }
+}
+```
+
+```tsx filename="app/page.tsx" switcher
+// After - cache external data
+export async function generateMetadata() {
+  'use cache'
+  const { title, description } = await db.query('site-metadata')
+  return { title, description }
+}
+```
+
+وإذا كانت البيانات الوصفية تحتاج فعلًا إلى بيانات وقت التشغيل، فلا يمكنك تغليف `generateMetadata` بـ `<Suspense>`. بدلًا من ذلك، أضف مكوّن علامة ديناميكية إلى الصفحة كي يستمر عرض المحتوى الثابت مسبقًا بينما تُبثّ البيانات الوصفية.
+
+```tsx filename="app/page.tsx" switcher
+import { Suspense } from 'react'
+import { connection } from 'next/server'
+
+export async function generateMetadata() {
+  // reads runtime data
+  return { title: 'Personalized Title' }
+}
+
+async function DynamicMarker() {
+  return (
+    <Suspense fallback={null}>
+      <Connection />
+    </Suspense>
+  )
+}
+
+async function Connection() {
+  await connection()
+  return null
+}
+
+export default function Page() {
+  return (
+    <>
+      <article>Static content</article>
+      <DynamicMarker />
+    </>
+  )
+}
+```
+
+لا تعرض العلامة أي واجهة، لذا تستخدم [محتوى بديلًا فارغًا](/docs/app/guides/streaming#choosing-a-fallback).
+
+راجع [`generateMetadata` مع Cache Components](/docs/app/api-reference/functions/generate-metadata#with-cache-components) و[`generateViewport` مع Cache Components](/docs/app/api-reference/functions/generate-viewport#with-cache-components) لمعرفة المجموعة الكاملة من خيارات الإصلاح والمفاضلات.
+
+## `runtime = 'edge'`
+
+**أزل التصدير `runtime`.** يتطلب Cache Components بيئة تشغيل Node.js، وهي الافتراضية، ولا يدعم [إعداد مقطع المسار `runtime`](/docs/app/api-reference/file-conventions/route-segment-config/runtime). أزل التصدير حتى لو كان مضبوطًا على `runtime = 'nodejs'`. وإذا كان المسار يستخدم التصدير `runtime = 'edge'` [المهمل](/docs/messages/edge-runtime-deprecated)، فأزله واستخدم [Proxy](/docs/app/api-reference/file-conventions/proxy) عندما تحتاج إلى سلوك الحافة (edge).
+
+## `experimental_ppr`
+
+**أُزيلت. فعّل `cacheComponents` بدلًا منها.** يزيل Next.js 16 راية العرض المسبق الجزئي (Partial Prerendering) التجريبية (`experimental.ppr`) وإعداد مقطع المسار `experimental_ppr`. وأصبح العرض المسبق الجزئي الآن جزءًا من [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، لذا أزل `experimental.ppr` من `next.config` و`experimental_ppr` من مقاطعك. وتزيل [أداة تعديل الشيفرة (codemod)](/docs/app/guides/upgrading/codemods#remove-experimental_ppr-route-segment-config-from-app-router-pages-and-layouts) إعداد المقطع نيابةً عنك.
+
+```tsx filename="app/page.tsx" switcher
+// Before - no longer needed
+export const experimental_ppr = true
+
+export default function Page() {
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+// Before - no longer needed
+export const experimental_ppr = true
+
+export default function Page() {
+  return <div>...</div>
+}
+```
+
+```tsx filename="app/page.tsx" switcher
+// After - remove it; cacheComponents enables Partial Prerendering
+export default function Page() {
+  return <div>...</div>
+}
+```
+
+```jsx filename="app/page.js" switcher
+// After - remove it; cacheComponents enables Partial Prerendering
+export default function Page() {
+  return <div>...</div>
+}
+```
+
+## الحفاظ على حالة الواجهة
+
+**تستمر حالة المكوّنات الآن عبر التنقلات.** مع Cache Components، يحافظ Next.js على المسارات باستخدام مكوّن React [`<Activity>`](https://react.dev/reference/react/Activity) في وضع [`"hidden"`](https://react.dev/reference/react/Activity#activity) بدلًا من إزالتها (unmount). وتُنظَّف التأثيرات (Effects) ويُعاد تشغيلها على نحو طبيعي، لكن قيم `useState` ومدخلات النماذج وموضع التمرير لم تعد تُعاد إلى حالتها الأولى عند الانتقال بعيدًا ثم العودة.
+
+وإذا كانت شيفرتك تعتمد على الإزالة لمسح الحالة، فقد تحتاج إلى إضافة منطق إعادة ضبط صريح:
+
+- **القوائم المنسدلة والنوافذ المنبثقة**: تبقى مفتوحة عند الرجوع. أغلقها في دالة تنظيف الخطّاف `useLayoutEffect`.
+- **مربعات الحوار ذات منطق التهيئة**: التأثيرات التي تعتمد على حالة مربع الحوار (مثل نقل التركيز إلى حقل إدخال) لن يُعاد تشغيلها إذا حُفظت الحالة. استنتج حالة مربع الحوار من عنوان URL بدلًا من ذلك.
+- **النماذج بعد الإرسال**: تبقى قيم الحقول ونتائج `useActionState` (رسائل النجاح/الخطأ) عند العودة. أعد ضبطها في معالج الإرسال أو إجراء المستخدم متى أمكن، وإلا فاستخدم تأثير تنظيف.
+
+راجع [الحفاظ على حالة الواجهة عبر التنقلات](/docs/app/guides/preserving-ui-state) للاطلاع على أمثلة مفصلة لكل نمط.

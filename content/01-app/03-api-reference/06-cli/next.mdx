@@ -1,0 +1,484 @@
+---
+title: next CLI
+description: تعرّف على كيفية تشغيل تطبيقك وبنائه باستخدام واجهة سطر الأوامر في Next.js.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+تتيح لك واجهة سطر الأوامر (CLI) في Next.js تطوير تطبيقك وبناءه وتشغيله، وغير ذلك.
+
+الاستخدام الأساسي:
+
+```bash package="pnpm"
+pnpm next [command] [options]
+```
+
+```bash package="npm"
+npx next [command] [options]
+```
+
+```bash package="yarn"
+yarn next [command] [options]
+```
+
+```bash package="bun"
+bunx next [command] [options]
+```
+
+> **معلومة مفيدة**: مع `npm run`، استخدم `--` قبل رايات CLI ليمرّرها npm إلى `next`. ولا حاجة إلى ذلك مع `pnpm` أو `yarn` أو `bun`.
+
+## المرجع
+
+الخيارات التالية متاحة:
+
+| الخيارات            | الوصف                              |
+| ------------------- | ---------------------------------- |
+| `-h` أو `--help`    | يعرض جميع الخيارات المتاحة         |
+| `-v` أو `--version` | يُخرج رقم إصدار Next.js            |
+
+### الأوامر
+
+الأوامر التالية متاحة:
+
+| الأمر                                                                          | الوصف                                                                                                         |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| [`dev`](#next-dev-options)                                                     | يشغّل Next.js في وضع التطوير مع الاستبدال الفوري للوحدات (HMR) والإبلاغ عن الأخطاء وغير ذلك. |
+| [`build`](#next-build-options)                                                 | ينشئ بناءً إنتاجيًا محسَّنًا لتطبيقك، ويعرض معلومات عن كل مسار.                                              |
+| [`start`](#next-start-options)                                                 | يشغّل Next.js في وضع الإنتاج. يجب تصريف التطبيق أولًا باستخدام `next build`.                                 |
+| [`info`](#next-info-options)                                                   | يطبع تفاصيل ذات صلة بالنظام الحالي يمكن استخدامها للإبلاغ عن أخطاء Next.js.                                  |
+| [`telemetry`](#next-telemetry-options)                                         | يتيح لك تفعيل جمع بيانات القياس عن بُعد المجهولة تمامًا في Next.js أو تعطيله.                                         |
+| [`typegen`](#next-typegen-options)                                             | يولّد تعريفات TypeScript للمسارات والصفحات والتخطيطات (layouts) ومعالجات المسار دون تشغيل بناء كامل.        |
+| [`upgrade`](#next-upgrade-options)                                             | يرقّي تطبيق Next.js الخاص بك إلى أحدث إصدار.                                                                 |
+| [`analyze`](#next-analyze-options)                                             | يحلّل مخرجات الحزم باستخدام Turbopack. ولا ينتج ملفات بناء.                                                  |
+| [`experimental-request-insights`](#next-experimental-request-insights-options) | يفحص الجداول الزمنية للطلبات الأخيرة في App Router من خادم تطوير قيد التشغيل.                                |
+
+> **معلومة مفيدة**: تشغيل `next` دون أمر هو اختصار للأمر `next dev`.
+
+### خيارات `next dev`
+
+يشغّل `next dev` التطبيق في وضع التطوير مع الاستبدال الفوري للوحدات (HMR) والإبلاغ عن الأخطاء وغير ذلك.
+
+> **معلومة مفيدة**: يكتب `next dev` افتراضيًا في `.next/dev`. ويمكنك [تشغيل `next build` أثناء عمل خادم التطوير](/docs/app/guides/building#what-next-build-does).
+
+الخيارات التالية متاحة عند تشغيل `next dev`:
+
+| الخيار                                   | الوصف                                                                                                                                                |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-h, --help`                             | عرض جميع الخيارات المتاحة.                                                                                                                           |
+| `[directory]`                            | المجلد الذي يُبنى فيه التطبيق. إذا لم يُحدَّد، يُستخدم المجلد الحالي.                                                                                |
+| `--turbopack`                            | فرض تفعيل [Turbopack](/docs/app/api-reference/turbopack) (مفعّل افتراضيًا). متاح أيضًا بالاسم `--turbo`.                                             |
+| `--webpack`                              | استخدام Webpack المضمَّن بدلًا من أداة التحزيم [Turbopack](/docs/app/api-reference/turbopack) الافتراضية في التطوير.                                  |
+| `--custom-webpack`                       | استخدام [webpack المثبَّت في المشروع](/docs/app/guides/custom-webpack) في التطوير.                                                                   |
+| `-p` أو `--port <port>`                  | تحديد رقم المنفذ الذي يبدأ عليه التطبيق. الافتراضي: 3000، متغير البيئة: PORT                                                                         |
+| `-H` أو `--hostname <hostname>`          | تحديد اسم المضيف الذي يبدأ عليه التطبيق. مفيد لإتاحة التطبيق للأجهزة الأخرى على الشبكة. الافتراضي: 0.0.0.0                                           |
+| `--disable-source-maps`                  | تشغيل خادم التطوير دون الراية `--enable-source-maps` الخاصة بـ Node.js.                                                                               |
+| `--no-server-fast-refresh`               | تعطيل Fast Refresh من جهة الخادم لمسارات App Router التي تستخدم Turbopack وبيئة تشغيل Node.js.                                                        |
+| `--experimental-https`                   | تشغيل الخادم عبر HTTPS وتوليد شهادة موقَّعة ذاتيًا.                                                                                                  |
+| `--experimental-https-key <path>`        | مسار ملف مفتاح HTTPS.                                                                                                                                |
+| `--experimental-https-cert <path>`       | مسار ملف شهادة HTTPS.                                                                                                                                |
+| `--experimental-https-ca <path>`         | مسار ملف هيئة إصدار شهادات HTTPS (CA).                                                                                                                          |
+| `--experimental-upload-trace <traceUrl>` | يرسل جزءًا من بيانات التتبّع الخاصة بتصحيح الأخطاء إلى عنوان URL بعيد عبر HTTP.                                                                                                 |
+| `--experimental-cpu-prof`                | يفعّل تحليل أداء المعالج (CPU profiling) باستخدام أداة الفحص (inspector) في V8. تُحفظ ملفات التحليل في `.next-profiles/` عند الخروج.                                  |
+
+### خيارات `next build`
+
+ينشئ `next build` بناءً إنتاجيًا محسَّنًا لتطبيقك. وتعرض مخرجاته معلومات عن كل مسار. على سبيل المثال:
+
+```bash filename="Terminal"
+Route (app)
+┌ ○ /_not-found
+└ ƒ /products/[id]
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+```
+
+راجع [دليل البناء](/docs/app/guides/building) لتتعلم كيف تقرأ المخرجات، وتعرض المسارات الديناميكية مسبقًا، وتصحّح أخطاء البناء.
+
+الخيارات التالية متاحة للأمر `next build`:
+
+| الخيار                             | الوصف                                                                                                                                         |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-h, --help`                       | عرض جميع الخيارات المتاحة.                                                                                                                    |
+| `[directory]`                      | المجلد الذي يُبنى فيه التطبيق. إذا لم يُحدَّد، سيُستخدم المجلد الحالي.                                                                        |
+| `--turbopack`                      | فرض تفعيل [Turbopack](/docs/app/api-reference/turbopack) (مفعّل افتراضيًا). متاح أيضًا بالاسم `--turbo`.                                      |
+| `--webpack`                        | البناء باستخدام Webpack المضمَّن.                                                                                                             |
+| `--custom-webpack`                 | البناء باستخدام [webpack المثبَّت في المشروع](/docs/app/guides/custom-webpack).                                                                |
+| `--analyze`                        | توليد بيانات تحليل الحزم للمحلّل التفاعلي أثناء بناء Turbopack.                                                                               |
+| `-d` أو `--debug`                  | يفعّل مخرجات بناء أكثر تفصيلًا. ومع هذه الراية تظهر مخرجات بناء إضافية مثل قواعد إعادة الكتابة (rewrites) وإعادة التوجيه والترويسات.                          |
+| `--profile`                        | يفعّل [تحليل أداء React](https://react.dev/reference/react/Profiler) في الإنتاج.                                                       |
+| `--no-mangling`                    | يعطّل [تقصير الأسماء (mangling)](https://en.wikipedia.org/wiki/Name_mangling). قد يؤثر ذلك في الأداء، ولا ينبغي استخدامه إلا لأغراض تصحيح الأخطاء. |
+| `--experimental-app-only`          | يبني مسارات App Router فقط.                                                                                                                   |
+| `--experimental-build-mode [mode]` | يستخدم وضع بناء تجريبيًا. (الاختيارات: "compile" و"generate"، الافتراضي: "default")                                                           |
+| `--debug-prerender`                | تصحيح أخطاء العرض المسبق في التطوير.                                                                                                          |
+| `--debug-build-paths=<patterns>`   | بناء مسارات محددة فقط لأغراض تصحيح الأخطاء.                                                                                                   |
+| `--experimental-cpu-prof`          | يفعّل تحليل أداء المعالج (CPU profiling) باستخدام أداة الفحص (inspector) في V8. تُحفظ ملفات التحليل في `.next-profiles/` عند الخروج.                           |
+
+### خيارات `next start`
+
+يشغّل `next start` التطبيق في وضع الإنتاج. يجب تصريف التطبيق أولًا باستخدام [`next build`](#next-build-options).
+
+الخيارات التالية متاحة للأمر `next start`:
+
+| الخيار                                  | الوصف                                                                                                           |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `-h` أو `--help`                        | عرض جميع الخيارات المتاحة.                                                                                      |
+| `[directory]`                           | المجلد الذي يبدأ فيه التطبيق. إذا لم يُحدَّد أي مجلد، سيُستخدم المجلد الحالي.                                   |
+| `-p` أو `--port <port>`                 | تحديد رقم المنفذ الذي يبدأ عليه التطبيق. (الافتراضي: 3000، متغير البيئة: PORT)                                  |
+| `-H` أو `--hostname <hostname>`         | تحديد اسم المضيف الذي يبدأ عليه التطبيق (الافتراضي: 0.0.0.0).                                                   |
+| `--keepAliveTimeout <keepAliveTimeout>` | تحديد أقصى مدة انتظار بالمللي ثانية قبل إغلاق الاتصالات الخاملة.                            |
+| `--experimental-cpu-prof`               | يفعّل تحليل أداء المعالج (CPU profiling) باستخدام أداة الفحص (inspector) في V8. تُحفظ ملفات التحليل في `.next-profiles/` عند الخروج. |
+| `--experimental-new-server`             | يستخدم خادم Switchyard التجريبي. يتطلب ملفًا تنفيذيًا لـ Switchyard.                                            |
+
+لاستخدام Switchyard مع `output: 'standalone'`، شغّل `node .next/standalone/server.js --experimental-new-server`. ابنِ على نظام التشغيل ومعمارية المعالج نفسيهما اللذين تستهدفهما بيئة النشر. ينسخ Next.js إلى مخرجات standalone الملف التنفيذي لـ Switchyard الخاص بجهاز البناء فقط، إن وُجد. ولا يحتاج خادم Node.js الافتراضي إلى هذا الملف.
+
+### خيارات `next info`
+
+يطبع `next info` تفاصيل ذات صلة بالنظام الحالي يمكن استخدامها للإبلاغ عن أخطاء Next.js عند فتح [issue على GitHub](https://github.com/vercel/next.js/issues). وتشمل هذه المعلومات منصة نظام التشغيل ومعماريته وإصداره، والملفات التنفيذية (Node.js وnpm وYarn وpnpm)، وإصدارات الحزم (`next` و`react` و`react-dom`)، وغير ذلك.
+
+ينبغي أن تبدو المخرجات هكذا:
+
+```bash filename="Terminal"
+Operating System:
+  Platform: darwin
+  Arch: arm64
+  Version: Darwin Kernel Version 23.6.0
+  Available memory (MB): 65536
+  Available CPU cores: 10
+Binaries:
+  Node: 20.12.0
+  npm: 10.5.0
+  Yarn: 1.22.19
+  pnpm: 9.6.0
+Relevant Packages:
+  next: 15.0.0-canary.115 // Latest available version is detected (15.0.0-canary.115).
+  eslint-config-next: 14.2.5
+  react: 19.0.0-rc
+  react-dom: 19.0.0
+  typescript: 5.5.4
+Next.js Config:
+  output: N/A
+```
+
+الخيارات التالية متاحة للأمر `next info`:
+
+| الخيار           | الوصف                                          |
+| ---------------- | ---------------------------------------------- |
+| `-h` أو `--help` | عرض جميع الخيارات المتاحة                      |
+| `--verbose`      | يجمع معلومات إضافية لأغراض تصحيح الأخطاء.      |
+
+### خيارات `next telemetry`
+
+يجمع Next.js بيانات قياس عن بُعد **مجهولة تمامًا** عن الاستخدام العام. المشاركة في هذا البرنامج المجهول اختيارية، ويمكنك الانسحاب منه إذا كنت لا ترغب في مشاركة المعلومات.
+
+الخيارات التالية متاحة للأمر `next telemetry`:
+
+| الخيار       | الوصف                                   |
+| ------------ | --------------------------------------- |
+| `-h, --help` | عرض جميع الخيارات المتاحة.              |
+| `--enable`   | يفعّل جمع القياس عن بُعد في Next.js.    |
+| `--disable`  | يعطّل جمع القياس عن بُعد في Next.js.    |
+
+اعرف المزيد عن [القياس عن بُعد](/telemetry).
+
+### خيارات `next typegen`
+
+يولّد `next typegen` تعريفات TypeScript لمسارات تطبيقك دون إجراء بناء كامل. وهذا مفيد للإكمال التلقائي في بيئة التطوير المتكاملة (IDE) وللتحقق من الأنواع في CI عند استخدام المسارات.
+
+في السابق، كانت أنواع المسارات تُولَّد أثناء `next dev` أو `next build` فقط، ما يعني أن تشغيل `tsc --noEmit` مباشرةً لم يكن يتحقق من أنواع مساراتك. أما الآن فيمكنك توليد الأنواع بشكل مستقل والتحقق منها خارجيًا:
+
+```bash filename="Terminal"
+# Generate route types first, then validate with TypeScript
+next typegen && tsc --noEmit
+
+# Or in CI workflows for type checking without building
+next typegen && npm run type-check
+```
+
+الخيارات التالية متاحة للأمر `next typegen`:
+
+| الخيار        | الوصف                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| `-h, --help`  | عرض جميع الخيارات المتاحة.                                                                   |
+| `[directory]` | المجلد الذي تُولَّد فيه الأنواع. إذا لم يُحدَّد، سيُستخدم المجلد الحالي.                     |
+
+تُكتب ملفات المخرجات في `<distDir>/types` (عادةً `.next/types`). ويكتب `next dev` أنواعه الخاصة في `.next/dev/types`. وعندما لا يكون خادم `next dev` قيد التشغيل، يحذف `next typegen` المجلد `.next/dev/types` حتى لا تفشل عملية فحص الأنواع بسبب أنواع مسارات نُقلت أو حُذفت. ويعيد `next dev` توليدها عند بدء تشغيله.
+
+```bash filename="Terminal"
+next typegen
+# or for a specific app
+next typegen ./apps/web
+```
+
+بالإضافة إلى ذلك، يولّد `next typegen` الملف `next-env.d.ts`. نوصي بإضافة `next-env.d.ts` إلى ملف `.gitignore`.
+
+يُضمَّن الملف `next-env.d.ts` في ملف `tsconfig.json` الخاص بك، لإتاحة أنواع Next.js لمشروعك.
+
+للتأكد من وجود `next-env.d.ts` قبل فحص الأنواع، شغّل `next typegen`. كما يولّد الأمران `next dev` و`next build` الملف `next-env.d.ts`، لكن تشغيلهما لمجرد فحص الأنواع غالبًا غير مرغوب فيه، كما في بيئات CI/CD مثلًا.
+
+> **معلومة مفيدة**: يحمّل `next typegen` إعدادات Next.js الخاصة بك (`next.config.js` أو `next.config.mjs` أو `next.config.ts`) باستخدام مرحلة بناء الإنتاج. تأكد من توفر أي متغيرات بيئة وتبعيات مطلوبة ليتمكن من تحميل الإعدادات بشكل صحيح.
+
+### خيارات `next upgrade`
+
+يرقّي `next upgrade` تطبيق Next.js الخاص بك إلى أحدث إصدار.
+
+الخيارات التالية متاحة للأمر `next upgrade`:
+
+| الخيار                  | الوصف                                                                                                                                                                                                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-h, --help`            | عرض جميع الخيارات المتاحة.                                                                                                                                                                                                                                                                |
+| `[directory]`           | المجلد الذي يحتوي على تطبيق Next.js المراد ترقيته. إذا لم يُحدَّد، سيُستخدم المجلد الحالي.                                                                                                                                                                                                |
+| `--revision <revision>` | تحديد إصدار أو وسم (tag) من Next.js للترقية إليه (مثل `latest` أو `canary` أو `15.0.0`). والافتراضي هو قناة الإصدارات المثبَّتة لديك حاليًا.                                                                                                                                                |
+| `--verbose`             | عرض مخرجات مفصَّلة أثناء عملية الترقية.                                                                                                                                                                                                                                                   |
+| `--agent [type]`        | [الترقية باستخدام وكيل برمجة](/docs/app/guides/upgrading/agent-upgrade) باستخدام `security` أو `latest` أو `experimental-future`. والافتراضي هو [`experimental.agentUpgrade`](/docs/app/api-reference/config/next-config-js/agentUpgrade)، أو `security`. لا يمكن دمجه مع `--revision`.             |
+| `--ci [policy]`         | [إعداد ترقيات مجدولة على GitHub](/docs/app/guides/upgrading/agent-upgrade#run-scheduled-upgrades-on-github). يسألك عن `security` أو `latest` إن لم تحدّد سياسة، ويستخدم `security` عند تشغيله من وكيل برمجة. لا يمكن دمجه مع `--agent` أو `--revision`.                                     |
+
+### خيارات `next analyze`
+
+يحلّل `next analyze` مخرجات حزم تطبيقك باستخدام [Turbopack](/docs/app/api-reference/turbopack). يساعدك هذا الأمر على فهم حجم الحزم وتركيبها، بما في ذلك JavaScript وCSS وغيرها من الأصول. ولا ينتج هذا الأمر بناءً للتطبيق.
+
+```bash package="pnpm"
+pnpm next analyze
+```
+
+```bash package="npm"
+npx next analyze
+```
+
+```bash package="yarn"
+yarn next analyze
+```
+
+```bash package="bun"
+bunx next analyze
+```
+
+يشغّل الأمر افتراضيًا خادمًا محليًا بعد اكتمال التحليل، لتستكشف تركيب حزمك في المتصفح. ويتيح لك المحلّل ما يلي:
+
+- ترشيح الحزم حسب المسار والتبديل بين عرض العميل وعرض الخادم
+- عرض سلسلة الاستيراد الكاملة التي توضح سبب تضمين وحدة ما
+- تتبّع الاستيرادات عبر حدود مكوّنات الخادم والعميل وعبر الاستيرادات الديناميكية
+
+راجع [تحزيم الحزم](/docs/app/guides/package-bundling#optimizing-large-bundles) للاطلاع على استراتيجيات التحسين.
+
+لكتابة مخرجات التحليل على القرص دون تشغيل الخادم، استخدم `--output`. وتُكتب ملفات اللقطة وواجهة المستخدم التفاعلية في `<distDir>/diagnostics/analyze` (عادةً `.next/diagnostics/analyze`).
+
+```bash filename="Terminal"
+# Build and save a snapshot without starting the UI server
+npx next analyze --output --snapshot audit-1
+
+# Stream that saved graph as one JSON object per line, without rebuilding
+npx next analyze export --snapshot audit-1 > graph.jsonl
+```
+
+الخيارات التالية متاحة للأمر `next analyze`:
+
+| الخيار              | الوصف                                                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-h, --help`        | عرض جميع الخيارات المتاحة.                                                                                                                    |
+| `[directory]`       | المجلد الذي يُحلَّل فيه التطبيق. إذا لم يُحدَّد، سيُستخدم المجلد الحالي.                                                                      |
+| `--no-mangling`     | يعطّل [تقصير الأسماء (mangling)](https://en.wikipedia.org/wiki/Name_mangling). قد يؤثر ذلك في الأداء، ولا ينبغي استخدامه إلا لأغراض تصحيح الأخطاء. |
+| `--profile`         | يفعّل [تحليل أداء React](https://react.dev/reference/react/Profiler) في الإنتاج. قد يؤثر ذلك في الأداء.                                |
+| `-o, --output`      | يبني ويحفظ بيانات المحلّل الثنائية وملفات واجهة المستخدم في `<distDir>/diagnostics/analyze` دون تشغيل خادم لعرضها.                                      |
+| `--snapshot <name>` | حفظ لقطة مسمّاة، تحلّ محل لقطة سابقة بالاسم نفسه.                                                                                            |
+| `--port <port>`     | تحديد رقم المنفذ الذي يُقدَّم عليه المحلّل. (الافتراضي: 4000، متغير البيئة: PORT)                                                              |
+
+### خيارات `next analyze export`
+
+يبثّ الأمر الفرعي `export` لقطة موجودة على شكل سلسلة من أسطر JSON (JSON Lines). ولا يشغّل التحليل بنفسه ولا يبدأ واجهة الويب.
+
+| الخيار                   | الوصف                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `-h, --help`             | عرض جميع خيارات التصدير المتاحة.                                                            |
+| `[directory]`            | مجلد التطبيق الذي يحتوي على التحليل المحفوظ. الافتراضي هو المجلد الحالي.                    |
+| `--snapshot <name>`      | اختيار لقطة محفوظة بالاسم. الافتراضي هو أحدث لقطة محتفَظ بها.                               |
+| `--route <route>`        | حصر التصدير في مسار واحد (ويظل يتضمن رسم الوحدات (module graph) الكامل).                                |
+| `--dist-dir <directory>` | تحديد مجلد بناء صريح، نسبي أو مطلق، دون قراءة `next.config`.                                |
+
+### خيارات `next experimental-request-insights`
+
+يفحص `next experimental-request-insights` الجداول الزمنية للطلبات الأخيرة في App Router من خادم تطوير قيد التشغيل. يتطلب `experimental.requestInsights`. راجع [تشخيص الطلبات البطيئة](/docs/app/guides/request-insights) لمعرفة سير عمل التشخيص.
+
+| الخيار       | الوصف                       |
+| ------------ | --------------------------- |
+| `-h, --help` | عرض جميع الخيارات المتاحة.  |
+
+### خيارات `next experimental-request-insights list`
+
+يسرد الأمر الفرعي `list` (واسمه المستعار `ls`) الطلبات الأخيرة.
+
+| الخيار            | الوصف                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `[directory]`     | المجلد الذي يحتوي على تطبيق Next.js. الافتراضي هو المجلد الحالي.                   |
+| `--url <url>`     | تجاوز الاكتشاف التلقائي باستخدام عنوان URL لخادم التطوير قيد التشغيل.              |
+| `--json`          | إخراج ملخصات الطلبات بصيغة JSON.                                                   |
+| `--route <route>` | مطابقة قالب مسار أو مسار URL لطلب.                                                 |
+| `--sort <order>`  | الترتيب حسب الأحدث `newest` (الافتراضي) أو حسب وقت البدء `start`. وكلاهما يُبقي أحدث الطلبات.      |
+| `--limit <count>` | الحد الأقصى لعدد الطلبات المُرجَعة. الافتراضي 10.                                  |
+
+### خيارات `next experimental-request-insights get`
+
+يفحص الأمر الفرعي `get` طلبًا واحدًا، ثم عمليات التصيير الخاصة بـ[التحقق من التنقل الفوري](/docs/app/guides/instant-navigation#validate-instant-navigation) التي بدأها (إدخالات `instant-insights`). وإذا لم يعد الطلب محتفَظًا به، فإن معرّفه يظل يُرجع تلك الإدخالات.
+
+| الخيار         | الوصف                                                                              |
+| -------------- | ---------------------------------------------------------------------------------- |
+| `<request-id>` | معرّف الطلب الكامل أو بادئة لا لبس فيها.                                           |
+| `[directory]`  | المجلد الذي يحتوي على تطبيق Next.js. الافتراضي هو المجلد الحالي.                   |
+| `--url <url>`  | تجاوز الاكتشاف التلقائي باستخدام عنوان URL لخادم التطوير قيد التشغيل.              |
+| `--json`       | إخراج الطلب كاملًا، بما فيه خصائص الـ span، بصيغة JSON.                   |
+
+## أمثلة
+
+### تصحيح أخطاء العرض المسبق
+
+إذا واجهت أخطاء في العرض المسبق أثناء `next build`، يمكنك تمرير الراية `--debug-prerender` للحصول على مخرجات أكثر تفصيلًا:
+
+```bash filename="Terminal"
+next build --debug-prerender
+```
+
+يفعّل هذا عدة خيارات تجريبية لتسهيل تصحيح الأخطاء:
+
+- يعطّل تصغير شيفرة الخادم:
+  - `experimental.serverMinification = false`
+  - `experimental.turbopackMinify = false`
+- يولّد خرائط المصدر (source maps) لحزم الخادم:
+  - `experimental.serverSourceMaps = true`
+- يواصل البناء حتى بعد أول خطأ في العرض المسبق، لترى جميع المشكلات دفعة واحدة:
+  - `experimental.prerenderEarlyExit = false`
+
+يساعد هذا على إظهار تتبّعات مكدس (stack traces) وإطارات شيفرة أكثر وضوحًا في مخرجات البناء.
+
+> **تحذير**: الخيار `--debug-prerender` مخصص لتصحيح الأخطاء في التطوير فقط. لا تنشر في الإنتاج بناءً مولَّدًا بالخيار `--debug-prerender`، فقد يؤثر ذلك في الأداء.
+
+### بناء مسارات محددة
+
+يمكنك بناء مسارات محددة فقط في App Router وPages Router باستخدام الخيار `--debug-build-paths`. وهذا مفيد لتسريع تصحيح الأخطاء عند العمل مع التطبيقات الكبيرة. يقبل الخيار `--debug-build-paths` مسارات ملفات مفصولة بفواصل، ويدعم أنماط glob، ويستبعد أي مسار تسبقه `!`. والمسارات نسبية إلى جذر المشروع، لذا استخدم `app/dashboard/page.tsx` بدلًا من مسار URL `/dashboard`:
+
+```bash filename="Terminal"
+# Build a specific route
+next build --debug-build-paths="app/page.tsx"
+
+# Build more than one route
+next build --debug-build-paths="app/page.tsx,pages/index.tsx"
+
+# Include route group folders in the path
+next build --debug-build-paths="app/(marketing)/about/page.tsx"
+
+# Use glob patterns
+next build --debug-build-paths="app/**/page.tsx"
+next build --debug-build-paths="pages/*.tsx"
+
+# Exclude routes with a ! prefix
+next build --debug-build-paths="app/**/page.tsx,!app/admin/**"
+```
+
+يمكنك الجمع بين `--debug-build-paths` و`--debug-prerender` لتشخيصات أكثر تفصيلًا للعرض المسبق.
+
+في المشاريع التي تحتفظ بمساراتها تحت `src/`، تُحَلّ المسارات مع البادئة `src/` أو بدونها، فيطابق كلٌّ من `app/page.tsx` و`src/app/page.tsx` المسار نفسه.
+
+لا تظهر في جدول المسارات إلا المسارات المطابقة. وعند اختيار مسار من App Router، يضمّ Next.js إليه أيضًا المسار المدمج `/_not-found`.
+
+### تغيير المنفذ الافتراضي
+
+يستخدم Next.js افتراضيًا `http://localhost:3000` أثناء التطوير ومع `next start`. ويمكن تغيير المنفذ الافتراضي بالخيار `-p`، هكذا:
+
+```bash filename="Terminal"
+next dev -p 4000
+```
+
+أو باستخدام متغير البيئة `PORT`:
+
+```bash filename="Terminal"
+PORT=4000 next dev
+```
+
+> **معلومة مفيدة**: لا يمكن ضبط `PORT` في `.env` لأن تشغيل خادم HTTP يحدث قبل تهيئة أي شيفرة أخرى.
+
+### استخدام HTTPS أثناء التطوير
+
+في بعض حالات الاستخدام مثل webhooks أو المصادقة، يمكنك استخدام [HTTPS](https://developer.mozilla.org/en-US/docs/Glossary/HTTPS) للحصول على بيئة آمنة على `localhost`. يستطيع Next.js توليد شهادة موقَّعة ذاتيًا مع `next dev` باستخدام الراية `--experimental-https`:
+
+```bash filename="Terminal"
+next dev --experimental-https
+```
+
+مع الشهادة المولَّدة، سيكون خادم التطوير في Next.js متاحًا على `https://localhost:3000`. ويُستخدم المنفذ الافتراضي `3000` ما لم يُحدَّد منفذ باستخدام `-p` أو `--port` أو `PORT`.
+
+يمكنك أيضًا تقديم شهادة ومفتاح مخصصَين باستخدام `--experimental-https-key` و`--experimental-https-cert`. وإن أردت، يمكنك تقديم شهادة مخصصة لهيئة إصدار الشهادات (CA) باستخدام `--experimental-https-ca` كذلك.
+
+```bash filename="Terminal"
+next dev --experimental-https --experimental-https-key ./certificates/localhost-key.pem --experimental-https-cert ./certificates/localhost.pem
+```
+
+الأمر `next dev --experimental-https` مخصص للتطوير فقط، وينشئ شهادة موثوقًا بها محليًا باستخدام [`mkcert`](https://github.com/FiloSottile/mkcert). أما في الإنتاج فاستخدم شهادات صادرة بشكل صحيح من جهات موثوقة.
+
+### ضبط مهلة للوكلاء اللاحقين
+
+عند نشر Next.js خلف وكيل لاحق (downstream proxy)، مثل موازن أحمال كـ AWS ELB/ALB، من المهم ضبط خادم HTTP الذي يعمل عليه Next بـ[مهلات keep-alive](https://nodejs.org/api/http.html#http_server_keepalivetimeout) _أكبر_ من مهلات الوكيل اللاحق. وإلا فبمجرد بلوغ مهلة keep-alive لاتصال TCP معيّن، سينهي Node.js ذلك الاتصال فورًا دون إخطار الوكيل اللاحق. ويؤدي ذلك إلى خطأ في الوكيل كلما حاول إعادة استخدام اتصال أنهاه Node.js بالفعل.
+
+لضبط قيم المهلة لخادم Next.js في الإنتاج، مرّر `--keepAliveTimeout` (بالمللي ثانية) إلى `next start`، هكذا:
+
+```bash filename="Terminal"
+next start --keepAliveTimeout 70000
+```
+
+### تمرير وسائط Node.js
+
+يمكنك تمرير أي [وسائط node](https://nodejs.org/api/cli.html#cli_node_options_options) إلى أوامر `next`. على سبيل المثال:
+
+```bash filename="Terminal"
+NODE_OPTIONS='--throw-deprecation' next
+NODE_OPTIONS='-r esm' next
+NODE_OPTIONS='--inspect' next
+```
+
+### تحليل أداء المعالج (CPU profiling)
+
+يمكنك التقاط ملفات تحليل لأداء المعالج لدراسة اختناقات الأداء في تطبيق Next.js الخاص بك. تفعّل الراية `--experimental-cpu-prof` محلّل أداء المعالج المدمج في V8 وتحفظ ملفات التحليل في `.next-profiles/` عند انتهاء العملية:
+
+```bash filename="Terminal"
+# Profile the build process
+next build --experimental-cpu-prof
+
+# Profile the dev server (profile saved on Ctrl+C or SIGTERM)
+next dev --experimental-cpu-prof
+
+# Profile the production server
+next start --experimental-cpu-prof
+```
+
+يمكن فتح ملفات `.cpuprofile` المولَّدة في Chrome DevTools (تبويب Performance ← Load profile) أو في أدوات تحليل أخرى متوافقة مع V8.
+
+> **معلومة مفيدة**: تُسمّى ملفات التحليل ببادئة وصفية وطابع زمني ومعرّف العملية. وتختلف الملفات المولَّدة حسب الأمر:
+>
+> **`next dev`:**
+>
+> - `dev-main-*` - العملية الأم (تنسيق خادم التطوير)
+> - `dev-server-*` - عملية الخادم الفرعية (معالجة الطلبات والتصيير) - وهذه عادةً ما تريد تحليلها
+>
+> **`next build` (Turbopack):**
+>
+> - `build-main-*` - عملية تنسيق البناء الرئيسية، بما فيها تصريف Turbopack
+> - `build-static-worker-*` - عامل التوليد الثابت، ملف تحليل واحد لكل عامل
+>
+> **`next build` (Webpack):**
+>
+> - `build-main-*` - عملية تنسيق البناء الرئيسية
+> - `build-webpack-client-*` - عامل تصريف حزمة العميل
+> - `build-webpack-server-*` - عامل تصريف حزمة الخادم
+> - `build-webpack-edge-server-*` - عامل تصريف بيئة Edge Runtime
+> - `build-static-worker-*` - عامل التوليد الثابت، ملف تحليل واحد لكل عامل
+>
+> **`next start`:**
+>
+> - `start-main-*` - عملية خادم الإنتاج
+
+| الإصدار   | التغييرات                                                                       |
+| --------- | ------------------------------------------------------------------------------- |
+| `v16.4.0` | إضافة الأمر `next analyze export`.                                              |
+| `v16.1.0` | إضافة الأمر `next upgrade`                                                      |
+| `v16.1.0` | إضافة الأمر `next experimental-analyze`                                         |
+| `v16.0.0` | أُزيلت مقاييس حجم حزمة JS من `next build`                                       |
+| `v15.5.0` | إضافة الأمر `next typegen`                                                      |
+| `v15.4.0` | إضافة الخيار `--debug-prerender` للأمر `next build` للمساعدة في تصحيح أخطاء العرض المسبق. |

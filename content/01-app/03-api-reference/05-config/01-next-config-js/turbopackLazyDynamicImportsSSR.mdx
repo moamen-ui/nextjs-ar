@@ -1,0 +1,77 @@
+---
+title: turbopackLazyDynamicImportsSSR
+description: صرّف الاستيرادات الديناميكية عندما يصل إليها التصيير على الخادم لأول مرة أثناء التطوير.
+version: experimental
+related:
+  links:
+    - app/api-reference/config/next-config-js/turbopackLazyDynamicImports
+---
+
+يؤجّل الخيار `experimental.turbopackLazyDynamicImportsSSR` تصريف الاستيرادات الديناميكية إلى أن يصل إليها التصيير على الخادم لأول مرة أثناء `next dev`. وهو مفعّل افتراضيًا. لتعطيله، اضبط الخيار على `false`:
+
+```ts filename="next.config.ts" switcher highlight={5}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    turbopackLazyDynamicImportsSSR: false,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher highlight={4}
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    turbopackLazyDynamicImportsSSR: false,
+  },
+}
+
+module.exports = nextConfig
+```
+
+## كيف يعمل
+
+يمكن لمكوّنات العميل استخدام [`lazy`](https://react.dev/reference/react/lazy) لتحميل مكوّن ديناميكيًا. عند تفعيل `turbopackLazyDynamicImportsSSR`، يصرّف Turbopack المكوّن المستورد عندما يصل إليه تصيير على الخادم لأول مرة. أما الهدف الذي لا يُصيَّر فيبقى غير مصرَّف.
+
+في المثال التالي، يصرّف Turbopack المكوّن `Preview` عندما تكون قيمة `showPreview` هي `true` أثناء التصيير على الخادم:
+
+```tsx filename="app/preview.tsx" switcher
+'use client'
+
+import { lazy } from 'react'
+
+const Preview = lazy(() => import('./preview-panel'))
+
+export function MaybePreview({ showPreview }: { showPreview: boolean }) {
+  return showPreview ? <Preview /> : null
+}
+```
+
+```jsx filename="app/preview.js" switcher
+'use client'
+
+import { lazy } from 'react'
+
+const Preview = lazy(() => import('./preview-panel'))
+
+export function MaybePreview({ showPreview }) {
+  return showPreview ? <Preview /> : null
+}
+```
+
+ينطبق الخيار أيضًا على استدعاءات `import()` في مكوّنات الخادم، وفي معالجات المسار (Route Handlers)، وفي صفحات Pages Router ومسارات API (API Routes) فيه. أما الاستيرادات الديناميكية في ملفات [Proxy](/docs/app/api-reference/file-conventions/proxy) و[instrumentation](/docs/app/api-reference/file-conventions/instrumentation) فتُصرَّف عند بدء التشغيل.
+
+> **معلومة مفيدة**:
+>
+> - القيمة الافتراضية للخيار هي `true`، ولا يؤثر إلا في بيئة تشغيل Node.js مع Turbopack أثناء `next dev`. ولا يغيّر عمليات البناء للإنتاج.
+> - لتأجيل الاستيرادات الديناميكية من جهة العميل إلى أن يطلبها المتصفح، استخدم [`turbopackLazyDynamicImports`](/docs/app/api-reference/config/next-config-js/turbopackLazyDynamicImports).
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                 |
+| --------- | ------------------------------------------------------------------------- |
+| `v16.6.0` | الخيار `experimental.turbopackLazyDynamicImportsSSR` مفعّل افتراضيًا.     |
+| `v16.4.0` | إضافة خيار الإعداد `experimental.turbopackLazyDynamicImportsSSR`.         |

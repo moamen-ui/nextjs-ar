@@ -1,0 +1,242 @@
+---
+title: useParams
+description: مرجع API لخطّاف useParams في Pages Router.
+---
+
+`useParams` خطّاف يتيح لك قراءة [المعاملات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes) للمسار التي يملؤها عنوان URL الحالي.
+
+```tsx filename="pages/shop/[slug].tsx" switcher
+import { useParams } from 'next/navigation'
+
+export default function ShopPage() {
+  const params = useParams<{ slug: string }>()
+
+  if (!params) {
+    // Render fallback UI while params are not yet available
+    return null
+  }
+
+  // Route -> /shop/[slug]
+  // URL -> /shop/shoes
+  // `params` -> { slug: 'shoes' }
+  return <>Shop: {params.slug}</>
+}
+```
+
+```jsx filename="pages/shop/[slug].js" switcher
+import { useParams } from 'next/navigation'
+
+export default function ShopPage() {
+  const params = useParams()
+
+  if (!params) {
+    // Render fallback UI while params are not yet available
+    return null
+  }
+
+  // Route -> /shop/[slug]
+  // URL -> /shop/shoes
+  // `params` -> { slug: 'shoes' }
+  return <>Shop: {params.slug}</>
+}
+```
+
+## المعاملات
+
+```tsx
+const params = useParams()
+```
+
+لا يقبل `useParams` أي معاملات.
+
+## القيمة المُرجعة
+
+يُرجع `useParams` كائنًا يحتوي على [المعاملات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes) المملوءة للمسار الحالي، أو `null` أثناء [العرض المسبق](#behavior-during-prerendering).
+
+- كل خاصية في الكائن تمثّل مقطعًا ديناميكيًا نشطًا.
+- اسم الخاصية هو اسم المقطع، وقيمة الخاصية هي ما مُلئ به المقطع.
+- ستكون قيمة الخاصية إما `string` أو مصفوفة من `string` بحسب [نوع المقطع الديناميكي](/docs/pages/building-your-application/routing/dynamic-routes).
+- إذا لم يحتوِ المسار على معاملات ديناميكية، يُرجع `useParams` كائنًا فارغًا.
+
+على سبيل المثال:
+
+| المسار                       | عنوان URL   | `useParams()`             |
+| ---------------------------- | ----------- | ------------------------- |
+| `pages/shop/page.js`         | `/shop`     | `{}`                      |
+| `pages/shop/[slug].js`       | `/shop/1`   | `{ slug: '1' }`           |
+| `pages/shop/[tag]/[item].js` | `/shop/1/2` | `{ tag: '1', item: '2' }` |
+| `pages/shop/[...slug].js`    | `/shop/1/2` | `{ slug: ['1', '2'] }`    |
+
+> **معلومة مفيدة**: `useParams` هو [خطّاف React](https://react.dev/learn#using-hooks) ولا يمكن استخدامه مع الأصناف (classes).
+
+## السلوك
+
+### السلوك أثناء العرض المسبق
+
+بالنسبة إلى الصفحات [المحسَّنة بشكل ثابت](/docs/pages/building-your-application/rendering/automatic-static-optimization)، يُرجع `useParams` القيمة `null` في التصيير الأول. وبعد الترطيب (hydration)، تُحدَّث القيمة إلى المعاملات الفعلية بمجرد أن يصبح الموجّه جاهزًا.
+
+والسبب أنه لا يمكن معرفة المعاملات أثناء التوليد الثابت للمسارات الديناميكية.
+
+```tsx filename="pages/shop/[slug].tsx" switcher
+import { useParams } from 'next/navigation'
+
+export default function ShopPage() {
+  const params = useParams<{ slug: string }>()
+
+  if (!params) {
+    // Return a fallback UI while params are loading
+    // This prevents hydration mismatches
+    return <ShopPageSkeleton />
+  }
+
+  return <>Shop: {params.slug}</>
+}
+```
+
+```jsx filename="pages/shop/[slug].js" switcher
+import { useParams } from 'next/navigation'
+
+export default function ShopPage() {
+  const params = useParams()
+
+  if (!params) {
+    // Return a fallback UI while params are loading
+    // This prevents hydration mismatches
+    return <ShopPageSkeleton />
+  }
+
+  return <>Shop: {params.slug}</>
+}
+```
+
+### الاستخدام مع `getServerSideProps`
+
+عند استخدام [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props)، تُصيَّر الصفحة على الخادم عند كل طلب، ويُرجع `useParams` المعاملات الفعلية فورًا:
+
+```tsx filename="pages/shop/[slug].tsx" switcher
+import { useParams } from 'next/navigation'
+
+export default function ShopPage() {
+  const params = useParams<{ slug: string }>()
+
+  // With getServerSideProps, this fallback is never rendered because
+  // params is always available on the server. However, keeping
+  // the fallback allows this component to be reused on other pages
+  // that may not use getServerSideProps.
+  if (!params) {
+    return null
+  }
+
+  return <>Shop: {params.slug}</>
+}
+
+export async function getServerSideProps() {
+  return { props: {} }
+}
+```
+
+```jsx filename="pages/shop/[slug].js" switcher
+import { useParams } from 'next/navigation'
+
+export default function ShopPage() {
+  const params = useParams()
+
+  // With getServerSideProps, this fallback is never rendered because
+  // params is always available on the server. However, keeping
+  // the fallback allows this component to be reused on other pages
+  // that may not use getServerSideProps.
+  if (!params) {
+    return null
+  }
+
+  return <>Shop: {params.slug}</>
+}
+
+export async function getServerSideProps() {
+  return { props: {} }
+}
+```
+
+### المقارنة مع `router.query`
+
+يُرجع `useParams` معاملات المسار الديناميكية فقط، بينما يتضمن [`router.query`](/docs/pages/api-reference/functions/use-router#router-object) من `useRouter` المعاملات الديناميكية ومعاملات سلسلة الاستعلام معًا.
+
+```tsx filename="pages/shop/[slug].tsx" switcher
+import { useRouter } from 'next/router'
+import { useParams } from 'next/navigation'
+
+export default function ShopPage() {
+  const router = useRouter()
+  const params = useParams()
+
+  // URL -> /shop/shoes?color=red
+
+  // router.query -> { slug: 'shoes', color: 'red' }
+  // params -> { slug: 'shoes' }
+
+  // ...
+}
+```
+
+```jsx filename="pages/shop/[slug].js" switcher
+import { useRouter } from 'next/router'
+import { useParams } from 'next/navigation'
+
+export default function ShopPage() {
+  const router = useRouter()
+  const params = useParams()
+
+  // URL -> /shop/shoes?color=red
+
+  // router.query -> { slug: 'shoes', color: 'red' }
+  // params -> { slug: 'shoes' }
+
+  // ...
+}
+```
+
+## أمثلة
+
+### مشاركة المكوّنات مع App Router
+
+يعمل `useParams` من `next/navigation` في كلٍّ من Pages Router وApp Router. وهذا يتيح لك إنشاء مكوّنات مشتركة تعمل في أيٍّ من السياقين:
+
+```tsx filename="components/breadcrumb.tsx" switcher
+import { useParams } from 'next/navigation'
+
+// This component works in both pages/ and app/
+export function Breadcrumb() {
+  const params = useParams<{ slug: string }>()
+
+  if (!params) {
+    // Fallback for Pages Router during prerendering
+    return <nav>Home / ...</nav>
+  }
+
+  return <nav>Home / {params.slug}</nav>
+}
+```
+
+```jsx filename="components/breadcrumb.js" switcher
+import { useParams } from 'next/navigation'
+
+// This component works in both pages/ and app/
+export function Breadcrumb() {
+  const params = useParams()
+
+  if (!params) {
+    // Fallback for Pages Router during prerendering
+    return <nav>Home / ...</nav>
+  }
+
+  return <nav>Home / {params.slug}</nav>
+}
+```
+
+> **معلومة مفيدة**: عند استخدام هذا المكوّن في App Router، لا يُرجع `useParams` القيمة `null` أبدًا، لذا لن يُصيَّر الفرع البديل (fallback).
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات               |
+| --------- | ----------------------- |
+| `v13.3.0` | أُضيف `useParams`.  |

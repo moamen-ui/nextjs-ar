@@ -1,0 +1,269 @@
+---
+title: أنواع المخرجات
+description: مرجع لجميع أنواع مخرجات البناء المتاحة للمحوّلات (adapters).
+---
+
+يحتوي الكائن `outputs` على مصفوفات من أنواع مخرجات البناء:
+
+- `outputs.pages`: صفحات React من المجلد `pages/`
+- `outputs.pagesApi`: مسارات API من `pages/api/`
+- `outputs.appPages`: صفحات React من المجلد `app/`
+- `outputs.appRoutes`: مسارات API والبيانات الوصفية من `app/`
+- `outputs.prerenders`: المسارات المفعّلة فيها ISR والصفحات الثابتة المعروضة مسبقًا
+- `outputs.staticFiles`: الأصول الثابتة والصفحات المحسّنة تلقائيًا تحسينًا ثابتًا
+- `outputs.middleware`: دالة البرمجية الوسيطة (Middleware) (إن وُجدت)
+
+> **ملاحظة:** عندما تُضبط `config.output` على `'export'`، تُملأ `outputs.staticFiles` فقط. وتكون جميع المصفوفات الأخرى (`pages` و`appPages` و`pagesApi` و`appRoutes` و`prerenders`) فارغة، لأن التطبيق بأكمله يُصدَّر كملفات ثابتة.
+
+بالنسبة إلى أي مخرج مسار قيمة `runtime` فيه `'edge'`، تُضمَّن `edgeRuntime` وتحتوي على البيانات الوصفية المعتمدة لنقطة الدخول اللازمة لاستدعاء ذلك المخرج في بيئة Edge الخاصة بك. لاحظ أن بيئة Edge Runtime [مهملة](/docs/messages/edge-runtime-deprecated).
+
+## الصفحات (`outputs.pages`)
+
+صفحات React من المجلد `pages/`:
+
+```typescript
+{
+  type: 'PAGES'
+  id: string           // Route identifier
+  filePath: string     // Path to the built file
+  pathname: string     // URL pathname
+  sourcePage: string   // Original source file path in pages/ directory
+  runtime: 'nodejs' | 'edge'
+  assets: Record<string, string>  // Traced dependencies (key: relative path from repo root, value: absolute path)
+  assetsHashes: Record<string, string>  // Content hashes of each `assets` entry (key: same as `assets`, value: content hash)
+  wasmAssets?: Record<string, string>  // Bundled wasm files (key: name, value: absolute path)
+  edgeRuntime?: {
+    modulePath: string    // Absolute path to the module registered in the edge runtime
+    entryKey: string      // Canonical key used by the edge entry registry
+    handlerExport: string // Export name to invoke, currently 'handler'
+  }
+  config: {
+    maxDuration?: number  // Maximum duration of the route in seconds
+    preferredRegion?: string | string[]  // Preferred deployment region (deprecated)
+    env?: Record<string, string>  // Environment variables (edge runtime only)
+  }
+}
+```
+
+## مسارات API (`outputs.pagesApi`)
+
+مسارات API من `pages/api/`:
+
+```typescript
+{
+  type: 'PAGES_API'
+  id: string           // Route identifier
+  filePath: string     // Path to the built file
+  pathname: string     // URL pathname
+  sourcePage: string   // Original relative source file path
+  runtime: 'nodejs' | 'edge'
+  assets: Record<string, string>  // Traced dependencies (key: relative path from repo root, value: absolute path)
+  assetsHashes: Record<string, string>  // Content hashes of each `assets` entry (key: same as `assets`, value: content hash)
+  wasmAssets?: Record<string, string>  // Bundled wasm files (key: name, value: absolute path)
+  edgeRuntime?: {
+    modulePath: string    // Absolute path to the module registered in the edge runtime
+    entryKey: string      // Canonical key used by the edge entry registry
+    handlerExport: string // Export name to invoke, currently 'handler'
+  }
+  config: {
+    maxDuration?: number  // Maximum duration of the route in seconds
+    preferredRegion?: string | string[]  // Preferred deployment region (deprecated)
+    env?: Record<string, string>  // Environment variables (edge runtime only)
+  }
+}
+```
+
+## صفحات التطبيق (`outputs.appPages`)
+
+صفحات React من المجلد `app/`:
+
+```typescript
+{
+  type: 'APP_PAGE'
+  id: string           // Route identifier
+  filePath: string     // Path to the built file
+  pathname: string     // URL pathname. Includes .rsc suffix for RSC routes
+  sourcePage: string   // Original relative source file path
+  runtime: 'nodejs' | 'edge' // Runtime the route is built for
+  assets: Record<string, string>  // Traced dependencies (key: relative path from repo root, value: absolute path)
+  assetsHashes: Record<string, string>  // Content hashes of each `assets` entry (key: same as `assets`, value: content hash)
+  wasmAssets?: Record<string, string>  // Bundled wasm files (key: name, value: absolute path)
+  edgeRuntime?: {
+    modulePath: string    // Absolute path to the module registered in the edge runtime
+    entryKey: string      // Canonical key used by the edge entry registry
+    handlerExport: string // Export name to invoke, currently 'handler'
+  }
+  config: {
+    maxDuration?: number  // Maximum duration of the route in seconds
+    preferredRegion?: string | string[]  // Preferred deployment region (deprecated)
+    env?: Record<string, string>  // Environment variables (edge runtime only)
+  }
+}
+```
+
+## مسارات التطبيق (`outputs.appRoutes`)
+
+مسارات API والبيانات الوصفية من المجلد `app/`:
+
+```typescript
+{
+  type: 'APP_ROUTE'
+  id: string           // Route identifier
+  filePath: string     // Path to the built file
+  pathname: string     // URL pathname
+  sourcePage: string   // Original relative source file path
+  runtime: 'nodejs' | 'edge' | 'go' // Runtime the route is built for
+  assets: Record<string, string>  // Traced dependencies (key: relative path from repo root, value: absolute path)
+  assetsHashes: Record<string, string>  // Content hashes of each `assets` entry (key: same as `assets`, value: content hash)
+  wasmAssets?: Record<string, string>  // Bundled wasm files (key: name, value: absolute path)
+  edgeRuntime?: {
+    modulePath: string    // Absolute path to the module registered in the edge runtime
+    entryKey: string      // Canonical key used by the edge entry registry
+    handlerExport: string // Export name to invoke, currently 'handler'
+  }
+  config: {
+    maxDuration?: number  // Maximum duration of the route in seconds
+    preferredRegion?: string | string[]  // Preferred deployment region (deprecated)
+    env?: Record<string, string>  // Environment variables (edge runtime only)
+  }
+}
+```
+
+مع اصطلاح [`route.go`](/docs/app/api-reference/file-conventions/route-go) التجريبي، تستخدم معالجات Go في App Router القيمة `runtime: 'go'`. يشير `filePath` الحالي إلى ملف تنفيذي لخادم HTTP مصرَّف، ويحتفظ `sourcePage` بهوية المسار المصدر نفسها كما في مخرجات Node.js. لا تُضاف مفاتيح جديدة. ولا تتضمن مخرجات Go ملفات بيئة تشغيل Node.js المشتركة في `assets`.
+
+يصرّف بناء المحوّل كل معالجات مسارات Go في ملف تنفيذي واحد. ويبقى لكل معالج Go مخرجه الخاص بـ `id` و`pathname` و`sourcePage` و`config` خاصة به، لكن جميع مخرجات Go من النوع `APP_ROUTE` تشترك في `filePath` نفسه، وتتطابق `assets` و`assetsHashes` فيها. ويمكن للمحوّل أن ينشر ذلك الملف التنفيذي كدالة واحدة لكل مخرجات Go، أو أن يعيد استخدامه عبر عمليات خاصة بكل مخرج، أو أن يحزمه لكل مخرج. ولا تزال `config.maxDuration` و`config.preferredRegion` لكل مخرج تنطبق على ذلك المخرج وحده: فالمحوّل الذي ينشر دالة لكل مخرج، حتى لو اشتركت الدوال في ملف تنفيذي أو صورة واحدة، يضبط كل دالة من مخرجها الخاص. أما المحوّل الذي يخدم عدة مخرجات من دالة واحدة فيجب أن يختار إعدادات تناسبها جميعًا، مثل أكبر `maxDuration` والمناطق التي يسمح بها كل مخرج، أو أن يجمع المخرجات ذات الإعدادات المختلفة في دوال منفصلة تشغّل الملف التنفيذي نفسه.
+
+يجب على المحوّل الذي يدعم Go أن يحزم الملف التنفيذي والأصول المعلنة لنظام تشغيل ومعمارية متوافقين، ثم يشغّل الخادم مع ضبط `PORT`. يحدّد الخادم مخرج كل طلب من الترويسة `x-matched-path`، حتى عندما تخدم العملية مخرجًا واحدًا فقط. ويجب على المنصة أن تضبط تلك الترويسة وفق قرار التوجيه الذي اتخذته وأن تزيل أي قيمة أرسلها العميل؛ وإلا استطاع العميل تحديد أي مخرج Go داخل الملف التنفيذي. صفحات Go وآباء العرض المسبق (prerender parents) ليست جزءًا من هذه التجربة. راجع [استدعاء نقاط الدخول](/docs/app/api-reference/adapters/invoking-entrypoints#go-runtime-runtime-go).
+
+## العرض المسبق (`outputs.prerenders`)
+
+المسارات المفعّلة فيها ISR والصفحات الثابتة المعروضة مسبقًا:
+
+```typescript
+{
+  type: 'PRERENDER'
+  id: string           // Route identifier
+  pathname: string     // URL pathname
+  parentOutputId: string  // ID of the source page/route
+  groupId: number        // Revalidation group identifier (prerenders with same groupId revalidate together)
+  route: string           // Source route matcher aligned with the filesystem route, keeping dynamic segments (e.g. /blog/[slug] for the prerendered path /blog/first)
+  routeType?: 'route' | 'fallback' | 'shell' | 'page'  // Kind of canonical response
+  response?: 'empty' | 'initial' | 'complete'  // Completeness before request-time work
+  compute?: 'blocking' | 'dynamic' | 'resuming' | 'static'  // Request-time compute mode for serving the output
+  htmlSize?: number       // Byte size of the prerendered App Router HTML shell
+  pprChain?: {
+    headers: Record<string, string>  // PPR chain headers (e.g., 'next-resume': '1')
+  }
+  parentFallbackMode?: false | null | string  // false: no additional paths (fallback: false), null: blocking render, string: path to HTML fallback
+  fallback?: {
+    filePath: string | undefined  // Path to the fallback file (HTML, JSON, or RSC)
+    initialStatus?: number  // Initial status code
+    initialHeaders?: Record<string, string | string[]>  // Initial headers
+    initialExpiration?: number  // Initial expiration time in seconds
+    initialRevalidate?: number | false  // Initial revalidate time in seconds, or false for fully static
+    postponedState: string | undefined  // Serialized PPR state used for resuming rendering
+  }
+  config: {
+    allowQuery?: string[]     // Allowed query parameters considered for the cache key
+    allowHeader?: string[]    // Allowed headers for ISR
+    bypassFor?: Array<RouteHas | { type: 'method'; value: string }>  // Cache bypass conditions
+    renderingMode?: 'STATIC' | 'PARTIALLY_STATIC'  // STATIC: fully static, PARTIALLY_STATIC: PPR-enabled
+    partialFallback?: boolean  // Serves a partial fallback shell that should be upgraded to a full route in the background
+    bypassToken?: string      // Generated token that signals the prerender cache should be bypassed
+  }
+}
+```
+
+تحتوي القائمة `config.bypassFor` على شروط `RouteHas` افتراضيًا. ولا يُصدَر شرط `method` إلا عندما يعلن المحوّل `supportsPrerenderMethodBypass` في [`getCapabilities`](/docs/app/api-reference/adapters/api-reference#getcapabilitiescontext).
+
+### تصنيف العرض المسبق
+
+تُصدَر `routeType` و`response` و`compute` معًا في الاستجابة الأساسية ضمن مجموعة العرض المسبق، وفي مخرجات RSC للمسار الكامل في App Router. وللمخرجات من نوع HTML وRSC تصنيفات مستقلة. أما مخرجات بيانات Pages Router ومخرجات الجلب المسبق لمقاطع المسار الثابتة فتحذف هذه الحقول. وتحذف مخرجات العرض المسبق لأنماط المسارات الديناميكية ذات `fallback: false` التصنيف كذلك، لأنها لا تخدم المسارات التي لم تُعرض مسبقًا وقت البناء.
+
+يحدّد `routeType` نوع الاستجابة المعتمدة:
+
+- `route`: مسار لا يمثل واجهة مستخدم، مثل معالج المسار (Route Handler)
+- `page`: صفحة ليس في عنوان URL الخاص بها أي معاملات مفقودة قابلة للعرض المسبق
+- `shell`: هيكل الصفحة الأكثر تحديدًا القابل لإعادة الاستخدام لفئة عناوين URL الخاصة به
+- `fallback`: استجابة صفحة قابلة لإعادة الاستخدام يمكن تخصيصها بملء مزيد من المعاملات القابلة للعرض المسبق
+
+يصف `response` مدى اكتمال الاستجابة قبل العمل وقت الطلب:
+
+- `empty`: لا يمكن تقديم أي استجابة أولية للصفحة
+- `initial`: يمكن تقديم استجابة أولية، لكنها ليست واجهة الصفحة المكتملة. وعمليًا ينطبق هذا فقط على مسارات واجهة المستخدم القابلة للعرض المسبق جزئيًا
+- `complete`: الاستجابة مكتملة؛ ويمكن أن يشمل ذلك جسم استجابة بصفر بايت، مثل استجابة معالج مسار بالرمز `204`
+
+لا تعني الاستجابة `empty` عدم العثور في ذاكرة التخزين المؤقت (miss). فقد لا يكون للعرض المسبق HTML أولي ومع ذلك يوفّر حالة مؤجَّلة مخزَّنة مؤقتًا للتصيير وقت الطلب.
+
+يصف `compute` وضع الحوسبة وقت الطلب لتقديم المخرج:
+
+- `blocking`: عندما لا يتوفر عرض مسبق مخزَّن مؤقتًا صالح للاستخدام، يجب أن تنتظر الاستجابة العرض المسبق أو إعادة التحقق. وقد يظل المخرج الناتج بحاجة إلى عمل على الخادم وقت الطلب
+- `dynamic`: يُنتج التصيير وقت الطلب أول بايتات الاستجابة، دون الحاجة إلى عرض مسبق أولًا. ويمكن أن تُبَثّ الاستجابة بينما يستمر التصيير
+- `resuming`: تُقدَّم استجابة أولية بينما يُستأنف العمل المؤجَّل على الخادم
+- `static`: لا يحتاج المخرج المولَّد إلى تصيير على الخادم لكل طلب. وقد يظل العرض المسبق المفقود أو القديم (stale) بحاجة إلى توليد أو إعادة تحقق
+
+يستخدم هيكل PPR الفارغ `response: 'empty'` و`compute: 'dynamic'` عندما يستطيع الخادم تصيير الطلب دون انتظار عرض مسبق منفصل أولًا. وينطبق هذا على المسارات الفعلية المبنية وعلى أنماط المسارات الديناميكية معًا. ويمكن للمنصة استخدام هذا التصنيف لتصيير استجابة عدم العثور في ذاكرة التخزين المؤقت تصييرًا ديناميكيًا مع إجراء العرض المسبق في الخلفية. فمثلًا، `instant = false` يسمح بهيكل فارغ لكنه لا يتطلب عرضًا مسبقًا حاجبًا.
+
+تستخدم سياسة مطابقة المعاملات الحاجبة الصريحة `response: 'empty'` و`compute: 'blocking'` للمطابِق الذي يعالج المسارات التي لم تُولَّد وقت البناء. وتنطبق هذه السياسة أيضًا عندما تنتهي صلاحية عرض مسبق أُنشئ عند الطلب أو يُطرَد، حتى لو كانت النتيجة المخزَّنة مؤقتًا جزئية. أما العرض المسبق القديم (stale) الذي لا يزال صالحًا للاستخدام فيتبع سلوك stale-while-revalidate الحالي. وتستخدم المسارات الفعلية المولَّدة وقت البناء تصنيف مخرجها المعروض مسبقًا الخاص.
+
+تستخدم مخرجات RSC للمسار الكامل المصنَّفة `response: 'complete'` و`compute: 'static'` عندما تحتوي على حمولة RSC كاملة قابلة لإعادة الاستخدام. أما المخرجات التي تتطلب تصيير RSC وقت الطلب فتستخدم عادةً `response: 'empty'` و`compute: 'dynamic'`. ويمكن أن يُبَثّ التصيير قبل أن ينتهي. ويمكن للحالة المؤجَّلة المخزَّنة مؤقتًا أن توفّر بيانات لذلك التصيير، لكنها ليست استجابة RSC أولية ولا تجعل المخرج `resuming`.
+
+تستخدم المسارات ذات `ensureStatic = 'navigation'` القيمتين `response: 'empty'` و`compute: 'static'` لكل من مخرجات HTML ومخرجات RSC للمسار الكامل التي تغطي مسارات لم تُولَّد وقت البناء، مثل `/products/[slug]` و`/products/[slug].rsc`. وليس لهذه المخرجات استجابة احتياطية (fallback). ويجب على المنصة أن تنتظر حتى يعرض Next.js المسار الجديد مسبقًا قبل تقديم استجابته. ولا يحتاج المخرج المولَّد إلى تصيير على الخادم لكل طلب. وإذا كان المسار يتطلب عملًا ديناميكيًا على الخادم، يفشل العرض المسبق في التحقق بدلًا من ذلك. وتستخدم المسارات الفعلية المبنية أيضًا `compute: 'static'`، مع استجابة RSC للمسار الكامل من النوع `complete`. ويمكن أن تكون استجابة HTML الخاصة بها `complete`، أو `initial` عندما تكتمل واجهة المستخدم في المتصفح.
+
+تستخدم مخرجات RSC للمسار الكامل الخاصة بمطابِق معاملات حاجب صريح القيمتين `response: 'empty'` و`compute: 'blocking'`. ويجب على المنصة أن تنتج عرضًا مسبقًا صالحًا للاستخدام قبل تقديم الاستجابة، بما في ذلك عندما تنتهي صلاحية نتيجة أُنشئت عند الطلب أو تُطرَد. وقد تظل النتيجة المولَّدة بحاجة إلى تصيير RSC وقت الطلب. وتستخدم المسارات الفعلية المبنية تصنيفها الخاص بدلًا من أن ترث سياسة المعاملات المجهولة.
+
+يمكن أن تكون استجابة HTML من النوع `initial` بينما مخرج RSC الخاص بها `complete`، مثلًا عندما يُكمل مكوّن عميل حدّ Suspense في المتصفح. ويمكن أيضًا أن يكون لهيكل HTML العام الكامل مخرج RSC من النوع `empty` عندما لا تزال شجرة موجّه Flight فيه تتطلب معاملات مسار فعلية.
+
+لا يُضمَّن `htmlSize` إلا في مخرج HTML الأساسي في App Router. والقيمة `0` تعني أن هيكل HTML فارغ. وتحذفه عمليات العرض المسبق في Pages Router ومعالجات المسار (Route Handlers) والمخرجات ذات الصلة من RSC والبيانات والمقاطع.
+
+## الملفات الثابتة (`outputs.staticFiles`)
+
+الأصول الثابتة والصفحات المحسّنة تلقائيًا تحسينًا ثابتًا:
+
+```typescript
+{
+  type: 'STATIC_FILE'
+  id: string // Unique identifier for this static file output
+  filePath: string // Absolute filesystem path to the built file
+  pathname: string // The routable URL pathname for this static file
+  immutableHash: string | undefined // Content hash when the filename contains a hash, indicating the file is immutable
+}
+```
+
+راجع [دعم الأصول الثابتة غير القابلة للتغيير](/docs/app/api-reference/adapters/immutable-static-assets) لمزيد من المعلومات عن `immutableHash`.
+
+## البرمجية الوسيطة (`outputs.middleware`)
+
+الدالة في `middleware.ts` (`.js`/`.ts`) أو `proxy.ts` (`.js`/`.ts`) (إن وُجدت):
+
+```typescript
+{
+  type: 'MIDDLEWARE'
+  id: string           // Route identifier
+  filePath: string     // Path to the built file
+  pathname: string      // Always '/_middleware'
+  sourcePage: string    // 'middleware', or the proxy source for a Go proxy
+  runtime: 'nodejs' | 'edge' | 'go' // Runtime the route is built for
+  assets: Record<string, string>  // Traced dependencies (key: relative path from repo root, value: absolute path)
+  assetsHashes: Record<string, string>  // Content hashes of each `assets` entry (key: same as `assets`, value: content hash)
+  wasmAssets?: Record<string, string>  // Bundled wasm files (key: name, value: absolute path)
+  edgeRuntime?: {
+    modulePath: string    // Absolute path to the module registered in the edge runtime
+    entryKey: string      // Canonical key used by the edge entry registry
+    handlerExport: string // Export name to invoke, currently 'handler'
+  }
+  config: {
+    maxDuration?: number  // Maximum duration of the route in seconds
+    preferredRegion?: string | string[]  // Preferred deployment region (deprecated)
+    env?: Record<string, string>  // Environment variables (edge runtime only)
+    matchers?: Array<{
+      source: string  // Source pattern
+      sourceRegex: string  // Compiled regex for matching requests
+      has: RouteHas[] | undefined  // Positive matching conditions
+      missing: RouteHas[] | undefined  // Negative matching conditions
+    }>
+  }
+}
+```
+
+مع اصطلاح [`proxy.go`](/docs/app/api-reference/file-conventions/proxy-go) التجريبي، يستخدم مخرج البرمجية الوسيطة `runtime: 'go'`. يشير `filePath` إلى ملف تنفيذي مصرَّف، وتكون قيمة `sourcePage` هي `/proxy` أو `/src/proxy`.

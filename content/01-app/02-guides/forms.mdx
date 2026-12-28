@@ -1,0 +1,512 @@
+---
+title: كيف تنشئ النماذج باستخدام إجراءات الخادم (Server Actions)
+nav_title: النماذج
+description: تعلّم كيف تنشئ النماذج في Next.js باستخدام إجراءات الخادم في React.
+---
+
+إجراءات الخادم في React (React Server Actions) هي [دوال خادم (Server Functions)](https://react.dev/reference/rsc/server-functions) تُنفَّذ على الخادم. يمكن استدعاؤها في مكوّنات الخادم ومكوّنات العميل للتعامل مع إرسال النماذج. سيرشدك هذا الدليل إلى كيفية إنشاء النماذج في Next.js باستخدام إجراءات الخادم. وللاطلاع على سلوكيات إجراءات الخادم خارج نطاق النماذج (الاستجابة في رحلة واحدة، والإرسال المتسلسل، والأمان، والنشر)، راجع [إجراءات الخادم وتعديل البيانات](/docs/app/guides/server-actions).
+
+> [!WARNING]
+> تحقّق دائمًا من [المصادقة والتفويض](/docs/app/guides/authentication) داخل كل إجراء خادم، حتى لو كان النموذج لا يُصيَّر إلا في صفحة تتطلب المصادقة. راجع [دليل أمان البيانات](/docs/app/guides/data-security) لمزيد من التفاصيل.
+
+## كيف يعمل
+
+يوسّع React عنصر HTML [`<form>`](https://developer.mozilla.org/docs/Web/HTML/Element/form) بحيث يمكن استدعاء إجراءات الخادم عبر السمة [`action`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/form#action).
+
+عند استخدام الدالة في نموذج، تستقبل تلقائيًا الكائن [`FormData`](https://developer.mozilla.org/docs/Web/API/FormData/FormData). ثم يمكنك استخراج البيانات باستخدام [طرق `FormData`](https://developer.mozilla.org/en-US/docs/Web/API/FormData#instance_methods) الأصلية:
+
+```tsx filename="app/invoices/page.tsx" switcher
+import { auth } from '@/lib/auth'
+
+export default function Page() {
+  async function createInvoice(formData: FormData) {
+    'use server'
+
+    const session = await auth()
+    if (!session?.user) {
+      throw new Error('Unauthorized')
+    }
+
+    const rawFormData = {
+      customerId: formData.get('customerId'),
+      amount: formData.get('amount'),
+      status: formData.get('status'),
+    }
+
+    // mutate data
+    // revalidate the cache
+  }
+
+  return <form action={createInvoice}>...</form>
+}
+```
+
+```jsx filename="app/invoices/page.js" switcher
+import { auth } from '@/lib/auth'
+
+export default function Page() {
+  async function createInvoice(formData) {
+    'use server'
+
+    const session = await auth()
+    if (!session?.user) {
+      throw new Error('Unauthorized')
+    }
+
+    const rawFormData = {
+      customerId: formData.get('customerId'),
+      amount: formData.get('amount'),
+      status: formData.get('status'),
+    }
+
+    // mutate data
+    // revalidate the cache
+  }
+
+  return <form action={createInvoice}>...</form>
+}
+```
+
+> **معلومة مفيدة**: عند التعامل مع نماذج تحتوي على عدة حقول، استخدم الدالة [`Object.fromEntries()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/fromEntries) في JavaScript. على سبيل المثال: `const rawFormData = Object.fromEntries(formData)`. لاحظ أن هذا الكائن سيحتوي على خصائص إضافية تبدأ بالبادئة `$ACTION_`.
+
+## تمرير وسائط إضافية
+
+إلى جانب حقول النموذج، يمكنك تمرير وسائط إضافية إلى دالة خادم (Server Function) باستخدام الدالة [`bind`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind) في JavaScript. على سبيل المثال، لتمرير الوسيط `userId` إلى دالة الخادم `updateUser`:
+
+```tsx filename="app/client-component.tsx" highlight={6} switcher
+'use client'
+
+import { updateUser } from './actions'
+
+export function UserProfile({ userId }: { userId: string }) {
+  const updateUserWithId = updateUser.bind(null, userId)
+
+  return (
+    <form action={updateUserWithId}>
+      <input type="text" name="name" />
+      <button type="submit">Update User Name</button>
+    </form>
+  )
+}
+```
+
+```jsx filename="app/client-component.js" highlight={6} switcher
+'use client'
+
+import { updateUser } from './actions'
+
+export function UserProfile({ userId }) {
+  const updateUserWithId = updateUser.bind(null, userId)
+
+  return (
+    <form action={updateUserWithId}>
+      <input type="text" name="name" />
+      <button type="submit">Update User Name</button>
+    </form>
+  )
+}
+```
+
+ستستقبل دالة الخادم `userId` بوصفه وسيطًا إضافيًا:
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+export async function updateUser(userId: string, formData: FormData) {}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+export async function updateUser(userId, formData) {}
+```
+
+> **معلومة مفيدة**:
+>
+> - هناك بديل، وهو تمرير الوسائط على هيئة حقول إدخال مخفية في النموذج (مثل `<input type="hidden" name="userId" value={userId} />`). لكن القيمة ستكون جزءًا من HTML المصيَّر ولن تُرمَّز (encoded).
+> - يعمل `bind` في مكوّنات الخادم ومكوّنات العميل، ويدعم التحسين التدريجي (progressive enhancement).
+
+## التحقق من صحة النموذج
+
+يمكن التحقق من صحة النماذج على العميل أو على الخادم.
+
+- من أجل **التحقق من جهة العميل**، يمكنك استخدام سمات HTML مثل `required` و`type="email"` للتحقق الأساسي.
+- من أجل **التحقق من جهة الخادم**، يمكنك استخدام مكتبة للتحقق وفق مخطط (schema) مثل [Zod](https://zod.dev/) أو [Valibot](https://valibot.dev/) للتحقق من حقول النموذج. على سبيل المثال:
+
+```tsx filename="app/actions.ts" switcher
+'use server'
+
+import { z } from 'zod'
+
+const schema = z.object({
+  email: z.string({
+    invalid_type_error: 'Invalid Email',
+  }),
+})
+
+export default async function createUser(formData: FormData) {
+  const validatedFields = schema.safeParse({
+    email: formData.get('email'),
+  })
+
+  // Return early if the form data is invalid
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+    }
+  }
+
+  // Mutate data
+}
+```
+
+```jsx filename="app/actions.js" switcher
+'use server'
+
+import { z } from 'zod'
+
+const schema = z.object({
+  email: z.string({
+    invalid_type_error: 'Invalid Email',
+  }),
+})
+
+export default async function createUser(formData) {
+  const validatedFields = schema.safeParse({
+    email: formData.get('email'),
+  })
+
+  // Return early if the form data is invalid
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+    }
+  }
+
+  // Mutate data
+}
+```
+
+## أخطاء التحقق
+
+لعرض أخطاء التحقق أو رسائله، حوّل المكوّن الذي يعرّف `<form>` إلى مكوّن عميل واستخدم الخطّاف [`useActionState`](https://react.dev/reference/react/useActionState) من React.
+
+عند استخدام `useActionState`، يتغير توقيع دالة الخادم بحيث تستقبل معاملًا جديدًا، هو `prevState` أو `initialState`، بوصفه وسيطها الأول.
+
+```tsx filename="app/actions.ts" highlight={5} switcher
+'use server'
+
+import { z } from 'zod'
+
+export async function createUser(initialState: any, formData: FormData) {
+  const validatedFields = schema.safeParse({
+    email: formData.get('email'),
+  })
+  // ...
+}
+```
+
+```jsx filename="app/actions.js" highlight={7} switcher
+'use server'
+
+import { z } from 'zod'
+
+// ...
+
+export async function createUser(initialState, formData) {
+  const validatedFields = schema.safeParse({
+    email: formData.get('email'),
+  })
+  // ...
+}
+```
+
+بعد ذلك يمكنك تصيير رسالة الخطأ بشكل شرطي بناءً على الكائن `state`.
+
+```tsx filename="app/ui/signup.tsx" highlight={11,18-20} switcher
+'use client'
+
+import { useActionState } from 'react'
+import { createUser } from '@/app/actions'
+
+const initialState = {
+  message: '',
+}
+
+export function Signup() {
+  const [state, formAction, pending] = useActionState(createUser, initialState)
+
+  return (
+    <form action={formAction}>
+      <label htmlFor="email">Email</label>
+      <input type="text" id="email" name="email" required />
+      {/* ... */}
+      <p aria-live="polite">{state?.message}</p>
+      <button disabled={pending}>Sign up</button>
+    </form>
+  )
+}
+```
+
+```jsx filename="app/ui/signup.js" highlight={11,18-20} switcher
+'use client'
+
+import { useActionState } from 'react'
+import { createUser } from '@/app/actions'
+
+const initialState = {
+  message: '',
+}
+
+export function Signup() {
+  const [state, formAction, pending] = useActionState(createUser, initialState)
+
+  return (
+    <form action={formAction}>
+      <label htmlFor="email">Email</label>
+      <input type="text" id="email" name="email" required />
+      {/* ... */}
+      <p aria-live="polite">{state?.message}</p>
+      <button disabled={pending}>Sign up</button>
+    </form>
+  )
+}
+```
+
+يعيد React ضبط الحقول غير المتحكَّم بها بعد اكتمال الإجراء. وللاحتفاظ بالقيم المرسلة، أرجعها ضمن `state` ومرّرها إلى `defaultValue` في كل حقل، كما هو موضح في وثائق React الخاصة بـ [`useActionState`](https://react.dev/reference/react/useActionState#displaying-validation-errors-and-preserving-form-values) و[`<form>`](https://react.dev/reference/react-dom/components/form#preserve-form-values-after-an-action). ولمثال أكبر، راجع [إدارة دورة حياة النموذج](/docs/app/guides/interactive-apps#step-6-manage-form-lifecycle) في دليل بناء تطبيقات تفاعلية.
+
+## حالات الانتظار
+
+يوفّر الخطّاف [`useActionState`](https://react.dev/reference/react/useActionState) القيمة المنطقية `pending` التي يمكن استخدامها لعرض مؤشر تحميل أو لتعطيل زر الإرسال أثناء تنفيذ الإجراء.
+
+```tsx filename="app/ui/signup.tsx" highlight={7,12} switcher
+'use client'
+
+import { useActionState } from 'react'
+import { createUser } from '@/app/actions'
+
+export function Signup() {
+  const [state, formAction, pending] = useActionState(createUser, initialState)
+
+  return (
+    <form action={formAction}>
+      {/* Other form elements */}
+      <button disabled={pending}>Sign up</button>
+    </form>
+  )
+}
+```
+
+```jsx filename="app/ui/signup.js" highlight={7,12} switcher
+'use client'
+
+import { useActionState } from 'react'
+import { createUser } from '@/app/actions'
+
+export function Signup() {
+  const [state, formAction, pending] = useActionState(createUser, initialState)
+
+  return (
+    <form action={formAction}>
+      {/* Other form elements */}
+      <button disabled={pending}>Sign up</button>
+    </form>
+  )
+}
+```
+
+وبدلًا من ذلك، يمكنك استخدام الخطّاف [`useFormStatus`](https://react.dev/reference/react-dom/hooks/useFormStatus) لعرض مؤشر تحميل أثناء تنفيذ الإجراء. وعند استخدام هذا الخطّاف، ستحتاج إلى إنشاء مكوّن منفصل لتصيير مؤشر التحميل. على سبيل المثال، لتعطيل الزر عندما يكون الإجراء قيد الانتظار:
+
+```tsx filename="app/ui/button.tsx" highlight={6} switcher
+'use client'
+
+import { useFormStatus } from 'react-dom'
+
+export function SubmitButton() {
+  const { pending } = useFormStatus()
+
+  return (
+    <button disabled={pending} type="submit">
+      Sign Up
+    </button>
+  )
+}
+```
+
+```jsx filename="app/ui/button.js" highlight={6} switcher
+'use client'
+
+import { useFormStatus } from 'react-dom'
+
+export function SubmitButton() {
+  const { pending } = useFormStatus()
+
+  return (
+    <button disabled={pending} type="submit">
+      Sign Up
+    </button>
+  )
+}
+```
+
+بعد ذلك يمكنك تضمين المكوّن `SubmitButton` داخل النموذج:
+
+```tsx filename="app/ui/signup.tsx" switcher
+import { SubmitButton } from './button'
+import { createUser } from '@/app/actions'
+
+export function Signup() {
+  return (
+    <form action={createUser}>
+      {/* Other form elements */}
+      <SubmitButton />
+    </form>
+  )
+}
+```
+
+```jsx filename="app/ui/signup.js" switcher
+import { SubmitButton } from './button'
+import { createUser } from '@/app/actions'
+
+export function Signup() {
+  return (
+    <form action={createUser}>
+      {/* Other form elements */}
+      <SubmitButton />
+    </form>
+  )
+}
+```
+
+> **معلومة مفيدة**: في React 19، يتضمن `useFormStatus` مفاتيح إضافية في الكائن المُرجَع، مثل data وmethod وaction. وإذا كنت لا تستخدم React 19، فالمفتاح `pending` وحده متاح.
+
+> **معلومة مفيدة**: عند تفعيل الإعداد **التجريبي** [`useOffline`](/docs/app/guides/offline-support)، يبقى إجراء الخادم الذي انقطع بسبب فقدان الاتصال قيد الانتظار ويكتمل عند عودة الشبكة، فلا يفقد المستخدم ما أرسله.
+
+## التحديثات المتفائلة
+
+يمكنك استخدام الخطّاف [`useOptimistic`](https://react.dev/reference/react/useOptimistic) من React لتحديث واجهة المستخدم تحديثًا متفائلًا (optimistic) قبل أن تنتهي دالة الخادم من التنفيذ، بدلًا من انتظار الاستجابة:
+
+```tsx filename="app/page.tsx" switcher
+'use client'
+
+import { useOptimistic } from 'react'
+import { send } from './actions'
+
+type Message = {
+  message: string
+}
+
+export function Thread({ messages }: { messages: Message[] }) {
+  const [optimisticMessages, addOptimisticMessage] = useOptimistic<
+    Message[],
+    string
+  >(messages, (state, newMessage) => [...state, { message: newMessage }])
+
+  const formAction = async (formData: FormData) => {
+    const message = formData.get('message') as string
+    addOptimisticMessage(message)
+    await send(message)
+  }
+
+  return (
+    <div>
+      {optimisticMessages.map((m, i) => (
+        <div key={i}>{m.message}</div>
+      ))}
+      <form action={formAction}>
+        <input type="text" name="message" />
+        <button type="submit">Send</button>
+      </form>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/page.js" switcher
+'use client'
+
+import { useOptimistic } from 'react'
+import { send } from './actions'
+
+export function Thread({ messages }) {
+  const [optimisticMessages, addOptimisticMessage] = useOptimistic(
+    messages,
+    (state, newMessage) => [...state, { message: newMessage }]
+  )
+
+  const formAction = async (formData) => {
+    const message = formData.get('message')
+    addOptimisticMessage(message)
+    await send(message)
+  }
+
+  return (
+    <div>
+      {optimisticMessages.map((m) => (
+        <div>{m.message}</div>
+      ))}
+      <form action={formAction}>
+        <input type="text" name="message" />
+        <button type="submit">Send</button>
+      </form>
+    </div>
+  )
+}
+```
+
+## عناصر النموذج المتداخلة
+
+يمكنك استدعاء إجراءات الخادم في العناصر المتداخلة داخل `<form>` مثل `<button>` و`<input type="submit">` و`<input type="image">`. تقبل هذه العناصر الخاصية `formAction` أو معالجات الأحداث.
+
+يفيد هذا عندما تريد استدعاء عدة إجراءات خادم داخل نموذج واحد. على سبيل المثال، يمكنك إنشاء عنصر `<button>` مخصص لحفظ مسودة منشور إلى جانب نشره. راجع [وثائق `<form>` في React](https://react.dev/reference/react-dom/components/form#handling-multiple-submission-types) لمزيد من المعلومات.
+
+## إرسال النموذج برمجيًا
+
+يمكنك تشغيل إرسال النموذج برمجيًا باستخدام الدالة [`requestSubmit()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/requestSubmit). على سبيل المثال، عندما يرسل المستخدم نموذجًا باستخدام اختصار لوحة المفاتيح `⌘` + `Enter`، يمكنك الاستماع إلى الحدث `onKeyDown`:
+
+```tsx filename="app/entry.tsx" switcher
+'use client'
+
+export function Entry() {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (
+      (e.ctrlKey || e.metaKey) &&
+      (e.key === 'Enter' || e.key === 'NumpadEnter')
+    ) {
+      e.preventDefault()
+      e.currentTarget.form?.requestSubmit()
+    }
+  }
+
+  return (
+    <div>
+      <textarea name="entry" rows={20} required onKeyDown={handleKeyDown} />
+    </div>
+  )
+}
+```
+
+```jsx filename="app/entry.js" switcher
+'use client'
+
+export function Entry() {
+  const handleKeyDown = (e) => {
+    if (
+      (e.ctrlKey || e.metaKey) &&
+      (e.key === 'Enter' || e.key === 'NumpadEnter')
+    ) {
+      e.preventDefault()
+      e.currentTarget.form?.requestSubmit()
+    }
+  }
+
+  return (
+    <div>
+      <textarea name="entry" rows={20} required onKeyDown={handleKeyDown} />
+    </div>
+  )
+}
+```
+
+سيؤدي هذا إلى إرسال أقرب عنصر سلف من نوع `<form>`، مما يستدعي دالة الخادم.

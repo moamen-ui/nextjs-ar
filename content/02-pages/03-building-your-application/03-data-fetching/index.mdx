@@ -1,0 +1,37 @@
+---
+title: جلب البيانات
+description: يتيح لك Next.js جلب البيانات بعدة طرق، مع العرض المسبق (prerendering) أو التصيير من جهة الخادم أو توليد المواقع الثابتة، وإعادة التوليد الثابت التدريجي. تعرّف على كيفية إدارة بيانات تطبيقك في Next.js.
+---
+
+يتيح لك جلب البيانات في Next.js تصيير محتواك بطرق مختلفة، بحسب حالة استخدام تطبيقك. ومن ذلك العرض المسبق باستخدام **التصيير من جهة الخادم (Server-side Rendering)** أو **التوليد الثابت (Static Generation)**، وتحديث المحتوى أو إنشاؤه وقت التشغيل باستخدام **إعادة التوليد الثابت التدريجي (Incremental Static Regeneration)**.
+
+## أمثلة
+
+- [مثال Agility CMS](https://github.com/vercel/next.js/tree/canary/examples/cms-agilitycms) ([عرض توضيحي](https://next-blog-agilitycms.vercel.app/))
+- [مثال Builder.io](https://github.com/vercel/next.js/tree/canary/examples/cms-builder-io) ([عرض توضيحي](https://cms-builder-io.vercel.app/))
+- [مثال ButterCMS](https://github.com/vercel/next.js/tree/canary/examples/cms-buttercms) ([عرض توضيحي](https://next-blog-buttercms.vercel.app/))
+- [مثال Contentful](https://github.com/vercel/next.js/tree/canary/examples/cms-contentful) ([عرض توضيحي](https://app-router-contentful.vercel.app/))
+- [مثال Cosmic](https://github.com/vercel/next.js/tree/canary/examples/cms-cosmic) ([عرض توضيحي](https://next-blog-cosmic.vercel.app/))
+- [مثال DatoCMS](https://github.com/vercel/next.js/tree/canary/examples/cms-datocms) ([عرض توضيحي](https://next-blog-datocms.vercel.app/))
+- [مثال DotCMS](https://github.com/vercel/next.js/tree/canary/examples/cms-dotcms) ([عرض توضيحي](https://nextjs-dotcms-blog.vercel.app/))
+- [مثال Drupal](https://github.com/vercel/next.js/tree/canary/examples/cms-drupal) ([عرض توضيحي](https://cms-drupal.vercel.app/))
+- [مثال Enterspeed](https://github.com/vercel/next.js/tree/canary/examples/cms-enterspeed) ([عرض توضيحي](https://next-blog-demo.enterspeed.com/))
+- [مثال GraphCMS](https://github.com/vercel/next.js/tree/canary/examples/cms-graphcms) ([عرض توضيحي](https://next-blog-graphcms.vercel.app/))
+- [مثال Keystone](https://github.com/vercel/next.js/tree/canary/examples/cms-keystonejs-embedded) ([عرض توضيحي](https://nextjs-keystone-demo.vercel.app/))
+- [مثال Kontent.ai](https://github.com/vercel/next.js/tree/canary/examples/cms-kontent-ai) ([عرض توضيحي](https://next-blog-kontent-ai.vercel.app/))
+- [مثال Makeswift](https://github.com/vercel/next.js/tree/canary/examples/cms-makeswift) ([عرض توضيحي](https://nextjs-makeswift-example.vercel.app/))
+- [مثال Plasmic](https://github.com/vercel/next.js/tree/canary/examples/cms-plasmic) ([عرض توضيحي](https://nextjs-plasmic-example.vercel.app/))
+- [مثال Prepr](https://github.com/vercel/next.js/tree/canary/examples/cms-prepr) ([عرض توضيحي](https://next-blog-prepr.vercel.app/))
+- [مثال Prismic](https://github.com/vercel/next.js/tree/canary/examples/cms-prismic) ([عرض توضيحي](https://next-blog-prismic.vercel.app/))
+- [مثال Sanity](https://github.com/vercel/next.js/tree/canary/examples/cms-sanity) ([عرض توضيحي](https://next-blog.sanity.build/))
+- [مثال Sitecore XM Cloud](https://github.com/vercel/next.js/tree/canary/examples/cms-sitecore-xmcloud) ([عرض توضيحي](https://vercel-sitecore-xmcloud-demo.vercel.app/))
+- [مثال Storyblok](https://github.com/vercel/next.js/tree/canary/examples/cms-storyblok) ([عرض توضيحي](https://next-blog-storyblok.vercel.app/))
+- [مثال Strapi](https://github.com/vercel/next.js/tree/canary/examples/cms-strapi) ([عرض توضيحي](https://next-blog-strapi.vercel.app/))
+- [مثال TakeShape](https://github.com/vercel/next.js/tree/canary/examples/cms-takeshape) ([عرض توضيحي](https://next-blog-takeshape.vercel.app/))
+- [مثال Tina](https://github.com/vercel/next.js/tree/canary/examples/cms-tina) ([عرض توضيحي](https://cms-tina-example.vercel.app/))
+- [مثال Umbraco](https://github.com/vercel/next.js/tree/canary/examples/cms-umbraco) ([عرض توضيحي](https://nextjs-umbraco-sample-blog.vercel.app/))
+- [مثال Umbraco Heartcore](https://github.com/vercel/next.js/tree/canary/examples/cms-umbraco-heartcore) ([عرض توضيحي](https://next-blog-umbraco-heartcore.vercel.app/))
+- [مثال Webiny](https://github.com/vercel/next.js/tree/canary/examples/cms-webiny) ([عرض توضيحي](https://webiny-headlesscms-nextjs-example.vercel.app/))
+- [مثال WordPress](https://github.com/vercel/next.js/tree/canary/examples/cms-wordpress) ([عرض توضيحي](https://next-blog-wordpress.vercel.app/))
+- [مثال Blog Starter](https://github.com/vercel/next.js/tree/canary/examples/blog-starter) ([عرض توضيحي](https://next-blog-starter.vercel.app/))
+- [Static Tweet (عرض توضيحي)](https://react-tweet.vercel.app/)

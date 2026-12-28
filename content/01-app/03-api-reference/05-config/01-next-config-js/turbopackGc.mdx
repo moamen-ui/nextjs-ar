@@ -1,0 +1,98 @@
+---
+title: turbopackGc
+description: اضبط Turbopack لإزالة العمل الذي لم يعد الوصول إليه ممكنًا من الذاكرة ومن ذاكرة التخزين المؤقت الدائمة.
+version: experimental
+related:
+  links:
+    - app/api-reference/config/next-config-js/turbopackFileSystemCache
+    - app/api-reference/config/next-config-js/turbopackMemoryEviction
+---
+
+يتحكم الخيار `experimental.turbopackGc` في جمع المهملات (garbage collection) لذاكرتي Turbopack المؤقتتين: الموجودة في الذاكرة و[الدائمة](/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache). جمع المهملات مفعّل افتراضيًا. لتعطيله، اضبط الخيار على `false`:
+
+```ts filename="next.config.ts" switcher highlight={5}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    turbopackGc: false,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher highlight={4}
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    turbopackGc: false,
+  },
+}
+
+module.exports = nextConfig
+```
+
+## المرجع
+
+القيمة الافتراضية للخيار `turbopackGc` هي `true`، ويقبل قيمة منطقية أو كائنًا:
+
+| القيمة                           | الوصف                                                                        |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| `false`                          | يعطّل جمع المهملات.                                                          |
+| `true`                           | يفعّل جمع المهملات بالتوقيتات الافتراضية.                                    |
+| `{ minProgressMs?, rootTtlMs? }` | يفعّل جمع المهملات ويتجاوز توقيتًا افتراضيًا واحدًا أو أكثر.                 |
+
+عند تفعيله، يزيل Turbopack العمل الذي لم يعد الوصول إليه ممكنًا من الذاكرة ومن ذاكرته المؤقتة الدائمة. ينطبق الخيار على `next dev` و`next build` كليهما عندما يستخدمان Turbopack.
+
+> **معلومة مفيدة**:
+>
+> - يتطلب جمع المهملات [ذاكرة نظام الملفات المؤقتة في Turbopack (Turbopack FileSystem Cache)](/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache). لا يكون للخيار أي أثر إذا كانت الذاكرة المؤقتة معطّلة في الأمر الحالي.
+> - في الجلسات الطويلة التي تجمع بين القراءة والكتابة، يعطّل Turbopack جمع المهملات عندما يكون [`turbopackMemoryEviction`](/docs/app/api-reference/config/next-config-js/turbopackMemoryEviction) مضبوطًا على `false`.
+
+### الخيارات
+
+يقبل شكل الكائن الخصائص التالية:
+
+| الخاصية         | النوع                 | الافتراضي            | الوصف                                                                             |
+| --------------- | --------------------- | -------------------- | --------------------------------------------------------------------------------- |
+| `minProgressMs` | `number` غير سالب     | `100`                | أقل مدة يعملها جمع المهملات قبل أن يستجيب لطلب مقاطعته.                           |
+| `rootTtlMs`     | `number` غير سالب     | `259200000` (3 أيام) | المدة التي يمكن أن يبقى فيها جذر جمع المهملات غير مثبّت قبل أن يزيله Turbopack.   |
+
+تتيح الإعدادات التالية لجولة جمع المهملات أن تعمل 200 مللي ثانية على الأقل قبل أن تفسح المجال لغيرها، وتنهي صلاحية الجذور غير المثبّتة بعد يوم واحد:
+
+```ts filename="next.config.ts" switcher highlight={5-8}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    turbopackGc: {
+      minProgressMs: 200,
+      rootTtlMs: 24 * 60 * 60 * 1000,
+    },
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher highlight={4-7}
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    turbopackGc: {
+      minProgressMs: 200,
+      rootTtlMs: 24 * 60 * 60 * 1000,
+    },
+  },
+}
+
+module.exports = nextConfig
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                              |
+| --------- | ------------------------------------------------------ |
+| `v16.5.0` | الخيار `experimental.turbopackGc` مفعّل افتراضيًا.     |
+| `v16.4.0` | إضافة خيار الإعداد `experimental.turbopackGc`.         |

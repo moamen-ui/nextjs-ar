@@ -1,0 +1,99 @@
+---
+title: prefetchInlining
+description: تجاوز الطريقة التي يجمع بها App Router استجابات الجلب المسبق الصغيرة معًا.
+version: experimental
+related:
+  title: ذو صلة
+  description: اطّلع على مراجع API والأدلة ذات الصلة.
+  links:
+    - app/api-reference/components/link
+    - app/guides/prefetching
+---
+
+عندما يجلب App Router مسارًا مسبقًا، يمكنه تجميع استجابات المقاطع الصغيرة في استجابة واحدة بدلًا من طلب كل منها على حدة. وهذا يقلل عدد طلبات الجلب المسبق على حساب تكرار بعض بيانات المقاطع المشتركة بين المسارات. هذا السلوك مفعّل افتراضيًا، ويجدر بمعظم التطبيقات إبقاؤه كذلك.
+
+يتيح لك الخيار `experimental.prefetchInlining` تجاوز هذا السلوك أو تعطيل التضمين أثناء تصحيح أخطاء التنقل أو قياس حجم الطلبات. ولا حاجة في معظم التطبيقات إلى تغيير السلوك الافتراضي.
+
+> **معلومة مفيدة**: سلوك التضمين جزء دائم من App Router. أما التجريبي فهو الإعداد `experimental.prefetchInlining` وحده، لذا قد تتغير خياراته.
+
+## الاستخدام
+
+لإيقاف تضمين الجلب المسبق، اضبط `experimental.prefetchInlining` على `false`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    prefetchInlining: false,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    prefetchInlining: false,
+  },
+}
+
+module.exports = nextConfig
+```
+
+ولتجاوز الحدود بدلًا من تعطيل التضمين، مرّر كائنًا. وأي قيمة تحذفها تحتفظ بقيمتها الافتراضية:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    prefetchInlining: {
+      maxSize: 2048,
+      maxBundleSize: 10240,
+    },
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    prefetchInlining: {
+      maxSize: 2048,
+      maxBundleSize: 10240,
+    },
+  },
+}
+
+module.exports = nextConfig
+```
+
+## المرجع
+
+| القيمة    | الوصف                                                                  |
+| -------- | ---------------------------------------------------------------------------- |
+| `true`   | يضمّن استجابات الجلب المسبق بالحدود الافتراضية. وهذا هو الافتراضي. |
+| `false`  | يعطّل تضمين الجلب المسبق. يُجلب كل مقطع مسبقًا بطلب مستقل.   |
+| `object` | يضمّن استجابات الجلب المسبق باستخدام `maxSize` أو `maxBundleSize` اللذين تضبطهما.   |
+
+عند تمرير كائن، يتحكم الخياران التاليان في الحدود. وكلاهما يُقاس بالبايت لاستجابة المقطع المضغوطة بـ gzip:
+
+| الخيار          | النوع     | الافتراضي | الوصف                                                                             |
+| --------------- | -------- | ------- | --------------------------------------------------------------------------------------- |
+| `maxSize`       | `number` | `2048`  | أكبر حجم يمكن أن تبلغه استجابة مقطع واحد وتظل مؤهلة للتضمين.             |
+| `maxBundleSize` | `number` | `10240` | أكبر حجم إجمالي يمكن تضمينه في استجابة جلب مسبق مجمّعة واحدة على امتداد مسار. |
+
+الحدود الأدنى تحافظ على مزيد من إزالة التكرار لكل مقطع؛ والحدود الأعلى تضمّن بيانات أكثر وتخفّض عدد الطلبات أكثر.
+
+## سجل الإصدارات
+
+| الإصدار | التغييرات                                              |
+| ------- | --------------------------------------------------- |
+| 16.3.0  | تفعيل `experimental.prefetchInlining` افتراضيًا. |
+| 16.2.0  | إضافة `experimental.prefetchInlining`.              |

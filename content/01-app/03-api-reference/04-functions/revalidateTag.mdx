@@ -1,0 +1,154 @@
+---
+title: revalidateTag
+description: مرجع API للدالة revalidateTag.
+related:
+  links:
+    - app/guides/server-actions
+---
+
+يتيح لك `revalidateTag` إبطال البيانات المخزَّنة مؤقتًا عند الطلب لوسم تخزين مؤقت محدد.
+
+هذه الدالة مثالية للمحتوى الذي يمكن تحمّل تأخر طفيف في تحديثه، مثل مقالات المدونات وكتالوجات المنتجات والوثائق. ومع ملف الإعداد `max` الموصى به، يتلقى المستخدمون محتوى قديمًا (stale) بينما تُحمَّل البيانات الجديدة في الخلفية.
+
+## الاستخدام
+
+يمكن استدعاء `revalidateTag` في دوال الخادم وفي معالجات المسار (Route Handlers).
+
+لا يمكن استدعاء `revalidateTag` في مكوّنات العميل أو في Proxy، لأنه يعمل في بيئات الخادم فقط.
+
+### سلوك إعادة التحقق
+
+يعلّم استدعاء `revalidateTag` البيانات الموسومة على أنها قديمة (stale). فيبدأ الطلب التالي لتلك البيانات عملية إعادة تحقق ويُقدَّم له محتوى قديم أثناء تشغيلها، وفق دلالات stale-while-revalidate. ويحدد الوسيط الثاني المدة التي يجوز فيها تقديم المحتوى القديم. وبعدها يُحجَب الطلب إلى أن تكتمل إعادة التحقق.
+
+- **`profile="max"` (موصى به)**: نافذة مدتها سنة واحدة، تكفي ليُقدَّم المحتوى القديم للطلبات دائمًا أثناء تشغيل إعادة التحقق.
+- **ملف إعداد آخر، أو كائن**: أي ملف إعداد افتراضي أو مخصص معرَّف في [`cacheLife`](/docs/app/api-reference/config/next-config-js/cacheLife)، أو كائن فيه الخاصية `expire`، عندما تريد نافذة مختلفة.
+- **`{ expire: 0 }`**: لا يُقدَّم محتوى قديم أبدًا، فيكون الطلب التالي إعادة تحقق حاجبة، أي عدم العثور في ذاكرة التخزين المؤقت (miss). استخدمه عندما يحتاج المستدعي إلى زوال البيانات فورًا ولا يمكنك استخدام [`updateTag`](/docs/app/api-reference/functions/updateTag).
+- **بلا وسيط ثانٍ (مهمل)**: يتصرف مثل `{ expire: 0 }`. انتقل إلى [`updateTag`](/docs/app/api-reference/functions/updateTag) في إجراءات الخادم، أو إلى `profile="max"`.
+
+يحدد ملف الإعداد النقطة التي تصبح بعدها صحة البيانات أهم من السرعة.
+
+> **معلومة مفيدة**: تبدأ إعادة التحقق بطلب، لا باستدعاء `revalidateTag`، ولذلك يُعاد التحقق من الصفحات التي تستخدم الوسم عند زيارتها، لا دفعة واحدة.
+
+وفي عمليات النشر التي تضم عدة نسخ من الخادم، راجع [تنسيق الوسوم الموزّع](/docs/app/api-reference/config/next-config-js/cacheHandlers#distributed-tag-coordination).
+
+### سلوك ذاكرة العميل المؤقتة
+
+في إجراء الخادم (Server Action)، يُطلق ملف الإعداد الذي يُحَلّ إلى `expire: 0` أيضًا [تحديث العميل وإبطال ذاكرته المؤقتة الخاصَّين بـ `updateTag`](/docs/app/api-reference/functions/updateTag#client-cache-behavior). أما قيمة `expire` غير الصفرية، مثل `'max'`، فلا تُطلق هذه الآثار على العميل.
+
+وتُبطل الاستدعاءات من معالجات المسار البيانات المخزَّنة مؤقتًا على الخادم دون أن تحدّث فورًا ذاكرة العميل المؤقتة لصفحة مفتوحة.
+
+## المعاملات
+
+```ts
+revalidateTag(tag: string, profile: string | { expire?: number }): void;
+```
+
+- `tag`: سلسلة نصية تمثل وسم التخزين المؤقت المرتبط بالبيانات التي تريد إعادة التحقق منها. الوسوم حساسة لحالة الأحرف ويجب ألا تتجاوز 256 حرفًا. والوسم الذي يتجاوز الحد لا يُسنَد إلى أي بيانات مخزَّنة مؤقتًا، فلا تفعل إعادة التحقق منه شيئًا.
+- `profile`: المدة التي يجوز فيها تقديم المحتوى القديم، راجع [سلوك إعادة التحقق](#revalidation-behavior). والقيمة الموصى بها هي `"max"`. ويُقبل أيضًا أي ملف إعداد افتراضي أو مخصص آخر معرَّف في [`cacheLife`](/docs/app/api-reference/config/next-config-js/cacheLife)، ولا يُقرأ منه إلا `expire`. ويمكنك أيضًا تمرير كائن فيه الخاصية `expire` بالثواني.
+
+يجب أولًا إسناد الوسوم إلى البيانات المخزَّنة مؤقتًا. ويمكنك ذلك بطريقتين:
+
+- باستخدام الخيار [`next.tags`](/docs/app/api-reference/functions/fetch) مع `fetch` لتخزين طلبات API الخارجية مؤقتًا:
+
+```tsx
+fetch(url, { next: { tags: ['posts'] } })
+```
+
+- باستخدام [`cacheTag`](/docs/app/api-reference/functions/cacheTag) داخل دوال أو مكوّنات مخزَّنة مؤقتًا بالتوجيه `'use cache'`:
+
+```tsx
+import { cacheTag } from 'next/cache'
+
+async function getData() {
+  'use cache'
+  cacheTag('posts')
+  // ...
+}
+```
+
+> **معلومة مفيدة**: الصيغة ذات الوسيط الواحد `revalidateTag(tag)` مهملة. وهي تعمل حاليًا إذا كُتمت أخطاء TypeScript، لكن قد يُزال هذا السلوك في إصدار مستقبلي. انتقل إلى الصيغة ذات الوسيطين.
+
+## القيمة المُرجعة
+
+لا يُرجع `revalidateTag` أي قيمة.
+
+## العلاقة مع `revalidatePath`
+
+يُبطل `revalidateTag` البيانات ذات الوسوم المحددة في جميع الصفحات التي تستخدم تلك الوسوم، بينما يُبطل [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath) مسارات صفحات أو تخطيطات (layouts) محددة.
+
+> **معلومة مفيدة**: لهاتين الدالتين أغراض مختلفة، وقد تحتاج إلى استخدامهما معًا لضمان اتساق شامل للبيانات. وللاطلاع على أمثلة مفصلة واعتبارات، راجع [العلاقة مع revalidateTag وupdateTag](/docs/app/api-reference/functions/revalidatePath#relationship-with-revalidatetag-and-updatetag) لمزيد من المعلومات.
+
+## أمثلة
+
+توضح الأمثلة التالية كيفية استخدام `revalidateTag` في سياقات مختلفة. وفي الحالتين نستخدم `profile="max"` لتعليم البيانات على أنها قديمة واستخدام دلالات stale-while-revalidate، وهو النهج الموصى به لمعظم حالات الاستخدام.
+
+### إجراء الخادم
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { revalidateTag } from 'next/cache'
+
+export default async function submit() {
+  await addPost()
+  revalidateTag('posts', 'max')
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { revalidateTag } from 'next/cache'
+
+export default async function submit() {
+  await addPost()
+  revalidateTag('posts', 'max')
+}
+```
+
+### معالج المسار
+
+```ts filename="app/api/revalidate/route.ts" switcher
+import type { NextRequest } from 'next/server'
+import { revalidateTag } from 'next/cache'
+
+export async function GET(request: NextRequest) {
+  const tag = request.nextUrl.searchParams.get('tag')
+
+  if (tag) {
+    revalidateTag(tag, 'max')
+    return Response.json({ revalidated: true, now: Date.now() })
+  }
+
+  return Response.json({
+    revalidated: false,
+    now: Date.now(),
+    message: 'Missing tag to revalidate',
+  })
+}
+```
+
+```js filename="app/api/revalidate/route.js" switcher
+import { revalidateTag } from 'next/cache'
+
+export async function GET(request) {
+  const tag = request.nextUrl.searchParams.get('tag')
+
+  if (tag) {
+    revalidateTag(tag, 'max')
+    return Response.json({ revalidated: true, now: Date.now() })
+  }
+
+  return Response.json({
+    revalidated: false,
+    now: Date.now(),
+    message: 'Missing tag to revalidate',
+  })
+}
+```
+
+عندما يأتي الإبطال من خارج إجراء خادم، كأن يستدعي webhook أو خدمة أخرى معالج مسار، فإن [`updateTag`](/docs/app/api-reference/functions/updateTag) غير متاح. مرّر `{ expire: 0 }` لإنهاء صلاحية البيانات فورًا:
+
+```ts
+revalidateTag(tag, { expire: 0 })
+```

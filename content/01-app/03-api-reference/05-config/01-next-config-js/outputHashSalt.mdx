@@ -1,0 +1,31 @@
+---
+title: outputHashSalt
+description: تعرّف على كيفية دمج سلسلة ملح (salt) مخصصة في أسماء ملفات المخرجات المعنونة بحسب المحتوى.
+---
+
+`outputHashSalt` خيار يدمج سلسلة ملح (salt) قابلة للضبط في اسم كل ملف مخرجات معنون بحسب المحتوى (الأجزاء chunks والأصول). وتغيير هذه القيمة يفرض تغيّر جميع تجزئات المخرجات، وهذا مفيد لإبطال الأصول المخزَّنة مؤقتًا عبر عمليات النشر دون تعديل ملفات المصدر.
+
+لضبط ملح تجزئة المخرجات، اضبط `outputHashSalt` في `next.config.js`:
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  outputHashSalt: 'my-deployment-salt',
+}
+
+module.exports = nextConfig
+```
+
+يعمل هذا مع أداتي التحزيم Webpack وTurbopack كلتيهما.
+
+ويمكن أيضًا استخدام متغير البيئة `NEXT_HASH_SALT` للغرض نفسه. وعند ضبط الاثنين معًا، **تُدمج** القيمتان بالتسلسل (`outputHashSalt + NEXT_HASH_SALT`) لتكوين الملح الفعلي. وهذا يتيح لك الجمع بين ملح خاص بكل مشروع مضمَّن في الإعداد وملح خاص بكل عملية نشر يُحقن وقت البناء عبر متغير بيئة.
+
+```bash filename="Terminal"
+NEXT_HASH_SALT=my-deployment-salt next build
+```
+
+## سجل الإصدارات
+
+| الإصدار  | التغييرات                     |
+| -------- | --------------------------- |
+| `16.3.0` | أُضيف `outputHashSalt`. |

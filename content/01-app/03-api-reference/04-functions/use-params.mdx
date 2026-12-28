@@ -1,0 +1,84 @@
+---
+title: useParams
+description: مرجع API للخطّاف useParams.
+---
+
+`useParams` هو خطّاف (Hook) خاص بـ **مكوّنات العميل (Client Components)**، يتيح لك قراءة [المعاملات الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes) لمسار ما، والتي تملؤها قيم عنوان URL الحالي.
+
+```tsx filename="app/example-client-component.tsx" switcher
+'use client'
+
+import { useParams } from 'next/navigation'
+
+export default function ExampleClientComponent() {
+  const params = useParams<{ tag: string; item: string }>()
+
+  // Route -> /shop/[tag]/[item]
+  // URL -> /shop/shoes/nike-air-max-97
+  // `params` -> { tag: 'shoes', item: 'nike-air-max-97' }
+  console.log(params)
+
+  return '...'
+}
+```
+
+```jsx filename="app/example-client-component.js" switcher
+'use client'
+
+import { useParams } from 'next/navigation'
+
+export default function ExampleClientComponent() {
+  const params = useParams()
+
+  // Route -> /shop/[tag]/[item]
+  // URL -> /shop/shoes/nike-air-max-97
+  // `params` -> { tag: 'shoes', item: 'nike-air-max-97' }
+  console.log(params)
+
+  return '...'
+}
+```
+
+## المعاملات
+
+```tsx
+const params = useParams()
+```
+
+لا يقبل `useParams` أي معاملات.
+
+## القيمة المُرجعة
+
+يُرجع `useParams` كائنًا يحتوي على [المعاملات الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes) المملوءة للمسار الحالي.
+
+- كل خاصية في الكائن تمثل مقطعًا ديناميكيًا نشطًا.
+- اسم الخاصية هو اسم المقطع، وقيمة الخاصية هي ما مُلئ به المقطع.
+- ستكون قيمة الخاصية إما `string` أو مصفوفة من `string`، بحسب [نوع المقطع الديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes).
+- إذا لم يحتوِ المسار على معاملات ديناميكية، يُرجع `useParams` كائنًا فارغًا.
+- عند استخدامه في Pages Router، يُرجع `useParams` القيمة `null` في التصيير الأول (initial render)، ثم يتحدّث بخصائص وفق القواعد أعلاه بمجرد أن يصبح الموجّه جاهزًا.
+
+على سبيل المثال:
+
+| المسار                          | عنوان URL   | `useParams()`             |
+| ------------------------------- | ----------- | ------------------------- |
+| `app/shop/page.js`              | `/shop`     | `{}`                      |
+| `app/shop/[slug]/page.js`       | `/shop/1`   | `{ slug: '1' }`           |
+| `app/shop/[tag]/[item]/page.js` | `/shop/1/2` | `{ tag: '1', item: '2' }` |
+| `app/shop/[...slug]/page.js`    | `/shop/1/2` | `{ slug: ['1', '2'] }`    |
+
+## السلوك
+
+### Cache Components
+
+عند تفعيل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents)، قد يتطلب `useParams` وجود حدّ [`Suspense`](https://react.dev/reference/react/Suspense). ويعتمد ذلك على ما إذا كان يمكن حلّ المعاملات أثناء العرض المسبق (prerendering).
+
+- **المسارات الثابتة والمسارات التي تستخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params)**: جميع المعاملات الديناميكية معروفة وقت البناء. يُحَلّ `useParams` على الخادم، ولا حاجة إلى حدّ `Suspense`.
+- **المسارات ذات المعاملات الديناميكية التي لا يغطيها `generateStaticParams`**: المعامل غير معروف حتى وقت الطلب. يعلّق `useParams` التصيير (suspends). غلّف المكوّن (أو أحد آبائه) بحدّ `Suspense` ليُصيَّر محتواه البديل (fallback) أثناء العرض المسبق؛ وإلا فسيفشل البناء.
+
+راجع [Next.js encountered URL data in a Client Component outside of Suspense](/docs/messages/blocking-prerender-client-hook) لمعرفة خيارات الإصلاح الكاملة وما بينها من مفاضلات.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات               |
+| --------- | ----------------------- |
+| `v13.3.0` | أُضيف `useParams`.      |

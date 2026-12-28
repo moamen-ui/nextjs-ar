@@ -1,0 +1,53 @@
+---
+title: التوجيه باستخدام @next/routing
+description: استخدم `@next/routing` لتطبيق سلوك مطابقة المسارات في Next.js داخل المحوّلات (adapters).
+---
+
+يمكنك استخدام [`@next/routing`](https://www.npmjs.com/package/@next/routing) لإعادة إنتاج سلوك مطابقة المسارات في Next.js بالاعتماد على بيانات `onBuildComplete`.
+
+```typescript
+import { resolveRoutes } from '@next/routing'
+
+const pathnames = [
+  ...outputs.pages,
+  ...outputs.pagesApi,
+  ...outputs.appPages,
+  ...outputs.appRoutes,
+  ...outputs.staticFiles,
+].map((output) => output.pathname)
+
+const result = await resolveRoutes({
+  url: new URL(requestUrl),
+  buildId,
+  basePath: config.basePath || '',
+  i18n: config.i18n,
+  headers: new Headers(requestHeaders),
+  requestBody, // ReadableStream
+  pathnames,
+  routes: routing,
+  invokeMiddleware: async (ctx) => {
+    // platform-specific middleware invocation
+    return {}
+  },
+})
+
+if (result.resolvedPathname) {
+  console.log('Resolved pathname:', result.resolvedPathname)
+  console.log('Resolved query:', result.resolvedQuery)
+  console.log('Invocation target:', result.invocationTarget)
+}
+```
+
+يُرجع `resolveRoutes()` ما يلي:
+
+- `middlewareResponded`: تكون `true` عندما تكون البرمجية الوسيطة (middleware) قد أرسلت استجابة بالفعل (ولا ينبغي للمحوّل استدعاء نقطة دخول).
+- `externalRewrite`: كائن `URL` عندما ينتهي التوجيه إلى وجهة إعادة كتابة (rewrite) خارجية.
+- `redirect`: كائن يحتوي على `url` (من النوع `URL`) و`status` عندما ينبغي إعادة توجيه الطلب.
+- `resolvedPathname`: اسم المسار (pathname) الذي اختاره توجيه Next.js. وفي المسارات الديناميكية يكون قالب المسار المطابَق، مثل `/blog/[slug]`.
+- `resolvedQuery`: الاستعلام النهائي بعد أن تضيف إعادة الكتابة أو البرمجية الوسيطة معاملات بحث أو تستبدلها.
+- `invocationTarget`: اسم المسار والاستعلام الفعليان اللذان يجب استدعاؤهما للمسار المطابَق.
+- `resolvedHeaders`: كائن `Headers` يحتوي على أي ترويسات أُضيفت أو عُدّلت أثناء التوجيه.
+- `status`: رمز حالة HTTP يحدده التوجيه (مثلًا من قاعدة إعادة توجيه أو إعادة كتابة).
+- `routeMatches`: سجل (record) بالمطابقات المسمّاة المستخرجة من مقاطع المسار الديناميكية.
+
+على سبيل المثال، إذا طابق `/blog/post-1?draft=1` المسار `/blog/[slug]?slug=post-1`، فإن `resolvedPathname` تساوي `/blog/[slug]` بينما `invocationTarget.pathname` تساوي `/blog/post-1`.

@@ -1,0 +1,273 @@
+---
+title: كيف تعدّ Vitest مع Next.js
+nav_title: Vitest
+description: تعرّف على كيفية إعداد Vitest مع Next.js لاختبار الوحدة.
+---
+
+كثيرًا ما يُستخدم Vitest وReact Testing Library معًا في **اختبار الوحدة**. سيعرض لك هذا الدليل كيفية إعداد Vitest مع Next.js وكتابة أول اختباراتك.
+
+> **معلومة مفيدة**: بما أن مكوّنات الخادم `async` جديدة على منظومة React، فإن Vitest لا يدعمها حاليًا. ورغم أنه ما زال بإمكانك تشغيل **اختبارات الوحدة** لمكوّنات الخادم والعميل المتزامنة، فإننا نوصي باستخدام **الاختبارات الشاملة (E2E)** للمكوّنات `async`.
+
+## البدء السريع
+
+يمكنك استخدام `create-next-app` مع مثال Next.js [with-vitest](https://github.com/vercel/next.js/tree/canary/examples/with-vitest) للبدء بسرعة:
+
+```bash package="pnpm"
+pnpm create next-app --example with-vitest with-vitest-app
+```
+
+```bash package="npm"
+npx create-next-app@latest --example with-vitest with-vitest-app
+```
+
+```bash package="yarn"
+yarn create next-app --example with-vitest with-vitest-app
+```
+
+```bash package="bun"
+bun create next-app --example with-vitest with-vitest-app
+```
+
+## الإعداد اليدوي
+
+يتطلب Vitest 5 وjsdom 31 إصدارًا من Node.js أحدث من [الحد الأدنى لـ Next.js](/docs/app/getting-started/installation#system-requirements). استخدم Node.js 24.15 أو أحدث ضمن سلسلة إصدارات Node.js 24 للإعداد الموضح أدناه. وإذا كنت تستخدم إصدارًا آخر من Node.js، فاختر إصدارات متوافقة من التبعيات بالرجوع إلى [متطلبات تثبيت Vitest](https://vitest.dev/guide/) و[متطلبات jsdom](https://github.com/jsdom/jsdom#basic-usage).
+
+وفي مشاريع TypeScript، تثبّت الأوامر أدناه أيضًا `@types/node@24` لتطابق بيئة التشغيل هذه ولتلبي التبعية النظيرة (peer dependency) لـ Vitest 5. وهذا يحلّ محل التبعية `@types/node@20` في المشاريع التي ينشئها `create-next-app`. فترقية Node.js وحدها لا تحدّث تعريفات الأنواع هذه.
+
+لإعداد Vitest يدويًا، ثبّت `vitest` والحزم التالية بوصفها تبعيات تطوير (dev dependencies):
+
+```bash package="pnpm"
+# Using TypeScript
+pnpm add -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/dom @types/node@24
+# Using JavaScript
+pnpm add -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/dom
+```
+
+```bash package="npm"
+# Using TypeScript
+npm install -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/dom @types/node@24
+# Using JavaScript
+npm install -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/dom
+```
+
+```bash package="yarn"
+# Using TypeScript
+yarn add -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/dom @types/node@24
+# Using JavaScript
+yarn add -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/dom
+```
+
+```bash package="bun"
+# Using TypeScript
+bun add -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/dom @types/node@24
+# Using JavaScript
+bun add -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/dom
+```
+
+أنشئ ملف `vitest.config.mts|js` في جذر مشروعك، وأضف الخيارات التالية:
+
+```ts filename="vitest.config.mts" switcher highlight={8}
+import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./vitest.setup.ts'],
+  },
+  resolve: {
+    tsconfigPaths: true,
+  },
+})
+```
+
+```js filename="vitest.config.js" switcher highlight={8}
+import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./vitest.setup.js'],
+  },
+})
+```
+
+> **معلومة مفيدة**: يفعّل `resolve.tsconfigPaths` الدعم المدمج في Vite للأسماء المستعارة في `paths` في ملف `tsconfig.json`، وهو متاح اعتبارًا من Vite 8. وإذا كان مشروعك يستخدم إصدارًا أقدم من Vite، فاستمر في استخدام الإضافة [`vite-tsconfig-paths`](https://github.com/aleclarson/vite-tsconfig-paths) المتوافقة مع إعدادك بدلًا من ذلك. راجع [توثيق Vite الخاص بـ `resolve.tsconfigPaths`](https://vite.dev/config/shared-options#resolve-tsconfigpaths) لمزيد من التفاصيل.
+
+بعد ذلك، أنشئ الملف `vitest.setup.ts|js` المشار إليه في `setupFiles` لإزالة المكوّنات المصيَّرة (unmount) بعد كل اختبار. فلا تفعل React Testing Library ذلك تلقائيًا إلا عند تفعيل المتغيرات العامة (globals) في Vitest. ومن دونه، تبقى المكوّنات المصيَّرة في الاختبارات السابقة في DOM، وقد تجد الاستعلامات في الاختبارات اللاحقة عناصر مكررة.
+
+```ts filename="vitest.setup.ts" switcher
+import { afterEach } from 'vitest'
+import { cleanup } from '@testing-library/react'
+
+afterEach(cleanup)
+```
+
+```js filename="vitest.setup.js" switcher
+import { afterEach } from 'vitest'
+import { cleanup } from '@testing-library/react'
+
+afterEach(cleanup)
+```
+
+> **معلومة مفيدة**: وبدلًا من ذلك، يمكنك ضبط `globals: true` في خيارات `test`، مما يتيح لـ React Testing Library [التنظيف تلقائيًا](https://testing-library.com/docs/react-testing-library/setup/#auto-cleanup-in-vitest) بعد كل اختبار.
+
+لمزيد من المعلومات عن ضبط Vitest، راجع توثيق [إعداد Vitest](https://vitest.dev/config/#configuration).
+
+ثم أضف سكربت `test` إلى ملف `package.json`:
+
+```json filename="package.json"
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest"
+  }
+}
+```
+
+عند تشغيل `npm run test`، سيراقب Vitest التغييرات في مشروعك افتراضيًا (**watch**).
+
+## إنشاء أول اختبار وحدة بـ Vitest
+
+تحقق من أن كل شيء يعمل بإنشاء اختبار للتحقق من أن المكوّن `<Page />` يصيّر عنوانًا بنجاح:
+
+<AppOnly>
+
+```tsx filename="app/page.tsx" switcher
+import Link from 'next/link'
+
+export default function Page() {
+  return (
+    <div>
+      <h1>Home</h1>
+      <Link href="/about">About</Link>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/page.jsx" switcher
+import Link from 'next/link'
+
+export default function Page() {
+  return (
+    <div>
+      <h1>Home</h1>
+      <Link href="/about">About</Link>
+    </div>
+  )
+}
+```
+
+```tsx filename="__tests__/page.test.tsx" switcher
+import { expect, test } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import Page from '../app/page'
+
+test('Page', () => {
+  render(<Page />)
+  expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeDefined()
+})
+```
+
+```jsx filename="__tests__/page.test.jsx" switcher
+import { expect, test } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import Page from '../app/page'
+
+test('Page', () => {
+  render(<Page />)
+  expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeDefined()
+})
+```
+
+> **معلومة مفيدة**: يستخدم المثال أعلاه الاصطلاح الشائع `__tests__`، لكن يمكن أيضًا وضع ملفات الاختبار بجوار الملفات الأخرى داخل مجلد `app`.
+
+يعمل إعداد jsdom في Vitest خارج أداة التحزيم وبيئة تشغيل الخادم في Next.js، ولا يشغّل بيئة تشغيل التنقل الخاصة بـ App Router. استخدم محاكاة (mocks) صريحة للاستيرادات التي يديرها Next.js (مثل `server-only`، كما في [مثال `with-vitest`](https://github.com/vercel/next.js/blob/canary/examples/with-vitest/app/utils/add.test.ts))، وواجهات الخادم البرمجية، ومنطق `onNavigate`، وأي واجهة تستخدم `useLinkStatus`. وللتحقق من مكوّنات الخادم والتنقل وحالة الانتظار على تطبيق Next.js قيد التشغيل، [فضّل الاختبار الشامل](/docs/app/guides/testing#async-server-components) مثل [الاختبارات الشاملة بـ Playwright](/docs/app/guides/testing/playwright#creating-your-first-playwright-e2e-test).
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="pages/index.tsx" switcher
+import Link from 'next/link'
+
+export default function Page() {
+  return (
+    <div>
+      <h1>Home</h1>
+      <Link href="/about">About</Link>
+    </div>
+  )
+}
+```
+
+```jsx filename="pages/index.jsx" switcher
+import Link from 'next/link'
+
+export default function Page() {
+  return (
+    <div>
+      <h1>Home</h1>
+      <Link href="/about">About</Link>
+    </div>
+  )
+}
+```
+
+```tsx filename="__tests__/index.test.tsx" switcher
+import { expect, test } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import Page from '../pages/index'
+
+test('Page', () => {
+  render(<Page />)
+  expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeDefined()
+})
+```
+
+```jsx filename="__tests__/index.test.jsx" switcher
+import { expect, test } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import Page from '../pages/index'
+
+test('Page', () => {
+  render(<Page />)
+  expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeDefined()
+})
+```
+
+</PagesOnly>
+
+## تشغيل اختباراتك
+
+ثم شغّل الأمر التالي لتشغيل اختباراتك:
+
+```bash package="pnpm"
+pnpm test
+```
+
+```bash package="npm"
+npm run test
+```
+
+```bash package="yarn"
+yarn test
+```
+
+```bash package="bun"
+bun run test
+```
+
+## مصادر إضافية
+
+قد تجد هذه المصادر مفيدة:
+
+- [مثال Next.js مع Vitest](https://github.com/vercel/next.js/tree/canary/examples/with-vitest)
+- [توثيق Vitest](https://vitest.dev/guide/)
+- [توثيق React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)

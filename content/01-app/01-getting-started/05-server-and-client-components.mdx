@@ -1,0 +1,606 @@
+---
+title: مكوّنات الخادم ومكوّنات العميل
+description: تعلّم كيف يمكنك استخدام مكوّنات الخادم ومكوّنات العميل في React لتصيير أجزاء من تطبيقك على الخادم أو على العميل.
+related:
+  title: الخطوات التالية
+  description: اعرف المزيد عن واجهات API المذكورة في هذه الصفحة.
+  links:
+    - app/api-reference/directives/use-client
+    - app/guides/server-and-client-boundary
+---
+
+افتراضيًا، تكون التخطيطات والصفحات [مكوّنات خادم (Server Components)](https://react.dev/reference/rsc/server-components)، مما يتيح لك جلب البيانات وتصيير أجزاء من واجهتك على الخادم، وتخزين النتيجة مؤقتًا إن شئت، وبثّها إلى العميل. وعندما تحتاج إلى التفاعل أو إلى واجهات API الخاصة بالمتصفح، يمكنك استخدام [مكوّنات العميل (Client Components)](https://react.dev/reference/rsc/use-client) لإضافة هذه الوظائف.
+
+تشرح هذه الصفحة كيف تعمل مكوّنات الخادم ومكوّنات العميل في Next.js ومتى تستخدمها، مع أمثلة على كيفية الجمع بينها في تطبيقك.
+
+> **معلومة مفيدة**: لشرح المكان الذي يعمل فيه كل نوع من المكوّنات وكيف تعمل الحدود بينها، راجع [الحدّ بين الخادم والعميل](/docs/app/guides/server-and-client-boundary).
+
+## متى تستخدم مكوّنات الخادم ومكوّنات العميل؟
+
+لبيئتي العميل والخادم إمكانات مختلفة. وتتيح لك مكوّنات الخادم ومكوّنات العميل تشغيل المنطق في كل بيئة بحسب حالة استخدامك.
+
+استخدم **مكوّنات العميل** عندما تحتاج إلى:
+
+- [الحالة](https://react.dev/learn/managing-state) و[معالجات الأحداث](https://react.dev/learn/responding-to-events). مثل `onClick` و`onChange`.
+- [منطق دورة الحياة](https://react.dev/learn/lifecycle-of-reactive-effects). مثل `useEffect`.
+- واجهات API الخاصة بالمتصفح فقط. مثل `localStorage` و`window` و`navigator.geolocation` وغيرها.
+- [الخطّافات المخصصة](https://react.dev/learn/reusing-logic-with-custom-hooks).
+
+استخدم **مكوّنات الخادم** عندما تحتاج إلى:
+
+- جلب البيانات من قواعد البيانات أو واجهات API بالقرب من المصدر.
+- استخدام مفاتيح API والرموز (tokens) وغيرها من الأسرار دون كشفها للعميل.
+- تقليل حجم JavaScript المرسَل إلى المتصفح.
+- تحسين [First Contentful Paint (FCP)](https://web.dev/fcp/)، وبثّ المحتوى تدريجيًا إلى العميل.
+
+على سبيل المثال، المكوّن `<Page>` هو مكوّن خادم يجلب بيانات منشور ويمررها بوصفها خصائص (props) إلى `<LikeButton>` الذي يتولى التفاعل في جهة العميل.
+
+```tsx filename="app/[id]/page.tsx" highlight={1,17} switcher
+import LikeButton from '@/app/ui/like-button'
+import { getPost } from '@/lib/data'
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  const post = await getPost(id)
+
+  return (
+    <div>
+      <main>
+        <h1>{post.title}</h1>
+        {/* ... */}
+        <LikeButton likes={post.likes} />
+      </main>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/[id]/page.js" highlight={1,13} switcher
+import LikeButton from '@/app/ui/like-button'
+import { getPost } from '@/lib/data'
+
+export default async function Page({ params }) {
+  const { id } = await params
+  const post = await getPost(id)
+
+  return (
+    <div>
+      <main>
+        <h1>{post.title}</h1>
+        {/* ... */}
+        <LikeButton likes={post.likes} />
+      </main>
+    </div>
+  )
+}
+```
+
+```tsx filename="app/ui/like-button.tsx" highlight={1} switcher
+'use client'
+
+import { useState } from 'react'
+
+export default function LikeButton({ likes }: { likes: number }) {
+  // ...
+}
+```
+
+```jsx filename="app/ui/like-button.js" highlight={1} switcher
+'use client'
+
+import { useState } from 'react'
+
+export default function LikeButton({ likes }) {
+  // ...
+}
+```
+
+## كيف تعمل مكوّنات الخادم ومكوّنات العميل في Next.js؟
+
+### على الخادم
+
+على الخادم، يستخدم Next.js واجهات API في React لتنسيق التصيير. يُقسَّم عمل التصيير إلى أجزاء بحسب مقاطع المسار (route segments) ([التخطيطات والصفحات](/docs/app/getting-started/layouts-and-pages))، بما في ذلك [فتحات المسارات المتوازية](/docs/app/api-reference/file-conventions/parallel-routes) سواء عُرضت أم لا:
+
+- تُصيَّر **مكوّنات الخادم** إلى صيغة بيانات خاصة تسمى حمولة مكوّن الخادم في React (React Server Component Payload، أو RSC Payload).
+- تُستخدم **مكوّنات العميل** وحمولة RSC في [العرض المسبق](/docs/app/glossary#prerendering) لمحتوى HTML.
+
+> **ما حمولة مكوّن الخادم في React (RSC)؟**
+>
+> حمولة RSC هي تمثيل موجز ومُسلسَل لشجرة مكوّنات الخادم المصيَّرة في React. يستخدمها React على العميل لتحديث DOM المتصفح. وتحتوي حمولة RSC على:
+>
+> - النتيجة المصيَّرة لمكوّنات الخادم
+> - عناصر نائبة (placeholders) لمواضع تصيير مكوّنات العميل ومراجع إلى ملفات JavaScript الخاصة بها
+> - أي خصائص (props) تُمرَّر من مكوّن خادم إلى مكوّن عميل
+
+### على العميل (التحميل الأول)
+
+ثم، على العميل:
+
+1. يُستخدم **HTML** لعرض معاينة سريعة غير تفاعلية للمسار للمستخدم فورًا.
+2. تُستخدم **حمولة RSC** لمطابقة (reconcile) شجرتي مكوّنات العميل ومكوّنات الخادم.
+3. يُستخدم **JavaScript** لترطيب (hydrate) مكوّنات العميل وجعل التطبيق تفاعليًا.
+
+> **ما الترطيب (hydration)؟**
+>
+> الترطيب هو عملية React لإرفاق [معالجات الأحداث](https://react.dev/learn/responding-to-events) بـ DOM، لجعل HTML الثابت تفاعليًا.
+
+### عمليات التنقل اللاحقة
+
+في عمليات التنقل اللاحقة:
+
+- تُجلب **حمولة RSC** مسبقًا وتُخزَّن مؤقتًا لتنقل فوري.
+- تُصيَّر **مكوّنات العميل** بالكامل على العميل، دون HTML المصيَّر على الخادم.
+
+## أمثلة
+
+### استخدام مكوّنات العميل
+
+يمكنك إنشاء مكوّن عميل بإضافة التوجيه (directive) [`"use client"`](https://react.dev/reference/rsc/use-client) في أعلى الملف، فوق عبارات الاستيراد.
+
+```tsx filename="app/ui/counter.tsx" highlight={1} switcher
+'use client'
+
+import { useState } from 'react'
+
+export default function Counter() {
+  const [count, setCount] = useState(0)
+
+  return (
+    <div>
+      <p>{count} likes</p>
+      <button onClick={() => setCount(count + 1)}>Click me</button>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/ui/counter.js" highlight={1} switcher
+'use client'
+
+import { useState } from 'react'
+
+export default function Counter() {
+  const [count, setCount] = useState(0)
+
+  return (
+    <div>
+      <p>{count} likes</p>
+      <button onClick={() => setCount(count + 1)}>Click me</button>
+    </div>
+  )
+}
+```
+
+يُستخدم `"use client"` للإعلان عن **حدّ** بين رسمَي الوحدات (module graphs)، أي الشجرتين، الخاصين بالخادم والعميل.
+
+بمجرد وسم ملف بـ `"use client"`، **تُضمَّن جميع الوحدات التي يستوردها والمكوّنات التي يصيّرها مباشرةً في حزمة العميل**. وهذا يعني أنك لست بحاجة إلى إضافة التوجيه إلى كل مكوّن مخصص للعميل.
+
+ينطبق هذا السلوك على المكوّنات التي هي جزء من [الرسم البياني للوحدات](/docs/app/glossary#module-graph) الخاص بمكوّن العميل، الذي يشمل الوحدات التي يستوردها والمكوّنات التي يصيّرها مباشرةً. ولا ينطبق على مكوّنات الخادم المُمرَّرة بوصفها `children` أو خصائص أخرى. فهذه المكوّنات لا تُستورد إلى الرسم البياني للوحدات الخاص بمكوّن العميل. بل تُصيَّر على الخادم وتُمرَّر إلى مكوّن العميل في صورة ناتج مصيَّر.
+
+راجع [التداخل بين مكوّنات الخادم ومكوّنات العميل](/docs/app/getting-started/server-and-client-components#interleaving-server-and-client-components) لمعرفة كيف يمكن الجمع بين مكوّنات الخادم ومكوّنات العميل.
+
+### تقليل حجم حزمة JS
+
+لتقليل حجم حزم JavaScript الخاصة بالعميل، أضف `'use client'` في أعلى الملفات التي تعرّف مكوّناتك التفاعلية بدلًا من وسم أجزاء كبيرة من واجهتك بأنها مكوّنات عميل.
+
+على سبيل المثال، يحتوي المكوّن `<Layout>` في معظمه على عناصر ثابتة مثل الشعار وروابط التنقل، لكنه يتضمن شريط بحث تفاعليًا. يجب أن يكون `<Search />` مكوّن عميل، بينما يمكن أن تبقى بقية التخطيط مكوّن خادم.
+
+```tsx filename="app/layout.tsx" highlight={12} switcher
+// Client Component
+import Search from './search'
+// Server Component
+import Logo from './logo'
+
+// Layout is a Server Component by default
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <nav>
+        <Logo />
+        <Search />
+      </nav>
+      <main>{children}</main>
+    </>
+  )
+}
+```
+
+```jsx filename="app/layout.js" highlight={12} switcher
+// Client Component
+import Search from './search'
+// Server Component
+import Logo from './logo'
+
+// Layout is a Server Component by default
+export default function Layout({ children }) {
+  return (
+    <>
+      <nav>
+        <Logo />
+        <Search />
+      </nav>
+      <main>{children}</main>
+    </>
+  )
+}
+```
+
+```tsx filename="app/ui/search.tsx" highlight={1} switcher
+'use client'
+
+export default function Search() {
+  // ...
+}
+```
+
+```jsx filename="app/ui/search.js" highlight={1} switcher
+'use client'
+
+export default function Search() {
+  // ...
+}
+```
+
+### تمرير البيانات من مكوّنات الخادم إلى مكوّنات العميل
+
+يمكنك تمرير البيانات من مكوّنات الخادم إلى مكوّنات العميل باستخدام الخصائص (props).
+
+```tsx filename="app/[id]/page.tsx" highlight={1,12} switcher
+import LikeButton from '@/app/ui/like-button'
+import { getPost } from '@/lib/data'
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  const post = await getPost(id)
+
+  return <LikeButton likes={post.likes} />
+}
+```
+
+```jsx filename="app/[id]/page.js" highlight={1,8} switcher
+import LikeButton from '@/app/ui/like-button'
+import { getPost } from '@/lib/data'
+
+export default async function Page({ params }) {
+  const { id } = await params
+  const post = await getPost(id)
+
+  return <LikeButton likes={post.likes} />
+}
+```
+
+```tsx filename="app/ui/like-button.tsx" highlight={1} switcher
+'use client'
+
+export default function LikeButton({ likes }: { likes: number }) {
+  // ...
+}
+```
+
+```jsx filename="app/ui/like-button.js" highlight={1} switcher
+'use client'
+
+export default function LikeButton({ likes }) {
+  // ...
+}
+```
+
+تُسلسَل الخصائص (props) داخل [حمولة RSC](/docs/app/glossary#rsc-payload)، التي تُضمَّن في HTML الصفحة عند التحميل الأول وتُجلب عند التنقل من جهة العميل. مرّر إلى مكوّنات العميل الحقول التي تستخدمها فقط، مثل `post.likes` في هذا المثال، بدلًا من الكائن `post` كاملًا.
+
+بدلًا من ذلك، يمكنك بثّ البيانات من مكوّن خادم إلى مكوّن عميل باستخدام [واجهة `use` API](https://react.dev/reference/react/use). راجع [مثالًا](/docs/app/getting-started/fetching-data#streaming-data-with-the-use-api).
+
+> **معلومة مفيدة**: يجب أن تكون الخصائص المُمرَّرة إلى مكوّنات العميل [قابلة للتسلسل](https://react.dev/reference/react/use-server#serializable-parameters-and-return-values) بواسطة React.
+
+### التداخل بين مكوّنات الخادم ومكوّنات العميل
+
+يمكنك تمرير مكوّنات الخادم بوصفها خاصية إلى مكوّن عميل. وهذا يتيح لك أن تضع، من حيث العرض، واجهة مصيَّرة على الخادم داخل مكوّنات العميل.
+
+من الأنماط الشائعة استخدام `children` لإنشاء _فتحة_ (slot) داخل `<ClientComponent>`. مثال ذلك المكوّن `<Cart>` الذي يجلب البيانات على الخادم، داخل المكوّن `<Modal>` الذي يستخدم حالة العميل لتبديل الظهور.
+
+```tsx filename="app/ui/modal.tsx" switcher
+'use client'
+
+export default function Modal({ children }: { children: React.ReactNode }) {
+  return <div>{children}</div>
+}
+```
+
+```jsx filename="app/ui/modal.js" switcher
+'use client'
+
+export default function Modal({ children }) {
+  return <div>{children}</div>
+}
+```
+
+ثم، في مكوّن خادم أب (مثل `<Page>`)، يمكنك تمرير `<Cart>` بوصفه ابنًا للمكوّن `<Modal>`:
+
+```tsx filename="app/page.tsx"  highlight={7} switcher
+import Modal from './ui/modal'
+import Cart from './ui/cart'
+
+export default function Page() {
+  return (
+    <Modal>
+      <Cart />
+    </Modal>
+  )
+}
+```
+
+```jsx filename="app/page.js" highlight={7} switcher
+import Modal from './ui/modal'
+import Cart from './ui/cart'
+
+export default function Page() {
+  return (
+    <Modal>
+      <Cart />
+    </Modal>
+  )
+}
+```
+
+في هذا النمط، تُصيَّر مكوّنات الخادم على الخادم مسبقًا، حتى عندما تُمرَّر بوصفها خصائص إلى مكوّنات العميل. تحتوي حمولة مكوّن الخادم في React على النتيجة المصيَّرة لتلك المكوّنات، إضافةً إلى عناصر نائبة لمواضع تصيير مكوّنات العميل ومراجع إلى ملفات JavaScript الخاصة بها.
+
+### مزوّدو السياق
+
+يُستخدم [السياق في React (React context)](https://react.dev/learn/passing-data-deeply-with-context) عادةً لمشاركة حالة عامة مثل المظهر الحالي (theme). لكن السياق غير مدعوم في مكوّنات الخادم.
+
+لاستخدام السياق، أنشئ مكوّن عميل يقبل `children`:
+
+```tsx filename="app/theme-provider.tsx" switcher
+'use client'
+
+import { createContext } from 'react'
+
+export const ThemeContext = createContext({})
+
+export default function ThemeProvider({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return <ThemeContext.Provider value="dark">{children}</ThemeContext.Provider>
+}
+```
+
+```jsx filename="app/theme-provider.js" switcher
+'use client'
+
+import { createContext } from 'react'
+
+export const ThemeContext = createContext({})
+
+export default function ThemeProvider({ children }) {
+  return <ThemeContext.Provider value="dark">{children}</ThemeContext.Provider>
+}
+```
+
+ثم استورده في مكوّن خادم (مثل `layout`):
+
+```tsx filename="app/layout.tsx" switcher
+import ThemeProvider from './theme-provider'
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html>
+      <body>
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+import ThemeProvider from './theme-provider'
+
+export default function RootLayout({ children }) {
+  return (
+    <html>
+      <body>
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
+    </html>
+  )
+}
+```
+
+سيتمكن مكوّن الخادم لديك الآن من تصيير المزوّد مباشرةً، وستتمكن جميع مكوّنات العميل الأخرى في أنحاء تطبيقك من استهلاك هذا السياق.
+
+> **معلومة مفيدة**: يجب أن تصيّر المزوّدين في أعمق موضع ممكن في الشجرة. لاحظ أن `ThemeProvider` يغلّف `{children}` فقط بدلًا من مستند `<html>` بأكمله. وهذا يسهّل على Next.js تحسين الأجزاء الثابتة من مكوّنات الخادم لديك.
+
+لتمرير بيانات جُلبت على الخادم عبر السياق وقراءتها في مكوّنات العميل باستخدام `use()`، راجع [استخدام `use` في React داخل مزوّد السياق](/docs/app/guides/single-page-applications#using-reacts-use-within-a-context-provider).
+
+### المكوّنات الخارجية (Third-party)
+
+عند استخدام مكوّن خارجي يعتمد على ميزات خاصة بالعميل فقط، يمكنك تغليفه في مكوّن عميل لضمان عمله كما هو متوقع.
+
+على سبيل المثال، يمكن استيراد `<Carousel />` من الحزمة `acme-carousel`. يستخدم هذا المكوّن `useState`، لكن الوحدة التي تعرّفه لا تحتوي بعد على التوجيه `"use client"`.
+
+إذا استخدمت `<Carousel />` داخل مكوّن عميل، فسيعمل كما هو متوقع:
+
+```tsx filename="app/gallery.tsx" switcher
+'use client'
+
+import { useState } from 'react'
+import { Carousel } from 'acme-carousel'
+
+export default function Gallery() {
+  const [isOpen, setIsOpen] = useState(false)
+
+  return (
+    <div>
+      <button onClick={() => setIsOpen(true)}>View pictures</button>
+      {/* Works, since Carousel is used within a Client Component */}
+      {isOpen && <Carousel />}
+    </div>
+  )
+}
+```
+
+```jsx filename="app/gallery.js" switcher
+'use client'
+
+import { useState } from 'react'
+import { Carousel } from 'acme-carousel'
+
+export default function Gallery() {
+  const [isOpen, setIsOpen] = useState(false)
+
+  return (
+    <div>
+      <button onClick={() => setIsOpen(true)}>View pictures</button>
+      {/*  Works, since Carousel is used within a Client Component */}
+      {isOpen && <Carousel />}
+    </div>
+  )
+}
+```
+
+لكن إذا حاولت استخدامه مباشرةً داخل مكوّن خادم، فسيظهر لك خطأ. والسبب أن Next.js لا يعرف أن `<Carousel />` يستخدم ميزات خاصة بالعميل فقط.
+
+لإصلاح ذلك، يمكنك تغليف المكوّنات الخارجية التي تعتمد على ميزات خاصة بالعميل فقط داخل مكوّنات عميل خاصة بك:
+
+```tsx filename="app/carousel.tsx" switcher
+'use client'
+
+import { Carousel } from 'acme-carousel'
+
+export default Carousel
+```
+
+```jsx filename="app/carousel.js" switcher
+'use client'
+
+import { Carousel } from 'acme-carousel'
+
+export default Carousel
+```
+
+الآن يمكنك استخدام `<Carousel />` مباشرةً داخل مكوّن خادم:
+
+```tsx filename="app/page.tsx" switcher
+import Carousel from './carousel'
+
+export default function Page() {
+  return (
+    <div>
+      <p>View pictures</p>
+      {/*  Works, since Carousel is a Client Component */}
+      <Carousel />
+    </div>
+  )
+}
+```
+
+```jsx filename="app/page.js" switcher
+import Carousel from './carousel'
+
+export default function Page() {
+  return (
+    <div>
+      <p>View pictures</p>
+      {/*  Works, since Carousel is a Client Component */}
+      <Carousel />
+    </div>
+  )
+}
+```
+
+> **نصيحة لمؤلفي المكتبات**
+>
+> إذا كنت تبني مكتبة مكوّنات، فأضف التوجيه `"use client"` إلى نقاط الدخول التي تعتمد على ميزات خاصة بالعميل فقط. وهذا يتيح لمستخدميك استيراد المكوّنات إلى مكوّنات الخادم دون الحاجة إلى إنشاء مغلِّفات (wrappers).
+>
+> من الجدير بالذكر أن بعض أدوات التحزيم قد تحذف التوجيهات `"use client"`. يمكنك الاطلاع على مثال لكيفية إعداد esbuild لتضمين التوجيه `"use client"` في مستودعَي [React Wrap Balancer](https://github.com/shuding/react-wrap-balancer/blob/main/tsup.config.ts#L10-L13) و[Vercel Analytics](https://github.com/vercel/analytics/blob/main/packages/web/tsup.config.js#L26-L30).
+
+### منع تسمّم البيئة (Environment poisoning)
+
+يمكن مشاركة وحدات JavaScript بين وحدات مكوّنات الخادم ومكوّنات العميل. وهذا يعني أنه من الممكن استيراد شيفرة خاصة بالخادم فقط إلى العميل عن طريق الخطأ. على سبيل المثال، تأمّل الدالة التالية:
+
+```ts filename="lib/data.ts" switcher
+export async function getData() {
+  const res = await fetch('https://external-service.com/data', {
+    headers: {
+      authorization: process.env.API_KEY,
+    },
+  })
+
+  return res.json()
+}
+```
+
+```js filename="lib/data.js" switcher
+export async function getData() {
+  const res = await fetch('https://external-service.com/data', {
+    headers: {
+      authorization: process.env.API_KEY,
+    },
+  })
+
+  return res.json()
+}
+```
+
+تحتوي هذه الدالة على `API_KEY` يجب ألا يُكشف للعميل أبدًا.
+
+في Next.js، لا تُضمَّن في حزمة العميل سوى متغيرات البيئة التي تبدأ بالبادئة `NEXT_PUBLIC_`. أما المتغيرات التي لا تحمل هذه البادئة فيستبدلها Next.js بسلسلة نصية فارغة.
+
+نتيجةً لذلك، مع أنه يمكن استيراد `getData()` وتنفيذه على العميل، فلن يعمل كما هو متوقع.
+
+لمنع الاستخدام غير المقصود في مكوّنات العميل، يمكنك استخدام [الحزمة `server-only`](https://www.npmjs.com/package/server-only).
+
+ثم استورد الحزمة في ملف يحتوي على شيفرة خاصة بالخادم فقط:
+
+```js filename="lib/data.js"
+import 'server-only'
+
+export async function getData() {
+  const res = await fetch('https://external-service.com/data', {
+    headers: {
+      authorization: process.env.API_KEY,
+    },
+  })
+
+  return res.json()
+}
+```
+
+الآن، إذا حاولت استيراد الوحدة إلى مكوّن عميل، فسيظهر خطأ وقت البناء.
+
+ويمكن استخدام [الحزمة `client-only`](https://www.npmjs.com/package/client-only) المقابلة لها لوسم الوحدات التي تحتوي على منطق خاص بالعميل فقط، مثل الشيفرة التي تصل إلى الكائن `window`.
+
+في Next.js، تثبيت `server-only` أو `client-only` **اختياري**. ومع ذلك، إذا كانت قواعد التدقيق (linting) لديك تنبّه إلى التبعيات الزائدة، فيمكنك تثبيتهما لتجنب المشكلات.
+
+```bash package="npm"
+npm install server-only
+```
+
+```bash package="yarn"
+yarn add server-only
+```
+
+```bash package="pnpm"
+pnpm add server-only
+```
+
+```bash package="bun"
+bun add server-only
+```
+
+يعالج Next.js عمليات الاستيراد `server-only` و`client-only` داخليًا ليقدّم رسائل خطأ أوضح عند استخدام وحدة في بيئة خاطئة. ولا يستخدم Next.js محتويات هاتين الحزمتين من NPM.
+
+ويوفّر Next.js أيضًا تعريفات الأنواع الخاصة به لـ `server-only` و`client-only`، لإعدادات TypeScript التي يكون فيها الخيار [`noUncheckedSideEffectImports`](https://www.typescriptlang.org/tsconfig/#noUncheckedSideEffectImports) مفعّلًا.

@@ -1,0 +1,75 @@
+---
+title: permanentRedirect
+description: مرجع API للدالة permanentRedirect.
+related:
+  links:
+    - app/api-reference/functions/redirect
+---
+
+تتيح لك الدالة `permanentRedirect` إعادة توجيه المستخدم إلى URL آخر. ويمكن استخدام `permanentRedirect` في مكوّنات الخادم ومكوّنات العميل و[معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) و[دوال الخادم](/docs/app/getting-started/mutating-data).
+
+عند استخدامه في سياق البث، يُدرج وسم meta لإصدار إعادة التوجيه من جهة العميل. وفي إجراء الخادم (Server Action)، يُجري `permanentRedirect` تنقلًا من جهة العميل عندما يكون JavaScript متاحًا. أما في عمليات إرسال النماذج ذات التحسين التدريجي (progressive enhancement) فيُرجع استجابة إعادة توجيه HTTP برمز 303. وفيما عدا ذلك يُرجع استجابة إعادة توجيه HTTP برمز 308 (دائم).
+
+وإذا كان المورد غير موجود، فيمكنك استخدام [الدالة `notFound`](/docs/app/api-reference/functions/not-found) بدلًا منها.
+
+## المعاملات
+
+تقبل الدالة `permanentRedirect` وسيطين:
+
+```js
+permanentRedirect(path, type)
+```
+
+| المعامل | النوع                                                         | الوصف                                                       |
+| ------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
+| `path`  | `string`                                                      | الـ URL المراد إعادة التوجيه إليه. يمكن أن يكون مسارًا نسبيًا أو مطلقًا. |
+| `type`  | `'replace'` (الافتراضي) أو `'push'` (الافتراضي في إجراءات الخادم) | نوع إعادة التوجيه المراد تنفيذه.                            |
+
+افتراضيًا، يستخدم `permanentRedirect` النوع `push` (إضافة مدخل جديد إلى مكدّس سجل المتصفح) في [إجراءات الخادم](/docs/app/getting-started/mutating-data)، والنوع `replace` (استبدال الـ URL الحالي في مكدّس سجل المتصفح) في كل مكان آخر. ويمكنك تغيير هذا السلوك بتحديد المعامل `type`.
+
+يحتوي الكائن `RedirectType` على الخيارات المتاحة للمعامل `type`.
+
+```ts
+import { permanentRedirect, RedirectType } from 'next/navigation'
+
+permanentRedirect('/redirect-to', RedirectType.replace)
+// or
+permanentRedirect('/redirect-to', RedirectType.push)
+```
+
+لا يكون للمعامل `type` أي أثر عند استخدامه في مكوّنات الخادم.
+
+## القيمة المُرجعة
+
+لا يُرجع `permanentRedirect` أي قيمة.
+
+## السلوك
+
+- في إجراءات الخادم ومعالجات المسار، يجب استدعاء `permanentRedirect` **خارج** الكتلة `try` عند استخدام عبارات `try/catch`، لأنه يرمي خطأً.
+- إذا كنت تفضّل إرجاع إعادة توجيه HTTP برمز 307 (مؤقت) بدلًا من 308 (دائم)، فيمكنك استخدام [الدالة `redirect`](/docs/app/api-reference/functions/redirect) بدلًا منها.
+
+## مثال
+
+يؤدي استدعاء الدالة `permanentRedirect()` إلى رمي الخطأ `NEXT_REDIRECT` وإنهاء تصيير مقطع المسار (route segment) الذي رُمي فيه.
+
+```jsx filename="app/team/[id]/page.js"
+import { permanentRedirect } from 'next/navigation'
+
+async function fetchTeam(id) {
+  const res = await fetch('https://...')
+  if (!res.ok) return undefined
+  return res.json()
+}
+
+export default async function Profile({ params }) {
+  const { id } = await params
+  const team = await fetchTeam(id)
+  if (!team) {
+    permanentRedirect('/login')
+  }
+
+  // ...
+}
+```
+
+> **معلومة مفيدة**: لا تحتاج إلى كتابة `return permanentRedirect()` لأنه يستخدم النوع [`never`](https://www.typescriptlang.org/docs/handbook/2/functions.html#never) في TypeScript.

@@ -1,0 +1,466 @@
+---
+title: تصميم انتقالات العرض
+description: تعرّف على كيفية استخدام انتقالات العرض (view transitions) لإيصال المعنى أثناء التنقل والتحميل وتغيّر المحتوى في تطبيق Next.js.
+nav_title: انتقالات العرض
+---
+
+في تطبيقات الويب، يستبدل تغيير المسار الصفحة بأكملها دفعة واحدة. تختفي مجموعة من العناصر وتظهر أخرى، دون أي صلة بصرية بينها. يختار المستخدم صورة مصغّرة ليعرضها بالتفصيل في صفحة أخرى. إنها الصورة نفسها، لكن لا شيء على الشاشة يوضّح ذلك.
+
+تعتمد التطبيقات التي تحتاج إلى هذه الانتقالات عادةً على مكتبات حركة معقدة تدير دورات التركيب والإزالة (mount/unmount)، وتتتبع مواضع العناصر عبر المسارات، وتنسّق التوقيت يدويًا، لتحريك دخول العناصر وخروجها وانتقالها بين الحالات.
+
+يتكامل المكوّن `<ViewTransition>` في React مع [View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API) في المتصفح للتعامل مع ذلك بصورة تصريحية. أنت تسمّي العناصر التي ينبغي أن تبقى، ويحرّك المتصفح الانتقال بين موضعيها القديم والجديد.
+
+يستعرض هذا الدليل أربعة أنماط تغطي أكثر الحالات شيوعًا: تحويل العناصر المشتركة تدريجيًا (morphing)، وتحريك حالات التحميل، وإضافة تنقل اتجاهي، والتلاشي المتقاطع (crossfade) للمحتوى داخل المسار نفسه.
+
+## إضافة انتقالات العرض باستخدام وكيل
+
+تعلّم المهارة [`vercel-react-view-transitions`](https://skills.sh/vercel-labs/agent-skills/vercel-react-view-transitions) وكيل البرمجة الأنماط الواردة في هذا الدليل، إضافةً إلى وصفات CSS واستكشاف الأخطاء وإصلاحها عند تطبيقها على تطبيق قائم.
+
+ثبّت المهارة:
+
+```bash filename="Terminal"
+npx skills add vercel-labs/agent-skills --skill vercel-react-view-transitions
+```
+
+ثم وجّه الوكيل بطلب مثل:
+
+```prompt
+Add view transitions to this app using the vercel-react-view-transitions skill.
+```
+
+أو اطلب انتقالًا محددًا، مثل:
+
+- تحويل صورة مصغّرة إلى صورة رئيسية (hero)
+- الانزلاق بين المسارات إلى الأمام وإلى الخلف
+- التلاشي المتقاطع للمحتوى داخل المسار نفسه
+
+لتطبيق الأنماط بنفسك، اتبع الشرح التفصيلي أدناه.
+
+## مثال
+
+سنبني في هذا المثال معرض صور فوتوغرافية يُسمّى _Frames_.
+
+سنبدأ بتحويل صورة مصغّرة إلى صورة رئيسية (العناصر المشتركة)، ثم نحرّك الهيكل المؤقت للتحميل إلى المحتوى الفعلي (كشف Suspense)، ثم نضيف انزلاقات اتجاهية للتنقل إلى الأمام وإلى الخلف (انتقالات المسارات)، ونختم بالتلاشي المتقاطع عند التبديل بين علامات تبويب المصوّرين (انتقالات المسار نفسه).
+
+يمكنك العثور على الموارد المستخدمة في هذا المثال هنا:
+
+- [العرض التجريبي](https://react-view-transitions-demo.labs.vercel.dev)
+- [الشيفرة](https://github.com/nextjs/react-view-transitions-demo)
+
+تعمل انتقالات العرض في App Router دون أي إعداد. يتضمن React 19.3 المكوّن `<ViewTransition>` وواجهة `addTransitionType` اللذين يستخدمهما هذا الدليل.
+
+> [!NOTE]
+> يستخدم تكامل React ميزات أحدث من View Transitions API (أنواع الانتقال و`view-transition-class`)، وهي متاحة في Chromium 125 وما بعده وفي الإصدارات الحديثة من Safari وFirefox. قد تتصرف بعض الحركات بصورة مختلفة في Safari. وبدون دعم المتصفح، يعمل تطبيقك بصورة طبيعية، لكن الانتقالات لا تتحرك.
+
+استورد المكوّن `ViewTransition` من React:
+
+```tsx
+import { ViewTransition } from 'react'
+```
+
+تُفعَّل حركات `<ViewTransition>` عبر [الانتقالات (Transitions)](https://react.dev/reference/react/useTransition) و[`<Suspense>`](https://react.dev/reference/react/Suspense) و[`useDeferredValue`](https://react.dev/reference/react/useDeferredValue). أما استدعاءات `setState` العادية فلا تُطلقها. في Next.js، تُعدّ عمليات التنقل عبر `<Link>` و`router.push()` و`router.replace()` انتقالات، لذا تُفعَّل حركات `<ViewTransition>` تلقائيًا. أما [التنقل في سجل المتصفح](#browser-history-navigation) فلا يُطلق هذه الحركات.
+
+### الخطوة 1: تحويل صورة مصغّرة إلى صورة رئيسية
+
+يعرض المعرض الصور في شبكة. النقر على صورة يفتح صفحة تفاصيل بنسخة أكبر من الصورة نفسها. وبدون انتقالات، تختفي الصورة المصغّرة وتظهر الصورة الرئيسية. لا شيء يربط بينهما بصريًا. وعلى المستخدم أن يتفحّص صفحة التفاصيل ليتأكد أنه نقر على الصورة الصحيحة.
+
+في تصميم الحركة، حين يستمر كائن عبر قطع المشهد فإنه يوحي بالاستمرارية. يفهم المشاهد أنه ينظر إلى الشيء نفسه، لا إلى بديل عنه. هذا هو أهم أنماط الانتقال: **تحويل العنصر المشترك تدريجيًا (shared element morphing)**.
+
+لُفّ كلًّا من الصورة المصغّرة في الشبكة والصورة الرئيسية في صفحة التفاصيل بـ `<ViewTransition>` بالقيمة نفسها للخاصية `name`:
+
+```tsx filename="components/photo-grid.tsx"
+import { ViewTransition } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
+
+function PhotoGrid({ photos }) {
+  return (
+    <div className="grid grid-cols-3 gap-3">
+      {photos.map((photo) => (
+        <Link key={photo.id} href={`/photo/${photo.id}`}>
+          <ViewTransition name={`photo-${photo.id}`}>
+            <Image src={photo.src} alt={photo.title} />
+          </ViewTransition>
+        </Link>
+      ))}
+    </div>
+  )
+}
+```
+
+```tsx filename="app/photo/[id]/photo-content.tsx"
+import { ViewTransition } from 'react'
+import Image from 'next/image'
+
+async function PhotoContent({ id }) {
+  const photo = await getPhoto(id)
+
+  return (
+    <ViewTransition name={`photo-${photo.id}`}>
+      <div style={{ position: 'relative', aspectRatio: '3 / 2' }}>
+        <Image src={photo.src} alt={photo.title} fill />
+      </div>
+    </ViewTransition>
+  )
+}
+```
+
+تنشئ الخاصية `name` هوية للعنصر. يجد React العناصر ذات الاسم نفسه في الصفحة القديمة والجديدة، ثم يحرّك الانتقال بين حجميهما وموضعيهما تلقائيًا. لا حاجة إلى خصائص إضافية كي يعمل التحويل.
+
+إذا نقرنا الآن على صورة مصغّرة، فينبغي أن تتغير الصورة في الحجم والموضع من خلية الشبكة إلى موضع الصورة الرئيسية. وعند العودة إلى المعرض عبر `<Link href="/">` ينعكس التحويل. يرى المستخدم كائنًا واحدًا يتحرك، لا كائنين يحلّ أحدهما محل الآخر.
+
+لكن في الزيارة الأولى قد نرى هيكل تحميل مؤقتًا بدلًا من ذلك. يجب أن تُصيَّر الصورة بالحجم الكامل في الالتزام (commit) نفسه الذي يحدث فيه التنقل. وإلا فقد [تظهر بحركة](#step-2-animate-loading-states-with-suspense-reveals) لاحقًا، لكنها لن تتحول تدريجيًا من الصورة المصغّرة.
+
+يستخدم هذا العرض التجريبي [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/guides/adopting-partial-prefetching)، لذا يجلب `<Link>` مسبقًا App Shell الخاص بـ[المسار الديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes) `/photo/[id]` افتراضيًا. أضف [`prefetch={true}`](/docs/app/api-reference/components/link#prefetch) كي يُجلب مسبقًا أيضًا المحتوى المخزَّن مؤقتًا لمعرّف الصورة هذا:
+
+```tsx filename="components/photo-grid.tsx" highlight={1}
+<Link key={photo.id} href={`/photo/${photo.id}`} prefetch={true}>
+  <ViewTransition name={`photo-${photo.id}`}>
+    <Image src={photo.src} alt={photo.title} />
+  </ViewTransition>
+</Link>
+```
+
+في إصدار الإنتاج، انتظر حتى يكتمل الجلب المسبق، ثم انقر على الصورة المصغّرة لترى التحويل.
+
+> **معلومة مفيدة**: قد يحتاج المتصفح مع ذلك إلى تنزيل الصورة بالحجم الكامل. يستخدم العرض التجريبي [`sizes`](/docs/app/api-reference/components/image#sizes) نفسها في العرضين كي يعيد المتصفح استخدام الملف المحسَّن، على حساب صور مصغّرة أكبر حجمًا.
+
+#### تخصيص حركة التحويل
+
+يعمل التحويل دون أي CSS. ولتخصيصه، أضف `share="morph"` مع `default="none"`. تُسند الخاصية `share` الصنف `morph` إلى انتقال العرض، ويمكنك استهدافها بعناصر CSS الزائفة (pseudo-elements):
+
+```tsx
+<ViewTransition name={`photo-${photo.id}`} share="morph" default="none">
+  <Image src={photo.src} alt={photo.title} />
+</ViewTransition>
+```
+
+أضف الخاصيتين نفسيهما إلى مقتطفَي الخطوة 1 كليهما (`photo-grid.tsx` و`photo-content.tsx`). تمنع `default="none"` كل صورة مسمّاة من تشغيل تلاشٍ متقاطع خاص بها في كل انتقال غير ذي صلة. وبدونها، يتحرك كل `<ViewTransition>` مسمّى كلما جرى أي انتقال في الصفحة. وعندما تضيف `default="none"` إلى زوج مسمّى، أبقِ `share` صريحةً. فمع `default="none"` ودون الخاصية `share`، يتوقف الزوج عن التحويل بصمت.
+
+إذا كانت نسبة أبعاد الصورة المصغّرة تختلف عن نسبة أبعاد الصورة بالحجم الكامل، فاستخدم `object-fit: cover` لملء الإطار المتحرك. يصيّر المتصفح اللقطات في طبقة علوية (overlay)، لذا اقتصّ مجموعة الانتقال لإبقاء الصورة داخل الإطار.
+
+```css filename="app/globals.css"
+::view-transition-group(.morph) {
+  animation-duration: 400ms;
+  overflow: clip;
+}
+
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  height: 100%;
+  object-fit: cover;
+}
+```
+
+عند 400 مللي ثانية، يكون التحويل بطيئًا بما يكفي ليلاحظه المستخدم وسريعًا بما يكفي ليبدو مباشرًا.
+
+### الخطوة 2: تحريك حالات التحميل بكشف Suspense
+
+تحمّل صفحة تفاصيل الصورة محتواها بصورة غير متزامنة. وبينما البيانات في الطريق، يعرض حدّ Suspense هيكلًا مؤقتًا (skeleton). وعندما تصل البيانات، يُستبدل الهيكل بالمحتوى الفعلي.
+
+وبدون انتقال، يكون الاستبدال فوريًا. يختفي الهيكل ويظهر المحتوى فجأة.
+
+في تصميم الحركة، يعبّر الاتجاه العمودي عن التراتبية. فالمحتوى الذي ينزلق إلى أعلى يوحي بالوصول، والمحتوى الذي ينزلق إلى أسفل يوحي بالمغادرة. ويشكّل الاثنان معًا تسليمًا: العنصر النائب يفسح المجال للمحتوى الحقيقي.
+
+لُفّ المحتوى البديل (fallback) في Suspense بـ `ViewTransition` مع حركة خروج، ولُفّ المحتوى بـ `ViewTransition` مع حركة دخول:
+
+```tsx filename="app/photo/[id]/page.tsx"
+import { Suspense, ViewTransition } from 'react'
+
+export default function PhotoPage({ params }) {
+  return (
+    <Suspense
+      fallback={
+        <ViewTransition exit="slide-down" default="none">
+          <PhotoContentSkeleton />
+        </ViewTransition>
+      }
+    >
+      {params.then(({ id }) => (
+        <ViewTransition enter="slide-up" default="none">
+          <PhotoContent id={id} />
+        </ViewTransition>
+      ))}
+    </Suspense>
+  )
+}
+```
+
+كما في الخطوة 1، تمنع `default="none"` هذا الـ `ViewTransition` من التحرك أثناء الانتقالات غير ذات الصلة، مثل تحويل العنصر المشترك.
+
+تستخدم حركات CSS توقيتًا غير متماثل. الخروج سريع (150 مللي ثانية). أما تلاشي الدخول فأبطأ (210 مللي ثانية) ويتأخر حتى يكتمل الخروج، بينما تستمر حركة انزلاقه مدة أطول (400 مللي ثانية):
+
+```css filename="app/globals.css"
+:root {
+  --duration-exit: 150ms;
+  --duration-enter: 210ms;
+  --duration-move: 400ms;
+}
+
+::view-transition-old(.slide-down) {
+  animation:
+    var(--duration-exit) ease-out both fade reverse,
+    var(--duration-exit) ease-out both slide-y reverse;
+}
+::view-transition-new(.slide-up) {
+  animation:
+    var(--duration-enter) ease-in var(--duration-exit) both fade,
+    var(--duration-move) ease-in both slide-y;
+}
+
+@keyframes fade {
+  from {
+    filter: blur(3px);
+    opacity: 0;
+  }
+  to {
+    filter: blur(0);
+    opacity: 1;
+  }
+}
+@keyframes slide-y {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+```
+
+عدم التماثل مقصود. ينبغي أن يغادر المحتوى القديم بسرعة كي لا ينافس على الانتباه، وأن يصل المحتوى الجديد بنعومة أكبر كي يجد المستخدم وقتًا لملاحظته. والتأخير `var(--duration-exit)` في تلاشي الدخول يعني أن المحتوى الجديد ينتظر حتى ينتهي المحتوى القديم من المغادرة قبل أن يصبح مرئيًا.
+
+إذا أعدنا تحميل الصفحة، ينزلق الهيكل المؤقت إلى أسفل ويتلاشى، وبعد لحظة ينزلق المحتوى الحقيقي إلى أعلى ويظهر تدريجيًا.
+
+### الخطوة 3: إضافة حركة اتجاهية للتنقل
+
+أصبح لدى المعرض الآن صور تتحول تدريجيًا وحالات تحميل متحركة. لكن التنقل بين الصفحات لا يزال بلا إشارة اتجاهية. فالتنقل إلى الأمام والتنقل إلى الخلف يبدوان متطابقين. ولا يستطيع المستخدم أن يعرف من الحركة هل تعمّق في التطبيق أم عاد إلى صفحة سابقة.
+
+في السينما والرسوم المتحركة، يعبّر الاتجاه الأفقي عن الموضع المكاني. فالتحرك إلى اليسار يعني التقدم إلى الأمام (مثل تقليب صفحة في لغة تُكتب من اليسار إلى اليمين). والتحرك إلى اليمين يعني الرجوع. وهذه القاعدة راسخة إلى درجة أن مخالفتها تسبب الارتباك.
+
+استخدم الخاصية `transitionTypes` في `<Link>` لوسم عمليات التنقل إلى الأمام:
+
+```tsx filename="components/photo-grid.tsx"
+<Link
+  href={`/photo/${photo.id}`}
+  prefetch={true}
+  transitionTypes={['nav-forward']}
+>
+  {/* photo thumbnail */}
+</Link>
+```
+
+ينطبق النمط نفسه على الروابط الأخرى داخل التطبيق. فمثلًا، يمكن لأسهم السابق/التالي في صفحة تفاصيل الصورة أن تستخدم `nav-back` و`nav-forward` لتحريك الانتقال في الاتجاه المقابل.
+
+وللروابط التي تعيد المستخدم إلى صفحة سابقة، استخدم `nav-back`:
+
+```tsx filename="app/photo/[id]/page.tsx"
+<Link href="/" prefetch={true} transitionTypes={['nav-back']}>
+  ← Gallery
+</Link>
+```
+
+نوع الانتقال ليس تلقائيًا. أنت من يقرر أي الروابط "للأمام" وأيها "للخلف" بحسب التسلسل الهرمي للتنقل في تطبيقك.
+
+ثم لُفّ محتوى الصفحة بـ `ViewTransition` يربط أنواع الانتقال بحركات اتجاهية:
+
+```tsx filename="app/photo/[id]/page.tsx"
+<ViewTransition
+  enter={{
+    'nav-forward': 'nav-forward',
+    'nav-back': 'nav-back',
+    default: 'none',
+  }}
+  exit={{
+    'nav-forward': 'nav-forward',
+    'nav-back': 'nav-back',
+    default: 'none',
+  }}
+  default="none"
+>
+  {/* page content */}
+</ViewTransition>
+```
+
+تقبل الخاصيتان `enter` و`exit` كائنًا مفاتيحه أنواع الانتقال. وعندما يحمل التنقل النوع `nav-forward`، تُزلِق حركة الخروج المحتوى القديم إلى اليسار، وتُدخل حركة الدخول المحتوى الجديد من اليمين. وتضمن `default: "none"` ألا تنتج الانتقالات التي ليس لها نوع (`router.refresh()` وكشف Suspense) أي حركة اتجاهية.
+
+لُفّ كل صفحة مشاركة بالطريقة نفسها. فلكي ينزلق المعرض إلى الخارج عند التنقل إلى الأمام ويعود عند `nav-back`، تحتاج صفحته إلى الغلاف نفسه. ضع الغلاف في كل `page.tsx` لا في التخطيط (layout). فالتخطيطات تبقى عبر عمليات التنقل، لذا لا يُطلَق الدخول والخروج فيها أبدًا:
+
+```tsx filename="app/page.tsx"
+<ViewTransition
+  enter={{
+    'nav-forward': 'nav-forward',
+    'nav-back': 'nav-back',
+    default: 'none',
+  }}
+  exit={{
+    'nav-forward': 'nav-forward',
+    'nav-back': 'nav-back',
+    default: 'none',
+  }}
+  default="none"
+>
+  <PhotoGrid photos={photos} />
+</ViewTransition>
+```
+
+وهذه شيفرة CSS للانزلاقات الاتجاهية:
+
+```css filename="app/globals.css"
+::view-transition-old(.nav-forward) {
+  --slide-offset: -60px;
+  animation:
+    150ms ease-in both fade reverse,
+    400ms ease-in-out both slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide-offset: 60px;
+  animation:
+    210ms ease-out 150ms both fade,
+    400ms ease-in-out both slide;
+}
+
+::view-transition-old(.nav-back) {
+  --slide-offset: 60px;
+  animation:
+    150ms ease-in both fade reverse,
+    400ms ease-in-out both slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide-offset: -60px;
+  animation:
+    210ms ease-out 150ms both fade,
+    400ms ease-in-out both slide;
+}
+
+@keyframes slide {
+  from {
+    translate: var(--slide-offset);
+  }
+  to {
+    translate: 0;
+  }
+}
+```
+
+إزاحة 60 بكسل كافية لإيصال الاتجاه دون أن يضطر المستخدم إلى تتبع عنصر سريع الحركة عبر الشاشة.
+
+#### تثبيت رأس الصفحة
+
+أثناء الانزلاقات الاتجاهية، لا ينبغي أن يتحرك رأس الصفحة. فرأس الصفحة المنزلق يفسد نقطة الارتكاز المكانية لدى المستخدم. إنه يحتاج إلى نقطة مرجعية ثابتة ليفهم أن _المحتوى_ هو الذي تحرك، لا منفذ العرض (viewport) كله.
+
+أسند إلى رأس الصفحة `viewTransitionName` وأوقف حركته في CSS:
+
+```tsx filename="components/header.tsx"
+<header style={{ viewTransitionName: 'site-header' }}>
+  {/* navigation links */}
+</header>
+```
+
+```css filename="app/globals.css"
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+```
+
+تمنع `display: none` على اللقطة القديمة وميضًا يظهر فيه رأسا الصفحة القديم والجديد معًا لوهلة. وتضمن `z-index: 100` أن يُصيَّر رأس الصفحة فوق المحتوى المنزلق.
+
+إذا انتقلنا إلى الأمام نحو صورة، ينزلق المحتوى إلى اليسار. وإذا نقرنا على الرابط "← Gallery" (الموسوم بـ `nav-back`)، ينزلق المحتوى إلى اليمين. ويبقى رأس الصفحة ثابتًا طوال الانتقالين.
+
+#### التنقل في سجل المتصفح
+
+أزرار الرجوع والتقدم في المتصفح، وإيماءات السحب في السجل، و`router.back()` و`router.forward()` لا تُطلق حركات انتقال العرض، بما فيها تحويل العناصر المشتركة. يعالج Next.js هذه العمليات عبر `popstate`، وفيه [يتخطى React حركات انتقال العرض](https://react.dev/reference/react/ViewTransition#building-view-transition-enabled-routers) للحفاظ على استعادة موضع التمرير وبيانات النماذج. ولا يغيّر تطابق الخاصية `name` هذا السلوك.
+
+ولتحريك العودة إلى المعرض، استخدم `<Link href="/">` المذكور أعلاه. فهو يبدأ تنقلًا جديدًا بدلًا من التنقل في سجل المتصفح. ويفعّل تطابق الخاصية `name` تحويل العنصر المشترك، بينما تختار `transitionTypes={['nav-back']}` الانزلاق الاتجاهي.
+
+#### إبقاء الصفحة تفاعلية
+
+أثناء تشغيل الانتقال، تلتقط الطبقة `::view-transition` أحداث المؤشر، لذا تضيع النقرات أثناء الحركة. دع هذه الأحداث تمرّ إلى الصفحة الحية:
+
+```css filename="app/globals.css"
+::view-transition {
+  pointer-events: none;
+}
+```
+
+يعيد هذا التفاعلية للمحتوى غير المسمّى. أما اختبار النقر (hit-testing) فيظل يتخطى المشاركين المسمّين (مثل رأس الصفحة المثبّت) طوال مدة الانتقال، لذا أبقِ الانتقالات قصيرة وتجنب تسمية العناصر التي ينقر عليها المستخدم بسرعة.
+
+#### احترام تفضيل الحركة المخفَّضة
+
+تحاكي الانزلاقات الاتجاهية حركة مادية عبر منفذ العرض. وهذا أكثر المحفزات شيوعًا للحساسية من الحركة. أما التحويلات وعمليات الكشف والتلاشي المتقاطع فمخاطرها أقل لأنها تؤثر في مساحات أصغر أو تعتمد على الشفافية لا على الموضع.
+
+أبسط نهج هو تعطيل مدد جميع الحركات:
+
+```css filename="app/globals.css"
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+```
+
+وبدون حركة، يتبدل المحتوى فورًا، وهذا هو السلوك الافتراضي للمتصفح. وثمة نهج أدق يحافظ على التلاشي المتقاطع وانتقالات الشفافية مع إزالة الحركة الموضعية. راجع ["No Motion Isn't Always prefers-reduced-motion"](https://css-tricks.com/nuking-motion-with-prefers-reduced-motion/) لمزيد من التفاصيل.
+
+### الخطوة 4: التلاشي المتقاطع للمحتوى داخل المسار نفسه
+
+يحتوي المعرض على قسم للمصوّرين بعلامات تبويب. تعرض كل علامة صور مصوّر مختلف، لكن بنية المسار واحدة: `/collection/[slug]`. لا يبدو التنقل بين علامات التبويب كالانتقال إلى صفحة جديدة، بل كتبديل المحتوى داخل الحاوية نفسها.
+
+والانزلاق الاتجاهي سيكون خاطئًا هنا. فالانزلاقات توحي بـ"الذهاب إلى مكان جديد"، أما التلاشي المتقاطع فيوحي بـ"المكان نفسه، محتوى مختلف". تبقى الحاوية (استمرارية)، وتتغير الشبكة التي بداخلها فقط (استبدال).
+
+استخدم `ViewTransition` مع ضبط `key` على الـ slug الحالي. وعندما يتغير المفتاح، يطلق React انتقالًا بين المحتوى القديم والجديد:
+
+```tsx filename="app/collection/[slug]/page.tsx"
+import { Suspense, ViewTransition } from 'react'
+
+export default async function CollectionPage({ params }) {
+  const { slug } = await params
+
+  return (
+    <Suspense fallback={<CollectionGridSkeleton />}>
+      <ViewTransition
+        key={slug}
+        name="collection-content"
+        share="auto"
+        enter="auto"
+        default="none"
+      >
+        <CollectionGrid slug={slug} />
+      </ViewTransition>
+    </Suspense>
+  )
+}
+```
+
+تخبر الخاصيتان `share="auto"` و`enter="auto"` React باستخدام حركة التلاشي المتقاطع الافتراضية. وتمنح الخاصية `name` الحاوية هوية كي يعرف React ما الذي يحرّكه. يطلق التنقل الانتقال، أما تغيّر `key={slug}` فيجعل React يعامل المحتوى القديم والجديد كزوج خروج/دخول (فيُفعَّل `share`) بدلًا من تحديث في الموضع نفسه.
+
+إذا نقرنا بين علامات تبويب المصوّرين، تتلاشى الشبكة تلاشيًا متقاطعًا. ولا يتحرك شريط علامات التبويب ولا التخطيط المحيط. فقط شبكة الصور تنتقل بين الحالتين.
+
+## الخطوات التالية
+
+أصبحت الآن تعرف كيف تستخدم انتقالات العرض لإيصال المعنى أثناء التنقل. فالعناصر المشتركة توحي بالاستمرارية عبر المسارات. وعمليات كشف Suspense تحرّك تسليم التحميل. والانزلاقات الاتجاهية تعبّر عن سجل التنقل. والتلاشي المتقاطع يشير إلى تغيّر المحتوى داخل المكان نفسه.
+
+يجيب كل نمط عن سؤال مختلف لدى المستخدم:
+
+| النمط                  | ما الذي يوصله                   |
+| ---------------------- | ------------------------------- |
+| عنصر مشترك (تحويل)     | "الشيء نفسه، نتعمق أكثر"        |
+| كشف Suspense           | "حُمّلت البيانات"               |
+| انزلاق اتجاهي          | "ذهاب إلى الأمام / عودة إلى الخلف" |
+| تلاشٍ متقاطع في المسار نفسه | "المكان نفسه، محتوى مختلف"      |
+
+لتفاصيل واجهات API ومزيد من الأنماط:
+
+- [الخاصية `transitionTypes` في Link](/docs/app/api-reference/components/link#transitiontypes)
+- [`useRouter`](/docs/app/api-reference/functions/use-router)، الذي يدعم أيضًا `transitionTypes` في `push()` و`replace()`
+- [مكوّن `ViewTransition` في React](https://react.dev/reference/react/ViewTransition)
+- [شيفرة CSS الكاملة من هذا الدليل](https://github.com/nextjs/react-view-transitions-demo/blob/main/src/app/globals.css) — جميع الإطارات المفتاحية (keyframes) وقواعد انتقال العرض في ملف واحد

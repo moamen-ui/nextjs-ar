@@ -1,0 +1,85 @@
+---
+title: adapterPath
+description: اضبط محوّلًا (adapter) مخصصًا لـ Next.js للتدخل في عملية البناء.
+---
+
+يوفر Next.js واجهة API مدمجة للمحوّلات (adapters). وهي تتيح لمنصات النشر وأنظمة البناء التكامل مع عملية بناء Next.js.
+
+للاطلاع على تنفيذ مرجعي كامل، راجع المحوّل [`nextjs/adapter-vercel`](https://github.com/nextjs/adapter-vercel).
+
+## الإعداد
+
+لاستخدام محوّل، حدّد مسار وحدة المحوّل في `adapterPath`:
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  adapterPath: require.resolve('./my-adapter.js'),
+}
+
+module.exports = nextConfig
+```
+
+وبدلًا من ذلك، يمكن ضبط `NEXT_ADAPTER_PATH` لتمكين الاستخدام دون إعداد في منصات النشر.
+
+## المحوّلات
+
+لمعرفة تفاصيل تنفيذ المحوّل كاملةً، استخدم قسم المحوّلات المخصص:
+
+- [الإعداد](/docs/app/api-reference/adapters/configuration)
+- [إنشاء محوّل (Adapter)](/docs/app/api-reference/adapters/creating-an-adapter)
+- [مرجع API](/docs/app/api-reference/adapters/api-reference)
+- [اختبار المحوّلات](/docs/app/api-reference/adapters/testing-adapters)
+- [التوجيه مع `@next/routing`](/docs/app/api-reference/adapters/routing-with-next-routing)
+- [تنفيذ PPR في المحوّل](/docs/app/api-reference/adapters/implementing-ppr-in-an-adapter)
+- [التكامل مع بيئة التشغيل](/docs/app/api-reference/adapters/runtime-integration)
+- [استدعاء نقاط الدخول](/docs/app/api-reference/adapters/invoking-entrypoints)
+- [أنواع المخرجات](/docs/app/api-reference/adapters/output-types)
+- [معلومات التوجيه](/docs/app/api-reference/adapters/routing-information)
+- [حالات الاستخدام](/docs/app/api-reference/adapters/use-cases)
+
+## إنشاء محوّل
+
+راجع [إنشاء محوّل (Adapter)](/docs/app/api-reference/adapters/creating-an-adapter).
+
+## مرجع API
+
+راجع [مرجع API](/docs/app/api-reference/adapters/api-reference).
+
+## اختبار المحوّلات
+
+راجع [اختبار المحوّلات](/docs/app/api-reference/adapters/testing-adapters).
+
+## التوجيه مع `@next/routing`
+
+راجع [التوجيه مع `@next/routing`](/docs/app/api-reference/adapters/routing-with-next-routing).
+
+## تنفيذ PPR في المحوّل
+
+راجع [تنفيذ PPR في المحوّل](/docs/app/api-reference/adapters/implementing-ppr-in-an-adapter).
+
+## التكامل مع بيئة التشغيل
+
+راجع [التكامل مع بيئة التشغيل](/docs/app/api-reference/adapters/runtime-integration).
+
+## استدعاء نقاط الدخول
+
+راجع [استدعاء نقاط الدخول](/docs/app/api-reference/adapters/invoking-entrypoints).
+
+## أنواع المخرجات
+
+راجع [أنواع المخرجات](/docs/app/api-reference/adapters/output-types).
+
+## معلومات التوجيه
+
+راجع [معلومات التوجيه](/docs/app/api-reference/adapters/routing-information).
+
+## حالات الاستخدام
+
+راجع [حالات الاستخدام](/docs/app/api-reference/adapters/use-cases).
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------- |
+| `v16.2.0` | أصبح `adapterPath` مستقرًا ونُقل من `experimental.adapterPath` إلى الخيار `adapterPath` في المستوى الأعلى. |

@@ -1,0 +1,500 @@
+---
+title: كيفية التحميل الكسول لمكوّنات العميل والمكتبات
+nav_title: التحميل الكسول
+description: حمّل المكتبات المستوردة ومكوّنات React تحميلًا كسولًا لتحسين أداء تحميل تطبيقك.
+related:
+  title: مرجع API
+  description: تعرّف على المزيد حول خيارات next/dynamic والقيمة التي يُرجعها.
+  links:
+    - app/api-reference/functions/next-dynamic
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يساعد [التحميل الكسول](https://developer.mozilla.org/docs/Web/Performance/Lazy_loading) (lazy loading) في Next.js على تحسين أداء التحميل الأولي للتطبيق، وذلك بتقليل كمية JavaScript اللازمة لتصيير مسار (route).
+
+<AppOnly>
+
+يتيح لك التحميل الكسول تأجيل تحميل **مكوّنات العميل** (Client Components) والمكتبات المستوردة، وعدم تضمينها في حزمة العميل إلا عند الحاجة إليها. فمثلًا، قد ترغب في تأجيل تحميل نافذة منبثقة حتى ينقر المستخدم لفتحها.
+
+هناك طريقتان لتنفيذ التحميل الكسول في Next.js:
+
+1. استخدام [الاستيراد الديناميكي](#nextdynamic) مع `next/dynamic`
+2. استخدام [`React.lazy()`](https://react.dev/reference/react/lazy) مع [Suspense](https://react.dev/reference/react/Suspense)
+
+افتراضيًا، تخضع مكوّنات الخادم تلقائيًا [لتقسيم الشيفرة](https://developer.mozilla.org/docs/Glossary/Code_splitting)، ويمكنك استخدام [البثّ](/docs/app/guides/streaming) لإرسال أجزاء الواجهة تدريجيًا من الخادم إلى العميل. أما التحميل الكسول فينطبق على مكوّنات العميل.
+
+## `next/dynamic`
+
+`next/dynamic` مزيج من [`React.lazy()`](https://react.dev/reference/react/lazy) و[Suspense](https://react.dev/reference/react/Suspense). راجع [مرجع `next/dynamic`](/docs/app/api-reference/functions/next-dynamic) لمعرفة خياراته والقيمة التي يُرجعها.
+
+## اختيار ما يُحمَّل تحميلًا كسولًا
+
+يقسّم Next.js شيفرة مكوّنات العميل بحسب المسار أصلًا، لذا يحمّل المسار شيفرة المكوّنات التي يصيّرها فقط. أما التحميل الكسول فيقسّم الشيفرة داخل المسار الواحد. استخدمه للواجهات غير الظاهرة على الشاشة عند أول تحميل للصفحة، مثل نافذة منبثقة تُفتح بنقرة، فتُطلب شيفرتها بشكل منفصل عن بقية المسار.
+
+كل مكوّن يُحمَّل تحميلًا كسولًا يضيف طلب شبكة، والطلبات تحمل كلفة إضافية حتى لو كان الملف صغيرًا. حمّل تحميلًا كسولًا الشيفرة الكبيرة أو التي يحتاجها قليل من الزوار، واستورد المكوّنات الصغيرة بالطريقة المعتادة. ولمعرفة كيف يوازن Next.js بين عدد الطلبات وحجم التنزيل، راجع [How Turbopack chunks your JavaScript](https://nextjs.org/blog/turbopack-chunking).
+
+| المكوّن                                                                                            | الطريقة                                                                                                                    |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| ظاهر عند تحميل الصفحة                                                                              | استورده بالطريقة المعتادة ليُعرض مسبقًا مع الصفحة                                                                    |
+| ظاهر عند تحميل الصفحة، لكنه لا يمكن تصييره إلا في المتصفح                                          | [`use(browser())`](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser) داخل `<Suspense>` |
+| يُرجَّح أن يُفتح، مثل مربع الرد أو علامة التبويب التالية                                           | [حمّله مسبقًا قبل التفاعل](#preloading-before-interaction)                                                                 |
+| يفتحه قليل من الزوار، مثل نافذة منبثقة أو مربع دردشة                                               | [حمّله عند التفاعل](#loading-on-interaction)                                                                               |
+| ظاهر عند تحميل الصفحة، ومبني على وحدة تقرأ `window` أو `document` عند استيرادها                    | [`next/dynamic` مع `ssr: false`](#skipping-ssr)                                                                            |
+
+يعتمد قرار التحميل المسبق على عدد مرات فتح الزوار للمكوّن. استعن بالتحليلات لديك لاتخاذ القرار.
+
+> **معلومة مفيدة**:
+>
+> - المكوّن الذي لا يُصيَّر إلا بعد تفاعل، أو انطلاقًا من حالة لا توجد إلا في المتصفح، ليس جزءًا من العرض المسبق. ويبقى خارج التصيير على الخادم دون الحاجة إلى `use(browser())` أو `ssr: false`.
+> - للتأكد من أن المكوّن يُصيَّر في المتصفح فقط، مهما كانت طريقة التحكم في ظهوره، راجع [تصيير المكوّنات في المتصفح فقط](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser).
+> - مع `loading` أو `ssr: false`، يصيّر `next/dynamic` حدّ `<Suspense>` خاصًا به حول المكوّن ويستخدم `loading` محتوى بديلًا (fallback)، فلا حاجة إلى إضافة حدّ بنفسك. يكشف React المحتوى الموجود خلف المحتوى البديل مع الدفعة التالية من المحتوى المعلَّق، لذا اضبط هذين الخيارين حين تريد عنصرًا نائبًا.
+
+## أمثلة
+
+### استيراد مكوّنات العميل
+
+```jsx filename="app/page.js"
+'use client'
+
+import { useState } from 'react'
+import dynamic from 'next/dynamic'
+
+// Client Components:
+const ComponentA = dynamic(() => import('../components/A'))
+const ComponentB = dynamic(() => import('../components/B'))
+const ComponentC = dynamic(() => import('../components/C'), { ssr: false })
+
+export default function ClientComponentExample() {
+  const [showMore, setShowMore] = useState(false)
+
+  return (
+    <div>
+      {/* Load immediately, but in a separate client bundle */}
+      <ComponentA />
+
+      {/* Load on demand, only when/if the condition is met */}
+      {showMore && <ComponentB />}
+      <button onClick={() => setShowMore(!showMore)}>Toggle</button>
+
+      {/* Load only on the client side */}
+      <ComponentC />
+    </div>
+  )
+}
+```
+
+> **ملاحظة:** حين يستورد مكوّن خادم مكوّن عميل استيرادًا ديناميكيًا، فإن [تقسيم الشيفرة](https://developer.mozilla.org/docs/Glossary/Code_splitting) التلقائي **غير** مدعوم حاليًا.
+
+### تخطي SSR
+
+عند استخدام `React.lazy()` وSuspense، تُعرض مكوّنات العميل [مسبقًا](https://github.com/reactwg/server-components/discussions/4) (SSR) افتراضيًا.
+
+> **ملاحظة:** الخيار `ssr: false` لا يعمل إلا مع مكوّنات العميل، فانقله إلى مكوّنات العميل لضمان عمل تقسيم شيفرة العميل بشكل صحيح.
+
+لتحميل مكوّن عميل تحميلًا كسولًا وتخطي عرضه المسبق، اضبط الخيار `ssr` على `false`. عندها يُبقي Next.js وحدة المكوّن خارج التصيير على الخادم، وهذا يناسب المكتبات التي تقرأ `window` أو `document` عند استيرادها:
+
+```jsx
+const ComponentC = dynamic(() => import('../components/C'), { ssr: false })
+```
+
+لتصيير مكوّن في المتصفح فقط دون تحميل شيفرته تحميلًا كسولًا، راجع [تصيير المكوّنات في المتصفح فقط](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser).
+
+### استيراد مكوّنات الخادم
+
+إذا استوردت مكوّن خادم استيرادًا ديناميكيًا، فلن يُحمَّل تحميلًا كسولًا سوى مكوّنات العميل التي هي أبناء لمكوّن الخادم، وليس مكوّن الخادم نفسه.
+كما يساعد ذلك على التحميل المسبق للأصول الثابتة مثل CSS عند استخدامه في مكوّنات الخادم.
+
+```jsx filename="app/page.js"
+import dynamic from 'next/dynamic'
+
+// Server Component:
+const ServerComponent = dynamic(() => import('../components/ServerComponent'))
+
+export default function ServerComponentExample() {
+  return (
+    <div>
+      <ServerComponent />
+    </div>
+  )
+}
+```
+
+> **ملاحظة:** الخيار `ssr: false` غير مدعوم في مكوّنات الخادم. ستظهر لك رسالة خطأ إذا حاولت استخدامه فيها.
+> `ssr: false` غير مسموح به مع `next/dynamic` في مكوّنات الخادم. انقله إلى مكوّن عميل.
+
+### تحميل المكتبات الخارجية
+
+يمكن تحميل المكتبات الخارجية عند الطلب باستخدام الدالة [`import()`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Operators/import). يستخدم هذا المثال المكتبة الخارجية `fuse.js` للبحث التقريبي. ولا تُحمَّل الوحدة على العميل إلا بعد أن يكتب المستخدم في حقل البحث.
+
+```jsx filename="app/page.js"
+'use client'
+
+import { useState } from 'react'
+
+const names = ['Tim', 'Joe', 'Bel', 'Lee']
+
+export default function Page() {
+  const [results, setResults] = useState()
+
+  return (
+    <div>
+      <input
+        type="text"
+        placeholder="Search"
+        onChange={async (e) => {
+          const { value } = e.currentTarget
+          // Dynamically load fuse.js
+          const Fuse = (await import('fuse.js')).default
+          const fuse = new Fuse(names)
+
+          setResults(fuse.search(value))
+        }}
+      />
+      <pre>Results: {JSON.stringify(results, null, 2)}</pre>
+    </div>
+  )
+}
+```
+
+### إضافة مكوّن تحميل مخصص
+
+```jsx filename="app/page.js"
+'use client'
+
+import dynamic from 'next/dynamic'
+
+const WithCustomLoading = dynamic(
+  () => import('../components/WithCustomLoading'),
+  {
+    loading: () => <p>Loading...</p>,
+  }
+)
+
+export default function Page() {
+  return (
+    <div>
+      {/* The loading component will be rendered while  <WithCustomLoading/> is loading */}
+      <WithCustomLoading />
+    </div>
+  )
+}
+```
+
+### التحميل عند التفاعل
+
+المكوّن الذي يُصيَّر بشرط تُحمَّل شيفرته أول مرة يُصيَّر فيها، مثلًا حين يفتح المستخدم مربع دردشة. حمّله باستخدام `next/dynamic` وحدّث الحالة داخل [انتقال (Transition)](https://react.dev/reference/react/useTransition). يُبقي React الواجهة الحالية على الشاشة إلى أن يصبح المكوّن جاهزًا، ويتيح لك `isPending` إظهار أن النقرة قد سُجّلت:
+
+```jsx filename="app/page.js"
+'use client'
+
+import { useState, useTransition } from 'react'
+import dynamic from 'next/dynamic'
+
+const ChatBox = dynamic(() => import('../components/chat-box'))
+
+export default function Page() {
+  const [open, setOpen] = useState(false)
+  const [isPending, startTransition] = useTransition()
+
+  return (
+    <div>
+      <button
+        disabled={isPending}
+        onClick={() => startTransition(() => setOpen(true))}
+      >
+        {isPending ? 'Opening…' : 'Open chat'}
+      </button>
+      {open && <ChatBox />}
+    </div>
+  )
+}
+```
+
+من دون انتقال، يعرض أقرب حدّ `<Suspense>` فوق المكوّن محتواه البديل أثناء تحميل الشيفرة.
+
+> **معلومة مفيدة**: استخدم الانتقال حتى لو لم يكن هناك حدّ فوق المكوّن اليوم. فمن دونه، إذا أُضيف لاحقًا ملف [`loading.js`](/docs/app/api-reference/file-conventions/loading) أو حدّ `<Suspense>` في موضع أعلى في الشجرة، فإنه يستبدل الواجهة التي يحيط بها بمحتواه البديل عندما يفتح المستخدم المكوّن.
+
+لا يضبط المثال `loading` ولا `ssr: false`. ومع أي منهما، يصيّر `next/dynamic` حدّ `<Suspense>` خاصًا به حول المكوّن، ويكون `loading` هو المحتوى البديل. يعرض React هذا المحتوى البديل فورًا، ويكشف المكوّن مع الدفعة التالية من المحتوى المعلَّق. ويباعد React بين عمليات الكشف هذه كي لا يظهر المحتوى قطعةً قطعة، وهذا يعني أن المكوّن قد يظهر بعد انتهاء تحميل شيفرته. راجع [محاذير Suspense](https://react.dev/reference/react/Suspense#caveats) لمعرفة التوقيت.
+
+المكوّن الذي يُصيَّر أول مرة بعد تفاعل ليس جزءًا من التصيير على الخادم، لذا لا يحتاج إلى `ssr: false`، حتى لو اعتمد على وحدة تقرأ `window` أو `document` عند استيرادها. أما إذا كان الشرط الذي يتحكم في ظهوره قد يكون مفتوحًا أثناء العرض المسبق، فسيُصيَّر المكوّن على الخادم كأي مكوّن آخر. ولإبقائه خارج التصيير على الخادم بغض النظر عن الشرط، راجع [تصيير المكوّنات في المتصفح فقط](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser).
+
+### التحميل المسبق قبل التفاعل
+
+حين يُرجَّح أن يُفتح مكوّن ما، حمّل شيفرته قبل التفاعل ليظهر دون انتظار.
+
+صيّر المكوّن داخل [`<Activity>`](https://react.dev/reference/react/Activity) مخفي. يُجهّز React المحتوى المخفي في الخلفية، فتُحمَّل الشيفرة، ويعرض المكوّن عندما يتغير `mode` إلى `visible`:
+
+```jsx filename="app/page.js"
+'use client'
+
+import { Activity, useState } from 'react'
+import dynamic from 'next/dynamic'
+
+const ReplyBox = dynamic(() => import('../components/reply-box'))
+
+export default function Page() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div>
+      <button onClick={() => setOpen(true)}>Reply</button>
+      <Activity mode={open ? 'visible' : 'hidden'}>
+        <ReplyBox />
+      </Activity>
+    </div>
+  )
+}
+```
+
+تُنزَّل الشيفرة في كل زيارة بعد ترطيب (hydration) الصفحة بقليل، سواء فتح المستخدم المكوّن أم لم يفتحه.
+
+ولتنزيل الشيفرة فقط عندما يُظهر المستخدم نيّته، استدعِ `preload()` على المكوّن حين يمرّر المؤشر فوق الزر المشغِّل أو ينقل التركيز إليه:
+
+```jsx filename="app/page.js"
+'use client'
+
+import { startTransition, useState } from 'react'
+import dynamic from 'next/dynamic'
+
+const ReplyBox = dynamic(() => import('../components/reply-box'))
+
+function preloadReplyBox() {
+  // A failed load also surfaces when <ReplyBox /> renders
+  ReplyBox.preload().catch(() => {})
+}
+
+export default function Page() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div>
+      <button
+        onMouseEnter={preloadReplyBox}
+        onFocus={preloadReplyBox}
+        onClick={() => startTransition(() => setOpen(true))}
+      >
+        Reply
+      </button>
+      {open && <ReplyBox />}
+    </div>
+  )
+}
+```
+
+تُرجع الدالة `preload()` كائن `Promise<void>`، يفشل بخطأ المحمّل (loader) إذا تعذّر تحميل الوحدة. واستدعاؤها مرة أخرى، أو تصيير المكوّن، يعيد استخدام عملية التحميل نفسها، حتى لو كانت قد فشلت. وحين يُصيَّر المكوّن بعد تحميل فاشل، يصل الخطأ إلى أقرب [حدّ خطأ](/docs/app/getting-started/error-handling) (error boundary)، فعالِجه أو أبلغ عنه هناك. أما بالنسبة إلى مكوّن يستخدم `ssr: false`، فيُحَلّ `preload()` دون تحميل الوحدة على الخادم.
+
+قد يُعلَّق (suspend) المكوّن المحمَّل مسبقًا عند أول تصيير له. وإذا كان المكوّن يضبط `loading` أو `ssr: false`، فافتحه داخل انتقال كما في المثال، ليعرضه React دون المحتوى البديل بعد أن يكتمل تحميل شيفرته.
+
+يمكنك أيضًا استدعاء `preload()` في لحظات أخرى، مثل بعد تحميل الصفحة بقليل، أو من `setTimeout`، أو من [`requestIdleCallback`](https://developer.mozilla.org/docs/Web/API/Window/requestIdleCallback) في المتصفحات التي تدعمه.
+
+### استيراد التصديرات المسمّاة
+
+لاستيراد تصدير مسمّى (named export) استيرادًا ديناميكيًا، يمكنك إرجاعه من الوعد (promise) الذي تُرجعه الدالة [`import()`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Operators/import):
+
+```jsx filename="components/hello.js"
+'use client'
+
+export function Hello() {
+  return <p>Hello!</p>
+}
+```
+
+```jsx filename="app/page.js"
+import dynamic from 'next/dynamic'
+
+const ClientComponent = dynamic(() =>
+  import('../components/hello').then((mod) => mod.Hello)
+)
+```
+
+## التعليقات السحرية
+
+يدعم Next.js التعليقات السحرية (magic comments) للتحكم في كيفية تعامل أداة التحزيم مع الاستيرادات الديناميكية. تعمل هذه التعليقات مع التعبيرات الديناميكية `import()` و`require()` و`require.resolve()` و`new Worker()` و`new URL()`.
+
+> **معلومة مفيدة**: لا تعمل التعليقات السحرية مع عبارات `import` الثابتة (`import x from 'y'`). فهي تعمل فقط مع التعبيرات الديناميكية.
+
+### `webpackIgnore` / `turbopackIgnore`
+
+استخدم هذه التعليقات لتخطي تحزيم استيراد ديناميكي. يبقى تعبير الاستيراد كما هو في المخرجات، وهذا مفيد للوحدات التي لا تُستخدم إلا وقت التشغيل:
+
+```js
+// Skip bundling - import happens at runtime
+const runtime = await import(/* webpackIgnore: true */ 'runtime-module')
+
+// Turbopack-specific variant
+const plugin = await import(/* turbopackIgnore: true */ pluginPath)
+
+// Also works with require
+const mod = require(/* webpackIgnore: true */ 'runtime-module')
+```
+
+### `turbopackOptional` (في Turbopack فقط)
+
+استخدم هذا التعليق لإخفاء أخطاء البناء عندما قد لا تكون الوحدة موجودة. سيظل الاستيراد يرمي خطأً وقت التشغيل إذا كانت الوحدة مفقودة:
+
+```js
+// No build error if './optional-feature' doesn't exist
+// Runtime will throw MODULE_NOT_FOUND if executed
+const feature = await import(/* turbopackOptional: true */ './optional-feature')
+
+// Also works with require
+const mod = require(/* turbopackOptional: true */ './optional-module')
+```
+
+وهذا مفيد في الحالات التالية:
+
+- الميزات الشرطية التي قد لا تكون مثبّتة
+- أنظمة الإضافات (plugins) التي تكون فيها الوحدات اختيارية
+- عمليات الترحيل التدريجية التي قد لا تكون فيها بعض الملفات موجودة بعد
+
+> **معلومة مفيدة**: `webpackOptional` غير مدعوم. استخدم `turbopackOptional` بدلًا منه عند استخدام Turbopack.
+
+### `new URL()` و`new Worker()`
+
+يتعامل Turbopack مع `new URL('./file', import.meta.url)` على أنه إشارة إلى ملف في مشروعك. فيضمّن ذلك الملف في مخرجات البناء ويعيد كتابة عنوان URL ليشير إليه. وبالنسبة إلى `new Worker(new URL(...))`، فإنه يحزّم أيضًا شيفرة الـ worker.
+
+لاستثناء تعبير واحد، ضع تعليقًا سحريًا قبل الوسيط الأول. مع `turbopackIgnore`، يترك Turbopack التعبير كما كُتب، فلا يُضمَّن الملف في المخرجات ولا يُتحقَّق منه وقت البناء. ومع `turbopackOptional`، لا يتسبب ملف تعذّر حلّه في خطأ بناء. وهذا مفيد حين لا يُعرف المسار إلا وقت التشغيل، أو حين لا يكون الملف جزءًا من مصدرك:
+
+```js
+// Resolved at runtime, the file is not included in the build output
+const url = new URL(/* turbopackIgnore: true */ './data.txt', import.meta.url)
+
+// No build error if './maybe-missing.txt' doesn't exist
+const optional = new URL(
+  /* turbopackOptional: true */ './maybe-missing.txt',
+  import.meta.url
+)
+
+// The worker script is not bundled
+const worker = new Worker(
+  /* turbopackIgnore: true */ new URL('./worker.js', import.meta.url)
+)
+```
+
+ينطبق التعليق الموضوع على `new Worker()` على الـ worker وحده. أما `new URL()` المتداخل فسيظل يضمّن `./worker.js` أصلًا (asset) ما لم يكن له تعليقه الخاص.
+
+</AppOnly>
+
+<PagesOnly>
+
+## `next/dynamic`
+
+تحمّل الدالة `next/dynamic` مكوّنًا تحميلًا كسولًا، وتصيّر مكوّن `loading` الخاص به، إن وُجد، أثناء تحميل الشيفرة. راجع [مرجع `next/dynamic`](/docs/pages/api-reference/functions/next-dynamic) لمعرفة خياراتها والقيمة التي تُرجعها.
+
+في المثال التالي، وباستخدام `next/dynamic`، لن يُضمَّن مكوّن رأس الصفحة في حزمة JavaScript الأولية للصفحة. ستصيّر الصفحة مكوّن `loading` أولًا، ثم مكوّن `Header` عندما يكتمل تحميل شيفرته.
+
+```jsx
+import dynamic from 'next/dynamic'
+
+const DynamicHeader = dynamic(() => import('../components/header'), {
+  loading: () => <p>Loading...</p>,
+})
+
+export default function Home() {
+  return <DynamicHeader />
+}
+```
+
+> **معلومة مفيدة**: في `import('path/to/component')` يجب كتابة المسار صراحةً، ولا يمكن أن يكون سلسلة قالبية (template string) ولا متغيرًا. إضافةً إلى ذلك، يجب أن يكون `import()` داخل الاستدعاء `dynamic()` حتى يتمكن Next.js من مطابقة حزم webpack ومعرّفات الوحدات مع الاستدعاء المحدد لـ `dynamic()` وتحميلها مسبقًا قبل التصيير. ولا يمكن استخدام `dynamic()` داخل تصيير React، لأنه يجب أن يُوضع في المستوى الأعلى من الوحدة ليعمل التحميل المسبق، تمامًا مثل `React.lazy`.
+
+## أمثلة
+
+### مع التصديرات المسمّاة
+
+لاستيراد تصدير مسمّى استيرادًا ديناميكيًا، يمكنك إرجاعه من [الوعد (promise)](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise) الذي تُرجعه الدالة [`import()`](https://github.com/tc39/proposal-dynamic-import#example):
+
+```jsx filename="components/hello.js"
+export function Hello() {
+  return <p>Hello!</p>
+}
+
+// pages/index.js
+import dynamic from 'next/dynamic'
+
+const DynamicComponent = dynamic(() =>
+  import('../components/hello').then((mod) => mod.Hello)
+)
+```
+
+### التحميل المسبق لمكوّن
+
+استدعِ `preload()` على المكوّن الذي يُرجعه `dynamic()` لبدء تحميله قبل تصييره، مثلًا حين يمرّر المستخدم المؤشر فوق زر يكشفه. وبمجرد أن يُحَلّ الوعد (promise) المُرجَع، يعرض تصيير المكوّن المكوّنَ فورًا دون مكوّن التحميل:
+
+```jsx filename="pages/index.js"
+import { useState } from 'react'
+import dynamic from 'next/dynamic'
+
+const Chart = dynamic(() => import('../components/Chart'), {
+  loading: () => <p>Loading...</p>,
+})
+
+export default function Page() {
+  const [showChart, setShowChart] = useState(false)
+
+  return (
+    <div>
+      <button
+        onMouseEnter={() => {
+          // A failed load also surfaces when <Chart /> renders
+          Chart.preload().catch(() => {})
+        }}
+        onClick={() => setShowChart(true)}
+      >
+        Show chart
+      </button>
+      {showChart && <Chart />}
+    </div>
+  )
+}
+```
+
+يُرجع `preload()` كائن `Promise<void>`، يفشل بخطأ المحمّل (loader) إذا تعذّر تحميل الوحدة. واستدعاؤه مرة أخرى، أو تصيير المكوّن، يعيد استخدام عملية التحميل نفسها، حتى لو كانت قد فشلت. وحين يُصيَّر المكوّن بعد تحميل فاشل، يتلقى مكوّن `loading` الخاص به الخطأ `error`، فعالِجه أو أبلغ عنه هناك. أما بالنسبة إلى مكوّن يستخدم `ssr: false`، فيُحَلّ `preload()` دون تحميل الوحدة على الخادم.
+
+### دون SSR
+
+لتحميل مكوّن ديناميكيًا من جهة العميل، يمكنك استخدام الخيار `ssr` لتعطيل التصيير على الخادم. وهذا مفيد إذا كانت تبعية خارجية أو مكوّن يعتمد على واجهات المتصفح البرمجية مثل `window`.
+
+```jsx
+'use client'
+
+import dynamic from 'next/dynamic'
+
+const DynamicHeader = dynamic(() => import('../components/header'), {
+  ssr: false,
+})
+```
+
+### مع المكتبات الخارجية
+
+يستخدم هذا المثال المكتبة الخارجية `fuse.js` للبحث التقريبي. ولا تُحمَّل الوحدة في المتصفح إلا بعد أن يكتب المستخدم في حقل البحث.
+
+```jsx
+import { useState } from 'react'
+
+const names = ['Tim', 'Joe', 'Bel', 'Lee']
+
+export default function Page() {
+  const [results, setResults] = useState()
+
+  return (
+    <div>
+      <input
+        type="text"
+        placeholder="Search"
+        onChange={async (e) => {
+          const { value } = e.currentTarget
+          // Dynamically load fuse.js
+          const Fuse = (await import('fuse.js')).default
+          const fuse = new Fuse(names)
+
+          setResults(fuse.search(value))
+        }}
+      />
+      <pre>Results: {JSON.stringify(results, null, 2)}</pre>
+    </div>
+  )
+}
+```
+
+</PagesOnly>

@@ -1,0 +1,182 @@
+---
+title: كيفية معاينة المحتوى باستخدام Draft Mode في Next.js
+nav_title: Draft Mode
+description: يوفّر Next.js وضع المسودة (draft mode) للتبديل بين الصفحات الثابتة والديناميكية. يمكنك أن تتعلم كيف يعمل مع Pages Router.
+---
+
+في [توثيق Pages](/docs/pages/building-your-application/routing/pages-and-layouts) و[توثيق جلب البيانات](/docs/pages/building-your-application/data-fetching)، تحدثنا عن كيفية عرض صفحة عرضًا مسبقًا (prerendering) وقت البناء (**التوليد الثابت**) باستخدام `getStaticProps` و`getStaticPaths`.
+
+يفيد التوليد الثابت عندما تجلب صفحاتك البيانات من نظام إدارة محتوى بلا واجهة (headless CMS). لكنه ليس مثاليًا عندما تكتب مسودة في نظام إدارة المحتوى وتريد رؤيتها فورًا في صفحتك. في هذه الحالة تريد أن يصيّر Next.js هذه الصفحات **وقت الطلب** بدلًا من وقت البناء، وأن يجلب محتوى المسودة بدلًا من المحتوى المنشور. وتريد أن يتجاوز Next.js التوليد الثابت في هذه الحالة تحديدًا فقط.
+
+يوفّر Next.js ميزة تسمى **Draft Mode** تحل هذه المشكلة. وفيما يلي تعليمات استخدامها.
+
+## الخطوة 1: أنشئ مسار API وصِل إليه
+
+> اطّلع على [توثيق مسارات API (API Routes)](/docs/pages/building-your-application/routing/api-routes) أولًا إذا لم تكن معتادًا على مسارات API في Next.js.
+
+أولًا، أنشئ **مسار API**. يمكن أن يحمل أي اسم، مثل `pages/api/draft.ts`
+
+في مسار API هذا، عليك استدعاء `setDraftMode` على كائن الاستجابة.
+
+```js
+export default function handler(req, res) {
+  // ...
+  res.setDraftMode({ enable: true })
+  // ...
+}
+```
+
+سيضبط هذا **ملف تعريف ارتباط (cookie)** لتفعيل وضع المسودة. وستؤدي الطلبات اللاحقة التي تحتوي على ملف تعريف الارتباط هذا إلى تشغيل **Draft Mode**، فيتغير سلوك الصفحات المولَّدة توليدًا ثابتًا (المزيد عن ذلك لاحقًا).
+
+يمكنك اختبار ذلك يدويًا بإنشاء مسار API كالتالي والوصول إليه من متصفحك يدويًا:
+
+```ts filename="pages/api/draft.ts"
+// simple example for testing it manually from your browser.
+export default function handler(req, res) {
+  res.setDraftMode({ enable: true })
+  res.end('Draft mode is enabled')
+}
+```
+
+إذا فتحت أدوات المطوّر في متصفحك وزرت `/api/draft`، فستلاحظ ترويسة الاستجابة `Set-Cookie` وفيها ملف تعريف ارتباط باسم `__prerender_bypass`.
+
+### الوصول إليه بأمان من نظام إدارة المحتوى
+
+عمليًا، ستريد استدعاء مسار API هذا _بأمان_ من نظام إدارة المحتوى. تختلف الخطوات المحددة بحسب نظام إدارة المحتوى الذي تستخدمه، لكن هذه بعض الخطوات الشائعة التي يمكنك اتباعها.
+
+تفترض هذه الخطوات أن نظام إدارة المحتوى الذي تستخدمه يدعم ضبط **عناوين URL مخصصة للمسودات**. وإن لم يكن يدعم ذلك، فما زال بإمكانك استخدام هذه الطريقة لتأمين عناوين URL الخاصة بالمسودات، لكن عليك بناء عنوان URL للمسودة والوصول إليه يدويًا.
+
+**أولًا**، أنشئ **سلسلة رمز سري (secret token)** باستخدام أي مولّد رموز تختاره. لن يعرف هذا السر إلا تطبيق Next.js الخاص بك ونظام إدارة المحتوى. ويمنع هذا السر من لا يملكون صلاحية الوصول إلى نظام إدارة المحتوى من الوصول إلى عناوين URL الخاصة بالمسودات.
+
+**ثانيًا**، إذا كان نظام إدارة المحتوى يدعم ضبط عناوين URL مخصصة للمسودات، فحدّد التالي كعنوان URL للمسودة. يفترض هذا أن مسار API الخاص بالمسودة موجود في `pages/api/draft.ts`.
+
+```bash filename="Terminal"
+https://<your-site>/api/draft?secret=<token>&slug=<path>
+```
+
+- يجب أن يكون `<your-site>` نطاق النشر الخاص بك.
+- يجب استبدال `<token>` بالرمز السري الذي أنشأته.
+- يجب أن يكون `<path>` مسار الصفحة التي تريد معاينتها. إذا أردت معاينة `/posts/foo`، فاستخدم `&slug=/posts/foo`.
+
+قد يتيح لك نظام إدارة المحتوى تضمين متغير في عنوان URL للمسودة، بحيث يُضبط `<path>` ديناميكيًا بناءً على بيانات النظام، هكذا: `&slug=/posts/{entry.fields.slug}`
+
+**أخيرًا**، في مسار API الخاص بالمسودة:
+
+- تحقق من أن السر مطابق وأن المعامل `slug` موجود (وإلا فيجب أن يفشل الطلب).
+-
+- استدعِ `res.setDraftMode`.
+- ثم أعد توجيه المتصفح إلى المسار المحدد في `slug`. (يستخدم المثال التالي [إعادة توجيه 307](https://developer.mozilla.org/docs/Web/HTTP/Status/307)).
+
+```js
+export default async (req, res) => {
+  // Check the secret and next parameters
+  // This secret should only be known to this API route and the CMS
+  if (req.query.secret !== 'MY_SECRET_TOKEN' || !req.query.slug) {
+    return res.status(401).json({ message: 'Invalid token' })
+  }
+
+  // Fetch the headless CMS to check if the provided `slug` exists
+  // getPostBySlug would implement the required fetching logic to the headless CMS
+  const post = await getPostBySlug(req.query.slug)
+
+  // If the slug doesn't exist prevent draft mode from being enabled
+  if (!post) {
+    return res.status(401).json({ message: 'Invalid slug' })
+  }
+
+  // Enable Draft Mode by setting the cookie
+  res.setDraftMode({ enable: true })
+
+  // Redirect to the path from the fetched post
+  // We don't redirect to req.query.slug as that might lead to open redirect vulnerabilities
+  res.redirect(post.slug)
+}
+```
+
+إذا نجحت العملية، فسيُعاد توجيه المتصفح إلى المسار الذي تريد معاينته مع ملف تعريف الارتباط الخاص بوضع المسودة.
+
+## الخطوة 2: حدّث `getStaticProps`
+
+الخطوة التالية هي تحديث `getStaticProps` لدعم وضع المسودة.
+
+إذا طلبت صفحة تحتوي على `getStaticProps` وكان ملف تعريف الارتباط مضبوطًا (عبر `res.setDraftMode`)، فسيُستدعى `getStaticProps` **وقت الطلب** (بدلًا من وقت البناء).
+
+علاوة على ذلك، سيُستدعى مع كائن `context` تكون فيه قيمة `context.draftMode` هي `true`.
+
+```js
+export async function getStaticProps(context) {
+  if (context.draftMode) {
+    // dynamic data
+  }
+}
+```
+
+استخدمنا `res.setDraftMode` في مسار API الخاص بالمسودة، لذلك ستكون قيمة `context.draftMode` هي `true`.
+
+وإذا كنت تستخدم `getStaticPaths` أيضًا، فسيكون `context.params` متاحًا كذلك.
+
+### اجلب بيانات المسودة
+
+يمكنك تحديث `getStaticProps` ليجلب بيانات مختلفة بناءً على `context.draftMode`.
+
+على سبيل المثال، قد يكون لنظام إدارة المحتوى نقطة نهاية API مختلفة لمنشورات المسودات. في هذه الحالة يمكنك تعديل عنوان URL لنقطة النهاية كما يلي:
+
+```js
+export async function getStaticProps(context) {
+  const url = context.draftMode
+    ? 'https://draft.example.com'
+    : 'https://production.example.com'
+  const res = await fetch(url)
+  // ...
+}
+```
+
+هذا كل شيء! إذا وصلت إلى مسار API الخاص بالمسودة (مع `secret` و`slug`) من نظام إدارة المحتوى أو يدويًا، فسيمكنك الآن رؤية محتوى المسودة. وإذا حدّثت مسودتك دون نشرها، فسيمكنك معاينتها.
+
+اضبط هذا كعنوان URL للمسودة في نظام إدارة المحتوى أو صِل إليه يدويًا، وسيمكنك رؤية المسودة.
+
+```bash filename="Terminal"
+https://<your-site>/api/draft?secret=<token>&slug=<path>
+```
+
+## مزيد من التفاصيل
+
+### امسح ملف تعريف الارتباط الخاص بـ Draft Mode
+
+افتراضيًا، تنتهي جلسة Draft Mode عند إغلاق المتصفح.
+
+لمسح ملف تعريف الارتباط الخاص بـ Draft Mode يدويًا، أنشئ مسار API يستدعي `setDraftMode({ enable: false })`:
+
+```ts filename="pages/api/disable-draft.ts"
+export default function handler(req, res) {
+  res.setDraftMode({ enable: false })
+}
+```
+
+ثم أرسل طلبًا إلى `/api/disable-draft` لاستدعاء مسار API. وإذا استدعيت هذا المسار باستخدام [`next/link`](/docs/pages/api-reference/components/link)، فعليك تمرير `prefetch={false}` لتجنب حذف ملف تعريف الارتباط عن غير قصد أثناء الجلب المسبق (prefetching).
+
+### يعمل مع `getServerSideProps`
+
+يعمل Draft Mode مع `getServerSideProps`، وهو متاح كمفتاح `draftMode` في كائن [`context`](/docs/pages/api-reference/functions/get-server-side-props#context-parameter).
+
+> **معلومة مفيدة**: لا ينبغي أن تضبط ترويسة `Cache-Control` عند استخدام Draft Mode لأنه لا يمكن تجاوزها. بدلًا من ذلك، نوصي باستخدام [ISR](/docs/pages/guides/incremental-static-regeneration).
+
+### يعمل مع مسارات API
+
+يمكن لمسارات API الوصول إلى `draftMode` في كائن الطلب. على سبيل المثال:
+
+```js
+export default function myApiRoute(req, res) {
+  if (req.draftMode) {
+    // get draft data
+  }
+}
+```
+
+### فريد لكل `next build`
+
+تُولَّد قيمة جديدة لملف تعريف الارتباط الخاص بالتجاوز في كل مرة تشغّل فيها `next build`.
+
+وهذا يضمن عدم إمكانية تخمين ملف تعريف الارتباط الخاص بالتجاوز.
+
+> **معلومة مفيدة**: لاختبار Draft Mode محليًا عبر HTTP، يجب أن يسمح متصفحك بملفات تعريف الارتباط الخاصة بأطراف ثالثة وبالوصول إلى التخزين المحلي.

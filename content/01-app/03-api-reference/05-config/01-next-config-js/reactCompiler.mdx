@@ -1,0 +1,137 @@
+---
+title: reactCompiler
+description: فعّل React Compiler لتحسين تصيير المكوّنات تلقائيًا.
+---
+
+يدعم Next.js [React Compiler](https://react.dev/learn/react-compiler/introduction)، وهو أداة صُممت لتحسين الأداء عبر تحسين تصيير المكوّنات تلقائيًا. وهذا يقلل الحاجة إلى حفظ النتائج (memoization) يدويًا باستخدام `useMemo` و`useCallback`.
+
+يتضمن Next.js تحسينًا مخصصًا للأداء مكتوبًا بـ SWC يجعل React Compiler أكثر كفاءة. فبدلًا من تشغيل المصرِّف على كل ملف، يحلل Next.js مشروعك ويطبّق React Compiler على الملفات ذات الصلة فقط. وهذا يتجنب العمل غير الضروري ويؤدي إلى عمليات بناء أسرع مقارنةً باستخدام إضافة Babel وحدها.
+
+## كيف يعمل
+
+يعمل React Compiler عبر إضافة Babel. وللحفاظ على سرعة البناء، يستخدم Next.js تحسين SWC مخصصًا يطبّق React Compiler على الملفات ذات الصلة فقط، مثل الملفات التي تحتوي JSX أو خطّافات React.
+
+وهذا يتجنب تصريف كل شيء ويبقي كلفة الأداء في حدها الأدنى. وقد تلاحظ مع ذلك عمليات بناء أبطأ قليلًا مقارنةً بالمصرِّف الافتراضي المبني على Rust، لكن الأثر صغير ومحصور.
+
+لاستخدامه، ثبّت `babel-plugin-react-compiler`:
+
+```bash package="pnpm"
+pnpm add -D babel-plugin-react-compiler
+```
+
+```bash package="npm"
+npm install -D babel-plugin-react-compiler
+```
+
+```bash package="yarn"
+yarn add -D babel-plugin-react-compiler
+```
+
+```bash package="bun"
+bun add -D babel-plugin-react-compiler
+```
+
+ثم أضف الخيار `reactCompiler` في `next.config.js`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  reactCompiler: true,
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactCompiler: true,
+}
+
+module.exports = nextConfig
+```
+
+## التوصيفات (Annotations)
+
+يمكنك ضبط المصرِّف ليعمل بوضع التفعيل الاختياري (opt-in) على النحو التالي:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  reactCompiler: {
+    compilationMode: 'annotation',
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactCompiler: {
+    compilationMode: 'annotation',
+  },
+}
+
+module.exports = nextConfig
+```
+
+ثم يمكنك توصيف مكوّنات أو خطّافات محددة بالتوجيه (directive) `"use memo"` من React لتفعيل المصرِّف لها:
+
+```ts filename="app/page.tsx" switcher
+export default function Page() {
+  'use memo'
+  // ...
+}
+```
+
+```js filename="app/page.js" switcher
+export default function Page() {
+  'use memo'
+  // ...
+}
+```
+
+> **ملاحظة:** يمكنك أيضًا استخدام التوجيه `"use no memo"` من React للحصول على الأثر المعاكس، أي استثناء مكوّن أو خطّاف.
+
+## ضمانات حفظ النتائج الحالية
+
+يمكنك ضبط ما إذا كان المصرِّف يحافظ على ضمانات حفظ النتائج الحالية القادمة من `useMemo` و`useCallback` و`React.memo`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  reactCompiler: {
+    environment: {
+      enablePreserveExistingMemoizationGuarantees: false,
+    },
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactCompiler: {
+    environment: {
+      enablePreserveExistingMemoizationGuarantees: false,
+    },
+  },
+}
+
+module.exports = nextConfig
+```
+
+عند حذف هذا الخيار، يستخدم Next.js القيمة الافتراضية من تنفيذ React Compiler النشط. ولأن القيم الافتراضية قد تختلف بين تنفيذات المصرِّف وإصداراته، فاضبط هذا الخيار صراحةً لضمان سلوك متسق.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------- |
+| `v16.0.0` | استقر `reactCompiler` ونُقل من `experimental.reactCompiler` إلى الخيار `reactCompiler` على المستوى الأعلى. |

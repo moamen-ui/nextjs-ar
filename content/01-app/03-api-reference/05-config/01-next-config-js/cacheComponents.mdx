@@ -1,0 +1,67 @@
+---
+title: cacheComponents
+description: تعرّف على كيفية تفعيل الراية cacheComponents في Next.js.
+related:
+  links:
+    - app/getting-started/caching
+    - app/guides/incremental-static-regeneration-cache-components
+    - app/api-reference/directives/use-cache
+    - app/api-reference/directives/use-cache-remote
+---
+
+يتيح Cache Components التخزين المؤقت على مستوى المكوّن والدالة باستخدام التوجيه (directive) [`use cache`](/docs/app/api-reference/directives/use-cache). جلب البيانات ديناميكي افتراضيًا، وأنت من يختار ما يُخزَّن مؤقتًا على مستوى الصفحة أو المكوّن أو الدالة. يعرض Next.js مسبقًا (prerender) هيكل HTML ثابتًا يُقدَّم فورًا، بينما يُبثّ المحتوى الديناميكي عند جاهزيته، مما يتيح لك المزج بين المحتوى الثابت والديناميكي داخل مسار (route) واحد.
+
+## الاستخدام
+
+لتفعيل الراية `cacheComponents`، عيّنها إلى `true` في ملف `next.config.ts` مع [`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching):
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+}
+
+export default nextConfig
+```
+
+عيّن `partialPrefetching` صراحةً. فترك القيمة دون تعيين يسجّل تحذيرًا، لأن الإصدار الأول من Cache Components لم يتضمن الجلب المسبق الجزئي (Partial Prefetching). عيّنه إلى `false` فقط أثناء [ترحيل تطبيق اعتمد Cache Components قبل الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching). ستُفعَّل الميزتان معًا في كل مكان في الإصدار الرئيسي التالي، وستُزال الخيارات.
+
+> **معلومة مفيدة**: يتطلب Cache Components بيئة تشغيل Node.js ولا يدعم [إعداد مقطع المسار `runtime`](/docs/app/api-reference/file-conventions/route-segment-config/runtime). أزل أي تصدير `runtime`، بما في ذلك `runtime = 'nodejs'` و`runtime = 'edge'` المهمل. وليس مضمونًا أن تعمل بيئات تشغيل JavaScript الأخرى من جهة الخادم. راجع [الترحيل إلى Cache Components](/docs/app/guides/migrating-to-cache-components#runtime--edge).
+
+عند تفعيل `cacheComponents`، يمكنك استخدام دوال وإعدادات التخزين المؤقت التالية:
+
+- [التوجيه `use cache`](/docs/app/api-reference/directives/use-cache)
+- [الدالة `cacheLife`](/docs/app/api-reference/config/next-config-js/cacheLife) مع `use cache`
+- [الدالة `cacheTag`](/docs/app/api-reference/functions/cacheTag)
+
+> **معلومة مفيدة**: إذا كنت تستخدم `experimental.useCache` أو `experimental.dynamicIO`، فرحِّل باتباع [دليل الترقية إلى الإصدار 16](/docs/app/guides/upgrading/version-16#experimentaldynamicio-and-experimentalusecache). ولترحيل إعدادات مقاطع المسار وأنماط التخزين المؤقت الأخرى، راجع [الترحيل إلى Cache Components](/docs/app/guides/migrating-to-cache-components).
+
+وإضافةً إلى ذلك، ينفّذ `cacheComponents` **[العرض المسبق الجزئي (Partial Prerendering أو PPR)](/docs/app/glossary#partial-prerendering-ppr)** بوصفه السلوك الافتراضي في App Router. وهذا يعني أن راية الإعداد `experimental.ppr` وإعداد مقطع المسار `experimental_ppr` لم يعودا ضروريين وقد أُزيلا.
+
+اقرأ [العرض المسبق (Prerendering)](/docs/app/getting-started/caching#prerendering) لمعرفة كيف يتكامل الهيكل الثابت (static shell) مع البثّ.
+
+> **معلومة مفيدة**: إذا كنت تستخدم PPR التجريبي في Next.js 15، فارجع إلى قسم [العرض المسبق الجزئي (PPR)](/docs/app/guides/upgrading/version-16#partial-prerendering-ppr) في دليل الترقية إلى الإصدار 16 عند الترحيل.
+
+## التنقل مع Activity
+
+عند تفعيل `cacheComponents`، يستخدم Next.js المكوّن [`<Activity>`](https://react.dev/reference/react/Activity) من React للحفاظ على حالة المكوّنات أثناء التنقل من جهة العميل.
+
+فبدلًا من إزالة المسار السابق (unmount) عند الانتقال عنه، يضبط Next.js وضع Activity على [`"hidden"`](https://react.dev/reference/react/Activity#activity). وهذا يعني:
+
+- تُحفظ حالة المكوّنات عند التنقل بين المسارات
+- عند العودة، يظهر المسار السابق من جديد وحالته كما هي
+- تُنظَّف التأثيرات (Effects) عند إخفاء المسار، وتُنشأ من جديد عندما يصبح مرئيًا مرة أخرى
+
+يحسّن هذا السلوك تجربة التنقل بالحفاظ على حالة الواجهة (مدخلات النماذج أو الأقسام الموسّعة) عندما يتنقل المستخدمون ذهابًا وإيابًا بين المسارات.
+
+> **معلومة مفيدة**: يستخدم Next.js قواعد استدلالية للإبقاء على عدد قليل من المسارات التي زُرتها حديثًا في وضع `"hidden"`، بينما تُزال المسارات الأقدم من DOM لمنع النمو المفرط.
+
+تتصرف بعض أنماط الواجهة بشكل مختلف عندما تبقى المكوّنات مركّبة بدلًا من إزالتها. راجع [دليل الحفاظ على حالة الواجهة](/docs/app/guides/preserving-ui-state) للتعامل مع الأنماط الشائعة مثل القوائم المنسدلة والنوافذ الحوارية والاختبار.
+
+## سجل الإصدارات
+
+| الإصدار | التغييرات                                                                                                                                                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 16.0.0  | استقر `cacheComponents` ونُقل من `experimental.cacheComponents` إلى الخيار `cacheComponents` في المستوى الأعلى. تتحكم هذه الراية في الرايات `ppr` و`useCache` و`dynamicIO` بوصفها إعدادًا واحدًا موحّدًا. |

@@ -1,0 +1,203 @@
+---
+title: NextResponse
+description: مرجع API الخاص بـ NextResponse.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يوسّع NextResponse واجهة [Web Response API](https://developer.mozilla.org/docs/Web/API/Response) بدوال مساعدة إضافية.
+
+## `cookies`
+
+اقرأ ترويسة [`Set-Cookie`](https://developer.mozilla.org/docs/Web/HTTP/Headers/Set-Cookie) الخاصة بالاستجابة أو عدّلها.
+
+### `set(name, value)`
+
+تضبط على الاستجابة ملف تعريف ارتباط (cookie) بالاسم والقيمة المعطيين.
+
+```ts
+// Given incoming request /home
+let response = NextResponse.next()
+// Set a cookie to hide the banner
+response.cookies.set('show-banner', 'false')
+// Response will have a `Set-Cookie:show-banner=false;path=/home` header
+return response
+```
+
+### `get(name)`
+
+تُرجع قيمة ملف تعريف الارتباط ذي الاسم المعطى. وإذا لم يُعثر عليه، تُرجع `undefined`. وإذا عُثر على عدة ملفات، تُرجع الأول منها.
+
+```ts
+// Given incoming request /home
+let response = NextResponse.next()
+// { name: 'show-banner', value: 'false', Path: '/home' }
+response.cookies.get('show-banner')
+```
+
+### `getAll()`
+
+تُرجع قيم ملف تعريف الارتباط ذي الاسم المعطى. وإذا لم يُعطَ اسم، تُرجع جميع ملفات تعريف الارتباط الموجودة على الاستجابة.
+
+```ts
+// Given incoming request /home
+let response = NextResponse.next()
+// [
+//   { name: 'experiments', value: 'new-pricing-page', Path: '/home' },
+//   { name: 'experiments', value: 'winter-launch', Path: '/home' },
+// ]
+response.cookies.getAll('experiments')
+// Alternatively, get all cookies for the response
+response.cookies.getAll()
+```
+
+### `has(name)`
+
+تُرجع `true` إذا كان ملف تعريف الارتباط ذو الاسم المعطى موجودًا على الاستجابة.
+
+```ts
+// Given incoming request /home
+let response = NextResponse.next()
+// Returns true if cookie exists, false if it does not
+response.cookies.has('experiments')
+```
+
+### `delete(name)`
+
+تحذف ملف تعريف الارتباط ذا الاسم المعطى من الاستجابة.
+
+```ts
+// Given incoming request /home
+let response = NextResponse.next()
+// Returns true for deleted, false if nothing is deleted
+response.cookies.delete('experiments')
+```
+
+## `json()`
+
+أنشئ استجابة بمحتوى JSON المعطى.
+
+```ts filename="app/api/route.ts" switcher
+import { NextResponse } from 'next/server'
+
+export async function GET(request: Request) {
+  return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+}
+```
+
+```js filename="app/api/route.js" switcher
+import { NextResponse } from 'next/server'
+
+export async function GET(request) {
+  return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+}
+```
+
+## `redirect()`
+
+أنشئ استجابة تعيد التوجيه إلى [URL](https://developer.mozilla.org/docs/Web/API/URL).
+
+```ts
+import { NextResponse } from 'next/server'
+
+return NextResponse.redirect(new URL('/new', request.url))
+```
+
+يمكن إنشاء [URL](https://developer.mozilla.org/docs/Web/API/URL) وتعديله قبل استخدامه في الدالة `NextResponse.redirect()`. على سبيل المثال، يمكنك استخدام الخاصية `request.nextUrl` للحصول على الـ URL الحالي، ثم تعديله لإعادة التوجيه إلى URL مختلف.
+
+```ts
+import { NextResponse } from 'next/server'
+
+// Given an incoming request...
+const loginUrl = new URL('/login', request.url)
+// Add ?from=/incoming-url to the /login URL
+loginUrl.searchParams.set('from', request.nextUrl.pathname)
+// And redirect to the new URL
+return NextResponse.redirect(loginUrl)
+```
+
+## `rewrite()`
+
+أنشئ استجابة تعيد كتابة (rewrite) [URL](https://developer.mozilla.org/docs/Web/API/URL) المعطى (عبر وكيل) مع الإبقاء على الـ URL الأصلي.
+
+```ts
+import { NextResponse } from 'next/server'
+
+// Incoming request: /about, browser shows /about
+// Rewritten request: /proxy, browser shows /about
+return NextResponse.rewrite(new URL('/proxy', request.url))
+```
+
+## `next()`
+
+الدالة `next()` مفيدة في Proxy، إذ تتيح لك الإرجاع مبكرًا ومواصلة التوجيه.
+
+```ts
+import { NextResponse } from 'next/server'
+
+return NextResponse.next()
+```
+
+يمكنك أيضًا تمرير `headers` إلى الجهة التالية عند إنشاء الاستجابة، باستخدام `NextResponse.next({ request: { headers } })`:
+
+```ts
+import { NextResponse } from 'next/server'
+
+// Given an incoming request...
+const newHeaders = new Headers(request.headers)
+// Add a new header
+newHeaders.set('x-version', '123')
+// Forward the modified request headers upstream
+return NextResponse.next({
+  request: {
+    // New request headers
+    headers: newHeaders,
+  },
+})
+```
+
+يمرّر هذا `newHeaders` إلى الصفحة أو المسار أو إجراء الخادم (Server Action) المستهدف، ولا يكشفها للعميل. ورغم أن هذا النمط مفيد لتمرير البيانات إلى الجهة التالية، فيجب استخدامه بحذر لأن الترويسات التي تحتوي على هذه البيانات قد تُمرَّر إلى خدمات خارجية.
+
+في المقابل، `NextResponse.next({ headers })` اختصار لإرسال الترويسات من Proxy إلى العميل. وهذه ممارسة **غير** جيدة ويجب تجنبها. ومن أسباب ذلك أن ضبط ترويسات الاستجابة مثل `Content-Type` قد يتجاوز ما يتوقعه إطار العمل (مثل `Content-Type` الذي تستخدمه إجراءات الخادم)، فيؤدي إلى فشل عمليات الإرسال أو إلى استجابات بث معطوبة.
+
+```ts
+import { type NextRequest, NextResponse } from 'next/server'
+
+async function proxy(request: NextRequest) {
+  const headers = await injectAuth(request.headers)
+  // DO NOT forward headers like this
+  return NextResponse.next({ headers })
+}
+```
+
+بوجه عام، تجنّب نسخ جميع ترويسات الطلب الواردة، لأن ذلك قد يسرّب بيانات حساسة إلى العملاء أو إلى الخدمات التالية.
+
+ويُفضَّل اتباع نهج دفاعي بإنشاء مجموعة فرعية من ترويسات الطلب الواردة باستخدام قائمة سماح (allow-list). على سبيل المثال، يمكنك تجاهل ترويسات `x-*` المخصصة وتمرير الترويسات المعروفة بأنها آمنة فقط:
+
+```ts
+import { type NextRequest, NextResponse } from 'next/server'
+
+function proxy(request: NextRequest) {
+  const incoming = new Headers(request.headers)
+  const forwarded = new Headers()
+
+  for (const [name, value] of incoming) {
+    const headerName = name.toLowerCase()
+    // Keep only known-safe headers, discard custom x-* and other sensitive ones
+    if (
+      !headerName.startsWith('x-') &&
+      headerName !== 'authorization' &&
+      headerName !== 'cookie'
+    ) {
+      // Preserve original header name casing
+      forwarded.set(name, value)
+    }
+  }
+
+  return NextResponse.next({
+    request: {
+      headers: forwarded,
+    },
+  })
+}
+```

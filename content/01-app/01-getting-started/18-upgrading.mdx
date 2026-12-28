@@ -1,0 +1,95 @@
+---
+title: الترقية
+description: تعلّم كيف ترقّي تطبيق Next.js الخاص بك إلى أحدث إصدار أو إلى Canary.
+related:
+  title: أدلة الإصدارات
+  description: اطّلع على أدلة الإصدارات للحصول على تعليمات ترقية مفصّلة.
+  links:
+    - app/guides/upgrading/version-16
+    - app/guides/upgrading/version-15
+    - app/guides/upgrading/version-14
+---
+
+## أحدث إصدار
+
+للتحديث إلى أحدث إصدار من Next.js، يمكنك استخدام الأمر `upgrade`:
+
+```bash package="pnpm"
+pnpm next upgrade
+```
+
+```bash package="npm"
+npx next upgrade
+```
+
+```bash package="yarn"
+yarn next upgrade
+```
+
+```bash package="bun"
+bunx next upgrade
+```
+
+لا تدعم الإصدارات التي تسبق Next.js 16.1.0 الأمر `upgrade`، ويلزمها استخدام حزمة منفصلة بدلًا منه:
+
+```bash filename="Terminal"
+npx @next/codemod@canary upgrade latest
+```
+
+لتكليف وكيل برمجة (coding agent) بتنفيذ الترقية والتحقق منها، شغّل:
+
+```bash filename="Terminal"
+npx next@canary upgrade --agent=latest
+```
+
+راجع [الترقية باستخدام وكيل برمجة](/docs/app/guides/upgrading/agent-upgrade) لمعرفة السياسات الأخرى وتذكيرات الترقية.
+
+إذا فضّلت الترقية يدويًا، فثبّت أحدث إصدارات Next.js وReact:
+
+```bash package="pnpm"
+pnpm i next@latest react@latest react-dom@latest eslint-config-next@latest
+```
+
+```bash package="npm"
+npm i next@latest react@latest react-dom@latest eslint-config-next@latest
+```
+
+```bash package="yarn"
+yarn add next@latest react@latest react-dom@latest eslint-config-next@latest
+```
+
+```bash package="bun"
+bun add next@latest react@latest react-dom@latest eslint-config-next@latest
+```
+
+## إصدار Canary
+
+للتحديث إلى أحدث إصدار Canary، تأكد أولًا من أنك على أحدث إصدار من Next.js وأن كل شيء يعمل كما هو متوقع. ثم شغّل الأمر التالي:
+
+```bash package="pnpm"
+pnpm add next@canary
+```
+
+```bash package="npm"
+npm i next@canary
+```
+
+```bash package="yarn"
+yarn add next@canary
+```
+
+```bash package="bun"
+bun add next@canary
+```
+
+### الميزات المتاحة في Canary
+
+الميزات التالية متاحة حاليًا في Canary:
+
+**المصادقة**:
+
+- [`forbidden`](/docs/app/api-reference/functions/forbidden)
+- [`unauthorized`](/docs/app/api-reference/functions/unauthorized)
+- [`forbidden.js`](/docs/app/api-reference/file-conventions/forbidden)
+- [`unauthorized.js`](/docs/app/api-reference/file-conventions/unauthorized)
+- [`authInterrupts`](/docs/app/api-reference/config/next-config-js/authInterrupts)

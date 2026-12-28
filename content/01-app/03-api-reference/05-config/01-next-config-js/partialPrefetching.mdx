@@ -1,0 +1,69 @@
+---
+title: partialPrefetching
+description: اضبط سلوك الجلب المسبق الافتراضي للروابط ليجلب الأجزاء الثابتة فقط من كل مسار.
+related:
+  title: ذو صلة
+  description: اطّلع على مراجع API والأدلة ذات الصلة.
+  links:
+    - app/api-reference/config/next-config-js/cacheComponents
+    - app/api-reference/file-conventions/route-segment-config/prefetch
+    - app/api-reference/components/link
+    - app/guides/optimizing-prefetching
+---
+
+يفعّل `partialPrefetching` الجلب المسبق الجزئي (Partial Prefetching) على مستوى التطبيق. يجلب إطار العمل مسبقًا الأجزاء الثابتة من كل مسار افتراضيًا؛ واضبط `prefetch={true}` على روابط محددة لاستخدام [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) وجلب المزيد.
+
+## الاستخدام
+
+```ts filename="next.config.ts" highlight={5} switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" highlight={3} switcher
+module.exports = {
+  cacheComponents: true,
+  partialPrefetching: true,
+}
+```
+
+يتطلب `partialPrefetching` وجود [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents). ومن دونه يرمي كل من `next dev` و`next build` خطأً عند التحقق من صحة الإعداد.
+
+## المرجع
+
+| القيمة   | الوصف                                                                                                            |
+| ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `true`  | يفعّل الجلب المسبق الجزئي في التطبيق كله.                                                                            |
+| `false` | يبقي سلوك الجلب المسبق السابق، للتطبيقات التي اعتمدت Cache Components قبل توفر الجلب المسبق الجزئي. |
+
+ترك الخيار دون ضبط يعمل مثل `false`، ويسجّل تحذيرًا عند تفعيل `cacheComponents`. وستُفعَّل الميزتان معًا في كل مكان في الإصدار الرئيسي التالي، وستُزال هذه الخيارات.
+
+## كيف تُحلّ عمليات الجلب المسبق
+
+قبل الجلب المسبق الجزئي، كان Next.js يجلب مسبقًا لكل رابط ظاهر: فصفحة فيها N رابطًا إلى N مسارًا كانت تنتج نحو N عملية جلب مسبق للمسارات عند دخول تلك الروابط إلى منفذ العرض (viewport).
+
+أما مع `partialPrefetching: true`، فيجلب Next.js مسبقًا [App Shell](/docs/app/glossary#app-shell) واحدًا قابلًا لإعادة الاستخدام لكل مسار. ويحتوي App Shell على المخرجات المصيَّرة التي لا تعتمد على عنوان URL الخاص بالرابط. أما المحتوى المرتبط بعنوان URL محدد، بما في ذلك المحتوى الذي يعتمد على `params` أو `searchParams`، فيُحلّ افتراضيًا بعد التنقل. وتُخزَّن App Shells مؤقتًا على العميل، فتعيد الروابط المؤدية إلى المسار نفسه استخدام جلب مسبق واحد.
+
+والنمط مشابه لتقسيم الشيفرة لكل مسار في تطبيقات الصفحة الواحدة: ناتج واحد لكل مسار، تتشاركه كل الروابط التي تشير إليه.
+
+> **معلومة مفيدة**: المسارات التي تقرأ `cookies()` أو `headers()` تنتج App Shell يتضمن بيانات الجلسة. ويكتشف إطار العمل ذلك تلقائيًا ويخزّن الهيكل مؤقتًا لكل جلسة على العميل.
+
+يمكن للرابط أن يطلب أكثر من App Shell باستخدام [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch). فيحلّ الجلب المسبق أيضًا بيانات URL مثل `params` و`searchParams` وعنوان URL الكامل، والمحتوى المخزَّن مؤقتًا المرتبط بها. راجع [تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching).
+
+> **معلومة مفيدة**: إذا استخدمت `<Link prefetch={true}>` مع مسار لم يُفعَّل فيه الجلب المسبق الجزئي، يظهر خطأ في وحدة تحكم التطوير يقترح تفعيل `partialPrefetching` على مستوى التطبيق كله أو `prefetch = 'partial'` على المقطع. ويتناول [ملاحظة التطوير التحذيرية (Insight)](/docs/messages/instant-link-prefetch-partial) كل حل بالتفصيل.
+
+## التجاوز لكل مقطع
+
+المقطع الذي يصدّر قيمة [`prefetch`](/docs/app/api-reference/file-conventions/route-segment-config/prefetch) صريحة يتجاوز الإعداد الافتراضي على مستوى التطبيق لذلك المسار.
+
+## سجل الإصدارات
+
+| الإصدار | التغييرات                                                                     |
+| ------- | -------------------------------------------------------------------------- |
+| 16.3.0  | إضافة `partialPrefetching`. ويتطلب تفعيل `cacheComponents`. |

@@ -1,0 +1,303 @@
+---
+title: cookies
+description: مرجع API للدالة cookies.
+---
+
+`cookies` دالة **غير متزامنة (async)** تتيح لك قراءة ملفات تعريف الارتباط (cookies) في طلب HTTP الوارد داخل [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components)، وقراءة ملفات تعريف الارتباط في الطلب الصادر وكتابتها داخل [دوال الخادم (Server Functions)](/docs/app/getting-started/mutating-data) أو [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route).
+
+```tsx filename="app/page.tsx" switcher
+import { cookies } from 'next/headers'
+
+export default async function Page() {
+  const cookieStore = await cookies()
+  const theme = cookieStore.get('theme')
+  return '...'
+}
+```
+
+```js filename="app/page.js" switcher
+import { cookies } from 'next/headers'
+
+export default async function Page() {
+  const cookieStore = await cookies()
+  const theme = cookieStore.get('theme')
+  return '...'
+}
+```
+
+## المرجع
+
+### الدوال
+
+الدوال التالية متاحة:
+
+| الدالة                      | نوع القيمة المُرجعة | الوصف                                                                              |
+| --------------------------- | ------------------- | ---------------------------------------------------------------------------------- |
+| `get('name')`               | كائن                | تقبل اسم ملف تعريف الارتباط وتُرجع كائنًا يحتوي على الاسم والقيمة.                             |
+| `getAll()`                  | مصفوفة من الكائنات  | تُرجع قائمة بجميع ملفات تعريف الارتباط التي لها الاسم المطابق.                     |
+| `has('name')`               | قيمة منطقية         | تقبل اسم ملف تعريف الارتباط وتُرجع قيمة منطقية تبيّن ما إذا كان موجودًا.            |
+| `set(name, value, options)` | -                   | تقبل اسم ملف تعريف الارتباط وقيمته وخياراته، وتضبطه في الطلب الصادر.                 |
+| `delete(name)`              | -                   | تقبل اسم ملف تعريف الارتباط وتحذفه.                                                            |
+| `toString()`                | سلسلة نصية          | تُرجع تمثيلًا نصيًا لملفات تعريف الارتباط.                                         |
+
+### الخيارات
+
+عند ضبط ملف تعريف ارتباط، تُدعم الخصائص التالية من الكائن `options`:
+
+| الخيار        | النوع                                  | الوصف                                                                              |
+| ------------- | -------------------------------------- | ---------------------------------------------------------------------------------- |
+| `name`        | سلسلة نصية                             | يحدد اسم ملف تعريف الارتباط.                                                               |
+| `value`       | سلسلة نصية                             | يحدد القيمة التي ستُخزَّن في ملف تعريف الارتباط.                                           |
+| `expires`     | تاريخ (Date)                           | يحدد التاريخ الدقيق الذي ينتهي فيه ملف تعريف الارتباط.                                     |
+| `maxAge`      | رقم                                    | يحدد مدة صلاحية ملف تعريف الارتباط بالثواني.                                               |
+| `domain`      | سلسلة نصية                             | يحدد النطاق الذي يتوفر فيه ملف تعريف الارتباط.                                             |
+| `path`        | سلسلة نصية، الافتراضي: `'/'`           | يقصر ملف تعريف الارتباط على مسار محدد داخل النطاق.                                    |
+| `secure`      | قيمة منطقية                            | يضمن إرسال ملف تعريف الارتباط عبر اتصالات HTTPS فقط لزيادة الأمان.                         |
+| `httpOnly`    | قيمة منطقية                            | يقصر ملف تعريف الارتباط على طلبات HTTP، فيمنع الوصول إليه من جهة العميل.                   |
+| `sameSite`    | قيمة منطقية، `'lax'`، `'strict'`، `'none'` | يتحكم في سلوك ملف تعريف الارتباط في الطلبات بين المواقع (cross-site).                               |
+| `priority`    | سلسلة نصية (`"low"`، `"medium"`، `"high"`) | يحدد أولوية ملف تعريف الارتباط                                                         |
+| `partitioned` | قيمة منطقية                            | يبيّن ما إذا كان ملف تعريف الارتباط [مجزّأً (partitioned)](https://github.com/privacycg/CHIPS). |
+
+الخيار الوحيد الذي له قيمة افتراضية هو `path`.
+
+لمعرفة المزيد عن هذه الخيارات، راجع [توثيق MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies).
+
+## معلومة مفيدة
+
+- `cookies` دالة **غير متزامنة** تُرجع وعدًا (promise). يجب أن تستخدم `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) في React للوصول إلى ملفات تعريف الارتباط.
+  - في الإصدار 14 وما قبله، كان `cookies` دالة متزامنة. ولتسهيل التوافق مع الإصدارات السابقة، ما يزال بإمكانك الوصول إليه بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا في المستقبل.
+- `cookies` هي [واجهة وقت الطلب (Request-time API)](/docs/app/glossary#request-time-apis) لا يمكن معرفة القيم التي يُرجعها مسبقًا.
+- مع [Cache Components](/docs/app/getting-started/caching)، يؤدي استدعاء `cookies()` داخل حدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) إلى بثّ تلك الشجرة الفرعية فقط وقت الطلب، بينما تُعرض بقية المسار عرضًا مسبقًا (prerendering). أما استدعاؤه خارج أي حدّ فيمنع العرض المسبق للمسار. راجع [Next.js encountered runtime data during prerendering](/docs/messages/blocking-prerender-runtime) لمعرفة خيارات الإصلاح.
+- بدون Cache Components، يؤدي استخدام `cookies` في تخطيط (layout) أو صفحة إلى إدراج المسار ضمن [التصيير الديناميكي](/docs/app/glossary#dynamic-rendering).
+- لا يمكن استدعاء الدالة `.delete` إلا:
+  - في [دالة خادم](/docs/app/getting-started/mutating-data) أو [معالج مسار](/docs/app/api-reference/file-conventions/route).
+  - إذا كان ملف تعريف الارتباط ينتمي إلى النطاق نفسه الذي يُستدعى منه `.set`. وفي النطاقات ذات الرمز الشامل (wildcard)، يجب أن يتطابق النطاق الفرعي المحدد تطابقًا تامًا. إضافةً إلى ذلك، يجب تنفيذ الشيفرة على البروتوكول نفسه (HTTP أو HTTPS) الذي يستخدمه ملف تعريف الارتباط المراد حذفه.
+- لا يسمح HTTP بضبط ملفات تعريف الارتباط بعد بدء البثّ، لذا يجب أن تستخدم `.set` في [دالة خادم](/docs/app/getting-started/mutating-data) أو [معالج مسار](/docs/app/api-reference/file-conventions/route).
+
+## فهم سلوك ملفات تعريف الارتباط في مكوّنات الخادم
+
+عند التعامل مع ملفات تعريف الارتباط في مكوّنات الخادم، من المهم أن تفهم أنها في جوهرها آلية تخزين من جهة العميل:
+
+- **قراءة ملفات تعريف الارتباط** تعمل في مكوّنات الخادم لأنك تصل إلى بيانات ملفات تعريف الارتباط التي يرسلها متصفح العميل إلى الخادم ضمن ترويسات طلب HTTP.
+- **ضبط ملفات تعريف الارتباط** غير مدعوم أثناء تصيير مكوّن الخادم. لتعديل ملفات تعريف الارتباط، استدعِ دالة خادم من العميل أو استخدم معالج مسار.
+
+لا يستطيع الخادم سوى إرسال تعليمات (عبر ترويسات `Set-Cookie`) تطلب من المتصفح تخزين ملفات تعريف الارتباط، أما التخزين الفعلي فيحدث في جهة العميل. ولهذا يجب تنفيذ عمليات ملفات تعريف الارتباط التي تعدّل الحالة (`.set` و`.delete`) في دالة خادم أو معالج مسار، حيث يمكن ضبط ترويسات الاستجابة بشكل صحيح.
+
+## فهم سلوك ملفات تعريف الارتباط في دوال الخادم
+
+بعد ضبط ملف تعريف ارتباط أو حذفه في دالة خادم، يستطيع Next.js إرجاع الواجهة المحدَّثة والبيانات الجديدة معًا في رحلة واحدة ذهابًا وإيابًا إلى الخادم، وذلك عند استخدام الدالة بوصفها [إجراء خادم (Server Action)](/docs/app/getting-started/mutating-data#what-are-server-functions) (مثلًا عند تمريرها إلى الخاصية `action` في نموذج). راجع [التخزين المؤقت وإعادة التحقق](/docs/app/getting-started/caching).
+
+لا تُزال الواجهة (unmount)، لكن التأثيرات (Effects) التي تعتمد على بيانات قادمة من الخادم ستُنفَّذ من جديد.
+
+ولتحديث البيانات المخزّنة مؤقتًا أيضًا، استدعِ [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath) أو [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) داخل الدالة.
+
+## أمثلة
+
+### الحصول على ملف تعريف ارتباط
+
+يمكنك استخدام الدالة `(await cookies()).get('name')` للحصول على ملف تعريف ارتباط واحد:
+
+```tsx filename="app/page.tsx" switcher
+import { cookies } from 'next/headers'
+
+export default async function Page() {
+  const cookieStore = await cookies()
+  const theme = cookieStore.get('theme')
+  return '...'
+}
+```
+
+```jsx filename="app/page.js" switcher
+import { cookies } from 'next/headers'
+
+export default async function Page() {
+  const cookieStore = await cookies()
+  const theme = cookieStore.get('theme')
+  return '...'
+}
+```
+
+### الحصول على جميع ملفات تعريف الارتباط
+
+يمكنك استخدام الدالة `(await cookies()).getAll()` للحصول على جميع ملفات تعريف الارتباط التي لها الاسم المطابق. وإذا لم يُحدَّد `name`، تُرجع جميع ملفات تعريف الارتباط المتاحة.
+
+```tsx filename="app/page.tsx" switcher
+import { cookies } from 'next/headers'
+
+export default async function Page() {
+  const cookieStore = await cookies()
+  return cookieStore.getAll().map((cookie) => (
+    <div key={cookie.name}>
+      <p>Name: {cookie.name}</p>
+      <p>Value: {cookie.value}</p>
+    </div>
+  ))
+}
+```
+
+```jsx filename="app/page.js" switcher
+import { cookies } from 'next/headers'
+
+export default async function Page() {
+  const cookieStore = await cookies()
+  return cookieStore.getAll().map((cookie) => (
+    <div key={cookie.name}>
+      <p>Name: {cookie.name}</p>
+      <p>Value: {cookie.value}</p>
+    </div>
+  ))
+}
+```
+
+### ضبط ملف تعريف ارتباط
+
+يمكنك استخدام الدالة `(await cookies()).set(name, value, options)` في [دالة خادم](/docs/app/getting-started/mutating-data) أو [معالج مسار](/docs/app/api-reference/file-conventions/route) لضبط ملف تعريف ارتباط. و[الكائن `options`](#options) اختياري.
+
+```tsx filename="app/actions.ts" switcher
+'use server'
+
+import { cookies } from 'next/headers'
+
+export async function create(data) {
+  const cookieStore = await cookies()
+
+  cookieStore.set('name', 'lee')
+  // or
+  cookieStore.set('name', 'lee', { secure: true })
+  // or
+  cookieStore.set({
+    name: 'name',
+    value: 'lee',
+    httpOnly: true,
+    path: '/',
+  })
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { cookies } from 'next/headers'
+
+export async function create(data) {
+  const cookieStore = await cookies()
+
+  cookieStore.set('name', 'lee')
+  // or
+  cookieStore.set('name', 'lee', { secure: true })
+  // or
+  cookieStore.set({
+    name: 'name',
+    value: 'lee',
+    httpOnly: true,
+    path: '/',
+  })
+}
+```
+
+### التحقق من وجود ملف تعريف ارتباط
+
+يمكنك استخدام الدالة `(await cookies()).has(name)` للتحقق من وجود ملف تعريف ارتباط:
+
+```tsx filename="app/page.tsx" switcher
+import { cookies } from 'next/headers'
+
+export default async function Page() {
+  const cookieStore = await cookies()
+  const hasCookie = cookieStore.has('theme')
+  return '...'
+}
+```
+
+```jsx filename="app/page.js" switcher
+import { cookies } from 'next/headers'
+
+export default async function Page() {
+  const cookieStore = await cookies()
+  const hasCookie = cookieStore.has('theme')
+  return '...'
+}
+```
+
+### حذف ملفات تعريف الارتباط
+
+هناك ثلاث طرق لحذف ملف تعريف ارتباط.
+
+باستخدام الدالة `delete()`:
+
+```tsx filename="app/actions.ts" switcher
+'use server'
+
+import { cookies } from 'next/headers'
+
+export async function deleteCookie(data) {
+  const cookieStore = await cookies()
+  cookieStore.delete('name')
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { cookies } from 'next/headers'
+
+export async function deleteCookie(data) {
+  const cookieStore = await cookies()
+  cookieStore.delete('name')
+}
+```
+
+بضبط ملف تعريف ارتباط جديد بالاسم نفسه وقيمة فارغة:
+
+```tsx filename="app/actions.ts" switcher
+'use server'
+
+import { cookies } from 'next/headers'
+
+export async function deleteCookie(data) {
+  const cookieStore = await cookies()
+  cookieStore.set('name', '')
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { cookies } from 'next/headers'
+
+export async function deleteCookie(data) {
+  const cookieStore = await cookies()
+  cookieStore.set('name', '')
+}
+```
+
+ضبط `maxAge` على 0 ينهي صلاحية ملف تعريف الارتباط فورًا. وتقبل `maxAge` قيمة بالثواني.
+
+```tsx filename="app/actions.ts" switcher
+'use server'
+
+import { cookies } from 'next/headers'
+
+export async function deleteCookie(data) {
+  const cookieStore = await cookies()
+  cookieStore.set('name', 'value', { maxAge: 0 })
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { cookies } from 'next/headers'
+
+export async function deleteCookie(data) {
+  const cookieStore = await cookies()
+  cookieStore.set('name', 'value', { maxAge: 0 })
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار      | التغييرات                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------- |
+| `v15.0.0-RC` | أصبح `cookies` دالة غير متزامنة. تتوفر [أداة تعديل الشيفرة (codemod)](/docs/app/guides/upgrading/codemods#150). |
+| `v13.0.0`    | أُضيف `cookies`.                                                                                             |

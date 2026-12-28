@@ -1,0 +1,78 @@
+---
+title: refresh
+description: مرجع API للدالة refresh.
+related:
+  links:
+    - app/guides/server-actions
+---
+
+يعيد `refresh` تشغيل العمل الديناميكي للمسار الحالي من داخل [إجراء خادم (Server Action)](/docs/app/guides/server-actions) دون إبطال البيانات المخزَّنة مؤقتًا على الخادم.
+
+## الاستخدام
+
+لا يمكن استدعاء `refresh` إلا من إجراءات الخادم. استخدم [`router.refresh()`](/docs/app/api-reference/functions/use-router#routerrefresh) في مكوّنات العميل. ولا يمكن استخدامه في معالجات المسار (Route Handlers) أو في سياقات أخرى.
+
+## سلوك ذاكرة العميل المؤقتة
+
+يمسح استدعاء `refresh` الصفحات المحفوظة للتنقل للخلف/للأمام، لكنه لا يُبطل المسارات الأخرى المجلوبة مسبقًا. ويمكن إعادة استخدام مسار جُلب مسبقًا قبل إجراء الخادم إلى أن تنقضي مدة صلاحيته (stale time).
+
+وإذا كان تعديل البيانات يغيّر بيانات مخزَّنة مؤقتًا تستخدمها مسارات أخرى، فاستدعِ [`updateTag`](/docs/app/api-reference/functions/updateTag) أو [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath) من إجراء الخادم. فهاتان الدالتان تُبطلان البيانات المخزَّنة مؤقتًا على الخادم، وتمسحان حاليًا المسارات المجلوبة مسبقًا من ذاكرة العميل المؤقتة.
+
+## المعاملات
+
+```tsx
+refresh(): void;
+```
+
+## القيمة المُرجعة
+
+لا يُرجع `refresh` أي قيمة.
+
+## أمثلة
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { refresh } from 'next/cache'
+
+export async function createPost(formData: FormData) {
+  const title = formData.get('title')
+  const content = formData.get('content')
+
+  // Create the post in your database
+  const post = await db.post.create({
+    data: { title, content },
+  })
+
+  refresh()
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { refresh } from 'next/cache'
+
+export async function createPost(formData) {
+  const title = formData.get('title')
+  const content = formData.get('content')
+
+  // Create the post in your database
+  const post = await db.post.create({
+    data: { title, content },
+  })
+
+  refresh()
+}
+```
+
+### الخطأ عند الاستخدام خارج إجراءات الخادم
+
+```ts filename="app/api/posts/route.ts" switcher
+import { refresh } from 'next/cache'
+
+export async function POST() {
+  // This will throw an error
+  refresh()
+}
+```

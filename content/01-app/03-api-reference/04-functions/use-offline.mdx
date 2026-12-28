@@ -1,0 +1,190 @@
+---
+title: useOffline
+description: مرجع API للخطّاف useOffline.
+version: experimental
+related:
+  links:
+    - app/api-reference/config/next-config-js/useOffline
+    - app/guides/progressive-web-apps
+---
+
+يُرجع الخطّاف (Hook) `useOffline` قيمة منطقية تشير إلى ما إذا كان التطبيق غير متصل بالشبكة حاليًا. استخدمه لتصيير واجهة تراعي حالة الاتصال، مثل شريط تنبيه عند فقدان المستخدم اتصاله بالشبكة، أو محتوى بديل (fallback) لـ Suspense يراعي حالة عدم الاتصال.
+
+هذا الخطّاف جزء واحد من ميزة أكبر. فتفعيل خيار الإعداد [`experimental.useOffline`](/docs/app/api-reference/config/next-config-js/useOffline) يشغّل اكتشاف انقطاع الاتصال بالشبكة وإعادة المحاولة تلقائيًا للطلبات المحجوبة الخاصة بالتنقل والجلب المسبق وإجراءات الخادم (Server Actions)، ويتيح هذا الخطّاف حتى تتمكن مكوّنات العميل (Client Components) من قراءة الحالة.
+
+وبدون هذه الراية، يُرجع هذا الخطّاف `false` دائمًا.
+
+```js filename="next.config.js"
+module.exports = {
+  experimental: {
+    useOffline: true,
+  },
+}
+```
+
+```tsx filename="app/offline-status.tsx" switcher
+'use client'
+
+import { useOffline } from 'next/offline'
+
+export function OfflineStatus() {
+  const isOffline = useOffline()
+  return <div>{isOffline ? 'Offline' : 'Online'}</div>
+}
+```
+
+```jsx filename="app/offline-status.js" switcher
+'use client'
+
+import { useOffline } from 'next/offline'
+
+export function OfflineStatus() {
+  const isOffline = useOffline()
+  return <div>{isOffline ? 'Offline' : 'Online'}</div>
+}
+```
+
+لمعرفة تفاصيل كيفية اكتشاف حالة الاتصال وإعادة محاولة الطلبات، راجع [كيف تعمل إعادة المحاولة](/docs/app/api-reference/config/next-config-js/useOffline#how-retry-works).
+
+## المعاملات
+
+```tsx
+const isOffline = useOffline()
+```
+
+لا يقبل `useOffline` أي معاملات.
+
+## القيمة المُرجعة
+
+يُرجع `useOffline` قيمة `boolean`:
+
+| القيمة  | المعنى                                                                                                          |
+| ------- | --------------------------------------------------------------------------------------------------------------- |
+| `true`  | التطبيق غير متصل. فشل أحد طلبات الشبكة، أو أطلق المتصفح الحدث `offline`.                                        |
+| `false` | التطبيق متصل، أو يجري التصيير على الخادم. وهذه أيضًا القيمة الأولية قبل اكتمال الترطيب (hydration).            |
+
+## أمثلة
+
+### عرض شريط تنبيه عدم الاتصال
+
+اعرض شريط تنبيه ثابتًا كلما فقد المستخدم الاتصال بالشبكة.
+
+```tsx filename="app/components/offline-banner.tsx" switcher
+'use client'
+
+import { useOffline } from 'next/offline'
+
+export function OfflineBanner() {
+  const isOffline = useOffline()
+
+  if (!isOffline) {
+    return null
+  }
+
+  return (
+    <div role="status" className="offline-banner">
+      You are offline. Some content may be unavailable.
+    </div>
+  )
+}
+```
+
+```jsx filename="app/components/offline-banner.js" switcher
+'use client'
+
+import { useOffline } from 'next/offline'
+
+export function OfflineBanner() {
+  const isOffline = useOffline()
+
+  if (!isOffline) {
+    return null
+  }
+
+  return (
+    <div role="status" className="offline-banner">
+      You are offline. Some content may be unavailable.
+    </div>
+  )
+}
+```
+
+صيّره في التخطيط الجذر (root layout) ليظهر الشريط في كل مسار:
+
+```tsx filename="app/layout.tsx" switcher
+import { OfflineBanner } from './components/offline-banner'
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html>
+      <body>
+        <OfflineBanner />
+        {children}
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+import { OfflineBanner } from './components/offline-banner'
+
+export default function RootLayout({ children }) {
+  return (
+    <html>
+      <body>
+        <OfflineBanner />
+        {children}
+      </body>
+    </html>
+  )
+}
+```
+
+### محتوى بديل لـ Suspense يراعي حالة عدم الاتصال
+
+عندما ينتقل المستخدم إلى مسار وهو غير متصل، يُصيَّر الهيكل الثابت (static shell) المجلوب مسبقًا فورًا، لكن المحتوى الديناميكي خلف حدّ `<Suspense>` ينتظر الشبكة. على سبيل المثال، استخدم `useOffline` داخل ملف [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) لشرح سبب استغراق المحتوى وقتًا أطول من المتوقع.
+
+```tsx filename="app/destination/loading.tsx" switcher
+'use client'
+
+import { useOffline } from 'next/offline'
+
+export default function Loading() {
+  const isOffline = useOffline()
+
+  return (
+    <div>
+      {isOffline ? 'Waiting for connection to load this page...' : 'Loading...'}
+    </div>
+  )
+}
+```
+
+```jsx filename="app/destination/loading.js" switcher
+'use client'
+
+import { useOffline } from 'next/offline'
+
+export default function Loading() {
+  const isOffline = useOffline()
+
+  return (
+    <div>
+      {isOffline ? 'Waiting for connection to load this page...' : 'Loading...'}
+    </div>
+  )
+}
+```
+
+عند عودة الاتصال، يعيد Next.js محاولة الطلب المحجوب، ويصل المحتوى الديناميكي تلقائيًا عبر البثّ.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                   |
+| --------- | --------------------------- |
+| `v16.x.0` | أُضيف الخطّاف `useOffline`. |

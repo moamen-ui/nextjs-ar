@@ -1,0 +1,368 @@
+---
+title: التخزين المؤقت وإعادة التحقق (النموذج السابق)
+nav_title: التخزين المؤقت (النموذج السابق)
+description: تعرّف على كيفية التخزين المؤقت للبيانات وإعادة التحقق منها باستخدام خيارات fetch وunstable_cache وإعدادات مقطع المسار للمشاريع التي لا تستخدم Cache Components.
+---
+
+> يفترض هذا الدليل أنك **لا** تستخدم [Cache Components](/docs/app/getting-started/caching) الذي قُدِّم في الإصدار 16 تحت [الراية `cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents).
+
+## التخزين المؤقت لطلبات `fetch`
+
+افتراضيًا، لا تُخزَّن طلبات [`fetch`](/docs/app/api-reference/functions/fetch) مؤقتًا. يمكنك تخزين طلبات محددة مؤقتًا بضبط الخيار `cache` على `'force-cache'`.
+
+```tsx filename="app/page.tsx" switcher
+export default async function Page() {
+  const data = await fetch('https://...', { cache: 'force-cache' })
+}
+```
+
+```jsx filename="app/page.jsx" switcher
+export default async function Page() {
+  const data = await fetch('https://...', { cache: 'force-cache' })
+}
+```
+
+راجع [مرجع `fetch`](/docs/app/api-reference/functions/fetch) لمعرفة المزيد.
+
+### `unstable_cache` للدوال التي لا تستخدم `fetch`
+
+يتيح لك `unstable_cache` أن تخزّن مؤقتًا نتائج استعلامات قواعد البيانات والدوال غير المتزامنة الأخرى التي لا تستخدم `fetch`. لُفَّ الدالة بـ `unstable_cache`:
+
+```ts filename="app/lib/data.ts" switcher
+import { unstable_cache } from 'next/cache'
+import { db } from '@/lib/db'
+
+export const getCachedUser = unstable_cache(
+  async (id: string) => {
+    return db
+      .select()
+      .from(users)
+      .where(eq(users.id, id))
+      .then((res) => res[0])
+  },
+  ['user'], // cache key prefix
+  {
+    tags: ['user'],
+    revalidate: 3600,
+  }
+)
+```
+
+```js filename="app/lib/data.js" switcher
+import { unstable_cache } from 'next/cache'
+import { db } from '@/lib/db'
+
+export const getCachedUser = unstable_cache(
+  async (id) => {
+    return db
+      .select()
+      .from(users)
+      .where(eq(users.id, id))
+      .then((res) => res[0])
+  },
+  ['user'], // cache key prefix
+  {
+    tags: ['user'],
+    revalidate: 3600,
+  }
+)
+```
+
+يقبل الوسيط الثالث ما يلي:
+
+- `tags`: مصفوفة من الوسوم لإعادة التحقق (revalidation) عند الطلب باستخدام `revalidateTag`.
+- `revalidate`: عدد الثواني قبل إعادة التحقق من ذاكرة التخزين المؤقت.
+
+راجع [مرجع `unstable_cache`](/docs/app/api-reference/functions/unstable_cache) لمعرفة المزيد.
+
+### إعدادات مقطع المسار
+
+يمكنك ضبط سلوك التخزين المؤقت على مستوى المسار بتصدير خيارات الإعداد من [صفحة](/docs/app/api-reference/file-conventions/page) أو [تخطيط (layout)](/docs/app/api-reference/file-conventions/layout) أو [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route).
+
+#### `dynamic`
+
+غيّر السلوك الديناميكي لتخطيط أو صفحة ليصبح ثابتًا بالكامل أو ديناميكيًا بالكامل.
+
+```tsx filename="layout.tsx | page.tsx | route.ts" switcher
+export const dynamic = 'auto'
+// 'auto' | 'force-dynamic' | 'error' | 'force-static'
+```
+
+```jsx filename="layout.js | page.js | route.js" switcher
+export const dynamic = 'auto'
+// 'auto' | 'force-dynamic' | 'error' | 'force-static'
+```
+
+- **`'auto'`** (الافتراضي): الخيار الافتراضي الذي يخزّن مؤقتًا أكبر قدر ممكن دون منع أي مكوّن من اختيار السلوك الديناميكي.
+- **`'force-dynamic'`**: يفرض [التصيير الديناميكي](/docs/app/glossary#dynamic-rendering)، مما يؤدي إلى تصيير المسارات لكل مستخدم وقت الطلب. هذا الخيار مكافئ لما يلي:
+  - ضبط خيار كل طلب `fetch()` في تخطيط أو صفحة على `{ cache: 'no-store', next: { revalidate: 0 } }`.
+  - ضبط إعداد المقطع على `export const fetchCache = 'force-no-store'`
+- **`'error'`**: يفرض العرض المسبق ويخزّن بيانات التخطيط أو الصفحة مؤقتًا، وذلك بالتسبب في خطأ إذا استخدم أي مكوّن واجهات وقت الطلب (Request-time APIs) أو بيانات غير مخزَّنة مؤقتًا. هذا الخيار مكافئ لما يلي:
+  - `getStaticProps()` في المجلد `pages`.
+  - ضبط خيار كل طلب `fetch()` في تخطيط أو صفحة على `{ cache: 'force-cache' }`.
+  - ضبط إعداد المقطع على `fetchCache = 'only-cache'`.
+- **`'force-static'`**: يفرض العرض المسبق ويخزّن بيانات التخطيط أو الصفحة مؤقتًا، وذلك بإجبار [`cookies`](/docs/app/api-reference/functions/cookies) و[`headers()`](/docs/app/api-reference/functions/headers) و[`useSearchParams()`](/docs/app/api-reference/functions/use-search-params) على إرجاع قيم فارغة. يمكنك استخدام [`revalidate`](#route-segment-config-revalidate) أو [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath) أو [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) في الصفحات أو التخطيطات المصيَّرة بـ `force-static`.
+
+#### `fetchCache`
+
+<details>
+  <summary>هذا خيار متقدم ينبغي استخدامه فقط إذا كنت بحاجة تحديدًا إلى تجاوز السلوك الافتراضي.</summary>
+
+يُنفَّذ طلب `fetch` الذي لا يضبط الخيار `cache` مرة واحدة أثناء `next build` إذا كان يمكن الوصول إليه **قبل** استخدام أي واجهات وقت الطلب، لأن المسار يُعرض مسبقًا حتى تلك النقطة. أما الطلبات المكتشفة **بعد** واجهة وقت الطلب فتُنفَّذ مع كل طلب.
+
+يتيح لك `fetchCache` تجاوز القيمة الافتراضية للخيار `cache` في جميع طلبات `fetch` في تخطيط أو صفحة.
+
+```tsx filename="layout.tsx | page.tsx | route.ts" switcher
+export const fetchCache = 'auto'
+// 'auto' | 'default-cache' | 'only-cache'
+// 'force-cache' | 'force-no-store' | 'default-no-store' | 'only-no-store'
+```
+
+```jsx filename="layout.js | page.js | route.js" switcher
+export const fetchCache = 'auto'
+// 'auto' | 'default-cache' | 'only-cache'
+// 'force-cache' | 'force-no-store' | 'default-no-store' | 'only-no-store'
+```
+
+- **`'auto'`** (الافتراضي): الخيار الافتراضي الذي يخزّن طلبات `fetch` الواقعة قبل واجهات وقت الطلب مؤقتًا وفق الخيار `cache` الذي تقدمه، ولا يخزّن طلبات `fetch` الواقعة بعد واجهات وقت الطلب.
+- **`'default-cache'`**: يسمح بتمرير أي خيار `cache` إلى `fetch`، لكن إذا لم يُقدَّم أي خيار فإنه يضبط الخيار `cache` على `'force-cache'`. وهذا يعني أن حتى طلبات `fetch` الواقعة بعد واجهات وقت الطلب تُعدّ ثابتة.
+- **`'only-cache'`**: يضمن أن تخضع جميع طلبات `fetch` للتخزين المؤقت، بتغيير الافتراضي إلى `cache: 'force-cache'` إذا لم يُقدَّم أي خيار، وبالتسبب في خطأ إذا استخدم أي طلب `fetch` الخيار `cache: 'no-store'`.
+- **`'force-cache'`**: يضمن أن تخضع جميع طلبات `fetch` للتخزين المؤقت، بضبط الخيار `cache` لجميع طلبات `fetch` على `'force-cache'`.
+- **`'default-no-store'`**: يسمح بتمرير أي خيار `cache` إلى `fetch`، لكن إذا لم يُقدَّم أي خيار فإنه يضبط الخيار `cache` على `'no-store'`. وهذا يعني أن حتى طلبات `fetch` الواقعة قبل واجهات وقت الطلب تُعدّ ديناميكية.
+- **`'only-no-store'`**: يضمن أن تُستثنى جميع طلبات `fetch` من التخزين المؤقت، بتغيير الافتراضي إلى `cache: 'no-store'` إذا لم يُقدَّم أي خيار، وبالتسبب في خطأ إذا استخدم أي طلب `fetch` الخيار `cache: 'force-cache'`
+- **`'force-no-store'`**: يضمن أن تُستثنى جميع طلبات `fetch` من التخزين المؤقت، بضبط الخيار `cache` لجميع طلبات `fetch` على `'no-store'`. وهذا يفرض إعادة جلب جميع طلبات `fetch` مع كل طلب حتى لو قدّمت الخيار `'force-cache'`.
+
+##### السلوك عبر مقاطع المسار
+
+- يجب أن تكون أي خيارات مضبوطة عبر كل تخطيط وصفحة في مسار واحد متوافقة مع بعضها.
+  - إذا قُدِّم كلٌّ من `'only-cache'` و`'force-cache'`، فإن `'force-cache'` هو الذي يسود. وإذا قُدِّم كلٌّ من `'only-no-store'` و`'force-no-store'`، فإن `'force-no-store'` هو الذي يسود. يغيّر خيار force السلوك عبر المسار كله، لذلك فإن مقطعًا واحدًا بخيار `'force-*'` يمنع أي أخطاء ناتجة عن `'only-*'`.
+  - الغاية من خيارات `'only-*'` و`'force-*'` هي ضمان أن يكون المسار كله ثابتًا بالكامل أو ديناميكيًا بالكامل. وهذا يعني:
+    - لا يُسمح بالجمع بين `'only-cache'` و`'only-no-store'` في مسار واحد.
+    - لا يُسمح بالجمع بين `'force-cache'` و`'force-no-store'` في مسار واحد.
+  - لا يمكن للأب أن يقدّم `'default-no-store'` إذا قدّم الابن `'auto'` أو `'*-cache'`، لأن ذلك قد يجعل طلب `fetch` نفسه يتصرف بشكل مختلف.
+- يوصى عمومًا بترك التخطيطات الآباء المشتركة على `'auto'` وتخصيص الخيارات حيث تتباين المقاطع الأبناء.
+
+</details>
+
+## إعادة التحقق المبنية على الوقت
+
+استخدم الخيار `next.revalidate` في `fetch` لإعادة التحقق من البيانات بعد عدد محدد من الثواني:
+
+```tsx filename="app/page.tsx" switcher
+export default async function Page() {
+  const data = await fetch('https://...', { next: { revalidate: 3600 } })
+}
+```
+
+```jsx filename="app/page.jsx" switcher
+export default async function Page() {
+  const data = await fetch('https://...', { next: { revalidate: 3600 } })
+}
+```
+
+بالنسبة للدوال التي لا تستخدم `fetch`، يقبل `unstable_cache` الخيار `revalidate` في إعداداته (راجع [المثال أعلاه](#unstable_cache-for-non-fetch-functions)).
+
+### الإعداد `revalidate` لمقطع المسار
+
+اضبط وقت إعادة التحقق الافتراضي لتخطيط أو صفحة. لا يتجاوز هذا الخيار قيمة `revalidate` التي تضبطها طلبات `fetch` الفردية.
+
+```tsx filename="layout.tsx | page.tsx | route.ts" switcher
+export const revalidate = false
+// false | 0 | number
+```
+
+```jsx filename="layout.js | page.js | route.js" switcher
+export const revalidate = false
+// false | 0 | number
+```
+
+- **`false`** (الافتراضي): الأسلوب الاستدلالي الافتراضي الذي يخزّن مؤقتًا أي طلبات `fetch` تضبط الخيار `cache` على `'force-cache'` أو تُكتشف قبل استخدام واجهة وقت الطلب. وهو مكافئ دلاليًا لـ `revalidate: Infinity`، أي أن المورد ينبغي أن يُخزَّن مؤقتًا إلى أجل غير مسمى. ولا يزال بإمكان طلبات `fetch` الفردية استخدام `cache: 'no-store'` أو `revalidate: 0` لتجنب التخزين المؤقت وجعل المسار يُصيَّر ديناميكيًا. كما يمكنها ضبط `revalidate` على رقم موجب أقل من القيمة الافتراضية للمسار لزيادة تكرار إعادة التحقق للمسار.
+- **`0`**: يضمن أن يُصيَّر التخطيط أو الصفحة ديناميكيًا دائمًا حتى لو لم تُكتشف أي واجهات وقت الطلب أو عمليات جلب بيانات غير مخزَّنة مؤقتًا. يغيّر هذا الخيار الافتراضي لطلبات `fetch` التي لا تضبط الخيار `cache` إلى `'no-store'`، لكنه يترك طلبات `fetch` التي اختارت `'force-cache'` أو التي تستخدم قيمة `revalidate` موجبة كما هي.
+- **`number`**: (بالثواني) يضبط تكرار إعادة التحقق الافتراضي لتخطيط أو صفحة على `n` ثانية.
+
+> **معلومة مفيدة**:
+>
+> - يجب أن تكون قيمة revalidate قابلة للتحليل الثابت. على سبيل المثال `revalidate = 600` صالحة، لكن `revalidate = 60 * 10` غير صالحة.
+> - قيمة revalidate غير متاحة عند استخدام `runtime = 'edge'` المهمل.
+> - في وضع التطوير، تُصيَّر الصفحات _دائمًا_ عند الطلب ولا تُخزَّن مؤقتًا أبدًا. وهذا يتيح لك رؤية التغييرات فورًا دون انتظار مرور فترة إعادة التحقق.
+
+#### تكرار إعادة التحقق
+
+- أقل قيمة `revalidate` عبر كل تخطيط وصفحة في مسار واحد هي التي تحدد تكرار إعادة التحقق للمسار _بأكمله_. وهذا يضمن إعادة التحقق من الصفحات الأبناء بالتكرار نفسه الذي يُعاد به التحقق من تخطيطاتها الآباء.
+- يمكن لطلبات `fetch` الفردية أن تضبط `revalidate` أقل من القيمة الافتراضية للمسار لزيادة تكرار إعادة التحقق للمسار بأكمله. وهذا يتيح لك أن تختار ديناميكيًا إعادة تحقق أكثر تكرارًا لمسارات معينة بناءً على بعض المعايير.
+
+## إعادة التحقق عند الطلب
+
+لإعادة التحقق من البيانات المخزَّنة مؤقتًا بعد حدث ما، استخدم [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) أو [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath) في [إجراء خادم (Server Action)](/docs/app/getting-started/mutating-data) أو [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route).
+
+### وسم البيانات المخزَّنة مؤقتًا
+
+ضع وسومًا على طلبات `fetch` باستخدام `next.tags` لتفعيل إبطال ذاكرة التخزين المؤقت عند الطلب:
+
+```tsx filename="app/lib/data.ts" switcher
+export async function getUserById(id: string) {
+  const data = await fetch(`https://...`, {
+    next: { tags: ['user'] },
+  })
+}
+```
+
+```jsx filename="app/lib/data.js" switcher
+export async function getUserById(id) {
+  const data = await fetch(`https://...`, {
+    next: { tags: ['user'] },
+  })
+}
+```
+
+بالنسبة للدوال التي لا تستخدم `fetch`، يقبل `unstable_cache` أيضًا الخيار `tags` (راجع [المثال أعلاه](#unstable_cache-for-non-fetch-functions)).
+
+### `revalidateTag`
+
+أبطل البيانات المخزَّنة مؤقتًا بحسب الوسم باستخدام [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag):
+
+```tsx filename="app/lib/actions.ts" switcher
+import { revalidateTag } from 'next/cache'
+
+export async function updateUser(id: string) {
+  // Mutate data
+  revalidateTag('user', 'max')
+}
+```
+
+```jsx filename="app/lib/actions.js" switcher
+import { revalidateTag } from 'next/cache'
+
+export async function updateUser(id) {
+  // Mutate data
+  revalidateTag('user', 'max')
+}
+```
+
+### `revalidatePath`
+
+أبطل جميع البيانات المخزَّنة مؤقتًا لمسار معين باستخدام [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath):
+
+```tsx filename="app/lib/actions.ts" switcher
+import { revalidatePath } from 'next/cache'
+
+export async function updateUser(id: string) {
+  // Mutate data
+  revalidatePath('/profile')
+}
+```
+
+```jsx filename="app/lib/actions.js" switcher
+import { revalidatePath } from 'next/cache'
+
+export async function updateUser(id) {
+  // Mutate data
+  revalidatePath('/profile')
+}
+```
+
+## إزالة تكرار الطلبات
+
+إذا كنت لا تستخدم `fetch` (الذي [تُحفظ نتائجه تلقائيًا (memoization)](/docs/app/api-reference/functions/fetch#memoization))، وتستخدم بدلًا منه ORM أو قاعدة بيانات مباشرةً، فيمكنك لفّ الوصول إلى بياناتك بالدالة [React `cache`](https://react.dev/reference/react/cache) لإزالة تكرار الطلبات ضمن مرحلة تصيير واحدة:
+
+```tsx filename="app/lib/data.ts" switcher
+import { cache } from 'react'
+import { db, posts, eq } from '@/lib/db'
+
+export const getPost = cache(async (id: string) => {
+  const post = await db.query.posts.findFirst({
+    where: eq(posts.id, parseInt(id)),
+  })
+})
+```
+
+```jsx filename="app/lib/data.js" switcher
+import { cache } from 'react'
+import { db, posts, eq } from '@/lib/db'
+
+export const getPost = cache(async (id) => {
+  const post = await db.query.posts.findFirst({
+    where: eq(posts.id, parseInt(id)),
+  })
+})
+```
+
+## التحميل المسبق للبيانات
+
+يمكنك تحميل البيانات مسبقًا بإنشاء دالة مساعدة تستدعيها مبكرًا قبل الطلبات الحاجبة. وهذا يتيح لك بدء جلب البيانات مبكرًا، فتكون البيانات متاحة بالفعل عند تصيير المكوّن.
+
+اجمع بين [حزمة `server-only`](https://www.npmjs.com/package/server-only) والدالة [`cache`](https://react.dev/reference/react/cache) من React لإنشاء دالة تحميل مسبق قابلة لإعادة الاستخدام:
+
+```ts filename="utils/get-item.ts" switcher
+import { cache } from 'react'
+import 'server-only'
+
+export const getItem = cache(async (id: string) => {
+  // ...
+})
+
+export const preload = (id: string) => {
+  void getItem(id)
+}
+```
+
+```js filename="utils/get-item.js" switcher
+import { cache } from 'react'
+import 'server-only'
+
+export const getItem = cache(async (id) => {
+  // ...
+})
+
+export const preload = (id) => {
+  void getItem(id)
+}
+```
+
+ثم استدعِ `preload()` قبل أي عمل حاجب ليبدأ تحميل البيانات فورًا:
+
+```tsx filename="app/item/[id]/page.tsx" switcher
+import { getItem, preload, checkIsAvailable } from '@/lib/data'
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  // Start loading item data
+  preload(id)
+  // Perform another asynchronous task
+  const isAvailable = await checkIsAvailable()
+
+  return isAvailable ? <Item id={id} /> : null
+}
+
+async function Item({ id }: { id: string }) {
+  const result = await getItem(id)
+  // ...
+}
+```
+
+```jsx filename="app/item/[id]/page.js" switcher
+import { getItem, preload, checkIsAvailable } from '@/lib/data'
+
+export default async function Page({ params }) {
+  const { id } = await params
+  // Start loading item data
+  preload(id)
+  // Perform another asynchronous task
+  const isAvailable = await checkIsAvailable()
+
+  return isAvailable ? <Item id={id} /> : null
+}
+
+async function Item({ id }) {
+  const result = await getItem(id)
+  // ...
+}
+```
+
+## التوليد الثابت للمسارات الديناميكية
+
+لعرض المسارات الديناميكية مسبقًا باستخدام [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) وإعادة التحقق منها مع مرور الوقت، راجع دليل [إعادة التوليد الثابت التدريجي (Incremental Static Regeneration)](/docs/app/guides/incremental-static-regeneration).

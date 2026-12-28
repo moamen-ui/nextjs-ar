@@ -1,0 +1,439 @@
+---
+title: مقاطع المسار الديناميكية
+nav_title: المقاطع الديناميكية
+description: استخدم المقاطع الديناميكية لقراءة معاملات مسار URL وتوليد المسارات من بيانات ديناميكية.
+related:
+  title: الخطوات التالية
+  description: لمزيد من المعلومات حول ما ينبغي فعله لاحقًا، نوصي بالأقسام التالية
+  links:
+    - app/api-reference/functions/generate-static-params
+---
+
+مسار URL هو سلسلة من مقاطع المسار. في App Router، قد يكون المقطع **ثابتًا** (قيمة حرفية تُطابَق تمامًا) أو **ديناميكيًا** (عنصر نائب يلتقط قيمة من عنوان URL). وعندما لا تعرف قيمة المقطع مسبقًا، عرّف مقطعًا ديناميكيًا لإنشاء مسارات من بيانات ديناميكية. يمرّر Next.js القيم الملتقَطة إلى صفحتك عبر الخاصية `params` الخاصة بالمسار، إما مملوءة وقت الطلب أو معروضة مسبقًا وقت البناء.
+
+> **معلومة مفيدة**: غالبًا ما يُشار إلى المقاطع الديناميكية بأسماء معاملات مسار URL (path params) أو معاملات المسار (route params) أو معاملات URL (URL params).
+
+## الاصطلاح
+
+يمكن إنشاء مقطع ديناميكي بوضع اسم المجلد بين أقواس مربعة: `[folderName]`. على سبيل المثال، قد تتضمن مدونة المسار التالي `app/blog/[slug]/page.js` حيث `[slug]` هو المقطع الديناميكي لتدوينات المدونة.
+
+```tsx filename="app/blog/[slug]/page.tsx" switcher
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  return <div>My Post: {slug}</div>
+}
+```
+
+```jsx filename="app/blog/[slug]/page.js" switcher
+export default async function Page({ params }) {
+  const { slug } = await params
+  return <div>My Post: {slug}</div>
+}
+```
+
+تُمرَّر المقاطع الديناميكية بوصفها الخاصية `params` إلى الدوال [`layout`](/docs/app/api-reference/file-conventions/layout) و[`page`](/docs/app/api-reference/file-conventions/page) و[`route`](/docs/app/api-reference/file-conventions/route) و[`generateMetadata`](/docs/app/api-reference/functions/generate-metadata#generatemetadata-function).
+
+| المسار                     | مثال URL | `params`        |
+| ------------------------- | ----------- | --------------- |
+| `app/blog/[slug]/page.js` | `/blog/a`   | `{ slug: 'a' }` |
+| `app/blog/[slug]/page.js` | `/blog/b`   | `{ slug: 'b' }` |
+| `app/blog/[slug]/page.js` | `/blog/c`   | `{ slug: 'c' }` |
+
+المقاطع الديناميكية التي تظهر قبل [التخطيط الجذر](/docs/app/api-reference/file-conventions/layout#root-layout) هي **معاملات الجذر (root parameters)**، ويمكن قراءتها أيضًا من أي مكوّن خادم باستخدام [`next/root-params`](/docs/app/api-reference/functions/next-root-params).
+
+### في مكوّنات العميل
+
+في **صفحة** هي مكوّن عميل (Client Component)، يمكن الوصول إلى المقاطع الديناميكية من الخصائص (props) باستخدام الواجهة [`use`](https://react.dev/reference/react/use).
+
+```tsx filename="app/blog/[slug]/page.tsx" switcher
+'use client'
+import { use } from 'react'
+
+export default function BlogPostPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = use(params)
+
+  return (
+    <div>
+      <p>{slug}</p>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/blog/[slug]/page.js" switcher
+'use client'
+import { use } from 'react'
+
+export default function BlogPostPage({ params }) {
+  const { slug } = use(params)
+
+  return (
+    <div>
+      <p>{slug}</p>
+    </div>
+  )
+}
+```
+
+وبدلًا من ذلك، يمكن لمكوّنات العميل استخدام الخطّاف [`useParams`](/docs/app/api-reference/functions/use-params) للوصول إلى `params` في أي مكان من شجرة مكوّنات العميل.
+
+### المقاطع الشاملة (Catch-all)
+
+يمكن توسيع المقاطع الديناميكية لتصبح **شاملة (catch-all)** تلتقط كل المقاطع اللاحقة، وذلك بإضافة علامة الحذف داخل الأقواس `[...folderName]`.
+
+على سبيل المثال، سيطابق `app/shop/[...slug]/page.js` المسار `/shop/clothes`، وكذلك `/shop/clothes/tops` و`/shop/clothes/tops/t-shirts` وهكذا.
+
+| المسار                        | مثال URL   | `params`                    |
+| ---------------------------- | ------------- | --------------------------- |
+| `app/shop/[...slug]/page.js` | `/shop/a`     | `{ slug: ['a'] }`           |
+| `app/shop/[...slug]/page.js` | `/shop/a/b`   | `{ slug: ['a', 'b'] }`      |
+| `app/shop/[...slug]/page.js` | `/shop/a/b/c` | `{ slug: ['a', 'b', 'c'] }` |
+
+### المقاطع الشاملة الاختيارية (Optional Catch-all)
+
+يمكن جعل المقاطع الشاملة **اختيارية** بوضع المعامل بين أقواس مربعة مزدوجة: `[[...folderName]]`.
+
+على سبيل المثال، سيطابق `app/shop/[[...slug]]/page.js` المسار `/shop` **أيضًا**، بالإضافة إلى `/shop/clothes` و`/shop/clothes/tops` و`/shop/clothes/tops/t-shirts`.
+
+الفرق بين المقاطع **الشاملة** والمقاطع **الشاملة الاختيارية** هو أن المسار بدون المعامل يُطابَق أيضًا في الاختيارية (المسار `/shop` في المثال أعلاه).
+
+| المسار                          | مثال URL   | `params`                    |
+| ------------------------------ | ------------- | --------------------------- |
+| `app/shop/[[...slug]]/page.js` | `/shop`       | `{ slug: undefined }`       |
+| `app/shop/[[...slug]]/page.js` | `/shop/a`     | `{ slug: ['a'] }`           |
+| `app/shop/[[...slug]]/page.js` | `/shop/a/b`   | `{ slug: ['a', 'b'] }`      |
+| `app/shop/[[...slug]]/page.js` | `/shop/a/b/c` | `{ slug: ['a', 'b', 'c'] }` |
+
+### TypeScript
+
+عند استخدام TypeScript، يمكنك إضافة أنواع لـ`params` بحسب مقطع المسار المضبوط لديك — استخدم [`PageProps<'/route'>`](/docs/app/api-reference/file-conventions/page#page-props-helper) أو [`LayoutProps<'/route'>`](/docs/app/api-reference/file-conventions/layout#layout-props-helper) أو [`RouteContext<'/route'>`](/docs/app/api-reference/file-conventions/route#route-context-helper) لتحديد نوع `params` في `page` و`layout` و`route` على التوالي.
+
+تُحدَّد أنواع قيم `params` للمسار على أنها `string` أو `string[]` أو `undefined` (للمقاطع الشاملة الاختيارية)، لأن قيمها لا تُعرف حتى وقت التشغيل. يمكن للمستخدمين إدخال أي عنوان URL في شريط العنوان، وتساعد هذه الأنواع الواسعة على ضمان أن شيفرة تطبيقك تعالج كل هذه الحالات الممكنة.
+
+| المسار                               | تعريف نوع `params`                 |
+| ----------------------------------- | ---------------------------------------- |
+| `app/blog/[slug]/page.js`           | `{ slug: string }`                       |
+| `app/shop/[...slug]/page.js`        | `{ slug: string[] }`                     |
+| `app/shop/[[...slug]]/page.js`      | `{ slug?: string[] }`                    |
+| `app/[categoryId]/[itemId]/page.js` | `{ categoryId: string, itemId: string }` |
+
+إذا كنت تعمل على مسار لا يمكن أن تكون فيه لـ`params` سوى عدد ثابت من القيم الصالحة، مثل المعامل `[locale]` مع مجموعة معروفة من رموز اللغات، فيمكنك استخدام التحقق وقت التشغيل لمعالجة أي معاملات غير صالحة قد يدخلها المستخدم، وترك بقية تطبيقك يعمل بالنوع الأضيق المستمد من مجموعتك المعروفة.
+
+```tsx filename="/app/[locale]/page.tsx"
+import { notFound } from 'next/navigation'
+import type { Locale } from '@i18n/types'
+import { isValidLocale } from '@i18n/utils'
+
+function assertValidLocale(value: string): asserts value is Locale {
+  if (!isValidLocale(value)) notFound()
+}
+
+export default async function Page(props: PageProps<'/[locale]'>) {
+  const { locale } = await props.params // locale is typed as string
+  assertValidLocale(locale)
+  // locale is now typed as Locale
+}
+```
+
+## السلوك
+
+الخاصية `params` هي وعد (promise). اقرأ قيمها باستخدام `await` أو الواجهة [`use`](https://react.dev/reference/react/use) من React. في Next.js 14 وما قبله، كانت `params` متزامنة. وظل Next.js 15 يسمح بالوصول المتزامن، وهو ما [أزاله Next.js 16](/docs/app/guides/upgrading/version-16#async-request-apis-breaking-change).
+
+### مع Cache Components
+
+مع [Cache Components](/docs/app/getting-started/caching)، يعتمد مكان قراءة `params` على ما إذا كنت تستخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) وعلى ما إذا كنت قد فعّلت [الجلب المسبق الجزئي (Partial Prefetching)](#with-partial-prefetching).
+
+بدون `generateStaticParams`، تكون قيم المعاملات مجهولة أثناء العرض المسبق (prerendering)، مما يجعل المعاملات من بيانات وقت التشغيل. يجب أن تلفّ الوصول إلى المعاملات داخل حدود `<Suspense>` لتوفير واجهة بديلة (fallback UI).
+
+ومع `generateStaticParams`، توفر عيّنات من قيم المعاملات يمكن استخدامها وقت البناء. تتحقق عملية البناء من أن المحتوى الديناميكي وواجهات API الأخرى الخاصة بوقت التشغيل مُعالَجة بشكل صحيح، ثم تولّد ملفات HTML ثابتة لهذه العيّنات. ويصيّر Next.js المسارات ذات قيم المعاملات الأخرى عند الطلب ويمكنه تخزين النتيجة مؤقتًا للطلبات اللاحقة.
+
+#### بدون `generateStaticParams`
+
+كل المعاملات من بيانات وقت التشغيل. يجب أن يُلَفّ الوصول إلى المعاملات بواجهة Suspense البديلة. يولّد Next.js هيكلًا ثابتًا (static shell) وقت البناء، ويُحمَّل المحتوى عند كل طلب.
+
+> **معلومة مفيدة**:
+>
+> - يمكنك أيضًا استخدام [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) للواجهة البديلة على مستوى الصفحة.
+> - في التخطيطات، تجنب انتظار `params` (باستخدام await) على المستوى الأعلى. فهذا يمنع عرض التخطيط مسبقًا. بدلًا من ذلك، مرّر الوعد الخاص بـ`params` إلى المكوّن الذي يحتاج إليه وانتظره هناك. راجع [تعظيم الهيكل الثابت](/docs/app/getting-started/caching#maximizing-the-static-shell) للاطلاع على أمثلة.
+
+```tsx filename="app/blog/[slug]/page.tsx"
+import { Suspense } from 'react'
+
+export default function Page({ params }: PageProps<'/blog/[slug]'>) {
+  return (
+    <div>
+      <h1>Blog Post</h1>
+      <Suspense fallback={<div>Loading...</div>}>
+        {params.then(({ slug }) => (
+          <Content slug={slug} />
+        ))}
+      </Suspense>
+    </div>
+  )
+}
+
+async function Content({ slug }: { slug: string }) {
+  const res = await fetch(`https://api.vercel.app/blog/${slug}`)
+  const post = await res.json()
+
+  return (
+    <article>
+      <h2>{post.title}</h2>
+      <p>{post.content}</p>
+    </article>
+  )
+}
+```
+
+#### مع `generateStaticParams`
+
+أرجِع كل قيم slug أو مجموعة فرعية منها من `generateStaticParams` لعرض تلك الصفحات مسبقًا وقت البناء. في هذا المثال، يعرض Next.js مسبقًا `/blog/1` و`/blog/2` و`/blog/3`.
+
+> **معلومة مفيدة**: لا يستخدم هذا المثال الجلب المسبق الجزئي. وإذا كنت قد فعّلته، فراجع [مثال Suspense أدناه](#with-partial-prefetching) لعرض محتوى بديل بينما يولّد Next.js صفحة غير مدرجة.
+
+لـ[تخزين المسارات غير المدرجة مؤقتًا باستخدام ISR](/docs/app/guides/incremental-static-regeneration-cache-components) في هذا المثال، انتظر `params` خارج أي حدّ `<Suspense>`، بما في ذلك الحدّ الذي ينشئه [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) في هذا المقطع أو في مقطع أب.
+
+```tsx filename="app/blog/[slug]/page.tsx" highlight={1-3,6}
+export async function generateStaticParams() {
+  return [{ slug: '1' }, { slug: '2' }, { slug: '3' }]
+}
+
+export default async function Page({ params }: PageProps<'/blog/[slug]'>) {
+  const { slug } = await params
+
+  return (
+    <div>
+      <h1>Blog Post</h1>
+      <Content slug={slug} />
+    </div>
+  )
+}
+
+async function Content({ slug }: { slug: string }) {
+  const post = await getPost(slug)
+  return (
+    <article>
+      <h2>{post.title}</h2>
+      <p>{post.content}</p>
+    </article>
+  )
+}
+
+async function getPost(slug: string) {
+  'use cache'
+  const res = await fetch(`https://api.vercel.app/blog/${slug}`)
+  return res.json()
+}
+```
+
+ينتظر أول طلب لمسار غير مدرج مثل `/blog/4` حتى يصيّر Next.js الصفحة. ويمكن للطلبات اللاحقة استخدام الصفحة المخزَّنة مؤقتًا.
+
+وإذا لفّ حدٌّ قراءة `params`، فسيواصل Next.js تقديم المحتوى البديل المشترك للمسار `/blog/4` عند كل طلب، حتى لو خزّنت `getPost` بيانات التدوينة مؤقتًا.
+
+##### التحقق من المسارات غير المدرجة
+
+يتحقق Next.js من المسار أثناء تصييره كل slug من العيّنات. يفشل البناء إذا وصل المسار إلى بيانات وقت التشغيل بشكل غير صحيح، لكن فقط في مسارات الشيفرة التي تعمل أثناء البناء.
+
+كما في المثال السابق، يكون الجلب المسبق الجزئي معطّلًا وتنتظر `Page` الخاصية `params` قبل التصيير. ولا يبدأ أي من slug العيّنتين بـ`private-`، لذا لا يتحقق البناء من `PrivatePost`.
+
+```tsx filename="app/blog/[slug]/page.tsx"
+import { cookies } from 'next/headers'
+
+export async function generateStaticParams() {
+  return [{ slug: 'public-post' }, { slug: 'hello-world' }]
+}
+
+export default async function Page({ params }: PageProps<'/blog/[slug]'>) {
+  const { slug } = await params
+
+  if (slug.startsWith('private-')) {
+    // This branch is never executed at build time
+    // Runtime requests for 'private-*' slugs will error
+    return <PrivatePost slug={slug} />
+  }
+
+  return <PublicPost slug={slug} />
+}
+
+async function PrivatePost({ slug }: { slug: string }) {
+  const token = (await cookies()).get('token')
+  // ... fetch and render private post using token for auth
+}
+
+async function PublicPost({ slug }: { slug: string }) {
+  // ... fetch and render public post
+}
+```
+
+يتحقق Next.js من المسارات غير المدرجة عند أول طلب. يفشل الطلب إلى `/blog/private-draft` لأن `PrivatePost` يقرأ `cookies()` خارج حدّ `<Suspense>`.
+
+أبقِ `await params` في `Page` ولفّ `PrivatePost` وحدها في `<Suspense>`. عندئذٍ يمكن لـNext.js تخزين الصفحة مؤقتًا مع المحتوى البديل وتصيير المحتوى الخاص باستخدام ملفات تعريف الارتباط (cookies) الخاصة بكل زائر.
+
+```tsx filename="app/blog/[slug]/page.tsx" highlight={13-15}
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+
+export async function generateStaticParams() {
+  return [{ slug: 'public-post' }, { slug: 'hello-world' }]
+}
+
+export default async function Page({ params }: PageProps<'/blog/[slug]'>) {
+  const { slug } = await params
+
+  if (slug.startsWith('private-')) {
+    return (
+      <Suspense fallback={<div>Loading...</div>}>
+        <PrivatePost slug={slug} />
+      </Suspense>
+    )
+  }
+
+  return <PublicPost slug={slug} />
+}
+
+async function PrivatePost({ slug }: { slug: string }) {
+  const token = (await cookies()).get('token')
+  // ... fetch and render private post using token for auth
+}
+
+async function PublicPost({ slug }: { slug: string }) {
+  // ... fetch and render public post
+}
+```
+
+##### مع الجلب المسبق الجزئي
+
+مع [`partialPrefetching: true`](/docs/app/api-reference/config/next-config-js/partialPrefetching) في `next.config`، يستطيع Next.js إرسال العنوان والمحتوى البديل للتحميل فورًا عند أول زيارة مباشرة لمسار غير مدرج مثل `/blog/4`. ويصل محتوى التدوينة عبر البثّ بينما [يولّد Next.js الصفحة ويخزّنها مؤقتًا في الخلفية](/docs/app/guides/incremental-static-regeneration-cache-components#at-runtime) للطلبات اللاحقة.
+
+مرّر الوعد الخاص بـ`params` إلى `Content` و[انتظره داخل `<Suspense>`](/docs/app/guides/adopting-partial-prefetching#move-url-data-behind-suspense).
+
+```tsx filename="app/blog/[slug]/page.tsx" highlight={11-13,19}
+import { Suspense } from 'react'
+
+export async function generateStaticParams() {
+  return [{ slug: '1' }, { slug: '2' }, { slug: '3' }]
+}
+
+export default function Page({ params }: PageProps<'/blog/[slug]'>) {
+  return (
+    <div>
+      <h1>Blog Post</h1>
+      <Suspense fallback={<div>Loading...</div>}>
+        <Content params={params} />
+      </Suspense>
+    </div>
+  )
+}
+
+async function Content({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const post = await getPost(slug)
+  return (
+    <article>
+      <h2>{post.title}</h2>
+      <p>{post.content}</p>
+    </article>
+  )
+}
+
+async function getPost(slug: string) {
+  'use cache'
+  const res = await fetch(`https://api.vercel.app/blog/${slug}`)
+  return res.json()
+}
+```
+
+أثناء التنقل من جهة العميل، يمكن للروابط المؤدية إلى تدوينات مختلفة إعادة استخدام [App Shell](/docs/app/glossary#app-shell) نفسه. وقراءة `params` داخل `<Suspense>` تُبقي slug خارج الهيكل، حتى للمسارات التي يُرجعها `generateStaticParams`.
+
+## أمثلة
+
+### مع `generateStaticParams`
+
+يمكن استخدام الدالة [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) لـ[توليد المسارات توليدًا ثابتًا](/docs/app/glossary#prerendering) وقت البناء بدلًا من توليدها عند الطلب وقت الطلب.
+
+```tsx filename="app/blog/[slug]/page.tsx" switcher
+export async function generateStaticParams() {
+  const posts = await fetch('https://.../posts').then((res) => res.json())
+
+  return posts.map((post) => ({
+    slug: post.slug,
+  }))
+}
+```
+
+```jsx filename="app/blog/[slug]/page.js" switcher
+export async function generateStaticParams() {
+  const posts = await fetch('https://.../posts').then((res) => res.json())
+
+  return posts.map((post) => ({
+    slug: post.slug,
+  }))
+}
+```
+
+عند استخدام `fetch` داخل الدالة `generateStaticParams`، تُزال الطلبات المكررة [تلقائيًا](/docs/app/glossary#memoization). وهذا يتجنب استدعاءات الشبكة المتعددة للبيانات نفسها في التخطيطات والصفحات ودوال `generateStaticParams` الأخرى، مما يقلّل وقت البناء.
+
+### معالجات مسار GET الديناميكية مع `generateStaticParams`
+
+يعمل `generateStaticParams` أيضًا مع [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) الديناميكية لتوليد استجابات API توليدًا ثابتًا وقت البناء:
+
+```ts filename="app/api/posts/[id]/route.ts" switcher
+export async function generateStaticParams() {
+  const posts: { id: number }[] = await fetch(
+    'https://api.vercel.app/blog'
+  ).then((res) => res.json())
+
+  return posts.map((post) => ({
+    id: `${post.id}`,
+  }))
+}
+
+export async function GET(
+  request: Request,
+  { params }: RouteContext<'/api/posts/[id]'>
+) {
+  const { id } = await params
+  const res = await fetch(`https://api.vercel.app/blog/${id}`)
+
+  if (!res.ok) {
+    return Response.json({ error: 'Post not found' }, { status: 404 })
+  }
+
+  const post = await res.json()
+  return Response.json(post)
+}
+```
+
+```js filename="app/api/posts/[id]/route.js" switcher
+export async function generateStaticParams() {
+  const posts = await fetch('https://api.vercel.app/blog').then((res) =>
+    res.json()
+  )
+
+  return posts.map((post) => ({
+    id: `${post.id}`,
+  }))
+}
+
+export async function GET(request, { params }) {
+  const { id } = await params
+  const res = await fetch(`https://api.vercel.app/blog/${id}`)
+
+  if (!res.ok) {
+    return Response.json({ error: 'Post not found' }, { status: 404 })
+  }
+
+  const post = await res.json()
+  return Response.json(post)
+}
+```
+
+في هذا المثال، ستُولَّد معالجات المسار توليدًا ثابتًا وقت البناء لجميع معرّفات التدوينات التي يُرجعها `generateStaticParams`. أما الطلبات إلى المعرّفات الأخرى فستُعالَج ديناميكيًا وقت الطلب.

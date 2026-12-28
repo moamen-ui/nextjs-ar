@@ -1,0 +1,179 @@
+---
+title: prefetch
+nav_title: prefetch
+description: أجّل عمل وقت التشغيل إلى حين الجلب المسبق لكل رابط أو التنقل، باستخدام الدالة prefetch.
+related:
+  links:
+    - app/guides/optimizing-prefetching
+    - app/guides/keeping-pages-static
+    - app/api-reference/functions/navigation
+    - app/api-reference/functions/connection
+    - app/api-reference/config/next-config-js/partialPrefetching
+---
+
+يُبقي استدعاء `await prefetch()` عملَ وقت التشغيل الواقع تحته خارج [App Shell](/docs/app/glossary#app-shell) الخاص بالمسار. ويمكن أن يُنفَّذ هذا العمل أثناء الجلب المسبق لكل رابط أو أثناء التنقل، بينما يُصيَّر المحتوى البديل (fallback) لأقرب حدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) داخل الهيكل.
+
+استخدم `prefetch()` للمحتوى الذي كان App Shell سيصيّره لولاها، لكن توليده مكلف. وتظل مخرجات العرض المسبق الثابت تتضمن هذا المحتوى.
+
+## الاستخدام
+
+تتطلب الدالة تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، وترمي خطأً إذا لم تكن مفعَّلة. وبدون [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/api-reference/config/next-config-js/partialPrefetching) لا يكون للمسار App Shell، فلا يكون للدالة أي أثر. فعّل الجلب المسبق الجزئي على مستوى التطبيق كله، أو لمسار واحد في كل مرة، عبر [اعتماد الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching).
+
+```ts filename="next.config.ts" highlight={4,5}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+}
+
+export default nextConfig
+```
+
+عند تفعيل الجلب المسبق الجزئي، يحمّل Next.js المخرجات المصيَّرة على الخادم على مراحل، قبل التنقل من جهة العميل وأثناءه. وهذه هي [مراحل التنقل](/docs/app/glossary#navigation-stages) للمسار:
+
+1. يحمّل `<Link>` الافتراضي App Shell، الذي يضم الجزء من المسار الذي لا يعتمد على الـ URL.
+2. يمكن لـ [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch) الاختياري، أو [`router.prefetch(href, { kind: 'full' })`](/docs/app/api-reference/functions/use-router)، أن يحمّل أيضًا المحتوى الذي يعتمد على الـ URL الخاص بالرابط.
+3. عندما يتبع المستخدم الرابط، يصيّر التنقل بقية المسار.
+
+أثناء التصيير وقت التشغيل، يُبقي انتظار `prefetch()` المحتوى خارج App Shell، فيُصيَّر أثناء الجلب المسبق لكل رابط أو أثناء التنقل. ومع ذلك يمكن أن يتضمن العرض المسبق الثابت هذا المحتوى.
+
+استدعاء `router.prefetch(href)` دون `kind`، أو مع `'auto'` أو `'shell'`، يطلب App Shell فقط في ظل الجلب المسبق الجزئي. ولا يصيّر المحتوى الواقع تحت `await prefetch()`.
+
+ولإبقاء المحتوى خارج عمليات الجلب المسبق لكل رابط أيضًا، بحيث ينتظر التنقل، استخدم [`navigation()`](/docs/app/api-reference/functions/navigation).
+
+> **معلومة مفيدة**: يؤجّل `prefetch()` شجرة فرعية واحدة. ولاشتراط App Shell ثابت في المسار كله، استخدم [`ensureStatic = 'shell'`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic#shell). راجع [إبقاء الصفحات ثابتة](/docs/app/guides/keeping-pages-static) للاطلاع على مثال عملي.
+
+كل ما يقع فوق `prefetch()` يُصيَّر في App Shell، وكل ما يقع تحتها يُصيَّر عند الجلب المسبق لكل رابط أو عند التنقل. ويقتصر التأجيل على المكوّن الذي ينتظرها والشجرة الواقعة تحته: أما الفروع الشقيقة فتُصيَّر في الهيكل كالمعتاد. ضعها فوق العمل المراد تأجيله، وغلّف المكوّن بـ [`<Suspense>`](https://react.dev/reference/react/Suspense):
+
+```tsx filename="app/dashboard/page.tsx" highlight={25} switcher
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+import { cacheLife, prefetch } from 'next/cache'
+
+export default function Page() {
+  return (
+    <>
+      <Suspense fallback={<p>Loading greeting...</p>}>
+        <Greeting /> {/* in the App Shell */}
+      </Suspense>
+      <Suspense fallback={<p>Loading recommendations...</p>}>
+        {/* the fallback is in the App Shell, the recommendations are not */}
+        <Recommendations />
+      </Suspense>
+    </>
+  )
+}
+
+async function Greeting() {
+  const session = (await cookies()).get('session')?.value
+  return <p>{session ? 'Welcome back' : 'Welcome'}</p>
+}
+
+async function Recommendations() {
+  await prefetch() // runtime work below renders on a per-link prefetch or navigation
+  const items = await getRecommendations()
+  return <List items={items} />
+}
+
+async function getRecommendations() {
+  'use cache: private'
+  cacheLife('hours')
+  const session = (await cookies()).get('session')?.value
+  return db.recommendations.rank({ session })
+}
+```
+
+```jsx filename="app/dashboard/page.js" highlight={25} switcher
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+import { cacheLife, prefetch } from 'next/cache'
+
+export default function Page() {
+  return (
+    <>
+      <Suspense fallback={<p>Loading greeting...</p>}>
+        <Greeting /> {/* in the App Shell */}
+      </Suspense>
+      <Suspense fallback={<p>Loading recommendations...</p>}>
+        {/* the fallback is in the App Shell, the recommendations are not */}
+        <Recommendations />
+      </Suspense>
+    </>
+  )
+}
+
+async function Greeting() {
+  const session = (await cookies()).get('session')?.value
+  return <p>{session ? 'Welcome back' : 'Welcome'}</p>
+}
+
+async function Recommendations() {
+  await prefetch() // runtime work below renders on a per-link prefetch or navigation
+  const items = await getRecommendations()
+  return <List items={items} />
+}
+
+async function getRecommendations() {
+  'use cache: private'
+  cacheLife('hours')
+  const session = (await cookies()).get('session')?.value
+  return db.recommendations.rank({ session })
+}
+```
+
+تقرأ التحية الجلسة وتبقى في App Shell. وتقرؤها التوصيات أيضًا داخل `getRecommendations`، فتُؤجَّل هذه القراءة مع الترتيب. وإذا أزلت `prefetch()` صارت التوصيات جزءًا من App Shell الذي يحمّله كل رابط يؤدي إلى المسار.
+
+ضع التوجيه في دالة تُستدعى تحت `prefetch()`، كما يفعل `getRecommendations` هنا. وانتظار `prefetch()` داخل نطاق مخزَّن مؤقتًا، مثل [`use cache`](/docs/app/api-reference/directives/use-cache) أو [`use cache: private`](/docs/app/api-reference/directives/use-cache-private)، غير مسموح به.
+
+## كيف يختلف `prefetch()` عن `connection()`
+
+تنتظر الدالة [`connection()`](/docs/app/api-reference/functions/connection) طلبًا حقيقيًا. وهي تستبعد الشيفرة التي تليها من العرض المسبق والجلب المسبق، فيصبح هذا العمل معتمدًا على الطلب.
+
+أما انتظار `prefetch()` فيستبعد الشيفرة التي تليه من App Shell. ويمكنه أن يُحَلّ أثناء الجلب المسبق لكل رابط دون أن يجعل هذا العمل معتمدًا على الطلب. وبذلك تستطيع دالة تُستدعى بعد `await prefetch()` أن تستخدم [`"use cache"`](/docs/app/api-reference/directives/use-cache) وتحتفظ بمدة بقائها في ذاكرة التخزين المؤقت، دون توليد نتيجتها لكل رابط يؤدي إلى المسار.
+
+استخدم `connection()` عندما يجب أن يُنفَّذ العمل لطلب حقيقي. واستخدم `prefetch()` عندما يكون العمل قابلًا لإعادة الاستخدام لكن ينبغي ألا يُنفَّذ إلا عند الجلب المسبق لرابط مختار أو عند التنقل.
+
+## متى تستخدمها
+
+استخدم `prefetch()` عندما يكون المحتوى الواقع تحتها مكلفًا في إنتاجه، وينبغي ألا يُولَّد داخل App Shell الذي يحمّله كل `<Link>` يؤدي إلى المسار.
+
+إنتاج App Shell لا ينفّذ تلك الشيفرة، ولذلك لا تُرسَل طلباتها إلى المصادر الخلفية إلا عند الجلب المسبق لكل رابط أو عند التنقل.
+
+وترك المحتوى بلا تخزين مؤقت يُبقيه خارج الهيكل أيضًا، لكنه يتخلى عن مدة بقائه في الذاكرة المؤقتة ولا يتيح توفيره أثناء الجلب المسبق لكل رابط. أما مع `prefetch()` فيمكن تخزين المحتوى مؤقتًا باستخدام [`use cache`](/docs/app/api-reference/directives/use-cache) أو [`use cache: private`](/docs/app/api-reference/directives/use-cache-private)، وإعطاؤه مدة بقاء، وتأجيله إلى جلب مسبق لكل رابط أو إلى تنقل.
+
+أما القراءات غير المخزَّنة مؤقتًا، والقيم ذات وقت [`stale`](/docs/app/api-reference/functions/cacheLife#stale) القصير، وكل ما يقع خلف `params` أو `searchParams`، فتُستبعد من الهيكل أصلًا من تلقاء نفسها.
+
+### إبقاء App Shell ثابتًا
+
+عندما تقع كل قراءات [`cookies()`](/docs/app/api-reference/functions/cookies) و[`headers()`](/docs/app/api-reference/functions/headers) تحت `prefetch()`، لا يستطيع العرض المسبق الذي سيطلقه جلب مسبق للهيكل أن ينتج أكثر من المخرجات الثابتة التي ولّدها البناء بالفعل، فيُقدَّم الهيكل من تلك المخرجات بدلًا من ذلك. وتشكيل المسار بهذه الطريقة تحسين اختياري: فالاستجابة الثابتة يمكن تخزينها مؤقتًا في CDN، فلا يكلّف `<Link>` الافتراضي الذي يؤدي إلى المسار أي وقت معالج على الخادم. أما المسار الذي يحلّ `params` أو `searchParams` فيخضع لذلك العرض المسبق، وكذلك المثال أعلاه: فتحيته تقرأ الجلسة في الهيكل، ولذلك يُصيَّر الهيكل مرة واحدة لكل زائر ولا تُؤجَّل إلا التوصيات.
+
+## معلومة مفيدة
+
+- لا أثر للدالة على التحميل الأولي للصفحة.
+- بخلاف [`connection()`](/docs/app/api-reference/functions/connection)، لا يعلّم الشجرة الفرعية على أنها معتمدة على الطلب. ويبقى المحتوى الواقع تحت `await prefetch()` قابلًا للتخزين المؤقت بالكامل، ويمكن تغليفه بـ [`use cache`](/docs/app/api-reference/directives/use-cache).
+- يُظهر استدعاؤه خارج حدّ `<Suspense>` ملاحظة [Instant Insight](/docs/messages/instant-navigation-stage) في بيئة التطوير. ولا يتأثر المسار المعروض مسبقًا بالكامل، لكن الملاحظة تبيّن أن الاستدعاء سيؤجّل محتوى دون محتوى بديل إذا احتاج المسار لاحقًا إلى التصيير وقت التشغيل.
+- يؤدي استدعاؤه داخل `use cache` أو `use cache: private` أو [`unstable_cache()`](/docs/app/api-reference/functions/unstable_cache) أو [`after()`](/docs/app/api-reference/functions/after) أو [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) أو في مكوّن عميل إلى رمي خطأ.
+- في `page` أو `layout` يضبط [إعداد مقطع المسار `prefetch`](/docs/app/api-reference/file-conventions/route-segment-config/prefetch)، استورد الدالة باسم آخر، مثل `import { prefetch as prefetchStage } from 'next/cache'`، لأن كليهما يسمّى `prefetch`.
+
+## المرجع
+
+### النوع
+
+```ts
+function prefetch(): Promise<void>
+```
+
+### المعاملات
+
+- لا تقبل الدالة أي معاملات.
+
+### القيمة المُرجعة
+
+`Promise<void>`. وليس المقصود استهلاكه.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------- |
+| `v16.4.0` | أُضيف `prefetch`، وحلّ محل الاسم `unstable_prefetch` المستخدم في إصدارات Canary السابقة.      |

@@ -1,0 +1,359 @@
+---
+title: كيف تعدّ Playwright مع Next.js
+nav_title: Playwright
+description: تعرّف على كيفية إعداد Playwright مع Next.js للاختبار الشامل (E2E).
+related:
+  description: تعرّف أكثر على اختبار التنقلات الفورية.
+  links:
+    - app/guides/instant-navigation
+---
+
+Playwright إطار عمل للاختبار يتيح لك أتمتة Chromium وFirefox وWebKit بواجهة API واحدة. ويمكنك استخدامه لكتابة اختبارات **شاملة (End-to-End أو E2E)**. سيعرض لك هذا الدليل كيفية إعداد Playwright مع Next.js وكتابة أول اختباراتك.
+
+## البدء السريع
+
+أسرع طريقة للبدء هي استخدام `create-next-app` مع [مثال with-playwright](https://github.com/vercel/next.js/tree/canary/examples/with-playwright). سينشئ هذا مشروع Next.js كاملًا مع Playwright مُعدًّا مسبقًا.
+
+```bash package="pnpm"
+pnpm create next-app --example with-playwright with-playwright-app
+```
+
+```bash package="npm"
+npx create-next-app@latest --example with-playwright with-playwright-app
+```
+
+```bash package="yarn"
+yarn create next-app --example with-playwright with-playwright-app
+```
+
+```bash package="bun"
+bun create next-app --example with-playwright with-playwright-app
+```
+
+## الإعداد اليدوي
+
+لتثبيت Playwright، شغّل الأمر التالي:
+
+```bash package="pnpm"
+pnpm create playwright
+```
+
+```bash package="npm"
+npm init playwright
+```
+
+```bash package="yarn"
+yarn create playwright
+```
+
+```bash package="bun"
+bun create playwright
+```
+
+سيمرّ بك هذا على سلسلة من الأسئلة لإعداد Playwright وضبطه لمشروعك، بما في ذلك إضافة ملف `playwright.config.ts`. راجع [دليل تثبيت Playwright](https://playwright.dev/docs/intro#installation) للاطلاع على الدليل خطوة بخطوة.
+
+## إنشاء أول اختبار شامل بـ Playwright
+
+أنشئ صفحتي Next.js جديدتين:
+
+<AppOnly>
+
+```tsx filename="app/page.tsx"
+import Link from 'next/link'
+
+export default function Page() {
+  return (
+    <div>
+      <h1>Home</h1>
+      <Link href="/about">About</Link>
+    </div>
+  )
+}
+```
+
+```tsx filename="app/about/page.tsx"
+import Link from 'next/link'
+
+export default function Page() {
+  return (
+    <div>
+      <h1>About</h1>
+      <Link href="/">Home</Link>
+    </div>
+  )
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="pages/index.tsx"
+import Link from 'next/link'
+
+export default function Home() {
+  return (
+    <div>
+      <h1>Home</h1>
+      <Link href="/about">About</Link>
+    </div>
+  )
+}
+```
+
+```tsx filename="pages/about.tsx"
+import Link from 'next/link'
+
+export default function About() {
+  return (
+    <div>
+      <h1>About</h1>
+      <Link href="/">Home</Link>
+    </div>
+  )
+}
+```
+
+</PagesOnly>
+
+ثم أضف اختبارًا للتحقق من أن التنقل يعمل بشكل صحيح:
+
+```ts filename="tests/example.spec.ts"
+import { test, expect } from '@playwright/test'
+
+test('should navigate to the about page', async ({ page }) => {
+  // Start from the index page (the baseURL is set via the webServer in the playwright.config.ts)
+  await page.goto('http://localhost:3000/')
+  // Find an element with the text 'About' and click on it
+  await page.getByRole('link', { name: 'About' }).click()
+  // The new URL should be "/about" (baseURL is used there)
+  await expect(page).toHaveURL('http://localhost:3000/about')
+  // The new page should contain an h1 with "About"
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('About')
+})
+```
+
+> **معلومة مفيدة**: يمكنك استخدام `page.goto("/")` بدلًا من `page.goto("http://localhost:3000/")` إذا أضفت [`"baseURL": "http://localhost:3000"`](https://playwright.dev/docs/api/class-testoptions#test-options-base-url) إلى [ملف الإعداد](https://playwright.dev/docs/test-configuration) `playwright.config.ts`.
+
+<AppOnly>
+
+### اختبار المسارات التي تحافظ عليها Cache Components
+
+مع Cache Components، تبقى الصفحات السابقة مخفية في DOM بعد التنقل من جهة العميل. وقد تطابق محددات العناصر (locators) في الاختبار عناصر في المسارات المرئية والمخفية معًا. استخدم محددات تراعي الظهور. راجع [اختبار الواجهة المحفوظة](/docs/app/guides/preserving-ui-state#testing) للاطلاع على أمثلة وسلوك المحددات.
+
+</AppOnly>
+
+### اختبار التنبيهات
+
+يتضمن Next.js [معلن المسار (route announcer)](/docs/architecture/accessibility#route-announcements) الذي يُخبر قارئات الشاشة عند تغيّر الصفحة. وله `role="alert"`، لذا يطابقه `getByRole('alert')` في كل صفحة، حتى عندما لا يعرض تطبيقك أي تنبيه. صفِّ النتائج بالنص الذي تتوقعه:
+
+```ts filename="tests/example.spec.ts"
+await expect(
+  page.getByRole('alert').filter({ hasText: 'Could not save' })
+).toBeVisible()
+```
+
+بعد التنقل من جهة العميل، يحتوي معلن المسار على عنوان الصفحة الجديدة، لذا يمكن لـ `getByText` مطابقته أيضًا. وللعثور على عنوان (heading) له النص نفسه، استخدم `getByRole('heading')`.
+
+### تشغيل اختبارات Playwright
+
+سيحاكي Playwright مستخدمًا يتنقل في تطبيقك باستخدام ثلاثة متصفحات: Chromium وFirefox وWebKit، وهذا يتطلب أن يكون خادم Next.js قيد التشغيل. نوصي بتشغيل اختباراتك على شيفرة الإنتاج لتقترب أكثر من سلوك تطبيقك الفعلي.
+
+شغّل `npm run build` و`npm run start`، ثم شغّل `npx playwright test` في نافذة طرفية أخرى لتشغيل اختبارات Playwright.
+
+> **معلومة مفيدة**: وبدلًا من ذلك، يمكنك استخدام ميزة [`webServer`](https://playwright.dev/docs/test-webserver/) لتدع Playwright يشغّل خادم التطوير وينتظر حتى يصبح متاحًا بالكامل.
+
+#### اختبار مخرجات standalone
+
+مع `output: 'standalone'`، شغّل `npm run build` ثم [انسخ الأصول الثابتة إلى مجلد standalone](/docs/app/api-reference/config/next-config-js/output#running-standalone-output). ثم شغّل `npx playwright test` بهذا الإعداد لاختبار الخادم المولَّد:
+
+```ts filename="playwright.config.ts"
+import { defineConfig } from '@playwright/test'
+
+const baseURL = 'http://localhost:3000'
+
+export default defineConfig({
+  webServer: {
+    command: 'node .next/standalone/server.js',
+    env: { HOSTNAME: 'localhost', PORT: '3000' },
+    url: baseURL,
+  },
+  use: { baseURL },
+})
+```
+
+### تشغيل Playwright في التكامل المستمر (CI)
+
+يشغّل Playwright اختباراتك افتراضيًا في [الوضع دون واجهة (headless mode)](https://playwright.dev/docs/ci#running-headed). ولتثبيت كل تبعيات Playwright، شغّل `npx playwright install-deps`.
+
+يمكنك معرفة المزيد عن Playwright والتكامل المستمر من هذه المصادر:
+
+- [مثال Next.js مع Playwright](https://github.com/vercel/next.js/tree/canary/examples/with-playwright)
+- [Playwright على مزوّد CI لديك](https://playwright.dev/docs/ci)
+- [Playwright على Discord](https://discord.com/invite/playwright-807756831384403968)
+
+<AppOnly>
+
+## اختبار التنقلات الفورية
+
+إذا كنت تستخدم [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، فإن الدالة المساعدة `instant()` من `@next/playwright` تتيح لك التحقق مما هو مرئي مباشرةً بعد التنقل، قبل أن يُبثّ أي محتوى ديناميكي. والدالة المساعدة تجريبية.
+
+> **معلومة مفيدة**: تختبر دالة رد النداء (callback) الواجهة نفسها التي يمكنك فحصها باستخدام **Pause on navigations** في [Navigation Inspector](/docs/app/guides/instant-navigation#visualize-loading-states-with-the-nextjs-devtools). وعندما تنتهي دالة رد النداء، يُنهي `instant()` الإيقاف المؤقت، كما لو نقرت على **Resume**.
+
+### تثبيت الدالة المساعدة
+
+أضف الدالة المساعدة إلى الحزمة التي تشغّل فحوصات Playwright لديك:
+
+```bash package="pnpm"
+pnpm add -D @next/playwright
+```
+
+```bash package="npm"
+npm install -D @next/playwright
+```
+
+```bash package="yarn"
+yarn add -D @next/playwright
+```
+
+```bash package="bun"
+bun add -D @next/playwright
+```
+
+مع تفعيل Cache Components، يمكنك استخدام الدالة المساعدة في `next dev` دون أي إعداد إضافي. أما مع `next build` و`next start`، ففعّل واجهة الاختبار البرمجية كما هو موضح في [بناءات الإنتاج](#production-builds).
+
+ويمكنك أيضًا تمرير `Page` من `playwright` أو `playwright-core` إلى `instant()` في سكربت مستقل. أما مشغّل `@playwright/test` فاختياري.
+
+### تحميلات الصفحة الأولية
+
+عند التحميل الأول للصفحة أو إعادة تحميلها، تتيح لك `instant()` اختبار الهيكل الثابت للمسار بينما يبقى محتوى الخادم الديناميكي متوقفًا مؤقتًا:
+
+```ts filename="e2e/initial-load.test.ts" highlight={5-15}
+import { expect, test } from '@playwright/test'
+import { instant } from '@next/playwright'
+
+test('shows the initial shell', async ({ page, baseURL }) => {
+  await instant(
+    page,
+    async () => {
+      await page.goto('/dashboard')
+      await expect(
+        page.getByRole('heading', { name: 'Dashboard' })
+      ).toBeVisible()
+    },
+    { baseURL }
+  )
+})
+```
+
+مرّر قيمة `baseURL` المضبوطة في Playwright لتتمكن الدالة المساعدة من تفعيل الإيقاف المؤقت قبل `page.goto()`. وداخل دالة رد النداء، تحقق من المحتوى الثابت وحالات التحميل. وبعد أن يُرجع `instant()` قيمتها، يمكن للمحتوى الديناميكي أن يُبثّ ويمكنك التحقق من الصفحة المكتملة.
+
+### التنقلات من جهة العميل
+
+عند التنقل من جهة العميل، يتيح لك `instant()` اختبار الواجهة المجلوبة مسبقًا للوجهة. انقر على رابط داخل دالة رد النداء:
+
+```ts filename="e2e/navigation.test.ts" highlight={7-11}
+import { expect, test } from '@playwright/test'
+import { instant } from '@next/playwright'
+
+test('shows the dashboard shell', async ({ page }) => {
+  await page.goto('/')
+
+  await instant(page, async () => {
+    await page.getByRole('link', { name: 'Dashboard' }).click()
+    await page.waitForURL((url) => url.pathname === '/dashboard')
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  })
+})
+```
+
+قد تحتوي الواجهة المجلوبة مسبقًا على أكثر من الهيكل الثابت الأولي، بحسب [إعداد الجلب المسبق](/docs/app/guides/optimizing-prefetching) للرابط. وإذا كان كل محتوى الصفحة مخزَّنًا مؤقتًا أو مجلوبًا مسبقًا، فيمكنك التحقق من الصفحة كاملة داخل دالة رد النداء. وتحقق من أي محتوى ديناميكي متبقٍّ بعد أن يُرجع `instant()` قيمتها.
+
+انتظر عنوان URL الوجهة قبل التحقق من واجهتها. وإلا فقد يطابق محدد مشترك الصفحة المصدر قبل اكتمال التنقل. وإذا تعذّر ظهور الوجهة أثناء إيقاف المحتوى الديناميكي مؤقتًا، تنتهي مهلة انتظار عنوان URL ويفشل الاختبار.
+
+يمكن لـ Cache Components أن تحافظ على الصفحات السابقة مخفية في DOM. استخدم `getByRole` الذي يستبعد العناصر المخفية افتراضيًا، أو صفِّ المحددات الأخرى باستخدام `.filter({ visible: true })`. راجع [اختبار الواجهة المحفوظة](/docs/app/guides/preserving-ui-state#testing).
+
+### بناءات الإنتاج
+
+تتوفر واجهة الاختبار البرمجية تلقائيًا في `next dev` مع Cache Components. ولاختبار بناء إنتاج، فعّل [`experimental.exposeTestingApiInProductionBuild`](/docs/app/api-reference/config/next-config-js/exposeTestingApiInProductionBuild) لخادم الاختبار فقط:
+
+```ts filename="next.config.ts" switcher highlight={3,8}
+import type { NextConfig } from 'next'
+
+const exposeTestingApi = process.env.EXPOSE_TESTING_API === '1'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  experimental: {
+    exposeTestingApiInProductionBuild: exposeTestingApi,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher highlight={1,7}
+const exposeTestingApi = process.env.EXPOSE_TESTING_API === '1'
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  cacheComponents: true,
+  experimental: {
+    exposeTestingApiInProductionBuild: exposeTestingApi,
+  },
+}
+
+module.exports = nextConfig
+```
+
+اضبط `EXPOSE_TESTING_API=1` عند بناء خادم الاختبار وتشغيله.
+
+```bash filename="Terminal"
+EXPOSE_TESTING_API=1 pnpm build
+EXPOSE_TESTING_API=1 pnpm start
+```
+
+أبقِ هذا الخيار معطلًا في عمليات نشر الإنتاج الموجهة للمستخدمين.
+
+### المعاملات
+
+```ts
+function instant<T>(
+  page: Page,
+  callback: () => Promise<T>,
+  options?: { baseURL?: string }
+): Promise<T>
+```
+
+| المعامل           | الوصف                                                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `page`            | صفحة Playwright التي سيجري التنقل فيها وفحصها.                                                                         |
+| `callback`        | دالة غير متزامنة تحتوي على إجراءات التنقل والتحققات. يبقى محتوى الخادم الديناميكي متوقفًا مؤقتًا حتى تنتهي.            |
+| `options.baseURL` | عنوان URL للتطبيق. مطلوب قبل أول تحميل للصفحة. ويكون افتراضيًا `page.url()` بعد تحميل صفحة.                            |
+
+يُحَلّ الوعد (promise) المُرجَع بنتيجة دالة رد النداء، أو يُرفض بالخطأ الذي ترميه. وتُنهي الدالة المساعدة الإيقاف المؤقت عند انتهاء دالة رد النداء، بما في ذلك عند فشل أحد التحققات.
+
+### اعتراض الطلبات في التطوير
+
+يتيح لك Playwright اعتراض طلبات الشبكة باستخدام [`page.route()`](https://playwright.dev/docs/api/class-page#page-route) أو [`browserContext.route()`](https://playwright.dev/docs/api/class-browsercontext#browser-context-route). فمثلًا، يمكن لاختبار أن يؤخر استجابة لفحص حالة التحميل، أو أن يُرجع خطأً ليرى كيف تتعامل الصفحة مع طلب فاشل.
+
+يؤدي تسجيل أي من المعالجين إلى تعطيل ذاكرة HTTP المؤقتة في المتصفح، حتى لو لم يطابق أي طلب. فيرسل Chromium حينها `Cache-Control: no-cache` في الطلبات، بما فيها التحميل الأول للصفحة. وعندما يستقبل `next dev` هذه الترويسة، فإنه [يتجاوز ذاكرات الخادم المؤقتة](/docs/messages/cache-bypass-in-dev) ويتخطى [التحقق من التنقل الفوري](/docs/messages/instant-navigation-validation) لذلك الطلب. وقد ينجح الاختبار دون الإبلاغ عن أن التنقل حاجب.
+
+- **للتحقق من حالة التحميل أثناء التنقل**، لفّ تحميل الصفحة أو النقر على الرابط بـ [`instant()`](#testing-instant-navigations) بدلًا من تأخير طلب. تحقق من واجهة التحميل داخل دالة رد النداء، ثم افحص الصفحة المكتملة بعد أن تُرجع الدالة قيمتها. يعرض [دليل التنقل الفوري](/docs/app/guides/instant-navigation#prevent-regressions-with-e2e-tests) نوعي التنقل كليهما.
+- **لمحاكاة طلب فاشل**، أبقِ المعالج الذي يعترض الطلب. وللتحقق من التنقل إلى الصفحة نفسها، افتحها في سياق متصفح جديد دون اعتراض. وإذا كان المسار حاجبًا، فإن المتصفح أو طرفية `next dev` يعرض [ما الذي حجبه](/docs/app/guides/instant-navigation#fixing-a-navigation-that-blocks).
+
+### القيود
+
+- إذا لم يكن للمسار هيكل ثابت، فلا يستطيع `instant()` عرضه ويُنهي Next.js الإيقاف المؤقت. افتح المسار خارج `instant()` في `next dev` لترى ما الذي حجبه. راجع [إصلاح تنقل محجوب](/docs/app/guides/instant-navigation#fixing-a-navigation-that-blocks).
+- تفترض هذه الاختبارات ذاكرة مؤقتة دافئة، وتفحص الواجهة التي يمكن تصييرها قبل وصول محتوى الخادم الديناميكي. ولا تقيس زمن التحميل مع ذاكرة مؤقتة باردة ولا زمن الانتظار في الجلب المسبق.
+- ينطبق الإيقاف المؤقت على سياق المتصفح. وتؤدي استدعاءات `instant()` المتداخلة أو الجارية في الوقت نفسه ضمن سياق واحد إلى رمي خطأ. استخدم سياقات منفصلة للاختبارات التي تعمل في الوقت نفسه.
+- يحجب الإيقاف المؤقت محتوى الخادم الديناميكي لكنه يسمح بمتابعة الترطيب. وقد تكون مكوّنات العميل التي لا تحتاج إلى ذلك المحتوى مرئية بالفعل عند تنفيذ التحققات.
+- يستخدم الإيقاف المؤقت ملف تعريف ارتباط (cookie) نطاقه اسم المضيف، لا المنفذ. تجنّب استخدامه بين تطبيقات مختلفة على اسم المضيف نفسه في سياق متصفح واحد.
+
+### تحديثات معاملات البحث
+
+يؤدي تغيير معاملات البحث وحدها إلى تحديث الصفحة الموجودة. فإذا عُلِّق التحديث (suspend) بانتظار بيانات لم تُجلب مسبقًا، يمكن لـ React إبقاء المحتوى السابق مرئيًا بدلًا من عرض المحتوى البديل.
+
+يحتجز `instant()` تلك البيانات حتى تنتهي دالة رد النداء. لذلك قد تنتهي مهلة انتظار عنوان URL المحدَّث أو المحتوى المحدَّث داخل دالة رد النداء، حتى لو كان التنقل العادي يعمل. وإذا كان الإبقاء على المحتوى هو التجربة المقصودة، فاختبر [الاستجابة البصرية أثناء الانتظار](/docs/app/guides/interactive-apps#step-3-filter-with-pending-feedback) والتحديث المكتمل دون الإيقاف المؤقت. ويمكن مع ذلك أن يكون تحديث معاملات البحث فوريًا عندما يكون المحتوى الذي يحتاج إليه متاحًا بالفعل.
+
+</AppOnly>

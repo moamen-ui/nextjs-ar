@@ -1,0 +1,17 @@
+---
+title: typedRoutes
+description: فعّل دعم الروابط ذات الأنواع الثابتة (statically typed).
+---
+
+> **ملاحظة**: صُنّف هذا الخيار على أنه مستقر، لذا استخدم `typedRoutes` بدلًا من `experimental.typedRoutes`.
+
+دعم [الروابط ذات الأنواع الثابتة](/docs/app/api-reference/config/typescript#statically-typed-links). تتطلب هذه الميزة استخدام TypeScript في مشروعك.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  typedRoutes: true,
+}
+
+module.exports = nextConfig
+```

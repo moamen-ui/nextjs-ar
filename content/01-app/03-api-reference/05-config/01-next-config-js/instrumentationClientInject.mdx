@@ -1,0 +1,68 @@
+---
+title: instrumentationClientInject
+description: حقن وحدات رصد (instrumentation) إضافية على جهة العميل قبل ملف `instrumentation-client.{js,ts}` الخاص بالمستخدم.
+---
+
+`instrumentationClientInject` قائمة من الوحدات تُستورد على العميل من أجل آثارها الجانبية قبل تشغيل ملف [`instrumentation-client.{js,ts}`](/docs/app/api-reference/file-conventions/instrumentation-client) الخاص بالمستخدم، وقبل ترطيب (hydration) React.
+
+هذا الخيار مخصص أساسًا لـ **إضافات `next.config.js` (plugins)** (مثل الأغلفة `withSentry` أو `withAnalytics` التي توسّع إعداد المشروع). فهو يتيح لمثل هذه الإضافة حقن وحدة الرصد الخاصة بها على جهة العميل، بما في ذلك خطّاف التنقل، دون أن يضطر كل مشروع إلى كتابة ملف `instrumentation-client` أو تعديله. أما شيفرة التطبيق فينبغي عمومًا أن تواصل استخدام اصطلاح الملف [`instrumentation-client.{js,ts}`](/docs/app/api-reference/file-conventions/instrumentation-client) مباشرةً.
+
+تضيف الإضافة عادةً وحدتها الخاصة إلى ما هو مضبوط أصلًا في المشروع:
+
+```js filename="withMyInstrumentation.js"
+module.exports = function withMyInstrumentation(nextConfig = {}) {
+  return {
+    ...nextConfig,
+    instrumentationClientInject: [
+      ...(nextConfig.instrumentationClientInject ?? []),
+      'my-instrumentation-package/client',
+    ],
+  }
+}
+```
+
+ويمكن أيضًا ضبطه مباشرةً:
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+module.exports = {
+  instrumentationClientInject: [
+    'my-analytics-package',
+    './lib/sentry-client.js',
+  ],
+}
+```
+
+كل إدخال هو واحد مما يلي:
+
+- اسم حزمة npm مجرد، يُحلّ من `node_modules` الخاص بالمشروع.
+- مسار نسبي إلى جذر المشروع.
+
+## ترتيب التنفيذ
+
+تعمل الوحدات على العميل بهذا الترتيب:
+
+1. كل إدخال في `instrumentationClientInject`، بترتيب المصفوفة.
+2. ملف `instrumentation-client.{js,ts}` الخاص بالمشروع، إن وُجد.
+3. ترطيب (hydration) React.
+
+## خطّاف التنقل في الموجّه
+
+يمكن لكل وحدة محقونة أن تصدّر اختياريًا الدالة `onRouterTransitionStart` بالتوقيع نفسه الموثّق في [اصطلاح الملف `instrumentation-client`](/docs/app/api-reference/file-conventions/instrumentation-client#router-navigation-tracking). ويكوّن Next.js خطّافًا واحدًا يوزّع الاستدعاء على كل `onRouterTransitionStart` مُصدَّر عند كل تنقل، فيستدعيها بترتيب المصفوفة، ويعمل خطّاف ملف المستخدم أخيرًا.
+
+```js filename="lib/sentry-client.js"
+// Side-effectful setup runs at load time.
+setupSentry()
+
+export function onRouterTransitionStart(url, navigationType) {
+  recordNavigationBreadcrumb(url, navigationType)
+}
+```
+
+الوحدات التي لا تصدّر `onRouterTransitionStart` تُتجاوز أثناء التنقل.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                  |
+| --------- | ---------------------------------------- |
+| `v16.3.0` | إضافة `instrumentationClientInject` |

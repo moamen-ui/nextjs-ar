@@ -1,0 +1,422 @@
+---
+title: كيف تعدّ Jest مع Next.js
+nav_title: Jest
+description: تعرّف على كيفية إعداد Jest مع Next.js لاختبار الوحدة واختبار اللقطات.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+كثيرًا ما يُستخدم Jest وReact Testing Library معًا في **اختبار الوحدة** و**اختبار اللقطات**. سيعرض لك هذا الدليل كيفية إعداد Jest مع Next.js وكتابة أول اختباراتك.
+
+> **معلومة مفيدة**: بما أن مكوّنات الخادم `async` جديدة على منظومة React، فإن Jest لا يدعمها حاليًا. ورغم أنه ما زال بإمكانك تشغيل **اختبارات الوحدة** لمكوّنات الخادم والعميل المتزامنة، فإننا نوصي باستخدام **الاختبارات الشاملة (E2E)** للمكوّنات `async`.
+
+## البدء السريع
+
+يمكنك استخدام `create-next-app` مع مثال Next.js [with-jest](https://github.com/vercel/next.js/tree/canary/examples/with-jest) للبدء بسرعة:
+
+```bash package="pnpm"
+pnpm create next-app --example with-jest with-jest-app
+```
+
+```bash package="npm"
+npx create-next-app@latest --example with-jest with-jest-app
+```
+
+```bash package="yarn"
+yarn create next-app --example with-jest with-jest-app
+```
+
+```bash package="bun"
+bun create next-app --example with-jest with-jest-app
+```
+
+## الإعداد اليدوي
+
+منذ إصدار [Next.js 12](https://nextjs.org/blog/next-12)، أصبح في Next.js إعداد مدمج لـ Jest.
+
+لإعداد Jest، ثبّت `jest` والحزم التالية بوصفها تبعيات تطوير (dev dependencies):
+
+```bash package="pnpm"
+pnpm add -D jest jest-environment-jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom ts-node @types/jest
+```
+
+```bash package="npm"
+npm install -D jest jest-environment-jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom ts-node @types/jest
+```
+
+```bash package="yarn"
+yarn add -D jest jest-environment-jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom ts-node @types/jest
+```
+
+```bash package="bun"
+bun add -D jest jest-environment-jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom ts-node @types/jest
+```
+
+ولّد ملف إعداد أساسيًا لـ Jest بتشغيل الأمر التالي:
+
+```bash package="pnpm"
+pnpm create jest@latest
+```
+
+```bash package="npm"
+npm init jest@latest
+```
+
+```bash package="yarn"
+yarn create jest@latest
+```
+
+```bash package="bun"
+bun create jest@latest
+```
+
+سيمرّ بك هذا على سلسلة من الأسئلة لإعداد Jest لمشروعك، بما في ذلك إنشاء ملف `jest.config.ts|js` تلقائيًا.
+
+حدّث ملف الإعداد لاستخدام `next/jest`. يحتوي هذا المحوِّل (transformer) على كل خيارات الإعداد اللازمة لعمل Jest مع Next.js:
+
+```ts filename="jest.config.ts" switcher
+import type { Config } from 'jest'
+import nextJest from 'next/jest.js'
+
+const createJestConfig = nextJest({
+  // Provide the path to your Next.js app to load next.config.js and .env files in your test environment
+  dir: './',
+})
+
+// Add any custom config to be passed to Jest
+const config: Config = {
+  coverageProvider: 'v8',
+  testEnvironment: 'jsdom',
+  // Add more setup options before each test is run
+  // setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
+}
+
+// createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
+export default createJestConfig(config)
+```
+
+```js filename="jest.config.js" switcher
+const nextJest = require('next/jest')
+
+/** @type {import('jest').Config} */
+const createJestConfig = nextJest({
+  // Provide the path to your Next.js app to load next.config.js and .env files in your test environment
+  dir: './',
+})
+
+// Add any custom config to be passed to Jest
+const config = {
+  coverageProvider: 'v8',
+  testEnvironment: 'jsdom',
+  // Add more setup options before each test is run
+  // setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
+}
+
+// createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
+module.exports = createJestConfig(config)
+```
+
+في الخلفية، يضبط `next/jest` إعدادات Jest نيابةً عنك تلقائيًا، ويشمل ذلك:
+
+- إعداد `transform` باستخدام [مصرِّف Next.js (Next.js Compiler)](/docs/architecture/nextjs-compiler).
+- محاكاة (mock) تلقائية لأوراق الأنماط (`.css` و`.module.css` ونظيراتها بصيغة scss) واستيرادات الصور و[`next/font`](/docs/app/api-reference/components/font).
+- تحميل `.env` (وكل صيغه) في `process.env`.
+- تجاهل `node_modules` في تحليل مسارات الاختبار والتحويلات.
+- تجاهل `.next` في تحليل مسارات الاختبار.
+- تحميل `next.config.js` لقراءة الرايات التي تفعّل تحويلات SWC.
+
+> **معلومة مفيدة**: لاختبار متغيرات البيئة مباشرةً، حمّلها يدويًا في سكربت إعداد منفصل أو في ملف `jest.config.ts`. لمزيد من المعلومات، راجع [متغيرات بيئة الاختبار](/docs/app/guides/environment-variables#test-environment-variables).
+
+<PagesOnly>
+
+## إعداد Jest (مع Babel)
+
+إذا اخترت عدم استخدام [مصرِّف Next.js (Next.js Compiler)](/docs/architecture/nextjs-compiler) واستخدمت Babel بدلًا منه، فعليك ضبط Jest يدويًا وتثبيت `babel-jest` و`identity-obj-proxy` إضافةً إلى الحزم المذكورة أعلاه.
+
+فيما يلي الخيارات الموصى بها لإعداد Jest مع Next.js:
+
+```js filename="jest.config.js"
+module.exports = {
+  collectCoverage: true,
+  // on node 14.x coverage provider v8 offers good speed and more or less good report
+  coverageProvider: 'v8',
+  collectCoverageFrom: [
+    '**/*.{js,jsx,ts,tsx}',
+    '!**/*.d.ts',
+    '!**/node_modules/**',
+    '!<rootDir>/out/**',
+    '!<rootDir>/.next/**',
+    '!<rootDir>/*.config.js',
+    '!<rootDir>/coverage/**',
+  ],
+  moduleNameMapper: {
+    // Handle CSS imports (with CSS modules)
+    // https://jestjs.io/docs/webpack#mocking-css-modules
+    '^.+\\.module\\.(css|sass|scss)$': 'identity-obj-proxy',
+
+    // Handle CSS imports (without CSS modules)
+    '^.+\\.(css|sass|scss)$': '<rootDir>/__mocks__/styleMock.js',
+
+    // Handle image imports
+    // https://jestjs.io/docs/webpack#handling-static-assets
+    '^.+\\.(png|jpg|jpeg|gif|webp|avif|ico|bmp|svg)$': `<rootDir>/__mocks__/fileMock.js`,
+
+    // Handle module aliases
+    '^@/components/(.*)$': '<rootDir>/components/$1',
+
+    // Handle @next/font
+    '@next/font/(.*)': `<rootDir>/__mocks__/nextFontMock.js`,
+    // Handle next/font
+    'next/font/(.*)': `<rootDir>/__mocks__/nextFontMock.js`,
+    // Disable server-only
+    'server-only': `<rootDir>/__mocks__/empty.js`,
+  },
+  // Add more setup options before each test is run
+  // setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+  testPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/.next/'],
+  testEnvironment: 'jsdom',
+  transform: {
+    // Use babel-jest to transpile tests with the next/babel preset
+    // https://jestjs.io/docs/configuration#transform-objectstring-pathtotransformer--pathtotransformer-object
+    '^.+\\.(js|jsx|ts|tsx)$': ['babel-jest', { presets: ['next/babel'] }],
+  },
+  transformIgnorePatterns: [
+    '/node_modules/',
+    '^.+\\.module\\.(css|sass|scss)$',
+  ],
+}
+```
+
+يمكنك معرفة المزيد عن كل خيار إعداد في [توثيق Jest](https://jestjs.io/docs/configuration). كما نوصي بمراجعة [إعداد `next/jest`](https://github.com/vercel/next.js/blob/e02fe314dcd0ae614c65b505c6daafbdeebb920e/packages/next/src/build/jest/jest.ts) لترى كيف يضبط Next.js إعدادات Jest.
+
+### التعامل مع أوراق الأنماط واستيرادات الصور
+
+لا تُستخدم أوراق الأنماط والصور في الاختبارات، لكن استيرادها قد يسبب أخطاءً، لذا يجب محاكاتها.
+
+أنشئ ملفات المحاكاة المشار إليها في الإعداد أعلاه، وهي `fileMock.js` و`styleMock.js`، داخل مجلد `__mocks__`:
+
+```js filename="__mocks__/fileMock.js"
+module.exports = 'test-file-stub'
+```
+
+```js filename="__mocks__/styleMock.js"
+module.exports = {}
+```
+
+لمزيد من المعلومات عن التعامل مع الأصول الثابتة، راجع [توثيق Jest](https://jestjs.io/docs/webpack#handling-static-assets).
+
+## التعامل مع الخطوط
+
+للتعامل مع الخطوط، أنشئ الملف `nextFontMock.js` داخل مجلد `__mocks__`، وأضف الإعداد التالي:
+
+```js filename="__mocks__/nextFontMock.js"
+module.exports = new Proxy(
+  {},
+  {
+    get: function getter() {
+      return () => ({
+        className: 'className',
+        variable: 'variable',
+        style: { fontFamily: 'fontFamily' },
+      })
+    },
+  }
+)
+```
+
+</PagesOnly>
+
+## اختياري: التعامل مع الاستيرادات المطلقة والأسماء المستعارة لمسارات الوحدات
+
+إذا كان مشروعك يستخدم [الأسماء المستعارة لمسارات الوحدات (Module Path Aliases)](/docs/app/getting-started/installation#set-up-absolute-imports-and-module-path-aliases)، فعليك ضبط Jest لتحليل الاستيرادات بمطابقة الخيار paths في ملف `jsconfig.json` مع الخيار `moduleNameMapper` في ملف `jest.config.js`. على سبيل المثال:
+
+```json filename="tsconfig.json or jsconfig.json"
+{
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@/components/*": ["./components/*"]
+    }
+  }
+}
+```
+
+```js filename="jest.config.js"
+moduleNameMapper: {
+  // ...
+  '^@/components/(.*)$': '<rootDir>/components/$1',
+}
+```
+
+## اختياري: توسيع Jest بمطابِقات مخصصة
+
+تتضمن `@testing-library/jest-dom` مجموعة من [المطابِقات المخصصة](https://github.com/testing-library/jest-dom#custom-matchers) المريحة مثل `.toBeInTheDocument()`، مما يسهّل كتابة الاختبارات. ويمكنك استيراد هذه المطابِقات لكل اختبار بإضافة الخيار التالي إلى ملف إعداد Jest:
+
+```ts filename="jest.config.ts" switcher
+setupFilesAfterEnv: ['<rootDir>/jest.setup.ts']
+```
+
+```js filename="jest.config.js" switcher
+setupFilesAfterEnv: ['<rootDir>/jest.setup.js']
+```
+
+ثم أضف الاستيراد التالي داخل `jest.setup`:
+
+```ts filename="jest.setup.ts" switcher
+import '@testing-library/jest-dom'
+```
+
+```js filename="jest.setup.js" switcher
+import '@testing-library/jest-dom'
+```
+
+> **معلومة مفيدة**: [أُزيل `extend-expect` في الإصدار `v6.0`](https://github.com/testing-library/jest-dom/releases/tag/v6.0.0)، لذا إذا كنت تستخدم `@testing-library/jest-dom` بإصدار أقدم من 6، فعليك استيراد `@testing-library/jest-dom/extend-expect` بدلًا من ذلك.
+
+وإذا احتجت إلى إضافة خيارات إعداد أخرى قبل كل اختبار، فيمكنك إضافتها إلى ملف `jest.setup` أعلاه.
+
+## أضف سكربت اختبار إلى `package.json`
+
+وأخيرًا، أضف سكربت `test` الخاص بـ Jest إلى ملف `package.json`:
+
+```json filename="package.json" highlight={6-7}
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "jest",
+    "test:watch": "jest --watch"
+  }
+}
+```
+
+يعيد `jest --watch` تشغيل الاختبارات عند تغيّر أي ملف. ولمزيد من خيارات سطر أوامر Jest، راجع [توثيق Jest](https://jestjs.io/docs/cli#reference).
+
+### إنشاء أول اختبار
+
+مشروعك الآن جاهز لتشغيل الاختبارات. أنشئ مجلدًا باسم `__tests__` في المجلد الجذر لمشروعك.
+
+<PagesOnly>
+
+على سبيل المثال، يمكننا إضافة اختبار للتحقق من أن المكوّن `<Home />` يصيّر عنوانًا بنجاح:
+
+```jsx filename="pages/index.js
+export default function Home() {
+  return <h1>Home</h1>
+}
+```
+
+```jsx filename="__tests__/index.test.js"
+import '@testing-library/jest-dom'
+import { render, screen } from '@testing-library/react'
+import Home from '../pages/index'
+
+describe('Home', () => {
+  it('renders a heading', () => {
+    render(<Home />)
+
+    const heading = screen.getByRole('heading', { level: 1 })
+
+    expect(heading).toBeInTheDocument()
+  })
+})
+```
+
+</PagesOnly>
+
+<AppOnly>
+
+على سبيل المثال، يمكننا إضافة اختبار للتحقق من أن المكوّن `<Page />` يصيّر عنوانًا بنجاح:
+
+```jsx filename="app/page.js"
+import Link from 'next/link'
+
+export default function Page() {
+  return (
+    <div>
+      <h1>Home</h1>
+      <Link href="/about">About</Link>
+    </div>
+  )
+}
+```
+
+```jsx filename="__tests__/page.test.jsx"
+import '@testing-library/jest-dom'
+import { render, screen } from '@testing-library/react'
+import Page from '../app/page'
+
+describe('Page', () => {
+  it('renders a heading', () => {
+    render(<Page />)
+
+    const heading = screen.getByRole('heading', { level: 1 })
+
+    expect(heading).toBeInTheDocument()
+  })
+})
+```
+
+</AppOnly>
+
+وإن شئت، أضف [اختبار لقطة](https://jestjs.io/docs/snapshot-testing) لتتبّع أي تغييرات غير متوقعة في مكوّنك:
+
+<PagesOnly>
+
+```jsx filename="__tests__/snapshot.js"
+import { render } from '@testing-library/react'
+import Home from '../pages/index'
+
+it('renders homepage unchanged', () => {
+  const { container } = render(<Home />)
+  expect(container).toMatchSnapshot()
+})
+```
+
+> **معلومة مفيدة**: لا ينبغي وضع ملفات الاختبار داخل Pages Router، لأن أي ملف داخل Pages Router يُعدّ مسارًا (route).
+
+</PagesOnly>
+
+<AppOnly>
+
+```jsx filename="__tests__/snapshot.js"
+import { render } from '@testing-library/react'
+import Page from '../app/page'
+
+it('renders homepage unchanged', () => {
+  const { container } = render(<Page />)
+  expect(container).toMatchSnapshot()
+})
+```
+
+</AppOnly>
+
+## تشغيل اختباراتك
+
+ثم شغّل الأمر التالي لتشغيل اختباراتك:
+
+```bash package="pnpm"
+pnpm test
+```
+
+```bash package="npm"
+npm run test
+```
+
+```bash package="yarn"
+yarn test
+```
+
+```bash package="bun"
+bun run test
+```
+
+## مصادر إضافية
+
+للمزيد من القراءة، قد تجد هذه المصادر مفيدة:
+
+- [مثال Next.js مع Jest](https://github.com/vercel/next.js/tree/canary/examples/with-jest)
+- [توثيق Jest](https://jestjs.io/docs/getting-started)
+- [توثيق React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
+- [Testing Playground](https://testing-playground.com/) - استخدم ممارسات اختبار جيدة لمطابقة العناصر.

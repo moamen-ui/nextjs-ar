@@ -1,0 +1,56 @@
+---
+title: instrumentationInject
+description: حقن وحدات رصد (instrumentation) إضافية على جهة الخادم قبل ملف `instrumentation.{js,ts}` الخاص بالمشروع.
+---
+
+الخيار `instrumentationInject` قائمة من الوحدات تعمل صادراتها [`register`](/docs/app/api-reference/file-conventions/instrumentation#register-optional) و[`onRequestError`](/docs/app/api-reference/file-conventions/instrumentation#onrequesterror-optional) على الخادم مع ملف [`instrumentation.{js,ts}`](/docs/app/api-reference/file-conventions/instrumentation) الخاص بالمشروع.
+
+هذا الخيار مخصص أساسًا لـ **محوّلات النشر (adapters) وإضافات `next.config.js` (plugins)** (مثل [`modifyConfig`](/docs/app/api-reference/adapters/api-reference#async-modifyconfigconfig-context) في المحوّل، أو غلاف يوسّع إعداد المشروع). فهو يتيح لها توفير رصد افتراضي، مثل تتبع OpenTelemetry، دون أن يضطر كل مشروع إلى كتابة ملف `instrumentation` أو تعديله. أما شيفرة التطبيق فينبغي عمومًا أن تواصل استخدام اصطلاح الملف [`instrumentation.{js,ts}`](/docs/app/api-reference/file-conventions/instrumentation) مباشرةً.
+
+تضيف الإضافة عادةً وحدتها الخاصة إلى ما هو مضبوط أصلًا في المشروع:
+
+```js filename="withMyInstrumentation.js"
+module.exports = function withMyInstrumentation(nextConfig = {}) {
+  return {
+    ...nextConfig,
+    instrumentationInject: [
+      ...(nextConfig.instrumentationInject ?? []),
+      'my-instrumentation-package/server',
+    ],
+  }
+}
+```
+
+ويمكن أيضًا ضبطه مباشرةً:
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+module.exports = {
+  instrumentationInject: ['my-tracing-package', './lib/tracing.js'],
+}
+```
+
+كل إدخال هو واحد مما يلي:
+
+- اسم حزمة npm مجرد، يُحلّ من جذر المشروع.
+- مسار نسبي إلى جذر المشروع.
+- مسار مطلق.
+
+> **معلومة مفيدة**: مثل ملف `instrumentation` الخاص بالمشروع، يمكن للوحدات المحقونة أن تعمل في بيئتي Node.js وEdge كلتيهما. استخدم `process.env.NEXT_RUNTIME` لـ [استهداف بيئة تشغيل محددة](/docs/app/api-reference/file-conventions/instrumentation#specifying-the-runtime).
+
+## ترتيب التنفيذ
+
+تعمل الصادرات `register` على الخادم بهذا الترتيب:
+
+1. كل إدخال في `instrumentationInject`، بترتيب المصفوفة.
+2. ملف `instrumentation.{js,ts}` الخاص بالمشروع، إن وُجد.
+
+أما الصادرات `onRequestError` للوحدات المحقونة ولملف المشروع فتعمل بالتزامن، فلا يؤخر معالج بطيء بقية المعالجات. والخطأ الذي ترميه صادرة إحدى الوحدات لا يمنع بقية الصادرات من العمل، ويعيد Next.js رميه بعد أن تعمل جميعها. وإذا رمت أكثر من صادرة خطأً، فإن Next.js يرمي `AggregateError` يحتوي على كل الأخطاء.
+
+أبقِ شيفرة الإعداد داخل `register`. فالخطأ الذي يُرمى على المستوى الأعلى للوحدة قد يوقف عمل جميع الوحدات، بما في ذلك ملف `instrumentation` الخاص بالمشروع.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                            |
+| --------- | ---------------------------------- |
+| `v16.5.0` | إضافة `instrumentationInject` |

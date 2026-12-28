@@ -1,0 +1,421 @@
+---
+title: بنية المشروع وتنظيمه
+nav_title: بنية المشروع
+description: تعرّف على اصطلاحات المجلدات والملفات في Next.js، وكيفية تنظيم مشروعك.
+---
+
+تقدم هذه الصفحة نظرة عامة على **جميع** اصطلاحات المجلدات والملفات في Next.js، وتوصيات لتنظيم مشروعك.
+
+## اصطلاحات المجلدات والملفات
+
+### المجلدات ذات المستوى الأعلى
+
+تُستخدم المجلدات ذات المستوى الأعلى لتنظيم شيفرة تطبيقك وأصوله الثابتة.
+
+<Image
+  alt="من مقاطع المسار (route segments) إلى مقاطع عنوان URL"
+  srcLight="/docs/light/top-level-folders.png"
+  srcDark="/docs/dark/top-level-folders.png"
+  width="1600"
+  height="525"
+/>
+
+|                                                                    |                                    |
+| ------------------------------------------------------------------ | ---------------------------------- |
+| [`app`](/docs/app)                                                 | App Router                         |
+| [`pages`](/docs/pages/building-your-application/routing)           | Pages Router                       |
+| [`public`](/docs/app/api-reference/file-conventions/public-folder) | الأصول الثابتة التي ستُقدَّم       |
+| [`src`](/docs/app/api-reference/file-conventions/src-folder)       | مجلد اختياري لمصدر التطبيق         |
+
+### الملفات ذات المستوى الأعلى
+
+تُستخدم الملفات ذات المستوى الأعلى لإعداد تطبيقك، وإدارة التبعيات، وتشغيل الوكيل (Proxy)، ودمج أدوات المراقبة، وتعريف متغيرات البيئة.
+
+|                                                                              |                                                                                    |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Next.js**                                                                  |                                                                                    |
+| [`next.config.js`](/docs/app/api-reference/config/next-config-js)            | ملف الإعداد الخاص بـ Next.js                                                       |
+| [`package.json`](/docs/app/getting-started/installation#manual-installation) | تبعيات المشروع وسكربتاته                                                           |
+| [`instrumentation.ts`](/docs/app/guides/instrumentation)                     | ملف OpenTelemetry والرصد (Instrumentation)                                         |
+| [`proxy.ts`](/docs/app/api-reference/file-conventions/proxy)                 | وكيل الطلبات في Next.js                                                            |
+| [`.env`](/docs/app/guides/environment-variables)                             | متغيرات البيئة (لا ينبغي تتبعها بواسطة نظام التحكم في الإصدارات)                    |
+| [`.env.local`](/docs/app/guides/environment-variables)                       | متغيرات البيئة المحلية (لا ينبغي تتبعها بواسطة نظام التحكم في الإصدارات)            |
+| [`.env.production`](/docs/app/guides/environment-variables)                  | متغيرات بيئة الإنتاج (لا ينبغي تتبعها بواسطة نظام التحكم في الإصدارات)              |
+| [`.env.development`](/docs/app/guides/environment-variables)                 | متغيرات بيئة التطوير (لا ينبغي تتبعها بواسطة نظام التحكم في الإصدارات)              |
+| [`eslint.config.mjs`](/docs/app/api-reference/config/eslint)                 | ملف الإعداد الخاص بـ ESLint                                                        |
+| `.gitignore`                                                                 | ملفات Git ومجلداته التي يجب تجاهلها                                                |
+| [`next-env.d.ts`](/docs/app/api-reference/config/typescript#next-envdts)     | ملف تعريفات TypeScript الخاص بـ Next.js (لا ينبغي تتبعه بواسطة نظام التحكم في الإصدارات) |
+| `tsconfig.json`                                                              | ملف الإعداد الخاص بـ TypeScript                                                    |
+| `jsconfig.json`                                                              | ملف الإعداد الخاص بـ JavaScript                                                    |
+
+<AppOnly>
+
+### ملفات التوجيه
+
+أضف `page` لإتاحة مسار (route)، و`layout` لواجهة مشتركة مثل رأس الصفحة أو شريط التنقل أو التذييل، و`loading` للهياكل المؤقتة (skeletons)، و`error` لحدود الخطأ (Error Boundaries)، و`route` لواجهات API.
+
+|                                                                               |                     |                              |
+| ----------------------------------------------------------------------------- | ------------------- | ---------------------------- |
+| [`layout`](/docs/app/api-reference/file-conventions/layout)                   | `.js` `.jsx` `.tsx` | التخطيط                      |
+| [`page`](/docs/app/api-reference/file-conventions/page)                       | `.js` `.jsx` `.tsx` | الصفحة                       |
+| [`loading`](/docs/app/api-reference/file-conventions/loading)                 | `.js` `.jsx` `.tsx` | واجهة التحميل                |
+| [`not-found`](/docs/app/api-reference/file-conventions/not-found)             | `.js` `.jsx` `.tsx` | واجهة "غير موجود"            |
+| [`error`](/docs/app/api-reference/file-conventions/error)                     | `.js` `.jsx` `.tsx` | واجهة الخطأ                  |
+| [`global-error`](/docs/app/api-reference/file-conventions/error#global-error) | `.js` `.jsx` `.tsx` | واجهة الخطأ العامة           |
+| [`route`](/docs/app/api-reference/file-conventions/route)                     | `.js` `.ts`         | نقطة نهاية API               |
+| [`template`](/docs/app/api-reference/file-conventions/template)               | `.js` `.jsx` `.tsx` | تخطيط يُعاد تصييره           |
+| [`default`](/docs/app/api-reference/file-conventions/default)                 | `.js` `.jsx` `.tsx` | صفحة بديلة للمسار المتوازي   |
+
+### المسارات المتداخلة
+
+تعرّف المجلدات مقاطع عنوان URL. وعندما تتداخل المجلدات تتداخل المقاطع. وتغلّف التخطيطات في أي مستوى المقاطع الأبناء. ويصبح المسار عامًا عندما يوجد ملف `page` أو `route`.
+
+| المسار                      | نمط عنوان URL   | ملاحظات                       |
+| --------------------------- | --------------- | ----------------------------- |
+| `app/layout.tsx`            | —               | التخطيط الجذر يغلّف جميع المسارات |
+| `app/blog/layout.tsx`       | —               | يغلّف `/blog` وكل ما يتفرع منه |
+| `app/page.tsx`              | `/`             | مسار عام                      |
+| `app/blog/page.tsx`         | `/blog`         | مسار عام                      |
+| `app/blog/authors/page.tsx` | `/blog/authors` | مسار عام                      |
+
+### المسارات الديناميكية
+
+اجعل المقاطع متغيرة باستخدام الأقواس المربعة. استخدم `[segment]` لمعامل واحد، و`[...segment]` لالتقاط كل المقاطع (catch-all)، و`[[...segment]]` للالتقاط الشامل الاختياري. يمكنك الوصول إلى القيم عبر الخاصية [`params`](/docs/app/api-reference/file-conventions/page#params-optional).
+
+| المسار                          | نمط عنوان URL                                                        |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `app/blog/[slug]/page.tsx`      | `/blog/my-first-post`                                                |
+| `app/shop/[...slug]/page.tsx`   | `/shop/clothing`, `/shop/clothing/shirts`                            |
+| `app/docs/[[...slug]]/page.tsx` | `/docs`, `/docs/layouts-and-pages`, `/docs/api-reference/use-router` |
+
+### مجموعات المسارات والمجلدات الخاصة
+
+نظّم الشيفرة دون تغيير عناوين URL باستخدام مجموعات المسارات [`(group)`](/docs/app/api-reference/file-conventions/route-groups#convention)، وضع الملفات غير القابلة للتوجيه بجوار شيفرتك في مجلدات خاصة [`_folder`](#private-folders).
+
+| المسار                          | نمط عنوان URL | ملاحظات                                   |
+| ------------------------------- | ----------- | ----------------------------------------- |
+| `app/(marketing)/page.tsx`      | `/`         | تُحذف المجموعة من عنوان URL               |
+| `app/(shop)/cart/page.tsx`      | `/cart`     | مشاركة التخطيطات داخل `(shop)`            |
+| `app/blog/_components/Post.tsx` | —           | غير قابل للتوجيه؛ مكان آمن لأدوات الواجهة |
+| `app/blog/_lib/data.ts`         | —           | غير قابل للتوجيه؛ مكان آمن للأدوات المساعدة |
+
+### المسارات المتوازية والمسارات الاعتراضية
+
+تناسب هذه الميزات أنماط واجهة محددة، مثل التخطيطات القائمة على الفتحات (slots) أو توجيه النوافذ المنبثقة.
+
+استخدم `@slot` للفتحات المسمّاة التي يصيّرها تخطيط أب. واستخدم أنماط الاعتراض لتصيير مسار آخر داخل التخطيط الحالي دون تغيير عنوان URL، مثل عرض تفاصيل عنصر في نافذة منبثقة فوق قائمة.
+
+| النمط (التوثيق)                                                                             | المعنى               | حالة الاستخدام النموذجية                 |
+| ------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------- |
+| [`@folder`](/docs/app/api-reference/file-conventions/parallel-routes#slots)                 | فتحة مسمّاة          | شريط جانبي + المحتوى الرئيسي             |
+| [`(.)folder`](/docs/app/api-reference/file-conventions/intercepting-routes#convention)      | اعتراض المستوى نفسه  | معاينة مسار شقيق في نافذة منبثقة         |
+| [`(..)folder`](/docs/app/api-reference/file-conventions/intercepting-routes#convention)     | اعتراض المستوى الأب  | فتح مسار ابن للأب في طبقة علوية          |
+| [`(..)(..)folder`](/docs/app/api-reference/file-conventions/intercepting-routes#convention) | اعتراض مستويين       | طبقة علوية متداخلة بعمق                  |
+| [`(...)folder`](/docs/app/api-reference/file-conventions/intercepting-routes#convention)    | اعتراض من الجذر      | عرض أي مسار داخل العرض الحالي         |
+
+### اصطلاحات ملفات البيانات الوصفية
+
+#### أيقونات التطبيق
+
+|                                                                                                                 |                                     |                          |
+| --------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------ |
+| [`favicon`](/docs/app/api-reference/file-conventions/metadata/app-icons#favicon)                                | `.ico`                              | ملف Favicon              |
+| [`icon`](/docs/app/api-reference/file-conventions/metadata/app-icons#icon)                                      | `.ico` `.jpg` `.jpeg` `.png` `.svg` | ملف أيقونة التطبيق       |
+| [`icon`](/docs/app/api-reference/file-conventions/metadata/app-icons#generate-icons-using-code-js-ts-tsx)       | `.js` `.ts` `.tsx`                  | أيقونة تطبيق مولَّدة     |
+| [`apple-icon`](/docs/app/api-reference/file-conventions/metadata/app-icons#apple-icon)                          | `.jpg` `.jpeg` `.png`               | ملف أيقونة تطبيق Apple   |
+| [`apple-icon`](/docs/app/api-reference/file-conventions/metadata/app-icons#generate-icons-using-code-js-ts-tsx) | `.js` `.ts` `.tsx`                  | أيقونة تطبيق Apple مولَّدة |
+
+#### صور Open Graph وTwitter
+
+|                                                                                                                             |                              |                            |
+| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------- |
+| [`opengraph-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image#opengraph-image)                      | `.jpg` `.jpeg` `.png` `.gif` | ملف صورة Open Graph        |
+| [`opengraph-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image#generate-images-using-code-js-ts-tsx) | `.js` `.ts` `.tsx`           | صورة Open Graph مولَّدة    |
+| [`twitter-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image#twitter-image)                          | `.jpg` `.jpeg` `.png` `.gif` | ملف صورة Twitter           |
+| [`twitter-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image#generate-images-using-code-js-ts-tsx)   | `.js` `.ts` `.tsx`           | صورة Twitter مولَّدة       |
+
+#### تحسين محركات البحث (SEO)
+
+|                                                                                                              |             |                       |
+| ------------------------------------------------------------------------------------------------------------ | ----------- | --------------------- |
+| [`sitemap`](/docs/app/api-reference/file-conventions/metadata/sitemap#sitemap-files-xml)                     | `.xml`      | ملف خريطة الموقع (Sitemap) |
+| [`sitemap`](/docs/app/api-reference/file-conventions/metadata/sitemap#generating-a-sitemap-using-code-js-ts) | `.js` `.ts` | خريطة موقع مولَّدة    |
+| [`robots`](/docs/app/api-reference/file-conventions/metadata/robots#static-robotstxt)                        | `.txt`      | ملف Robots            |
+| [`robots`](/docs/app/api-reference/file-conventions/metadata/robots#generate-a-robots-file)                  | `.js` `.ts` | ملف Robots مولَّد     |
+
+</AppOnly>
+
+<PagesOnly>
+
+### اصطلاحات الملفات
+
+|                                                                                                             |                     |                   |
+| ----------------------------------------------------------------------------------------------------------- | ------------------- | ----------------- |
+| [`_app`](/docs/pages/building-your-application/routing/custom-app)                                          | `.js` `.jsx` `.tsx` | App مخصص          |
+| [`_document`](/docs/pages/building-your-application/routing/custom-document)                                | `.js` `.jsx` `.tsx` | Document مخصص     |
+| [`_error`](/docs/pages/building-your-application/routing/custom-error#more-advanced-error-page-customizing) | `.js` `.jsx` `.tsx` | صفحة خطأ مخصصة    |
+| [`404`](/docs/pages/building-your-application/routing/custom-error#404-page)                                | `.js` `.jsx` `.tsx` | صفحة الخطأ 404    |
+| [`500`](/docs/pages/building-your-application/routing/custom-error#500-page)                                | `.js` `.jsx` `.tsx` | صفحة الخطأ 500    |
+
+### المسارات
+
+|                                                                                                |                     |             |
+| ---------------------------------------------------------------------------------------------- | ------------------- | ----------- |
+| **اصطلاح المجلدات**                                                                            |                     |             |
+| [`index`](/docs/pages/building-your-application/routing/pages-and-layouts#index-routes)        | `.js` `.jsx` `.tsx` | الصفحة الرئيسية |
+| [`folder/index`](/docs/pages/building-your-application/routing/pages-and-layouts#index-routes) | `.js` `.jsx` `.tsx` | صفحة متداخلة |
+| **اصطلاح الملفات**                                                                             |                     |             |
+| [`index`](/docs/pages/building-your-application/routing/pages-and-layouts#index-routes)        | `.js` `.jsx` `.tsx` | الصفحة الرئيسية |
+| [`file`](/docs/pages/building-your-application/routing/pages-and-layouts)                      | `.js` `.jsx` `.tsx` | صفحة متداخلة |
+
+### المسارات الديناميكية
+
+|                                                                                                                   |                     |                                  |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------- |
+| **اصطلاح المجلدات**                                                                                               |                     |                                  |
+| [`[folder]/index`](/docs/pages/building-your-application/routing/dynamic-routes)                                  | `.js` `.jsx` `.tsx` | مقطع مسار ديناميكي               |
+| [`[...folder]/index`](/docs/pages/building-your-application/routing/dynamic-routes#catch-all-segments)            | `.js` `.jsx` `.tsx` | مقطع مسار شامل (catch-all) |
+| [`[[...folder]]/index`](/docs/pages/building-your-application/routing/dynamic-routes#optional-catch-all-segments) | `.js` `.jsx` `.tsx` | مقطع مسار شامل اختياري |
+| **اصطلاح الملفات**                                                                                                |                     |                                  |
+| [`[file]`](/docs/pages/building-your-application/routing/dynamic-routes)                                          | `.js` `.jsx` `.tsx` | مقطع مسار ديناميكي               |
+| [`[...file]`](/docs/pages/building-your-application/routing/dynamic-routes#catch-all-segments)                    | `.js` `.jsx` `.tsx` | مقطع مسار شامل (catch-all) |
+| [`[[...file]]`](/docs/pages/building-your-application/routing/dynamic-routes#optional-catch-all-segments)         | `.js` `.jsx` `.tsx` | مقطع مسار شامل اختياري |
+
+</PagesOnly>
+
+<AppOnly>
+
+## تنظيم مشروعك
+
+**لا يفرض** Next.js طريقة محددة لتنظيم ملفات مشروعك ووضعها متجاورة (colocation). لكنه يوفر عدة ميزات تساعدك على تنظيم مشروعك.
+
+### التسلسل الهرمي للمكوّنات
+
+تُصيَّر المكوّنات المعرّفة في الملفات الخاصة وفق تسلسل هرمي محدد:
+
+- `layout.js`
+- `template.js`
+- `error.js` (حدّ الخطأ (Error Boundary) في React)
+- `loading.js` (حدّ Suspense في React)
+- `not-found.js` (حدّ الخطأ في React لواجهة "غير موجود")
+- `page.js` أو `layout.js` متداخل
+
+<Image
+  alt="التسلسل الهرمي للمكوّنات في اصطلاحات الملفات"
+  srcLight="/docs/light/file-conventions-component-hierarchy.png"
+  srcDark="/docs/dark/file-conventions-component-hierarchy.png"
+  width="1600"
+  height="643"
+/>
+
+تُصيَّر المكوّنات تعاوديًا في المسارات المتداخلة، أي أن مكوّنات مقطع المسار تتداخل **داخل** مكوّنات المقطع الأب.
+
+<Image
+  alt="التسلسل الهرمي للمكوّنات في اصطلاحات الملفات المتداخلة"
+  srcLight="/docs/light/nested-file-conventions-component-hierarchy.png"
+  srcDark="/docs/dark/nested-file-conventions-component-hierarchy.png"
+  width="1600"
+  height="863"
+/>
+
+### وضع الملفات متجاورة (Colocation)
+
+في المجلد `app`، تعرّف المجلدات المتداخلة بنية المسارات. يمثل كل مجلد مقطع مسار يقابله مقطع في مسار عنوان URL.
+
+لكن مع أن بنية المسار تُعرَّف عبر المجلدات، فإن المسار **لا يكون متاحًا للعامة** حتى يُضاف ملف `page.js` أو `route.js` إلى مقطع المسار.
+
+<Image
+  alt="رسم يوضح أن المسار لا يكون متاحًا للعامة حتى يُضاف ملف page.js أو route.js إلى مقطع المسار."
+  srcLight="/docs/light/project-organization-not-routable.png"
+  srcDark="/docs/dark/project-organization-not-routable.png"
+  width="1600"
+  height="444"
+/>
+
+وحتى عندما يصبح المسار متاحًا للعامة، لا يُرسَل إلى العميل سوى **المحتوى المُرجَع** من `page.js` أو `route.js`.
+
+<Image
+  alt="رسم يوضح كيف تجعل ملفات page.js وroute.js المسارات متاحة للعامة."
+  srcLight="/docs/light/project-organization-routable.png"
+  srcDark="/docs/dark/project-organization-routable.png"
+  width="1600"
+  height="687"
+/>
+
+وهذا يعني أنه يمكن وضع **ملفات المشروع** **متجاورة بأمان** داخل مقاطع المسار في المجلد `app` دون أن تصبح قابلة للتوجيه عن غير قصد.
+
+<Image
+  alt="رسم يوضح أن ملفات المشروع المتجاورة لا تكون قابلة للتوجيه حتى عندما يحتوي المقطع على ملف page.js أو route.js."
+  srcLight="/docs/light/project-organization-colocation.png"
+  srcDark="/docs/dark/project-organization-colocation.png"
+  width="1600"
+  height="1011"
+/>
+
+> **معلومة مفيدة**: مع أنه **يمكنك** وضع ملفات مشروعك متجاورة في `app`، فلست **مضطرًا** إلى ذلك. وإن فضّلت، يمكنك [إبقاءها خارج المجلد `app`](#store-project-files-outside-of-app).
+
+### المجلدات الخاصة
+
+يمكن إنشاء مجلدات خاصة بإضافة شرطة سفلية في بداية اسم المجلد: `_folderName`
+
+يشير ذلك إلى أن المجلد تفصيل تنفيذي خاص ولا ينبغي أن يأخذه نظام التوجيه في الحسبان، وبذلك **يُستبعَد المجلد وجميع مجلداته الفرعية** من التوجيه.
+
+<Image
+  alt="مثال على بنية مجلدات تستخدم مجلدات خاصة"
+  srcLight="/docs/light/project-organization-private-folders.png"
+  srcDark="/docs/dark/project-organization-private-folders.png"
+  width="1600"
+  height="849"
+/>
+
+بما أنه يمكن [وضع الملفات متجاورة بأمان افتراضيًا](#colocation) في المجلد `app`، فإن المجلدات الخاصة ليست مطلوبة لذلك. لكنها قد تفيد في:
+
+- فصل منطق الواجهة عن منطق التوجيه.
+- تنظيم الملفات الداخلية بشكل متسق عبر المشروع ومنظومة Next.js.
+- فرز الملفات وتجميعها في محررات الشيفرة.
+- تجنب تعارضات التسمية المحتملة مع اصطلاحات ملفات Next.js المستقبلية.
+
+> **معلومة مفيدة**:
+>
+> - مع أن هذا ليس اصطلاحًا في إطار العمل، يمكنك أيضًا التفكير في وسم الملفات الموجودة خارج المجلدات الخاصة بأنها "خاصة" باستخدام نمط الشرطة السفلية نفسه.
+> - يمكنك إنشاء مقاطع عنوان URL تبدأ بشرطة سفلية بإضافة `%5F` (الصيغة المرمّزة لشرطة سفلية في عنوان URL) في بداية اسم المجلد: `%5FfolderName`.
+> - إن لم تستخدم المجلدات الخاصة، فمن المفيد أن تعرف [اصطلاحات الملفات ذات الدلالة الخاصة](/docs/app/getting-started/project-structure#routing-files) في Next.js لتجنب تعارضات التسمية غير المتوقعة.
+
+### مجموعات المسارات
+
+يمكن إنشاء مجموعات المسارات بتغليف المجلد بين قوسين: `(folderName)`
+
+يشير ذلك إلى أن المجلد لأغراض تنظيمية ويجب **ألا يُضمَّن** في مسار عنوان URL الخاص بالمسار.
+
+<Image
+  alt="مثال على بنية مجلدات تستخدم مجموعات المسارات"
+  srcLight="/docs/light/project-organization-route-groups.png"
+  srcDark="/docs/dark/project-organization-route-groups.png"
+  width="1600"
+  height="849"
+/>
+
+تفيد مجموعات المسارات في:
+
+- تنظيم المسارات بحسب قسم الموقع أو الغرض أو الفريق، مثل صفحات التسويق وصفحات الإدارة وغيرها.
+- تمكين التخطيطات المتداخلة في مستوى مقطع المسار نفسه:
+  - [إنشاء عدة تخطيطات متداخلة في المقطع نفسه، بما في ذلك عدة تخطيطات جذرية](#creating-multiple-root-layouts)
+  - [إضافة تخطيط إلى مجموعة فرعية من المسارات في مقطع مشترك](#opting-specific-segments-into-a-layout)
+
+### المجلد `src`
+
+يدعم Next.js تخزين شيفرة التطبيق (بما في ذلك `app`) داخل [مجلد `src`](/docs/app/api-reference/file-conventions/src-folder) اختياري. يفصل هذا شيفرة التطبيق عن ملفات إعداد المشروع التي توجد في الغالب في جذر المشروع.
+
+<Image
+  alt="مثال على بنية مجلدات مع المجلد `src`"
+  srcLight="/docs/light/project-organization-src-directory.png"
+  srcDark="/docs/dark/project-organization-src-directory.png"
+  width="1600"
+  height="687"
+/>
+
+## أمثلة
+
+يقدّم القسم التالي نظرة عامة موجزة جدًا على الاستراتيجيات الشائعة. أبسط ما يمكن استخلاصه هو أن تختار استراتيجية تناسبك وتناسب فريقك وأن تلتزم بها في أنحاء المشروع.
+
+> **معلومة مفيدة**: نستخدم في أمثلتنا أدناه المجلدين `components` و`lib` كأسماء توضيحية عامة، وليس لتسميتهما أي دلالة خاصة في إطار العمل، وقد تستخدم مشاريعك مجلدات أخرى مثل `ui` و`utils` و`hooks` و`styles` وغيرها.
+
+### تخزين ملفات المشروع خارج `app`
+
+تخزّن هذه الاستراتيجية كل شيفرة التطبيق في مجلدات مشتركة في **جذر مشروعك** وتُبقي المجلد `app` للتوجيه فقط.
+
+<Image
+  alt="مثال على بنية مجلدات مع ملفات المشروع خارج app"
+  srcLight="/docs/light/project-organization-project-root.png"
+  srcDark="/docs/dark/project-organization-project-root.png"
+  width="1600"
+  height="849"
+/>
+
+### تخزين ملفات المشروع في مجلدات ذات مستوى أعلى داخل `app`
+
+تخزّن هذه الاستراتيجية كل شيفرة التطبيق في مجلدات مشتركة في **جذر المجلد `app`**.
+
+<Image
+  alt="مثال على بنية مجلدات مع ملفات المشروع داخل app"
+  srcLight="/docs/light/project-organization-app-root.png"
+  srcDark="/docs/dark/project-organization-app-root.png"
+  width="1600"
+  height="849"
+/>
+
+### تقسيم ملفات المشروع بحسب الميزة أو المسار
+
+تخزّن هذه الاستراتيجية شيفرة التطبيق المشتركة على مستوى التطبيق كله في جذر المجلد `app` و**تقسّم** الشيفرة الأكثر تخصصًا على مقاطع المسار التي تستخدمها.
+
+<Image
+  alt="مثال على بنية مجلدات مع ملفات المشروع مقسّمة بحسب الميزة أو المسار"
+  srcLight="/docs/light/project-organization-app-root-split.png"
+  srcDark="/docs/dark/project-organization-app-root-split.png"
+  width="1600"
+  height="1011"
+/>
+
+### تنظيم المسارات دون التأثير في مسار عنوان URL
+
+لتنظيم المسارات دون التأثير في عنوان URL، أنشئ مجموعة تجمع المسارات المترابطة معًا. تُحذف المجلدات الموضوعة بين قوسين من عنوان URL (مثل `(marketing)` أو `(shop)`).
+
+<Image
+  alt="تنظيم المسارات باستخدام مجموعات المسارات"
+  srcLight="/docs/light/route-group-organisation.png"
+  srcDark="/docs/dark/route-group-organisation.png"
+  width="1600"
+  height="930"
+/>
+
+مع أن المسارات داخل `(marketing)` و`(shop)` تتشارك التسلسل الهرمي نفسه لعنوان URL، يمكنك إنشاء تخطيط مختلف لكل مجموعة بإضافة ملف `layout.js` داخل مجلداتها. وتتداخل هذه التخطيطات داخل تخطيط التطبيق الحالي.
+
+<Image
+  alt="مجموعات المسارات مع تخطيطات متعددة"
+  srcLight="/docs/light/route-group-multiple-layouts.png"
+  srcDark="/docs/dark/route-group-multiple-layouts.png"
+  width="1600"
+  height="768"
+/>
+
+### إدراج مقاطع محددة في تخطيط
+
+لإدراج مسارات محددة في تخطيط، أنشئ مجموعة مسارات جديدة (مثل `(shop)`) وانقل المسارات التي تتشارك التخطيط نفسه إلى المجموعة (مثل `account` و`cart`). أما المسارات خارج المجموعة فلن تتشارك التخطيط (مثل `checkout`).
+
+<Image
+  alt="مجموعات المسارات مع تخطيطات اختيارية الانضمام"
+  srcLight="/docs/light/route-group-opt-in-layouts.png"
+  srcDark="/docs/dark/route-group-opt-in-layouts.png"
+  width="1600"
+  height="930"
+/>
+
+### تطبيق هياكل التحميل المؤقتة على مسار محدد
+
+لتطبيق [هيكل تحميل مؤقت (loading skeleton)](/docs/app/api-reference/file-conventions/loading) عبر ملف `loading.js` على مسار محدد، أنشئ مجموعة مسارات جديدة (مثل `/(overview)`) ثم انقل الملف `loading.tsx` إلى داخل مجموعة المسارات هذه.
+
+<Image
+  alt="بنية مجلدات تُظهر ملفي loading.tsx وpage.tsx داخل مجموعة المسارات"
+  srcLight="/docs/light/route-group-loading.png"
+  srcDark="/docs/dark/route-group-loading.png"
+  width="1600"
+  height="444"
+/>
+
+الآن سيُطبَّق الملف `loading.tsx` على صفحة dashboard → overview فقط بدلًا من جميع صفحات dashboard، ودون التأثير في بنية مسار عنوان URL.
+
+### إنشاء عدة تخطيطات جذرية
+
+لإنشاء عدة [تخطيطات جذرية](/docs/app/api-reference/file-conventions/layout#root-layout)، احذف الملف `layout.js` ذا المستوى الأعلى، وأضف ملف `layout.js` داخل كل مجموعة مسارات. يفيد ذلك في تقسيم التطبيق إلى أقسام تختلف واجهتها أو تجربتها اختلافًا كاملًا. ويجب إضافة الوسمين `<html>` و`<body>` إلى كل تخطيط جذر.
+
+<Image
+  alt="مجموعات المسارات مع عدة تخطيطات جذرية"
+  srcLight="/docs/light/route-group-multiple-root-layouts.png"
+  srcDark="/docs/dark/route-group-multiple-root-layouts.png"
+  width="1600"
+  height="687"
+/>
+
+في المثال أعلاه، لكل من `(marketing)` و`(shop)` تخطيطه الجذر الخاص.
+
+</AppOnly>

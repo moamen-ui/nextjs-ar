@@ -1,0 +1,406 @@
+---
+title: next/dynamic
+description: مرجع API للدالة next/dynamic، التي تحمّل مكوّنًا تحميلًا كسولًا باستخدام استيراد ديناميكي.
+related:
+  title: الخطوات التالية
+  description: تعرّف على متى تحمّل مكوّنًا تحميلًا كسولًا، وكيف تحمّله أو تحمّله مسبقًا تبعًا لتفاعل المستخدم.
+  links:
+    - app/guides/lazy-loading
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+تُرجع الدالة `dynamic` من `next/dynamic` مكوّنًا يحمّل شيفرته باستخدام [`import()`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Operators/import) ديناميكي في أول مرة يُصيَّر فيها. استخدمها لتحميل مكوّن تحميلًا كسولًا، بحيث تنفصل شيفرة JavaScript الخاصة به عن بقية المسار.
+
+<AppOnly>
+
+```tsx filename="app/page.tsx" highlight={3,5} switcher
+'use client'
+
+import dynamic from 'next/dynamic'
+
+const Chart = dynamic(() => import('../components/chart'))
+
+export default function Page() {
+  return <Chart />
+}
+```
+
+```jsx filename="app/page.js" highlight={3,5} switcher
+'use client'
+
+import dynamic from 'next/dynamic'
+
+const Chart = dynamic(() => import('../components/chart'))
+
+export default function Page() {
+  return <Chart />
+}
+```
+
+لتحديد المكوّنات التي ينبغي تحميلها تحميلًا كسولًا، راجع [دليل التحميل الكسول](/docs/app/guides/lazy-loading).
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="pages/index.tsx" highlight={1,3} switcher
+import dynamic from 'next/dynamic'
+
+const Chart = dynamic(() => import('../components/chart'))
+
+export default function Page() {
+  return <Chart />
+}
+```
+
+```jsx filename="pages/index.js" highlight={1,3} switcher
+import dynamic from 'next/dynamic'
+
+const Chart = dynamic(() => import('../components/chart'))
+
+export default function Page() {
+  return <Chart />
+}
+```
+
+لتحديد المكوّنات التي ينبغي تحميلها تحميلًا كسولًا، راجع [دليل التحميل الكسول](/docs/pages/guides/lazy-loading).
+
+</PagesOnly>
+
+## المرجع
+
+```tsx
+const Component = dynamic(loader, options)
+```
+
+### المعاملات
+
+| المعامل   | النوع                                                | مطلوب | الوصف                                                  |
+| --------- | ---------------------------------------------------- | ----- | ------------------------------------------------------ |
+| `loader`  | `() => Promise<Component \| { default: Component }>` | نعم   | دالة تُرجع `import()` للمكوّن.                         |
+| `options` | كائن                                                 | -     | راجع [الخيارات](#options).                             |
+
+#### `loader`
+
+دالة تستدعي `import()` وتُرجع الوعد (Promise) الخاص بها. يُحَلّ هذا الوعد إلى وحدة (module) يكون تصديرها `default` مكوّنًا، أو إلى مكوّن. ولتحميل تصدير مُسمّى (named export)، راجع [استيراد تصدير مُسمّى](#importing-a-named-export).
+
+> **معلومة مفيدة**:
+>
+> - استدعِ `dynamic()` في المستوى الأعلى من الوحدة، خارج أي مكوّن.
+> - اكتب `import()` داخل الاستدعاء `dynamic()`، مع كتابة المسار على هيئة قيمة نصية حرفية (string literal). يقرأ Next.js المسار وقت البناء ليحمّل شيفرة المكوّن مسبقًا وليطبّق [`ssr: false`](#ssr).
+> - اكتب `options` على هيئة كائن حرفي (object literal) في الاستدعاء. راجع [`next/dynamic` options must be an object literal](/docs/messages/invalid-dynamic-options-type).
+
+### الخيارات
+
+| الخيار                | النوع     | الافتراضي | الوصف                                                           |
+| --------------------- | --------- | --------- | --------------------------------------------------------------- |
+| [`loading`](#loading) | مكوّن     | -         | مكوّن يُصيَّر أثناء تحميل الشيفرة.                              |
+| [`ssr`](#ssr)         | `boolean` | `true`    | اضبطه على `false` لاستبعاد المكوّن من التصيير على الخادم.       |
+
+#### `loading`
+
+مكوّن يُصيَّر أثناء تحميل الشيفرة.
+
+<AppOnly>
+
+```tsx filename="app/page.tsx" highlight={6} switcher
+'use client'
+
+import dynamic from 'next/dynamic'
+
+const Chart = dynamic(() => import('../components/chart'), {
+  loading: () => <p>Loading...</p>,
+})
+```
+
+```jsx filename="app/page.js" highlight={6} switcher
+'use client'
+
+import dynamic from 'next/dynamic'
+
+const Chart = dynamic(() => import('../components/chart'), {
+  loading: () => <p>Loading...</p>,
+})
+```
+
+عند ضبط `loading`، يصيّر `next/dynamic` حدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) خاصًا به حول المكوّن ويستخدم `loading` محتوى بديلًا (fallback). راجع [حدّ Suspense](#suspense-boundary).
+
+لا يتلقى المكوّن `loading` حالة التحميل. فخصائصه (props) دائمًا هي `isLoading: true` و`pastDelay: true` و`error: null`. أما التحميل الفاشل فيذهب إلى حدّ خطأ (error boundary) بدلًا من ذلك. راجع [الأخطاء](#errors).
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="pages/index.tsx" highlight={4} switcher
+import dynamic from 'next/dynamic'
+
+const Chart = dynamic(() => import('../components/chart'), {
+  loading: () => <p>Loading...</p>,
+})
+```
+
+```jsx filename="pages/index.js" highlight={4} switcher
+import dynamic from 'next/dynamic'
+
+const Chart = dynamic(() => import('../components/chart'), {
+  loading: () => <p>Loading...</p>,
+})
+```
+
+يتلقى المكوّن `loading` الخصائص التالية:
+
+| الخاصية     | النوع           | الوصف                                                   |
+| ----------- | --------------- | ------------------------------------------------------- |
+| `isLoading` | `boolean`       | تكون `true` أثناء تحميل الشيفرة.                        |
+| `pastDelay` | `boolean`       | تصبح `true` بعد أن تظل الشيفرة قيد التحميل مدة 200 مللي ثانية.       |
+| `timedOut`  | `boolean`       | تكون `false`. لا يضبط Next.js مهلة زمنية للمحمِّل.      |
+| `error`     | `Error \| null` | الخطأ الصادر من `loader`، أو `null`.                    |
+| `retry`     | `() => void`    | تستدعي `loader` مرة أخرى. لا تُمرَّر على الخادم.        |
+
+عندما يفشل `loader`، يستمر Next.js في تصيير المكوّن `loading` مع ضبط `error`. استخدم `retry` لتحميل الشيفرة مرة أخرى:
+
+```tsx filename="pages/index.tsx" highlight={4,5} switcher
+import dynamic from 'next/dynamic'
+
+const Chart = dynamic(() => import('../components/chart'), {
+  loading: ({ error, retry }) =>
+    error ? <button onClick={retry}>Try again</button> : <p>Loading...</p>,
+})
+```
+
+```jsx filename="pages/index.js" highlight={4,5} switcher
+import dynamic from 'next/dynamic'
+
+const Chart = dynamic(() => import('../components/chart'), {
+  loading: ({ error, retry }) =>
+    error ? <button onClick={retry}>Try again</button> : <p>Loading...</p>,
+})
+```
+
+بدون `loading`، لا يُصيَّر شيء مكان المكوّن أثناء تحميل الشيفرة. وفي بيئة الإنتاج، لا يُصيَّر شيء أيضًا عندما يفشل التحميل.
+
+</PagesOnly>
+
+#### `ssr`
+
+اضبط `ssr` على `false` لتصيير المكوّن في المتصفح فقط. يصيّر الخادم المكوّن [`loading`](#loading) مكانه، أو لا يصيّر شيئًا إذا لم يُضبط `loading`.
+
+<AppOnly>
+
+```tsx filename="app/page.tsx" highlight={6} switcher
+'use client'
+
+import dynamic from 'next/dynamic'
+
+const MapView = dynamic(() => import('../components/map'), {
+  ssr: false,
+})
+```
+
+```jsx filename="app/page.js" highlight={6} switcher
+'use client'
+
+import dynamic from 'next/dynamic'
+
+const MapView = dynamic(() => import('../components/map'), {
+  ssr: false,
+})
+```
+
+مع `ssr: false`، لا يصيّر الخادم المكوّن ولا يستورد وحدته. وبذلك يمكن بناء الوحدة التي تقرأ `window` أو `document` عند استيرادها، ويمكن عرضها مسبقًا.
+
+> **معلومة مفيدة**:
+>
+> - استخدم `ssr: false` في [مكوّن عميل](/docs/app/api-reference/directives/use-client). أما في مكوّن خادم فيفشل البناء بالرسالة `` `ssr: false` is not allowed with `next/dynamic` in Server Components ``.
+> - اكتب `ssr: false` على هيئة قيمة حرفية في الاستدعاء `dynamic()`. يقرأها Next.js وقت البناء.
+> - مع `ssr: false`، يصيّر `next/dynamic` حدّ `<Suspense>` خاصًا به حول المكوّن. راجع [حدّ Suspense](#suspense-boundary).
+> - المكوّن الذي يُصيَّر لأول مرة بعد تفاعل، مثل نافذة منبثقة تُفتح بنقرة، ليس جزءًا من التصيير على الخادم ولا يحتاج إلى `ssr: false`. راجع [التحميل عند التفاعل](/docs/app/guides/lazy-loading#loading-on-interaction).
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="pages/index.tsx" highlight={4} switcher
+import dynamic from 'next/dynamic'
+
+const MapView = dynamic(() => import('../components/map'), {
+  ssr: false,
+})
+```
+
+```jsx filename="pages/index.js" highlight={4} switcher
+import dynamic from 'next/dynamic'
+
+const MapView = dynamic(() => import('../components/map'), {
+  ssr: false,
+})
+```
+
+</PagesOnly>
+
+### القيمة المُرجعة
+
+مكوّن React يقبل خصائص المكوّن المحمَّل ويمررها إليه.
+
+<AppOnly>
+
+يُربط المرجع (`ref`) الممرَّر إلى المكوّن المُرجَع بالمكوّن المحمَّل.
+
+</AppOnly>
+
+<PagesOnly>
+
+لا يصل المرجع (`ref`) الممرَّر إلى المكوّن المُرجَع إلى المكوّن المحمَّل. بل يتلقى المرجع كائنًا فيه الدالة `retry`، التي تستدعي `loader` مرة أخرى.
+
+</PagesOnly>
+
+#### `preload()`
+
+يحتوي المكوّن المُرجَع على الدالة `preload()` التي تبدأ تحميل الشيفرة دون تصيير المكوّن.
+
+```tsx
+const Chart = dynamic(() => import('../components/chart'))
+
+Chart.preload()
+```
+
+| الدالة      | القيمة المُرجعة | الوصف                                                                       |
+| ----------- | --------------- | --------------------------------------------------------------------------- |
+| `preload()` | `Promise<void>` | يُحَلّ عندما تُحمَّل الشيفرة. ويُرفض بالخطأ الصادر من `loader`.             |
+
+- يؤدي استدعاء `preload()` أكثر من مرة، أو تصيير المكوّن بعد ذلك، إلى إعادة استخدام التحميل نفسه، حتى لو كان تحميلًا فاشلًا.
+- مع `ssr: false`، يُحَلّ استدعاء `preload()` على الخادم دون تحميل الوحدة.
+
+<AppOnly>
+
+يمكن للمكوّن المحمَّل مسبقًا أن يُعلَّق (suspend) عند تصييره لأول مرة. فإذا ضبط المكوّن `loading` أو `ssr: false` وكانت شيفرته قد حُمِّلت بالفعل، فصيّره من داخل [انتقال (Transition)](https://react.dev/reference/react/useTransition) ليعرضه React دون المحتوى البديل. راجع [التحميل المسبق قبل التفاعل](/docs/app/guides/lazy-loading#preloading-before-interaction).
+
+</AppOnly>
+
+<PagesOnly>
+
+بعد أن يُحَلّ الوعد، يُصيَّر المكوّن دون إظهار `loading`. راجع [التحميل المسبق لمكوّن](/docs/pages/guides/lazy-loading#preloading-a-component).
+
+</PagesOnly>
+
+<AppOnly>
+
+## السلوك
+
+### حدّ Suspense
+
+في App Router، يعمل `next/dynamic` مثل [`React.lazy`](https://react.dev/reference/react/lazy) مع حدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) اختياري.
+
+| الخيارات                   | الحدّ الذي يصيّره `next/dynamic` | أثناء تحميل الشيفرة على العميل                                                                  |
+| -------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| لا شيء                     | لا                               | يعرض أقرب حدّ `<Suspense>` أعلاه محتواه البديل، ما لم يكن التصيير انتقالًا (Transition).        |
+| `loading`                  | نعم                              | يُصيَّر `loading` مكان المكوّن.                                                                 |
+| `ssr: false`               | نعم                              | لا يُصيَّر شيء مكان المكوّن.                                                                    |
+| `ssr: false` و`loading`    | نعم                              | يُصيَّر `loading` مكان المكوّن.                                                                 |
+
+عندما يعرض الحدّ محتواه البديل، يُظهر React المكوّن مع الدفعة التالية من المحتوى المعلَّق، وقد يكون ذلك بعد اللحظة التي تنتهي فيها الشيفرة من التحميل. راجع [محاذير Suspense](https://react.dev/reference/react/Suspense#caveats).
+
+للإبقاء على واجهة المستخدم الحالية على الشاشة بدلًا من المحتوى البديل، لا تضبط أيًّا من الخيارين وصيّر المكوّن من داخل [انتقال (Transition)](https://react.dev/reference/react/useTransition). راجع [التحميل عند التفاعل](/docs/app/guides/lazy-loading#loading-on-interaction).
+
+### العرض المسبق
+
+مع الخيارات الافتراضية، يعرض Next.js المكوّن مسبقًا ضمن HTML ويحمّل شيفرة JavaScript الخاصة به مسبقًا، فيبدأ المتصفح التنزيل قبل الترطيب (hydration). أما `React.lazy` بدون `next/dynamic` فلا يضيف التحميل المسبق.
+
+مع `ssr: false`، يحتوي HTML على المكوّن `loading`، أو لا يحتوي على شيء في مكانه.
+
+### الأخطاء
+
+عندما يفشل `loader`، يذهب الخطأ إلى أقرب [حدّ خطأ (error boundary)](/docs/app/api-reference/file-conventions/error). ولا يتلقى المكوّن `loading` الخطأ.
+
+</AppOnly>
+
+<PagesOnly>
+
+## السلوك
+
+### حالة التحميل
+
+في Pages Router، يتتبع المكوّن المُرجَع التحميل بنفسه ويصيّر `loading` إلى أن تصبح الشيفرة جاهزة.
+
+### التصيير على الخادم
+
+مع الخيارات الافتراضية، يكون المكوّن جزءًا من HTML المصيَّر على الخادم.
+
+مع `ssr: false`، يحتوي HTML على المكوّن `loading`، أو لا يحتوي على شيء في مكانه.
+
+### الأخطاء
+
+عندما يفشل `loader`، يصيّر Next.js المكوّن `loading` مع ضبط الخاصية `error`. ولا يذهب الخطأ إلى حدّ خطأ (error boundary).
+
+</PagesOnly>
+
+## أمثلة
+
+### استيراد تصدير مُسمّى
+
+أرجع المكوّن من الوعد الذي يُرجعه `import()`:
+
+<AppOnly>
+
+```tsx filename="components/hello.tsx" switcher
+'use client'
+
+export function Hello() {
+  return <p>Hello!</p>
+}
+```
+
+```jsx filename="components/hello.js" switcher
+'use client'
+
+export function Hello() {
+  return <p>Hello!</p>
+}
+```
+
+```tsx filename="app/page.tsx" switcher
+import dynamic from 'next/dynamic'
+
+const Hello = dynamic(() =>
+  import('../components/hello').then((mod) => mod.Hello)
+)
+```
+
+```jsx filename="app/page.js" switcher
+import dynamic from 'next/dynamic'
+
+const Hello = dynamic(() =>
+  import('../components/hello').then((mod) => mod.Hello)
+)
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="pages/index.tsx" switcher
+import dynamic from 'next/dynamic'
+
+const Hello = dynamic(() =>
+  import('../components/hello').then((mod) => mod.Hello)
+)
+```
+
+```jsx filename="pages/index.js" switcher
+import dynamic from 'next/dynamic'
+
+const Hello = dynamic(() =>
+  import('../components/hello').then((mod) => mod.Hello)
+)
+```
+
+</PagesOnly>
+
+<AppOnly>
+
+### التحميل والتحميل المسبق المرتبطان بالتفاعل
+
+راجع [التحميل عند التفاعل](/docs/app/guides/lazy-loading#loading-on-interaction) و[التحميل المسبق قبل التفاعل](/docs/app/guides/lazy-loading#preloading-before-interaction) في دليل التحميل الكسول.
+
+</AppOnly>

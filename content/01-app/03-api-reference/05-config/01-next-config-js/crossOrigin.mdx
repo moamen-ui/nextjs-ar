@@ -1,0 +1,19 @@
+---
+title: crossOrigin
+description: استخدم الخيار `crossOrigin` لإضافة السمة crossOrigin إلى وسوم `script` التي يولّدها `next/script`.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+استخدم الخيار `crossOrigin` لإضافة [السمة `crossOrigin`](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/crossorigin) إلى جميع وسوم `<script>` التي يولّدها <AppOnly>المكوّن [`next/script`](/docs/app/guides/scripts)</AppOnly> <PagesOnly>المكوّنان [`next/script`](/docs/pages/guides/scripts) و[`next/head`](/docs/pages/api-reference/components/head)</PagesOnly>، وتحديد كيفية معالجة الطلبات عبر الأصول المختلفة (cross-origin).
+
+```js filename="next.config.js"
+module.exports = {
+  crossOrigin: 'anonymous',
+}
+```
+
+## الخيارات
+
+- `'anonymous'`: يضيف السمة [`crossOrigin="anonymous"`](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/crossorigin#anonymous).
+- `'use-credentials'`: يضيف السمة [`crossOrigin="use-credentials"`](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/crossorigin#use-credentials).

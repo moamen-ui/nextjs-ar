@@ -1,0 +1,1779 @@
+---
+title: كيف تنفّذ المصادقة في Next.js
+nav_title: المصادقة
+description: تعرّف على كيفية تنفيذ المصادقة في تطبيق Next.js الخاص بك.
+---
+
+فهم المصادقة أمر أساسي لحماية بيانات تطبيقك. ستوجّهك هذه الصفحة إلى ميزات React وNext.js التي يمكنك استخدامها لتنفيذ المصادقة.
+
+قبل البدء، من المفيد تقسيم العملية إلى ثلاثة مفاهيم:
+
+1. **[المصادقة (Authentication)](#authentication)**: تتحقق من أن المستخدم هو فعلًا من يدّعي أن يكون. وتتطلب منه إثبات هويته بشيء يملكه، مثل اسم المستخدم وكلمة المرور.
+2. **[إدارة الجلسات (Session Management)](#session-management)**: تتتبّع حالة مصادقة المستخدم عبر الطلبات.
+3. **[التفويض (Authorization)](#authorization)**: يحدّد المسارات والبيانات التي يمكن للمستخدم الوصول إليها.
+
+يوضح هذا المخطط تدفق المصادقة باستخدام ميزات React وNext.js:
+
+<Image
+  alt="مخطط يوضح تدفق المصادقة باستخدام ميزات React وNext.js"
+  srcLight="/docs/light/authentication-overview-new.png"
+  srcDark="/docs/dark/authentication-overview-new.png"
+  width="1600"
+  height="1383"
+/>
+
+تستعرض الأمثلة في هذه الصفحة مصادقة أساسية باسم المستخدم وكلمة المرور لأغراض تعليمية. ورغم أنه يمكنك تنفيذ حل مصادقة مخصص، فإننا نوصي باستخدام مكتبة مصادقة لزيادة الأمان وتبسيط العمل. توفّر هذه المكتبات حلولًا مدمجة للمصادقة وإدارة الجلسات والتفويض، إضافةً إلى ميزات أخرى مثل تسجيل الدخول عبر الحسابات الاجتماعية، والمصادقة متعددة العوامل، والتحكم في الوصول المبني على الأدوار. يمكنك الاطلاع على قائمة بها في قسم [مكتبات المصادقة](#auth-libraries).
+
+> **معلومة مفيدة**: عند تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، تخضع قراءة الجلسة وتخزين بيانات كل مستخدم مؤقتًا لقواعد محددة. راجع [المصادقة مع Cache Components](/docs/app/guides/authentication-with-cache-components).
+
+## المصادقة
+
+<AppOnly>
+
+### وظيفة إنشاء الحساب وتسجيل الدخول
+
+يمكنك استخدام العنصر [`<form>`](https://react.dev/reference/react-dom/components/form) مع [إجراءات الخادم (Server Actions)](/docs/app/getting-started/mutating-data) في React و`useActionState` لالتقاط بيانات اعتماد المستخدم، والتحقق من حقول النموذج، واستدعاء واجهة API الخاصة بمزوّد المصادقة لديك أو قاعدة بياناتك.
+
+وبما أن إجراءات الخادم تُنفَّذ دائمًا على الخادم، فإنها توفّر بيئة آمنة للتعامل مع منطق المصادقة.
+
+فيما يلي خطوات تنفيذ وظيفة إنشاء الحساب/تسجيل الدخول:
+
+#### 1. التقاط بيانات اعتماد المستخدم
+
+لالتقاط بيانات اعتماد المستخدم، أنشئ نموذجًا يستدعي إجراء خادم عند الإرسال. مثلًا، نموذج إنشاء حساب يقبل اسم المستخدم وبريده الإلكتروني وكلمة المرور:
+
+```tsx filename="app/ui/signup-form.tsx" switcher
+import { signup } from '@/app/actions/auth'
+
+export function SignupForm() {
+  return (
+    <form action={signup}>
+      <div>
+        <label htmlFor="name">Name</label>
+        <input id="name" name="name" placeholder="Name" />
+      </div>
+      <div>
+        <label htmlFor="email">Email</label>
+        <input id="email" name="email" type="email" placeholder="Email" />
+      </div>
+      <div>
+        <label htmlFor="password">Password</label>
+        <input id="password" name="password" type="password" />
+      </div>
+      <button type="submit">Sign Up</button>
+    </form>
+  )
+}
+```
+
+```jsx filename="app/ui/signup-form.js" switcher
+import { signup } from '@/app/actions/auth'
+
+export function SignupForm() {
+  return (
+    <form action={signup}>
+      <div>
+        <label htmlFor="name">Name</label>
+        <input id="name" name="name" placeholder="Name" />
+      </div>
+      <div>
+        <label htmlFor="email">Email</label>
+        <input id="email" name="email" type="email" placeholder="Email" />
+      </div>
+      <div>
+        <label htmlFor="password">Password</label>
+        <input id="password" name="password" type="password" />
+      </div>
+      <button type="submit">Sign Up</button>
+    </form>
+  )
+}
+```
+
+```tsx filename="app/actions/auth.ts" switcher
+export async function signup(formData: FormData) {}
+```
+
+```jsx filename="app/actions/auth.js" switcher
+export async function signup(formData) {}
+```
+
+#### 2. التحقق من حقول النموذج على الخادم
+
+استخدم إجراء الخادم للتحقق من حقول النموذج على الخادم. إذا لم يوفّر مزوّد المصادقة لديك التحقق من النماذج، فيمكنك استخدام مكتبة للتحقق من المخططات (schema) مثل [Zod](https://zod.dev/) أو [Valibot](https://valibot.dev/) أو [Yup](https://github.com/jquense/yup).
+
+باستخدام Zod كمثال، يمكنك تعريف مخطط للنموذج مع رسائل خطأ مناسبة:
+
+```ts filename="app/lib/definitions.ts" switcher
+import * as z from 'zod'
+
+export const SignupFormSchema = z.object({
+  name: z
+    .string()
+    .min(2, { error: 'Name must be at least 2 characters long.' })
+    .trim(),
+  email: z.email({ error: 'Please enter a valid email.' }).trim(),
+  password: z
+    .string()
+    .min(8, { error: 'Be at least 8 characters long' })
+    .regex(/[a-zA-Z]/, { error: 'Contain at least one letter.' })
+    .regex(/[0-9]/, { error: 'Contain at least one number.' })
+    .regex(/[^a-zA-Z0-9]/, {
+      error: 'Contain at least one special character.',
+    })
+    .trim(),
+})
+
+export type FormState =
+  | {
+      errors?: {
+        name?: string[]
+        email?: string[]
+        password?: string[]
+      }
+      message?: string
+    }
+  | undefined
+```
+
+```js filename="app/lib/definitions.js" switcher
+import * as z from 'zod'
+
+export const SignupFormSchema = z.object({
+  name: z
+    .string()
+    .min(2, { error: 'Name must be at least 2 characters long.' })
+    .trim(),
+  email: z.email({ error: 'Please enter a valid email.' }).trim(),
+  password: z
+    .string()
+    .min(8, { error: 'Be at least 8 characters long' })
+    .regex(/[a-zA-Z]/, { error: 'Contain at least one letter.' })
+    .regex(/[0-9]/, { error: 'Contain at least one number.' })
+    .regex(/[^a-zA-Z0-9]/, {
+      error: 'Contain at least one special character.',
+    })
+    .trim(),
+})
+```
+
+ولتجنّب استدعاءات غير ضرورية لواجهة API الخاصة بمزوّد المصادقة أو لقاعدة بياناتك، يمكنك استخدام `return` مبكرًا في إجراء الخادم إذا كان أيٌّ من حقول النموذج لا يطابق المخطط المعرَّف.
+
+```ts filename="app/actions/auth.ts" switcher
+import { SignupFormSchema, FormState } from '@/app/lib/definitions'
+
+export async function signup(state: FormState, formData: FormData) {
+  // Validate form fields
+  const validatedFields = SignupFormSchema.safeParse({
+    name: formData.get('name'),
+    email: formData.get('email'),
+    password: formData.get('password'),
+  })
+
+  // If any form fields are invalid, return early
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+    }
+  }
+
+  // Call the provider or db to create a user...
+}
+```
+
+```js filename="app/actions/auth.js" switcher
+import { SignupFormSchema } from '@/app/lib/definitions'
+
+export async function signup(state, formData) {
+  // Validate form fields
+  const validatedFields = SignupFormSchema.safeParse({
+    name: formData.get('name'),
+    email: formData.get('email'),
+    password: formData.get('password'),
+  })
+
+  // If any form fields are invalid, return early
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+    }
+  }
+
+  // Call the provider or db to create a user...
+}
+```
+
+وفي `<SignupForm />`، يمكنك استخدام الخطّاف (Hook) `useActionState` في React لعرض أخطاء التحقق أثناء إرسال النموذج:
+
+```tsx filename="app/ui/signup-form.tsx" switcher highlight={7,15,21,27-36}
+'use client'
+
+import { signup } from '@/app/actions/auth'
+import { useActionState } from 'react'
+
+export default function SignupForm() {
+  const [state, action, pending] = useActionState(signup, undefined)
+
+  return (
+    <form action={action}>
+      <div>
+        <label htmlFor="name">Name</label>
+        <input id="name" name="name" placeholder="Name" />
+      </div>
+      {state?.errors?.name && <p>{state.errors.name}</p>}
+
+      <div>
+        <label htmlFor="email">Email</label>
+        <input id="email" name="email" placeholder="Email" />
+      </div>
+      {state?.errors?.email && <p>{state.errors.email}</p>}
+
+      <div>
+        <label htmlFor="password">Password</label>
+        <input id="password" name="password" type="password" />
+      </div>
+      {state?.errors?.password && (
+        <div>
+          <p>Password must:</p>
+          <ul>
+            {state.errors.password.map((error) => (
+              <li key={error}>- {error}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <button disabled={pending} type="submit">
+        Sign Up
+      </button>
+    </form>
+  )
+}
+```
+
+```jsx filename="app/ui/signup-form.js" switcher highlight={7,15,21,27-36}
+'use client'
+
+import { signup } from '@/app/actions/auth'
+import { useActionState } from 'react'
+
+export default function SignupForm() {
+  const [state, action, pending] = useActionState(signup, undefined)
+
+  return (
+    <form action={action}>
+      <div>
+        <label htmlFor="name">Name</label>
+        <input id="name" name="name" placeholder="Name" />
+      </div>
+      {state?.errors?.name && <p>{state.errors.name}</p>}
+
+      <div>
+        <label htmlFor="email">Email</label>
+        <input id="email" name="email" placeholder="Email" />
+      </div>
+      {state?.errors?.email && <p>{state.errors.email}</p>}
+
+      <div>
+        <label htmlFor="password">Password</label>
+        <input id="password" name="password" type="password" />
+      </div>
+      {state?.errors?.password && (
+        <div>
+          <p>Password must:</p>
+          <ul>
+            {state.errors.password.map((error) => (
+              <li key={error}>- {error}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <button disabled={pending} type="submit">
+        Sign Up
+      </button>
+    </form>
+  )
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - في React 19، يتضمن `useFormStatus` مفاتيح إضافية في الكائن المُرجَع، مثل data وmethod وaction. وإذا كنت لا تستخدم React 19، فالمفتاح `pending` وحده متاح.
+> - قبل تعديل البيانات، يجب أن تتأكد دائمًا من أن المستخدم مفوَّض أيضًا بتنفيذ الإجراء. راجع [المصادقة والتفويض](#authorization).
+
+#### 3. إنشاء مستخدم أو التحقق من بيانات اعتماده
+
+بعد التحقق من حقول النموذج، يمكنك إنشاء حساب مستخدم جديد أو التحقق من وجود المستخدم عبر استدعاء واجهة API الخاصة بمزوّد المصادقة أو قاعدة بياناتك.
+
+وبمتابعة المثال السابق:
+
+```tsx filename="app/actions/auth.tsx" switcher
+export async function signup(state: FormState, formData: FormData) {
+  // 1. Validate form fields
+  // ...
+
+  // 2. Prepare data for insertion into database
+  const { name, email, password } = validatedFields.data
+  // e.g. Hash the user's password before storing it
+  const hashedPassword = await bcrypt.hash(password, 10)
+
+  // 3. Insert the user into the database or call an Auth Library's API
+  const data = await db
+    .insert(users)
+    .values({
+      name,
+      email,
+      password: hashedPassword,
+    })
+    .returning({ id: users.id })
+
+  const user = data[0]
+
+  if (!user) {
+    return {
+      message: 'An error occurred while creating your account.',
+    }
+  }
+
+  // TODO:
+  // 4. Create user session
+  // 5. Redirect user
+}
+```
+
+```jsx filename="app/actions/auth.js" switcher
+export async function signup(state, formData) {
+  // 1. Validate form fields
+  // ...
+
+  // 2. Prepare data for insertion into database
+  const { name, email, password } = validatedFields.data
+  // e.g. Hash the user's password before storing it
+  const hashedPassword = await bcrypt.hash(password, 10)
+
+  // 3. Insert the user into the database or call an Library API
+  const data = await db
+    .insert(users)
+    .values({
+      name,
+      email,
+      password: hashedPassword,
+    })
+    .returning({ id: users.id })
+
+  const user = data[0]
+
+  if (!user) {
+    return {
+      message: 'An error occurred while creating your account.',
+    }
+  }
+
+  // TODO:
+  // 4. Create user session
+  // 5. Redirect user
+}
+```
+
+بعد إنشاء حساب المستخدم بنجاح أو التحقق من بيانات اعتماده، يمكنك إنشاء جلسة لإدارة حالة مصادقة المستخدم. وبحسب استراتيجية إدارة الجلسات لديك، يمكن تخزين الجلسة في ملف تعريف ارتباط (cookie) أو في قاعدة بيانات، أو في كليهما. تابع إلى قسم [إدارة الجلسات](#session-management) لمعرفة المزيد.
+
+> **نصائح:**
+>
+> - المثال أعلاه مطوَّل لأنه يفصّل خطوات المصادقة لغرض التعليم. وهذا يبيّن أن تنفيذ حلك الآمن الخاص قد يصبح معقدًا بسرعة. فكّر في استخدام [مكتبة مصادقة](#auth-libraries) لتبسيط العملية.
+> - لتحسين تجربة المستخدم، قد ترغب في التحقق من تكرار البريد الإلكتروني أو اسم المستخدم في وقت مبكر من عملية التسجيل. مثلًا، أثناء كتابة المستخدم لاسم المستخدم أو عند فقدان حقل الإدخال للتركيز. يساعد ذلك في تجنّب عمليات إرسال غير ضرورية للنموذج، ويمنح المستخدم استجابة بصرية فورية. ويمكنك تأخير الطلبات (debounce) باستخدام مكتبات مثل [use-debounce](https://www.npmjs.com/package/use-debounce) للتحكم في وتيرة هذه الفحوصات.
+
+</AppOnly>
+
+<PagesOnly>
+
+فيما يلي خطوات تنفيذ نموذج إنشاء حساب و/أو تسجيل دخول:
+
+1. يرسل المستخدم بيانات اعتماده عبر نموذج.
+2. يرسل النموذج طلبًا يعالجه مسار API (API Route).
+3. عند نجاح التحقق، تكتمل العملية، مما يشير إلى نجاح مصادقة المستخدم.
+4. إذا فشل التحقق، تُعرض رسالة خطأ.
+
+لنفترض نموذج تسجيل دخول يمكن للمستخدمين فيه إدخال بيانات اعتمادهم:
+
+```tsx filename="pages/login.tsx" switcher
+import type { SubmitEvent } from 'react'
+import { useRouter } from 'next/router'
+
+export default function LoginPage() {
+  const router = useRouter()
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const formData = new FormData(event.currentTarget)
+    const email = formData.get('email')
+    const password = formData.get('password')
+
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    })
+
+    if (response.ok) {
+      router.push('/profile')
+    } else {
+      // Handle errors
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input type="email" name="email" placeholder="Email" required />
+      <input type="password" name="password" placeholder="Password" required />
+      <button type="submit">Login</button>
+    </form>
+  )
+}
+```
+
+```jsx filename="pages/login.jsx" switcher
+import { useRouter } from 'next/router'
+
+export default function LoginPage() {
+  const router = useRouter()
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+
+    const formData = new FormData(event.currentTarget)
+    const email = formData.get('email')
+    const password = formData.get('password')
+
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    })
+
+    if (response.ok) {
+      router.push('/profile')
+    } else {
+      // Handle errors
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input type="email" name="email" placeholder="Email" required />
+      <input type="password" name="password" placeholder="Password" required />
+      <button type="submit">Login</button>
+    </form>
+  )
+}
+```
+
+يحتوي النموذج أعلاه على حقلَي إدخال لالتقاط البريد الإلكتروني للمستخدم وكلمة المرور. وعند الإرسال، يُشغّل دالة ترسل طلب POST إلى مسار API (`/api/auth/login`).
+
+يمكنك بعد ذلك استدعاء واجهة API الخاصة بمزوّد المصادقة داخل مسار API للتعامل مع المصادقة:
+
+```ts filename="pages/api/auth/login.ts" switcher
+import type { NextApiRequest, NextApiResponse } from 'next'
+import { signIn } from '@/auth'
+
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  try {
+    const { email, password } = req.body
+    await signIn('credentials', { email, password })
+
+    res.status(200).json({ success: true })
+  } catch (error) {
+    if (error.type === 'CredentialsSignin') {
+      res.status(401).json({ error: 'Invalid credentials.' })
+    } else {
+      res.status(500).json({ error: 'Something went wrong.' })
+    }
+  }
+}
+```
+
+```js filename="pages/api/auth/login.js" switcher
+import { signIn } from '@/auth'
+
+export default async function handler(req, res) {
+  try {
+    const { email, password } = req.body
+    await signIn('credentials', { email, password })
+
+    res.status(200).json({ success: true })
+  } catch (error) {
+    if (error.type === 'CredentialsSignin') {
+      res.status(401).json({ error: 'Invalid credentials.' })
+    } else {
+      res.status(500).json({ error: 'Something went wrong.' })
+    }
+  }
+}
+```
+
+</PagesOnly>
+
+## إدارة الجلسات
+
+تضمن إدارة الجلسات الحفاظ على حالة مصادقة المستخدم عبر الطلبات. وهي تشمل إنشاء الجلسات أو الرموز (tokens) وتخزينها وتحديثها وحذفها.
+
+هناك نوعان من الجلسات:
+
+1. [**عديمة الحالة (Stateless)**](#stateless-sessions): تُخزَّن بيانات الجلسة (أو الرمز) في ملفات تعريف الارتباط في المتصفح. يُرسَل ملف تعريف الارتباط مع كل طلب، مما يتيح التحقق من الجلسة على الخادم. هذه الطريقة أبسط، لكنها قد تكون أقل أمانًا إذا لم تُنفَّذ بشكل صحيح.
+2. [**قاعدة البيانات (Database)**](#database-sessions): تُخزَّن بيانات الجلسة في قاعدة بيانات، ولا يتلقى متصفح المستخدم سوى معرّف الجلسة المشفّر. هذه الطريقة أكثر أمانًا، لكنها قد تكون معقدة وتستهلك موارد خادم أكثر.
+
+> **معلومة مفيدة**: يمكنك استخدام أي من الطريقتين أو كلتيهما، لكننا نوصي باستخدام مكتبة لإدارة الجلسات مثل [iron-session](https://github.com/vvo/iron-session) أو [Jose](https://github.com/panva/jose).
+
+### الجلسات عديمة الحالة
+
+<AppOnly>
+
+لإنشاء الجلسات عديمة الحالة وإدارتها، هناك بضع خطوات عليك اتباعها:
+
+1. أنشئ مفتاحًا سريًّا يُستخدم لتوقيع الجلسة، وخزّنه كـ[متغير بيئة](/docs/app/guides/environment-variables).
+2. اكتب منطقًا لتشفير بيانات الجلسة وفك تشفيرها باستخدام مكتبة لإدارة الجلسات.
+3. أدِر ملفات تعريف الارتباط باستخدام واجهة [`cookies`](/docs/app/api-reference/functions/cookies) في Next.js.
+
+بالإضافة إلى ما سبق، فكّر في إضافة وظيفة [لتحديث (أو تجديد)](#updating-or-refreshing-sessions) الجلسة عندما يعود المستخدم إلى التطبيق، و[لحذف](#deleting-the-session) الجلسة عندما يسجّل المستخدم خروجه.
+
+> **معلومة مفيدة**: تحقق مما إذا كانت [مكتبة المصادقة](#auth-libraries) لديك تتضمن إدارة الجلسات.
+
+#### 1. إنشاء مفتاح سري
+
+هناك عدة طرق لإنشاء مفتاح سري لتوقيع جلستك. على سبيل المثال، يمكنك اختيار استخدام الأمر `openssl` في الطرفية:
+
+```bash filename="terminal"
+openssl rand -base64 32
+```
+
+يولّد هذا الأمر سلسلة عشوائية من 32 حرفًا يمكنك استخدامها كمفتاح سري وتخزينها في [ملف متغيرات البيئة](/docs/app/guides/environment-variables):
+
+```bash filename=".env"
+SESSION_SECRET=your_secret_key
+```
+
+يمكنك بعد ذلك الإشارة إلى هذا المفتاح في منطق إدارة الجلسات لديك:
+
+```js filename="app/lib/session.js"
+const secretKey = process.env.SESSION_SECRET
+```
+
+#### 2. تشفير الجلسات وفك تشفيرها
+
+بعد ذلك، يمكنك استخدام [مكتبة إدارة الجلسات](#session-management-libraries) المفضّلة لديك لتشفير الجلسات وفك تشفيرها. وبمتابعة المثال السابق، سنستخدم [Jose](https://www.npmjs.com/package/jose) وحزمة [`server-only`](https://www.npmjs.com/package/server-only) من React لضمان تنفيذ منطق إدارة الجلسات على الخادم فقط.
+
+```tsx filename="app/lib/session.ts" switcher
+import 'server-only'
+import { SignJWT, jwtVerify } from 'jose'
+import { SessionPayload } from '@/app/lib/definitions'
+
+const secretKey = process.env.SESSION_SECRET
+const encodedKey = new TextEncoder().encode(secretKey)
+
+export async function encrypt(payload: SessionPayload) {
+  return new SignJWT(payload)
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime('7d')
+    .sign(encodedKey)
+}
+
+export async function decrypt(session: string | undefined = '') {
+  try {
+    const { payload } = await jwtVerify(session, encodedKey, {
+      algorithms: ['HS256'],
+    })
+    return payload
+  } catch (error) {
+    console.log('Failed to verify session')
+  }
+}
+```
+
+```jsx filename="app/lib/session.js" switcher
+import 'server-only'
+import { SignJWT, jwtVerify } from 'jose'
+
+const secretKey = process.env.SESSION_SECRET
+const encodedKey = new TextEncoder().encode(secretKey)
+
+export async function encrypt(payload) {
+  return new SignJWT(payload)
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime('7d')
+    .sign(encodedKey)
+}
+
+export async function decrypt(session) {
+  try {
+    const { payload } = await jwtVerify(session, encodedKey, {
+      algorithms: ['HS256'],
+    })
+    return payload
+  } catch (error) {
+    console.log('Failed to verify session')
+  }
+}
+```
+
+> **نصائح**:
+>
+> - يجب أن تحتوي الحمولة (payload) على **الحد الأدنى** من بيانات المستخدم الفريدة التي ستُستخدم في الطلبات اللاحقة، مثل معرّف المستخدم ودوره وغيرها. ويجب ألا تحتوي على معلومات تعريف شخصية مثل رقم الهاتف أو عنوان البريد الإلكتروني أو معلومات بطاقة الائتمان وغيرها، ولا على بيانات حساسة مثل كلمات المرور.
+
+#### 3. تعيين ملفات تعريف الارتباط (الخيارات الموصى بها)
+
+لتخزين الجلسة في ملف تعريف ارتباط، استخدم واجهة [`cookies`](/docs/app/api-reference/functions/cookies) في Next.js. يجب تعيين ملف تعريف الارتباط على الخادم، وتضمين الخيارات الموصى بها:
+
+- **HttpOnly**: يمنع شيفرة JavaScript في جهة العميل من الوصول إلى ملف تعريف الارتباط.
+- **Secure**: استخدم https لإرسال ملف تعريف الارتباط.
+- **SameSite**: حدّد ما إذا كان يمكن إرسال ملف تعريف الارتباط مع الطلبات عبر المواقع.
+- **Max-Age أو Expires**: احذف ملف تعريف الارتباط بعد فترة معينة.
+- **Path**: حدّد مسار URL الخاص بملف تعريف الارتباط.
+
+يرجى الرجوع إلى [MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies) لمزيد من المعلومات عن كل خيار من هذه الخيارات.
+
+```ts filename="app/lib/session.ts" switcher
+import 'server-only'
+import { cookies } from 'next/headers'
+
+export async function createSession(userId: string) {
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+  const session = await encrypt({ userId, expiresAt })
+  const cookieStore = await cookies()
+
+  cookieStore.set('session', session, {
+    httpOnly: true,
+    secure: true,
+    expires: expiresAt,
+    sameSite: 'lax',
+    path: '/',
+  })
+}
+```
+
+```js filename="app/lib/session.js" switcher
+import 'server-only'
+import { cookies } from 'next/headers'
+
+export async function createSession(userId) {
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+  const session = await encrypt({ userId, expiresAt })
+  const cookieStore = await cookies()
+
+  cookieStore.set('session', session, {
+    httpOnly: true,
+    secure: true,
+    expires: expiresAt,
+    sameSite: 'lax',
+    path: '/',
+  })
+}
+```
+
+وفي إجراء الخادم، يمكنك استدعاء الدالة `createSession()`، واستخدام واجهة [`redirect()`](/docs/app/guides/redirecting) لإعادة توجيه المستخدم إلى الصفحة المناسبة:
+
+```ts filename="app/actions/auth.ts" switcher
+import { redirect } from 'next/navigation'
+import { createSession } from '@/app/lib/session'
+
+export async function signup(state: FormState, formData: FormData) {
+  // Previous steps:
+  // 1. Validate form fields
+  // 2. Prepare data for insertion into database
+  // 3. Insert the user into the database or call an Library API
+
+  // Current steps:
+  // 4. Create user session
+  await createSession(user.id)
+  // 5. Redirect user
+  redirect('/profile')
+}
+```
+
+```js filename="app/actions/auth.js" switcher
+import { redirect } from 'next/navigation'
+import { createSession } from '@/app/lib/session'
+
+export async function signup(state, formData) {
+  // Previous steps:
+  // 1. Validate form fields
+  // 2. Prepare data for insertion into database
+  // 3. Insert the user into the database or call an Library API
+
+  // Current steps:
+  // 4. Create user session
+  await createSession(user.id)
+  // 5. Redirect user
+  redirect('/profile')
+}
+```
+
+> **نصائح**:
+>
+> - **يجب تعيين ملفات تعريف الارتباط على الخادم** لمنع التلاعب بها من جهة العميل.
+> - 🎥 شاهد: تعرّف أكثر على الجلسات عديمة الحالة والمصادقة مع Next.js ← [YouTube (11 دقيقة)](https://www.youtube.com/watch?v=DJvM2lSPn6w).
+
+#### تحديث الجلسات (أو تجديدها)
+
+يمكنك أيضًا تمديد مدة صلاحية الجلسة. ويفيد هذا في إبقاء المستخدم مسجّل الدخول بعد وصوله إلى التطبيق مرة أخرى. على سبيل المثال:
+
+```ts filename="app/lib/session.ts" switcher
+import 'server-only'
+import { cookies } from 'next/headers'
+import { decrypt } from '@/app/lib/session'
+
+export async function updateSession() {
+  const session = (await cookies()).get('session')?.value
+  const payload = await decrypt(session)
+
+  if (!session || !payload) {
+    return null
+  }
+
+  const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+
+  const cookieStore = await cookies()
+  cookieStore.set('session', session, {
+    httpOnly: true,
+    secure: true,
+    expires: expires,
+    sameSite: 'lax',
+    path: '/',
+  })
+}
+```
+
+```js filename="app/lib/session.js" switcher
+import 'server-only'
+import { cookies } from 'next/headers'
+import { decrypt } from '@/app/lib/session'
+
+export async function updateSession() {
+  const cookieStore = await cookies()
+  const session = cookieStore.get('session')?.value
+  const payload = await decrypt(session)
+
+  if (!session || !payload) {
+    return null
+  }
+
+  const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+  cookieStore.set('session', session, {
+    httpOnly: true,
+    secure: true,
+    expires: expires,
+    sameSite: 'lax',
+    path: '/',
+  })
+}
+```
+
+> **نصيحة:** تحقق مما إذا كانت مكتبة المصادقة لديك تدعم رموز التحديث (refresh tokens)، التي يمكن استخدامها لتمديد جلسة المستخدم.
+
+#### حذف الجلسة
+
+لحذف الجلسة، يمكنك حذف ملف تعريف الارتباط:
+
+```ts filename="app/lib/session.ts" switcher
+import 'server-only'
+import { cookies } from 'next/headers'
+
+export async function deleteSession() {
+  const cookieStore = await cookies()
+  cookieStore.delete('session')
+}
+```
+
+```js filename="app/lib/session.js" switcher
+import 'server-only'
+import { cookies } from 'next/headers'
+
+export async function deleteSession() {
+  const cookieStore = await cookies()
+  cookieStore.delete('session')
+}
+```
+
+ثم يمكنك إعادة استخدام الدالة `deleteSession()` في تطبيقك، مثلًا عند تسجيل الخروج:
+
+```ts filename="app/actions/auth.ts" switcher
+import { redirect } from 'next/navigation'
+import { deleteSession } from '@/app/lib/session'
+
+export async function logout() {
+  await deleteSession()
+  redirect('/login')
+}
+```
+
+```js filename="app/actions/auth.js" switcher
+import { redirect } from 'next/navigation'
+import { deleteSession } from '@/app/lib/session'
+
+export async function logout() {
+  await deleteSession()
+  redirect('/login')
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+#### تعيين ملفات تعريف الارتباط وحذفها
+
+يمكنك استخدام [مسارات API](/docs/pages/building-your-application/routing/api-routes) لتعيين الجلسة كملف تعريف ارتباط على الخادم:
+
+```ts filename="pages/api/login.ts" switcher
+import { serialize } from 'cookie'
+import type { NextApiRequest, NextApiResponse } from 'next'
+import { encrypt } from '@/app/lib/session'
+
+export default function handler(req: NextApiRequest, res: NextApiResponse) {
+  const sessionData = req.body
+  const encryptedSessionData = encrypt(sessionData)
+
+  const cookie = serialize('session', encryptedSessionData, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 60 * 60 * 24 * 7, // One week
+    path: '/',
+  })
+  res.setHeader('Set-Cookie', cookie)
+  res.status(200).json({ message: 'Successfully set cookie!' })
+}
+```
+
+```js filename="pages/api/login.js" switcher
+import { serialize } from 'cookie'
+import { encrypt } from '@/app/lib/session'
+
+export default function handler(req, res) {
+  const sessionData = req.body
+  const encryptedSessionData = encrypt(sessionData)
+
+  const cookie = serialize('session', encryptedSessionData, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 60 * 60 * 24 * 7, // One week
+    path: '/',
+  })
+  res.setHeader('Set-Cookie', cookie)
+  res.status(200).json({ message: 'Successfully set cookie!' })
+}
+```
+
+</PagesOnly>
+
+### جلسات قاعدة البيانات
+
+لإنشاء جلسات قاعدة البيانات وإدارتها، ستحتاج إلى اتباع الخطوات التالية:
+
+1. أنشئ جدولًا في قاعدة بياناتك لتخزين الجلسة والبيانات (أو تحقق مما إذا كانت مكتبة المصادقة لديك تتولى ذلك).
+2. نفّذ وظائف إدراج الجلسات وتحديثها وحذفها.
+3. شفّر معرّف الجلسة قبل تخزينه في متصفح المستخدم، وتأكد من بقاء قاعدة البيانات وملف تعريف الارتباط متزامنين (هذا اختياري، لكنه موصى به لفحوصات المصادقة المتفائلة في [Proxy](#optimistic-checks-with-proxy-optional)).
+
+<AppOnly>
+
+على سبيل المثال:
+
+```ts filename="app/lib/session.ts" switcher
+import { cookies } from 'next/headers'
+import { db } from '@/app/lib/db'
+import { encrypt } from '@/app/lib/session'
+
+export async function createSession(id: number) {
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+
+  // 1. Create a session in the database
+  const data = await db
+    .insert(sessions)
+    .values({
+      userId: id,
+      expiresAt,
+    })
+    // Return the session ID
+    .returning({ id: sessions.id })
+
+  const sessionId = data[0].id
+
+  // 2. Encrypt the session ID
+  const session = await encrypt({ sessionId, expiresAt })
+
+  // 3. Store the session in cookies for optimistic auth checks
+  const cookieStore = await cookies()
+  cookieStore.set('session', session, {
+    httpOnly: true,
+    secure: true,
+    expires: expiresAt,
+    sameSite: 'lax',
+    path: '/',
+  })
+}
+```
+
+```js filename="app/lib/session.js" switcher
+import { cookies } from 'next/headers'
+import { db } from '@/app/lib/db'
+import { encrypt } from '@/app/lib/session'
+
+export async function createSession(id) {
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+
+  // 1. Create a session in the database
+  const data = await db
+    .insert(sessions)
+    .values({
+      userId: id,
+      expiresAt,
+    })
+    // Return the session ID
+    .returning({ id: sessions.id })
+
+  const sessionId = data[0].id
+
+  // 2. Encrypt the session ID
+  const session = await encrypt({ sessionId, expiresAt })
+
+  // 3. Store the session in cookies for optimistic auth checks
+  const cookieStore = await cookies()
+  cookieStore.set('session', session, {
+    httpOnly: true,
+    secure: true,
+    expires: expiresAt,
+    sameSite: 'lax',
+    path: '/',
+  })
+}
+```
+
+> **نصائح**:
+>
+> - لتسريع الوصول، يمكنك التفكير في إضافة تخزين مؤقت على الخادم طوال مدة الجلسة. ويمكنك أيضًا إبقاء بيانات الجلسة في قاعدة بياناتك الرئيسية، ودمج طلبات البيانات لتقليل عدد الاستعلامات.
+> - قد تختار استخدام جلسات قاعدة البيانات لحالات استخدام أكثر تقدمًا، مثل تتبّع آخر مرة سجّل فيها المستخدم دخوله، أو عدد الأجهزة النشطة، أو منح المستخدمين القدرة على تسجيل الخروج من جميع الأجهزة.
+
+بعد تنفيذ إدارة الجلسات، ستحتاج إلى إضافة منطق التفويض للتحكم في ما يمكن للمستخدمين الوصول إليه وفعله داخل تطبيقك. تابع إلى قسم [التفويض](#authorization) لمعرفة المزيد.
+
+</AppOnly>
+
+<PagesOnly>
+
+**إنشاء جلسة على الخادم**:
+
+```ts filename="pages/api/create-session.ts" switcher
+import db from '../../lib/db'
+import type { NextApiRequest, NextApiResponse } from 'next'
+
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  try {
+    const user = req.body
+    const sessionId = generateSessionId()
+    await db.insertSession({
+      sessionId,
+      userId: user.id,
+      createdAt: new Date(),
+    })
+
+    res.status(200).json({ sessionId })
+  } catch (error) {
+    res.status(500).json({ error: 'Internal Server Error' })
+  }
+}
+```
+
+```js filename="pages/api/create-session.js" switcher
+import db from '../../lib/db'
+
+export default async function handler(req, res) {
+  try {
+    const user = req.body
+    const sessionId = generateSessionId()
+    await db.insertSession({
+      sessionId,
+      userId: user.id,
+      createdAt: new Date(),
+    })
+
+    res.status(200).json({ sessionId })
+  } catch (error) {
+    res.status(500).json({ error: 'Internal Server Error' })
+  }
+}
+```
+
+</PagesOnly>
+
+## التفويض
+
+بمجرد مصادقة المستخدم وإنشاء الجلسة، يمكنك تنفيذ التفويض للتحكم في ما يمكن للمستخدم الوصول إليه وفعله داخل تطبيقك.
+
+هناك نوعان رئيسيان من فحوصات التفويض:
+
+1. **المتفائل (Optimistic)**: يتحقق مما إذا كان المستخدم مفوَّضًا بالوصول إلى مسار أو تنفيذ إجراء، باستخدام بيانات الجلسة المخزّنة في ملف تعريف الارتباط. وهذه الفحوصات مفيدة للعمليات السريعة، مثل إظهار عناصر واجهة المستخدم أو إخفائها، أو إعادة توجيه المستخدمين بحسب الصلاحيات أو الأدوار.
+2. **الآمن (Secure)**: يتحقق مما إذا كان المستخدم مفوَّضًا بالوصول إلى مسار أو تنفيذ إجراء، باستخدام بيانات الجلسة المخزّنة في قاعدة البيانات. وهذه الفحوصات أكثر أمانًا، وتُستخدم في العمليات التي تتطلب الوصول إلى بيانات أو إجراءات حساسة.
+
+وفي الحالتين، نوصي بما يلي:
+
+- إنشاء [طبقة الوصول إلى البيانات (Data Access Layer)](#creating-a-data-access-layer-dal) لتركيز منطق التفويض لديك في مكان واحد
+- استخدام [كائنات نقل البيانات (DTO)](/docs/app/guides/authentication#using-data-transfer-objects-dto) لإرجاع البيانات الضرورية فقط
+- استخدام [Proxy](#optimistic-checks-with-proxy-optional) اختياريًا لإجراء الفحوصات المتفائلة.
+
+### الفحوصات المتفائلة مع Proxy (اختياري)
+
+هناك بعض الحالات التي قد ترغب فيها في استخدام [Proxy](/docs/app/api-reference/file-conventions/proxy) وإعادة توجيه المستخدمين بحسب الصلاحيات:
+
+- لإجراء الفحوصات المتفائلة. وبما أن Proxy يعمل على كل مسار، فهو طريقة جيدة لتركيز منطق إعادة التوجيه وتصفية المستخدمين غير المفوَّضين مسبقًا.
+- لحماية المسارات الثابتة التي بياناتها مشتركة بين المستخدمين (مثل المحتوى المدفوع).
+
+غير أنه بما أن Proxy يعمل على كل مسار، بما في ذلك المسارات [المجلوبة مسبقًا](/docs/app/getting-started/linking-and-navigating#prefetching)، فمن المهم قراءة الجلسة من ملف تعريف الارتباط فقط (الفحوصات المتفائلة)، وتجنّب فحوصات قاعدة البيانات لمنع مشكلات الأداء.
+
+على سبيل المثال:
+
+```tsx filename="proxy.ts" switcher
+import { NextRequest, NextResponse } from 'next/server'
+import { decrypt } from '@/app/lib/session'
+import { cookies } from 'next/headers'
+
+// 1. Specify protected routes
+const protectedRoutes = ['/dashboard']
+
+export default async function proxy(req: NextRequest) {
+  // 2. Check if the current route is protected
+  const isProtectedRoute = protectedRoutes.includes(req.nextUrl.pathname)
+
+  // 3. Read and verify the session cookie
+  const cookie = (await cookies()).get('session')?.value
+  const session = await decrypt(cookie)
+
+  // 4. Redirect requests to protected routes without a valid session cookie
+  if (isProtectedRoute && !session) {
+    return NextResponse.redirect(new URL('/login', req.nextUrl))
+  }
+
+  return NextResponse.next()
+}
+
+// Routes Proxy should not run on
+export const config = {
+  matcher: ['/((?!api|_next/static|_next/image|.*\\.png$).*)'],
+}
+```
+
+```js filename="proxy.js" switcher
+import { NextResponse } from 'next/server'
+import { decrypt } from '@/app/lib/session'
+import { cookies } from 'next/headers'
+
+// 1. Specify protected routes
+const protectedRoutes = ['/dashboard']
+
+export default async function proxy(req) {
+  // 2. Check if the current route is protected
+  const isProtectedRoute = protectedRoutes.includes(req.nextUrl.pathname)
+
+  // 3. Read and verify the session cookie
+  const cookie = (await cookies()).get('session')?.value
+  const session = await decrypt(cookie)
+
+  // 4. Redirect requests to protected routes without a valid session cookie
+  if (isProtectedRoute && !session) {
+    return NextResponse.redirect(new URL('/login', req.nextUrl))
+  }
+
+  return NextResponse.next()
+}
+
+// Routes Proxy should not run on
+export const config = {
+  matcher: ['/((?!api|_next/static|_next/image|.*\\.png$).*)'],
+}
+```
+
+<AppOnly>
+
+يترك المثال المسار `/login` متاحًا للطلبات التي تحمل ملف تعريف ارتباط للجلسة. فـProxy يقرأ ملف تعريف الارتباط فقط، ومع [جلسات قاعدة البيانات](#database-sessions) قد يبقى ملف تعريف الارتباط صالحًا بعد إلغاء الجلسة في قاعدة البيانات. فلو أعاد Proxy توجيه تلك الطلبات إلى `/dashboard`، وأعادتها [طبقة الوصول إلى البيانات (DAL)](#creating-a-data-access-layer-dal) إلى `/login`، لدخل المتصفح في حلقة بين المسارين. ولإعادة توجيه المستخدمين المسجّلين بعيدًا عن `/login`، تحقق من الجلسة في صفحة تسجيل الدخول باستخدام الدالة `getSession()` من طبقة DAL.
+
+عند مراجعة عمليات إعادة التوجيه الخاصة بالمصادقة، ارسم مخطط تدفق الطلب بنفسك أو اطلب من وكيل البرمجة لديك تتبّعه. تعامل مع كل إعادة توجيه كطلب جديد ولاحظ ما يراه Proxy وطبقة DAL. اطلب `/dashboard` في ثلاث حالات: بلا ملف تعريف ارتباط للجلسة، وجلسة نشطة في قاعدة البيانات، وجلسة ملغاة في قاعدة البيانات مع ملف تعريف ارتباط ما زال صالحًا. يجب أن تنتهي الحالتان الأولى والثالثة عند `/login`، والثانية عند `/dashboard`.
+
+</AppOnly>
+
+ورغم أن Proxy قد يكون مفيدًا للفحوصات الأولية، فلا ينبغي أن يكون خط دفاعك الوحيد لحماية بياناتك. فمعظم الفحوصات الأمنية يجب أن تُجرى بأقرب ما يمكن من مصدر بياناتك، راجع [طبقة الوصول إلى البيانات](#creating-a-data-access-layer-dal) لمزيد من المعلومات.
+
+> **نصائح**:
+>
+> - في Proxy، يمكنك أيضًا قراءة ملفات تعريف الارتباط باستخدام `req.cookies.get('session')?.value`.
+> - يستخدم Proxy بيئة تشغيل Node.js، لذا تحقق من توافق مكتبة المصادقة ومكتبة إدارة الجلسات لديك معها.
+> - يمكنك استخدام الخاصية `matcher` في Proxy لتحديد المسارات التي يجب أن يعمل عليها. ومع ذلك، يوصى في المصادقة بأن يعمل Proxy على جميع المسارات.
+
+<AppOnly>
+
+### إنشاء طبقة الوصول إلى البيانات (DAL)
+
+نوصي بإنشاء DAL لتركيز طلبات البيانات ومنطق التفويض في مكان واحد.
+
+يجب أن تتضمن طبقة DAL دالة تتحقق من جلسة المستخدم أثناء تفاعله مع تطبيقك. وعلى الأقل، يجب أن تتحقق الدالة مما إذا كانت الجلسة صالحة، ثم تعيد التوجيه أو تُرجع معلومات المستخدم اللازمة لتنفيذ الطلبات اللاحقة.
+
+على سبيل المثال، أنشئ ملفًا منفصلًا لطبقة DAL يحتوي على دالتين. تُرجع الدالة `getSession()` الجلسة، أو `null` عندما لا تكون الجلسة صالحة. وتستدعي الدالة `verifySession()` الدالة `getSession()` وتعيد التوجيه إلى `/login` عندما لا توجد جلسة. استخدم واجهة [cache](https://react.dev/reference/react/cache) في React لحفظ القيم المُرجَعة (memoize) أثناء مرحلة تصيير React واحدة:
+
+```tsx filename="app/lib/dal.ts" switcher
+import 'server-only'
+
+import { cache } from 'react'
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { decrypt } from '@/app/lib/session'
+
+export const getSession = cache(async () => {
+  const cookie = (await cookies()).get('session')?.value
+  const session = await decrypt(cookie)
+
+  if (!session?.userId) {
+    return null
+  }
+
+  return { isAuth: true, userId: session.userId }
+})
+
+export const verifySession = cache(async () => {
+  const session = await getSession()
+
+  if (!session) {
+    redirect('/login')
+  }
+
+  return session
+})
+```
+
+```js filename="app/lib/dal.js" switcher
+import 'server-only'
+
+import { cache } from 'react'
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { decrypt } from '@/app/lib/session'
+
+export const getSession = cache(async () => {
+  const cookie = (await cookies()).get('session')?.value
+  const session = await decrypt(cookie)
+
+  if (!session?.userId) {
+    return null
+  }
+
+  return { isAuth: true, userId: session.userId }
+})
+
+export const verifySession = cache(async () => {
+  const session = await getSession()
+
+  if (!session) {
+    redirect('/login')
+  }
+
+  return session
+})
+```
+
+بالنسبة إلى [جلسات قاعدة البيانات](#database-sessions)، يحتوي ملف تعريف الارتباط على معرّف الجلسة فقط. ابحث عن الجلسة في قاعدة البيانات، حتى لا تبقى الجلسة الملغاة أو المنتهية صالحة:
+
+```tsx filename="app/lib/dal.ts" switcher
+export const getSession = cache(async () => {
+  const cookie = (await cookies()).get('session')?.value
+  const payload = await decrypt(cookie)
+
+  if (!payload?.sessionId) {
+    return null
+  }
+
+  // Check that the session exists in the database and has not expired
+  const data = await db.query.sessions.findMany({
+    where: and(
+      eq(sessions.id, payload.sessionId),
+      gt(sessions.expiresAt, new Date())
+    ),
+    columns: {
+      userId: true,
+    },
+  })
+
+  const session = data[0]
+
+  if (!session) {
+    return null
+  }
+
+  return { isAuth: true, userId: session.userId }
+})
+```
+
+```js filename="app/lib/dal.js" switcher
+export const getSession = cache(async () => {
+  const cookie = (await cookies()).get('session')?.value
+  const payload = await decrypt(cookie)
+
+  if (!payload?.sessionId) {
+    return null
+  }
+
+  // Check that the session exists in the database and has not expired
+  const data = await db.query.sessions.findMany({
+    where: and(
+      eq(sessions.id, payload.sessionId),
+      gt(sessions.expiresAt, new Date())
+    ),
+    columns: {
+      userId: true,
+    },
+  })
+
+  const session = data[0]
+
+  if (!session) {
+    return null
+  }
+
+  return { isAuth: true, userId: session.userId }
+})
+```
+
+تبقى الدالة `verifySession()` كما هي.
+
+استدعِ `verifySession()` حيث يجب إرسال المستخدم غير المسجّل إلى `/login`. واستدعِ `getSession()` حيث يقرر المستدعي ما يحدث بعد ذلك، مثل [معالج مسار (Route Handler)](#route-handlers) يُرجع استجابة `401`، أو صفحة تسجيل الدخول. على سبيل المثال، لإعادة توجيه المستخدمين المسجّلين بعيدًا عن `/login`:
+
+```tsx filename="app/login/page.tsx" switcher
+import { redirect } from 'next/navigation'
+import { getSession } from '@/app/lib/dal'
+import { LoginForm } from '@/app/ui/login-form'
+
+export default async function LoginPage() {
+  const session = await getSession()
+
+  if (session) {
+    redirect('/dashboard')
+  }
+
+  return <LoginForm />
+}
+```
+
+```jsx filename="app/login/page.js" switcher
+import { redirect } from 'next/navigation'
+import { getSession } from '@/app/lib/dal'
+import { LoginForm } from '@/app/ui/login-form'
+
+export default async function LoginPage() {
+  const session = await getSession()
+
+  if (session) {
+    redirect('/dashboard')
+  }
+
+  return <LoginForm />
+}
+```
+
+الجلسة المفقودة أو المنتهية أو الملغاة تُرجع `null`، فيُعرض نموذج تسجيل الدخول.
+
+يمكنك بعد ذلك استدعاء الدالة `verifySession()` في طلبات البيانات لديك:
+
+> **معلومة مفيدة**: يزيل [`cache`](https://react.dev/reference/react/cache) في React التكرار ضمن مرحلة تصيير React واحدة. أما إجراءات الخادم ومعالجات المسار فليست جزءًا من مرحلة تصيير، لذلك لا يفعل الغلاف شيئًا وتُنفَّذ الدالة مع كل استدعاء.
+
+```tsx filename="app/lib/dal.ts" switcher
+export const getUser = cache(async () => {
+  const session = await verifySession()
+
+  try {
+    const data = await db.query.users.findMany({
+      where: eq(users.id, session.userId),
+      // Explicitly return the columns you need rather than the whole user object
+      columns: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+      },
+    })
+
+    const user = data[0]
+
+    return user
+  } catch (error) {
+    console.log('Failed to fetch user')
+    return null
+  }
+})
+```
+
+```jsx filename="app/lib/dal.js" switcher
+export const getUser = cache(async () => {
+  const session = await verifySession()
+
+  try {
+    const data = await db.query.users.findMany({
+      where: eq(users.id, session.userId),
+      // Explicitly return the columns you need rather than the whole user object
+      columns: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+      },
+    })
+
+    const user = data[0]
+
+    return user
+  } catch (error) {
+    console.log('Failed to fetch user')
+    return null
+  }
+})
+```
+
+> **نصيحة**:
+>
+> - يمكن استخدام DAL لحماية البيانات المجلوبة وقت الطلب. غير أنه بالنسبة إلى المسارات الثابتة التي بياناتها مشتركة بين المستخدمين، تُجلب البيانات وقت البناء وليس وقت الطلب. استخدم [Proxy](#optimistic-checks-with-proxy-optional) لحماية المسارات الثابتة. يقرأ Proxy ملف تعريف الارتباط فقط، لذلك تحتفظ الجلسة الملغاة في قاعدة البيانات بإمكانية الوصول إلى مسار ثابت حتى ينتهي ملف تعريف الارتباط. أما المحتوى الذي يجب أن يُمنع الوصول إليه بعد إلغاء الجلسة فيحتاج إلى فحص للجلسة وقت الطلب.
+> - قد ترغب في دمج طلبات البيانات المترابطة في صنف (class) JavaScript ينفّذ `verifySession()` قبل أي من دوالّه.
+
+### استخدام كائنات نقل البيانات (DTO)
+
+عند استرجاع البيانات، يُنصح بإرجاع البيانات الضرورية فقط التي سيستخدمها تطبيقك، وليس كائنات كاملة. فمثلًا، إذا كنت تجلب بيانات مستخدم، فقد تُرجع معرّف المستخدم واسمه فقط، بدلًا من كائن المستخدم كاملًا الذي قد يحتوي على كلمات المرور وأرقام الهواتف وغيرها.
+
+ومع ذلك، إذا لم يكن لديك تحكم في بنية البيانات المُرجَعة، أو كنت تعمل في فريق تريد فيه تجنّب تمرير كائنات كاملة إلى العميل، يمكنك استخدام استراتيجيات مثل تحديد الحقول الآمنة للكشف عنها للعميل.
+
+```tsx filename="app/lib/dto.ts" switcher
+import 'server-only'
+import { getUser } from '@/app/lib/dal'
+
+function canSeeUsername(viewer: User) {
+  return true
+}
+
+function canSeePhoneNumber(viewer: User, team: string) {
+  return viewer.isAdmin || team === viewer.team
+}
+
+export async function getProfileDTO(slug: string) {
+  const data = await db.query.users.findMany({
+    where: eq(users.slug, slug),
+    // Return specific columns here
+  })
+  const user = data[0]
+
+  const currentUser = await getUser(user.id)
+
+  // Or return only what's specific to the query here
+  return {
+    username: canSeeUsername(currentUser) ? user.username : null,
+    phonenumber: canSeePhoneNumber(currentUser, user.team)
+      ? user.phonenumber
+      : null,
+  }
+}
+```
+
+```js filename="app/lib/dto.js" switcher
+import 'server-only'
+import { getUser } from '@/app/lib/dal'
+
+function canSeeUsername(viewer) {
+  return true
+}
+
+function canSeePhoneNumber(viewer, team) {
+  return viewer.isAdmin || team === viewer.team
+}
+
+export async function getProfileDTO(slug) {
+  const data = await db.query.users.findMany({
+    where: eq(users.slug, slug),
+    // Return specific columns here
+  })
+  const user = data[0]
+
+  const currentUser = await getUser(user.id)
+
+  // Or return only what's specific to the query here
+  return {
+    username: canSeeUsername(currentUser) ? user.username : null,
+    phonenumber: canSeePhoneNumber(currentUser, user.team)
+      ? user.phonenumber
+      : null,
+  }
+}
+```
+
+بتركيز طلبات البيانات ومنطق التفويض في DAL واستخدام DTO، يمكنك ضمان أن تكون جميع طلبات البيانات آمنة ومتسقة، مما يسهّل صيانتها ومراجعتها وتصحيح أخطائها مع نمو تطبيقك.
+
+> **معلومة مفيدة**:
+>
+> - هناك عدة طرق لتعريف DTO، من استخدام `toJSON()`، إلى دوال منفصلة كما في المثال أعلاه، أو أصناف JS. وبما أن هذه أنماط JavaScript وليست ميزة في React أو Next.js، فنوصي بإجراء بعض البحث لإيجاد أنسب نمط لتطبيقك.
+> - تعرّف أكثر على أفضل ممارسات الأمان في [مقالتنا عن الأمان في Next.js](/blog/security-nextjs-server-components-actions).
+
+### مكوّنات الخادم
+
+تفيد فحوصات المصادقة في [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) في التحكم في الوصول المبني على الأدوار. على سبيل المثال، لتصيير المكوّنات بشكل شرطي بحسب دور المستخدم:
+
+```tsx filename="app/dashboard/page.tsx" switcher
+import { getUser } from '@/app/lib/dal'
+
+export default async function Dashboard() {
+  const user = await getUser()
+
+  if (user?.role === 'admin') {
+    return <AdminDashboard />
+  }
+
+  if (user?.role === 'user') {
+    return <UserDashboard />
+  }
+
+  return <p>You do not have access to this page.</p>
+}
+```
+
+```jsx filename="app/dashboard/page.jsx" switcher
+import { getUser } from '@/app/lib/dal'
+
+export default async function Dashboard() {
+  const user = await getUser()
+
+  if (user?.role === 'admin') {
+    return <AdminDashboard />
+  }
+
+  if (user?.role === 'user') {
+    return <UserDashboard />
+  }
+
+  return <p>You do not have access to this page.</p>
+}
+```
+
+في هذا المثال، تعيد الدالة `getUser()` من DAL توجيه المستخدمين غير المسجّلين إلى `/login`، وتُرجع دور المستخدمين المسجّلين. أما المستخدم المسجّل الذي ليس له دور معروف فيرى رسالة بدلًا من إعادة توجيهه إلى `/login`، لأن صفحة تسجيل الدخول ستعيده إلى لوحة التحكم. يضمن هذا النمط أن يتفاعل كل مستخدم مع المكوّنات المناسبة لدوره فقط.
+
+### التخطيطات وفحوصات المصادقة
+
+بسبب [التصيير الجزئي (Partial Rendering)](/docs/app/getting-started/linking-and-navigating#client-side-transitions)، كن حذرًا عند إجراء الفحوصات في [التخطيطات (Layouts)](/docs/app/api-reference/file-conventions/layout)، لأنه لا يُعاد تصييرها عند التنقل، أي أن جلسة المستخدم لن تُفحص عند كل تغيير للمسار.
+
+كما أن التخطيط لا يتحكم في ما إذا كانت بقية المسار تُصيَّر. فمقاطع المسار و[فتحات (slots) المسارات المتوازية](/docs/app/api-reference/file-conventions/parallel-routes#conditional-routes) يصيّرها الموجّه (router)، لذلك فإن تخطيطًا يُخفيها أو يستبدلها لا يمنعها من العمل أو من الظهور في [حمولة RSC (RSC Payload)](/docs/app/glossary#rsc-payload).
+
+وبدلًا من ذلك، يجب إجراء الفحوصات بالقرب من مصدر بياناتك أو من المكوّن الذي سيُصيَّر بشكل شرطي.
+
+على سبيل المثال، لنفترض تخطيطًا مشتركًا يجلب بيانات المستخدم ويعرض صورته في شريط التنقل. فبدلًا من إجراء فحص المصادقة في التخطيط، اجلب بيانات المستخدم (`getUser()`) في التخطيط، وأجرِ فحص المصادقة في [DAL](#creating-a-data-access-layer-dal).
+
+يضمن هذا إجراء فحص المصادقة أينما استُدعي `getUser()` في تطبيقك، ويمنع المطورين من نسيان التحقق من أن المستخدم مفوَّض بالوصول إلى البيانات.
+
+#### المصادقة والبثّ
+
+تظهر بيانات الجلسة والمستخدم غالبًا في واجهة الهيكل (رأس الصفحة، شريط التنقل) التي تتكرر عبر المسارات. واستخدام `await` مع `cookies()` أو `headers()` أو DAL في المستوى الأعلى من التخطيط يؤخّر أول جزء يُبثّ من ذلك المقطع، ويُبقي `{children}` منتظرًا اكتمال ذلك العمل.
+
+إذا كان جزء فقط من الهيكل يحتاج إلى بيانات الجلسة (مثل قائمة المستخدم)، فانقل `await` إلى مكوّن خادم متداخل وغلّفه بـ`<Suspense>` لتُبثّ بقية الصفحة أولًا. راجع [ادفع الوصول الديناميكي إلى الأسفل](/docs/app/guides/streaming#push-dynamic-access-down) للاطلاع على النمط.
+
+لا تستطيع مكوّنات العميل استيراد DAL. نفّذ `verifySession()` أو `getUser()` أو ما يشبهها في مكوّن خادم أب، ثم مرّر البيانات إلى الأبناء من مكوّنات العميل كخصائص أو عبر مزوّد سياق. وللاطلاع على هذا النمط، راجع [استخدام `use` في React داخل مزوّد السياق](/docs/app/guides/single-page-applications#using-reacts-use-within-a-context-provider)، واستخدم واجهة [`taintUniqueValue`](https://react.dev/reference/react/experimental_taintUniqueValue) في React لمنع وصول حقول الجلسة الحساسة إلى العميل.
+
+#### فحوصات المصادقة في مكوّنات الصفحات
+
+على سبيل المثال، في صفحة لوحة التحكم، يمكنك التحقق من جلسة المستخدم وجلب بياناته:
+
+```tsx filename="app/dashboard/page.tsx" switcher
+import { verifySession } from '@/app/lib/dal'
+
+export default async function DashboardPage() {
+  const session = await verifySession()
+
+  // Fetch user-specific data from your database or data source
+  const user = await getUserData(session.userId)
+
+  return (
+    <div>
+      <h1>Welcome, {user.name}</h1>
+      {/* Dashboard content */}
+    </div>
+  )
+}
+```
+
+```jsx filename="app/dashboard/page.jsx" switcher
+import { verifySession } from '@/app/lib/dal'
+
+export default async function DashboardPage() {
+  const session = await verifySession()
+
+  // Fetch user-specific data from your database or data source
+  const user = await getUserData(session.userId)
+
+  return (
+    <div>
+      <h1>Welcome, {user.name}</h1>
+      {/* Dashboard content */}
+    </div>
+  )
+}
+```
+
+#### فحوصات المصادقة في المكوّنات الطرفية
+
+يمكنك أيضًا إجراء فحوصات المصادقة في المكوّنات الطرفية (leaf components) التي تصيّر عناصر واجهة المستخدم بشكل شرطي بحسب صلاحيات المستخدم. على سبيل المثال، مكوّن يعرض إجراءات خاصة بالمسؤولين فقط:
+
+```tsx filename="app/ui/admin-actions.tsx" switcher
+import { getUser } from '@/app/lib/dal'
+
+export default async function AdminActions() {
+  const user = await getUser()
+
+  if (user?.role !== 'admin') {
+    return null
+  }
+
+  return (
+    <div>
+      <button>Delete User</button>
+      <button>Edit Settings</button>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/ui/admin-actions.jsx" switcher
+import { getUser } from '@/app/lib/dal'
+
+export default async function AdminActions() {
+  const user = await getUser()
+
+  if (user?.role !== 'admin') {
+    return null
+  }
+
+  return (
+    <div>
+      <button>Delete User</button>
+      <button>Edit Settings</button>
+    </div>
+  )
+}
+```
+
+يتيح لك هذا النمط إظهار عناصر واجهة المستخدم أو إخفاءها بحسب صلاحيات المستخدم، مع ضمان إجراء فحص المصادقة وقت التصيير في كل مكوّن.
+
+> **معلومة مفيدة**:
+>
+> - من الأنماط الشائعة في تطبيقات الصفحة الواحدة (SPA) استخدام `return null` في تخطيط أو في مكوّن من المستوى الأعلى إذا لم يكن المستخدم مفوَّضًا. هذا النمط **غير موصى به** لأن تطبيقات Next.js لها عدة نقاط دخول، ولن يمنع ذلك الوصول إلى مقاطع المسار المتداخلة وإجراءات الخادم.
+> - تأكد من أن أي إجراءات خادم تُستدعى من هذه المكوّنات تجري فحوصات التفويض الخاصة بها أيضًا، فقيود واجهة المستخدم في جهة العميل وحدها لا تكفي للأمان.
+
+### إجراءات الخادم
+
+تعامل مع [إجراءات الخادم](/docs/app/guides/server-actions) بالاعتبارات الأمنية نفسها المطبّقة على نقاط نهاية API العامة، وتحقق مما إذا كان مسموحًا للمستخدم بتنفيذ التعديل.
+
+في المثال أدناه، نتحقق من دور المستخدم قبل السماح للإجراء بالمتابعة:
+
+```ts filename="app/lib/actions.ts" switcher
+'use server'
+import { getUser } from '@/app/lib/dal'
+
+export async function serverAction(formData: FormData) {
+  const user = await getUser()
+
+  // Return early if user is not authorized to perform the action
+  if (user?.role !== 'admin') {
+    return null
+  }
+
+  // Proceed with the action for authorized users
+}
+```
+
+```js filename="app/lib/actions.js" switcher
+'use server'
+import { getUser } from '@/app/lib/dal'
+
+export async function serverAction() {
+  const user = await getUser()
+
+  // Return early if user is not authorized to perform the action
+  if (user?.role !== 'admin') {
+    return null
+  }
+
+  // Proceed with the action for authorized users
+}
+```
+
+### معالجات المسار
+
+تعامل مع [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) بالاعتبارات الأمنية نفسها المطبّقة على نقاط نهاية API العامة، وتحقق مما إذا كان مسموحًا للمستخدم بالوصول إلى معالج المسار.
+
+على سبيل المثال:
+
+```ts filename="app/api/route.ts" switcher
+import { getSession } from '@/app/lib/dal'
+
+export async function GET() {
+  // User authentication and role verification
+  const session = await getSession()
+
+  // Check if the user is authenticated
+  if (!session) {
+    // User is not authenticated
+    return new Response(null, { status: 401 })
+  }
+
+  // Check if the user has the 'admin' role
+  const data = await db.query.users.findMany({
+    where: eq(users.id, session.userId),
+    columns: {
+      role: true,
+    },
+  })
+
+  if (data[0]?.role !== 'admin') {
+    // User is authenticated but does not have the right permissions
+    return new Response(null, { status: 403 })
+  }
+
+  // Continue for authorized users
+}
+```
+
+```js filename="app/api/route.js" switcher
+import { getSession } from '@/app/lib/dal'
+
+export async function GET() {
+  // User authentication and role verification
+  const session = await getSession()
+
+  // Check if the user is authenticated
+  if (!session) {
+    // User is not authenticated
+    return new Response(null, { status: 401 })
+  }
+
+  // Check if the user has the 'admin' role
+  const data = await db.query.users.findMany({
+    where: eq(users.id, session.userId),
+    columns: {
+      role: true,
+    },
+  })
+
+  if (data[0]?.role !== 'admin') {
+    // User is authenticated but does not have the right permissions
+    return new Response(null, { status: 403 })
+  }
+
+  // Continue for authorized users
+}
+```
+
+يوضح المثال أعلاه معالج مسار بفحص أمني من مستويين. فهو يتحقق أولًا من وجود جلسة نشطة، ثم يتحقق مما إذا كان المستخدم المسجّل دخوله 'admin'. يقرأ المعالج الجلسة باستخدام `getSession()`، لأن `verifySession()` كان سيعيد توجيه الطلب إلى `/login` بدلًا من إرجاع استجابة `401`. ويبحث عن الدور باستخدام معرّف المستخدم من تلك الجلسة، لأن `getUser()` يستدعي `verifySession()` هو الآخر.
+
+</AppOnly>
+
+<PagesOnly>
+
+### إنشاء طبقة الوصول إلى البيانات (DAL)
+
+#### حماية مسارات API
+
+تُعد مسارات API في Next.js أساسية للتعامل مع منطق الخادم وإدارة البيانات. ومن الضروري تأمين هذه المسارات لضمان أن المستخدمين المفوَّضين فقط يمكنهم الوصول إلى وظائف معينة. وهذا يتضمن عادةً التحقق من حالة مصادقة المستخدم وصلاحياته المبنية على الأدوار.
+
+فيما يلي مثال على تأمين مسار API:
+
+```ts filename="pages/api/route.ts" switcher
+import { NextApiRequest, NextApiResponse } from 'next'
+
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  const session = await getSession(req)
+
+  // Check if the user is authenticated
+  if (!session) {
+    res.status(401).json({
+      error: 'User is not authenticated',
+    })
+    return
+  }
+
+  // Check if the user has the 'admin' role
+  if (session.user.role !== 'admin') {
+    res.status(401).json({
+      error: 'Unauthorized access: User does not have admin privileges.',
+    })
+    return
+  }
+
+  // Proceed with the route for authorized users
+  // ... implementation of the API Route
+}
+```
+
+```js filename="pages/api/route.js" switcher
+export default async function handler(req, res) {
+  const session = await getSession(req)
+
+  // Check if the user is authenticated
+  if (!session) {
+    res.status(401).json({
+      error: 'User is not authenticated',
+    })
+    return
+  }
+
+  // Check if the user has the 'admin' role
+  if (session.user.role !== 'admin') {
+    res.status(401).json({
+      error: 'Unauthorized access: User does not have admin privileges.',
+    })
+    return
+  }
+
+  // Proceed with the route for authorized users
+  // ... implementation of the API Route
+}
+```
+
+يوضح هذا المثال مسار API بفحص أمني من مستويين للمصادقة والتفويض. فهو يتحقق أولًا من وجود جلسة نشطة، ثم يتحقق مما إذا كان المستخدم المسجّل دخوله 'admin'. ويضمن هذا النهج وصولًا آمنًا مقصورًا على المستخدمين المصادَق عليهم والمفوَّضين، مع الحفاظ على أمان قوي لمعالجة الطلبات.
+
+</PagesOnly>
+
+## الموارد
+
+الآن وقد تعرّفت على المصادقة في Next.js، إليك مكتبات وموارد متوافقة مع Next.js تساعدك على تنفيذ مصادقة وإدارة جلسات آمنة:
+
+### مكتبات المصادقة
+
+- [Auth0](https://auth0.com/docs/quickstart/webapp/nextjs)
+- [Better Auth](https://www.better-auth.com/docs/integrations/next)
+- [Clerk](https://clerk.com/docs/quickstarts/nextjs)
+- [Descope](https://docs.descope.com/getting-started/nextjs)
+- [Kinde](https://kinde.com/docs/developer-tools/nextjs-sdk)
+- [Logto](https://docs.logto.io/quick-starts/next-app-router)
+- [NextAuth.js](https://authjs.dev/getting-started/installation?framework=next.js)
+- [Ory](https://www.ory.sh/docs/getting-started/integrate-auth/nextjs)
+- [Stack Auth](https://docs.stack-auth.com/getting-started/setup)
+- [Supabase](https://supabase.com/docs/guides/getting-started/quickstarts/nextjs)
+- [Stytch](https://stytch.com/docs/guides/quickstarts/nextjs)
+- [WorkOS](https://workos.com/docs/user-management/nextjs)
+
+### مكتبات إدارة الجلسات
+
+- [Iron Session](https://github.com/vvo/iron-session)
+- [Jose](https://github.com/panva/jose)
+
+## قراءات إضافية
+
+لمواصلة التعلم عن المصادقة والأمان، اطّلع على الموارد التالية:
+
+- [كيف تفكّر في الأمان في Next.js](/blog/security-nextjs-server-components-actions)
+- [فهم هجمات XSS](https://vercel.com/guides/understanding-xss-attacks)
+- [فهم هجمات CSRF](https://vercel.com/guides/understanding-csrf-attacks)
+- [The Copenhagen Book](https://thecopenhagenbook.com/)

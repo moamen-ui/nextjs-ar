@@ -1,0 +1,100 @@
+---
+title: النشر
+description: تعلّم كيف تنشر تطبيق Next.js الخاص بك.
+---
+
+يمكن نشر Next.js كخادم Node.js، أو حاوية Docker، أو تصدير ثابت (static export)، أو تكييفه ليعمل على منصات مختلفة.
+
+| خيار النشر                       | دعم الميزات                                                         |
+| -------------------------------- | ------------------------------------------------------------------- |
+| [خادم Node.js](#nodejs-server)   | الكل                                                                |
+| [حاوية Docker](#docker)          | الكل                                                                |
+| [التصدير الثابت](#static-export) | محدود                                                               |
+| [المحوّلات (Adapters)](#adapters) | يختلف (تشغّل [المحوّلات الموثَّقة](#verified-adapters) مجموعة الاختبارات) |
+
+## خادم Node.js
+
+يمكن نشر Next.js على أي مزوّد يدعم Node.js. تأكد من أن ملف `package.json` يحتوي على السكربتين `"build"` و`"start"`:
+
+```json filename="package.json"
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  }
+}
+```
+
+ثم شغّل `npm run build` لـ[بناء تطبيقك](/docs/app/guides/building) و`npm run start` لتشغيل خادم Node.js. يدعم هذا الخادم جميع ميزات Next.js. وإذا لزم الأمر، يمكنك أيضًا الانتقال إلى [خادم مخصص](/docs/app/guides/custom-server).
+
+تدعم عمليات النشر على Node.js جميع ميزات Next.js. تعلّم كيف [تضبطها](/docs/app/guides/self-hosting) لتناسب بنيتك التحتية.
+
+### القوالب
+
+- [Flightcontrol](https://github.com/nextjs/deploy-flightcontrol)
+- [Railway](https://github.com/nextjs/deploy-railway)
+- [Replit](https://github.com/nextjs/deploy-replit)
+- [Hostinger](https://github.com/hostinger/deploy-nextjs)
+
+## Docker
+
+يمكن نشر Next.js على أي مزوّد يدعم حاويات [Docker](https://www.docker.com/). ويشمل ذلك منسّقات الحاويات مثل Kubernetes أو مزوّد سحابي يشغّل Docker.
+
+تدعم عمليات النشر باستخدام Docker جميع ميزات Next.js. تعلّم كيف [تضبطها](/docs/app/guides/self-hosting) لتناسب بنيتك التحتية.
+
+> **ملاحظة للتطوير:** Docker ممتاز لعمليات النشر في بيئة الإنتاج، لكن فكّر في استخدام التطوير المحلي (`npm run dev`) بدلًا من Docker أثناء التطوير على Mac وWindows للحصول على أداء أفضل. [اعرف المزيد عن تحسين التطوير المحلي](/docs/app/guides/local-development).
+
+### القوالب
+
+توضّح الأمثلة التالية أفضل الممارسات في وضع تطبيقات Next.js داخل حاويات:
+
+- [Docker Standalone Output](https://github.com/vercel/next.js/tree/canary/examples/with-docker) - انشر تطبيق Next.js باستخدام `output: "standalone"` لتوليد صورة Docker جاهزة للإنتاج وبأدنى حجم، تحتوي فقط على ملفات وقت التشغيل والتبعيات المطلوبة.
+- [Docker Export Output](https://github.com/vercel/next.js/tree/canary/examples/with-docker-export-output) - انشر تطبيق Next.js ثابتًا بالكامل باستخدام `output: "export"` لتوليد ملفات HTML محسّنة يمكن تقديمها من حاوية خفيفة أو من أي بيئة استضافة ثابتة.
+- [Docker Multi-Environment](https://github.com/vercel/next.js/tree/canary/examples/with-docker-multi-env) - أدِر إعدادات Docker منفصلة لبيئات التطوير والاختبار (staging) والإنتاج باستخدام متغيرات بيئة مختلفة.
+
+إضافةً إلى ذلك، يقدّم مزوّدو الاستضافة إرشادات حول نشر Next.js:
+
+- [DigitalOcean](https://github.com/nextjs/deploy-digitalocean)
+- [Fly.io](https://github.com/nextjs/deploy-fly)
+- [Google Cloud Run](https://github.com/nextjs/deploy-google-cloud-run)
+- [Render](https://github.com/nextjs/deploy-render)
+- [SST](https://github.com/nextjs/deploy-sst)
+
+## التصدير الثابت
+
+يتيح Next.js البدء بموقع ثابت أو [تطبيق من صفحة واحدة (SPA)](/docs/app/guides/single-page-applications)، ثم الترقية لاحقًا، إن رغبت، لاستخدام ميزات تتطلب خادمًا.
+
+بما أن Next.js يدعم [التصدير الثابت](/docs/app/guides/static-exports)، فيمكن نشره واستضافته على أي خادم ويب قادر على تقديم الأصول الثابتة من HTML/CSS/JS. ويشمل ذلك أدوات مثل AWS S3 وNginx وApache.
+
+التشغيل كـ[تصدير ثابت](/docs/app/guides/static-exports) **لا** يدعم ميزات Next.js التي تتطلب خادمًا. [اعرف المزيد](/docs/app/guides/static-exports#unsupported-features).
+
+### القوالب
+
+- [GitHub Pages](https://github.com/nextjs/deploy-github-pages)
+
+## المحوّلات
+
+يمكن تكييف Next.js ليعمل على منصات مختلفة بما يدعم إمكانات بنيتها التحتية. تتيح [واجهة محوّل النشر (Deployment Adapter API)](/docs/app/api-reference/config/next-config-js/adapterPath) للمنصات تخصيص طريقة بناء تطبيقات Next.js ونشرها.
+
+### المحوّلات الموثَّقة
+
+المحوّلات الموثَّقة (Verified Adapters) مفتوحة المصدر، وتشغّل [مجموعة اختبارات توافق Next.js](/docs/app/api-reference/adapters/testing-adapters) كاملة، وتُستضاف ضمن [مؤسسة Next.js على GitHub](https://github.com/nextjs). ينسّق فريق Next.js الاختبار مع هذه المنصات قبل الإصدارات الرئيسية. ستتاح للعموم قريبًا نتائج اختبارات كل محوّل. [اعرف المزيد عن المحوّلات الموثَّقة](/docs/app/guides/deploying-to-platforms#verified-adapters).
+
+- [Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs)
+- [Bun](https://bun.com/docs/guides/ecosystem/nextjs)
+
+تعمل Cloudflare وNetlify على محوّلات موثَّقة مبنية على Adapter API. وفي هذه الأثناء، تقدّمان تكاملاتهما الخاصة مع Next.js (انظر أدناه).
+
+### منصات أخرى
+
+تقدّم المنصات التالية تكاملاتها الخاصة مع Next.js. هذه التكاملات غير مبنية على [Adapter API](/docs/app/api-reference/config/next-config-js/adapterPath) العامة، ولا يتحقق منها فريق Next.js، لذا قد يختلف دعم الميزات والتوافق. ارجع إلى توثيق كل مزوّد لمعرفة التفاصيل:
+
+- [Appwrite Sites](https://appwrite.io/docs/products/sites/quick-start/nextjs)
+- [AWS Amplify Hosting](https://docs.amplify.aws/nextjs/start/quickstart/nextjs-app-router-client-components)
+- [Cloudflare](https://developers.cloudflare.com/workers/frameworks/framework-guides/nextjs)
+- [Deno Deploy](https://docs.deno.com/examples/next_tutorial)
+- [Firebase App Hosting](https://firebase.google.com/docs/app-hosting/get-started)
+- [Netlify](https://docs.netlify.com/frameworks/next-js/overview/#next-js-support-on-netlify)
+
+لمعرفة ميزات Next.js التي تتطلب إمكانات محددة من المنصة، راجع [النشر على المنصات](/docs/app/guides/deploying-to-platforms).

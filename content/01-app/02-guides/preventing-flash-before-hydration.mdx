@@ -1,0 +1,618 @@
+---
+title: كيف تمنع الوميض قبل الترطيب
+nav_title: منع الوميض
+description: تعرّف على كيفية منع وميض المحتوى غير المنسَّق (FOUC) في Next.js الناتج عن ملفات الأنماط والحالة الخاصة بالعميل فقط، مثل مظهر الوضع الداكن، وكيفية تقليل تبديل الخطوط.
+---
+
+يحدث وميض المحتوى غير المنسَّق (FOUC)، ويُوصف أيضًا بالرمشة عند تحميل الصفحة، عندما يرسم المتصفح الصفحة قبل وصول شيء تعتمد عليه. قد يكون الجزء الناقص ملف أنماط، أو قيمة لا توجد إلا في المتصفح، مثل المظهر (theme) أو اللغة المحلية (locale) أو تفضيل محفوظ. ويسبّب خط الويب الذي يصل متأخرًا وميضًا مشابهًا، إذ يُصيَّر النص بخط بديل ثم يتبدّل، ويُعرف هذا بوميض النص غير المنسَّق (FOUT).
+
+يمنع Next.js حدوث FOUC من ملفات [CSS](/docs/app/getting-started/css) التي تستوردها، ويقلّل FOUT عند تحميل الخطوط باستخدام [`next/font`](/docs/app/getting-started/fonts). يغطي هذا الدليل الأمرين، ثم يوضح كيف تمنع FOUC الناتج عن الحالة الخاصة بالعميل فقط باستخدام سكربت مضمَّن يعمل قبل أول عملية رسم.
+
+## ملفات الأنماط والخطوط
+
+### ملفات الأنماط
+
+عندما [تستورد CSS](/docs/app/getting-started/css)، يضيف Next.js وسم `<link rel="stylesheet">` الخاص به إلى `<head>` في HTML المُصيَّر على الخادم. ينتظر المتصفح ملفات الأنماط الموجودة في `<head>` قبل أن يرسم الصفحة، فتكون عملية الرسم الأولى منسَّقة. وعند التنقل من جهة العميل، ينتظر React تحميل ملفات أنماط المسار الجديد قبل أن يعرضه.
+
+### CSS-in-JS
+
+المكتبات التي تولّد قواعد CSS أثناء تصيير مكوّناتك لا يوجد لها ملف أنماط يمكن لـ Next.js ربطه. ولتضمين القواعد في HTML المُصيَّر على الخادم، اجمعها في سجل أنماط (style registry) وأدرجها باستخدام [`useServerInsertedHTML`](/docs/app/api-reference/functions/use-server-inserted-html). وبدون السجل، تغيب القواعد عن HTML وقد تُرسم الصفحة دون تنسيق حتى تعمل المكتبة في المتصفح. راجع [CSS-in-JS](/docs/app/guides/css-in-js) لمعرفة الإعداد.
+
+### الخطوط
+
+من دون التحميل المسبق، يبدأ تنزيل خط الويب بعد ملف الأنماط الذي يعلن عنه، فقد يُصيَّر النص بخط بديل أولًا ثم يتبدّل. وبشكل افتراضي، تجعل وحدة [`next/font`](/docs/app/api-reference/components/font) التبديل أقل وضوحًا:
+
+- تقدّم ملفات الخطوط مع بقية أصولك الثابتة، فلا يفتح المتصفح اتصالًا بأصل آخر.
+- [تحمّل مسبقًا](/docs/app/api-reference/components/font#preloading) ملفات الخطوط للمسارات التي تستخدمها.
+- تولّد [خطًا بديلًا](/docs/app/api-reference/components/font#adjustfontfallback) بمقاييس مضبوطة لتطابق خط الويب، فيشغل النص مساحة قريبة من نفسها قبل التبديل وبعده.
+
+القيمة الافتراضية لـ [`display`](/docs/app/api-reference/components/font#display) هي `swap`، لذلك يكون النص مقروءًا بالخط البديل أثناء تحميل خط الويب.
+
+تُقدَّم ملفات الخطوط من `/_next/static/` مع ترويسة `Cache-Control` بقيمة `public, max-age=31536000, immutable`، فيمكن للمتصفح إعادة استخدامها في الزيارات اللاحقة دون إرسال طلب. وإذا كنت تستضيف تطبيقك ذاتيًا خلف CDN أو وكيل عكسي (reverse proxy)، فتأكد من أنه يمرّر هذه الترويسة. فالخط الذي يُطلب من جديد مع كل تحميل للصفحة قد يُظهر الخط البديل في كل مرة. راجع [التخزين المؤقت في CDN](/docs/app/guides/cdn-caching#static-assets).
+
+ملفات الأنماط والخطوط معروفة عندما يصيّر الخادم HTML. أما الحالة الخاصة بالعميل فقط فليست كذلك، وهذا ما تعالجه بقية الدليل.
+
+## الحالة الخاصة بالعميل فقط
+
+تفضيلات المستخدم وإعدادات المتصفح والتخزين من جهة العميل غير متاحة أثناء التصيير على الخادم. يُخرج الخادم قيمة افتراضية معقولة، لكن واجهة المستخدم التي تعتمد على حالة خاصة بالعميل فقط (اللغة المحلية أو المنطقة الزمنية أو المظهر أو التفاعلات المحفوظة) قد تحتاج إلى التحديث في المتصفح. وتصحيحها بعد أن يرسم المتصفح الصفحة قد يسبّب وميض المحتوى غير المنسَّق (FOUC).
+
+بعض الأساليب الشائعة لهذه المشكلة:
+
+- مكوّن عميل (Client Component) يصيّر في البداية قيمًا مختلفة على الخادم وعلى العميل يسبّب خطأ ترطيب (hydration).
+- تحديث الحالة في `useEffect` بعد الترطيب يتجنب الخطأ، لكنه قد يُظهر وميضًا ويضيف عملية تصيير.
+- التصيير على الخادم فقط يعني التخلي تمامًا عن التنسيق الخاص بالعميل.
+
+باستخدام **سكربت مضمَّن** يعمل بشكل متزامن أثناء تحليل المتصفح لـ HTML، يمكنك تحديث DOM **قبل أول عملية رسم**. يغطي هذا الدليل التواريخ والمظاهر وحالة الواجهة المحفوظة.
+
+## مثال
+
+بُني [العرض التوضيحي](https://preventing-flash-before-hydration.labs.vercel.dev/) المرافق ([المصدر](https://github.com/nextjs/preventing-flash-before-hydration)) باستخدام `LANG=ja_JP.UTF-8` لمحاكاة عدم تطابق اللغة المحلية بين الخادم والعميل. ويتيح لك المقارنة بين:
+
+- تنسيق التاريخ بسكربت مضمَّن دون وميض ودون خطأ ترطيب
+- مكوّن عميل يستدعي `toLocaleDateString()` مباشرةً، ويظهر فيه خطأ الترطيب
+- أكورديون يحفظ القسم المفتوح في `localStorage` باستخدام مُهيِّئ كسول لـ `useState`
+
+استخدم [Sensors](https://developer.chrome.com/docs/devtools/sensors) في Chrome DevTools لتغيير لغتك المحلية (مثل `ru-RU`) ولاحظ سلوك كل أسلوب.
+
+## التواريخ والتنسيق
+
+الطابع الزمني بتوقيت UTC مثل `2026-06-15T18:00:00Z` يمثّل لحظة ثابتة في الزمن، لكن طريقة تنسيقه للعرض تعتمد على اللغة المحلية للمستخدم ومنطقته الزمنية. أما `toLocaleDateString()` و`Intl.DateTimeFormat` على الخادم فتستخدمان إعدادات الخادم، وقد لا تطابق إعدادات المستخدم.
+
+### المشكلة
+
+الأسلوب الطبيعي هو مكوّن عميل ينسّق التاريخ:
+
+```tsx filename="app/components/event-date.tsx" switcher
+'use client'
+
+export function EventDate({ date }: { date: string }) {
+  return <p>{new Date(date).toLocaleDateString()}</p>
+}
+```
+
+```jsx filename="app/components/event-date.js" switcher
+'use client'
+
+export function EventDate({ date }) {
+  return <p>{new Date(date).toLocaleDateString()}</p>
+}
+```
+
+أثناء SSR، يعمل `toLocaleDateString()` في Node.js وينسّق التاريخ باللغة المحلية للخادم (مثل `6/15/2026`). وعند الترطيب، يعيد React تنفيذ المكوّن في المتصفح فينتج التاريخ باللغة المحلية للمستخدم (مثل `2026/6/15`). يكتشف React عدم التطابق ويرمي خطأ ترطيب، ويرى المستخدم وميضًا.
+
+يمكنك التحايل على ذلك باستخدام `useEffect` لتحديث التاريخ بعد الترطيب، لكن المستخدم سيظل يرى التاريخ المنسَّق على الخادم أولًا. ويتجنب مكوّن الخادم الخطأ تمامًا، لكن التاريخ يبقى دائمًا باللغة المحلية للخادم.
+
+> **معلومة مفيدة**: من السهل أن تفوتك هذه المشكلة في بيئة التطوير المحلية إذا كانت اللغة المحلية لجهازك تطابق لغة متصفحك. شغّل خادم التطوير مع ضبط `TZ` و`LANG` بقيم تختلف عن متصفحك لاكتشاف حالات عدم التطابق مبكرًا (مثل `TZ=UTC LANG=ja_JP.UTF-8 next dev`). والقيمة `TZ=UTC` خيار افتراضي جيد لأن معظم الخوادم تعمل بتوقيت UTC.
+
+### إصلاحها بسكربت مضمَّن
+
+استخدم هذا الأسلوب عندما يجب أن يظهر التاريخ المنسَّق في المتصفح قبل تحميل React. وإذا كانت القيمة المنسَّقة على الخادم أو نص مؤقت مقبولين، فراجع [تصيير المحتوى الخاص بالعميل](#rendering-client-specific-content).
+
+1. يصيّر الخادم التاريخ بلغته المحلية داخل `<p>`.
+2. ضع `<script>` (عبر [`dangerouslySetInnerHTML`](https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html)) بعد العنصر. يشغّله المتصفح **بشكل متزامن** أثناء تحليل HTML، قبل أول عملية رسم.
+3. أضف [`suppressHydrationWarning`](https://react.dev/reference/react-dom/client/hydrateRoot#suppressing-unavoidable-hydration-mismatch-errors) إلى العنصر، لأن السكربت المضمَّن يغيّر النص قبل أن يرطّب React الصفحة. راجع [فهم `suppressHydrationWarning`](#understanding-suppresshydrationwarning) أدناه.
+
+```tsx filename="app/events/page.tsx" switcher
+import { getEvent } from '@/app/lib/events'
+
+export default async function Page() {
+  const event = await getEvent('nextjs-conf')
+
+  return (
+    <section>
+      <h1>{event.name}</h1>
+      <p id="event-date" suppressHydrationWarning>
+        {new Date(event.date).toLocaleDateString()}
+      </p>
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `document.getElementById("event-date").textContent=new Date("${event.date}").toLocaleDateString()`,
+        }}
+      />
+    </section>
+  )
+}
+```
+
+```jsx filename="app/events/page.js" switcher
+import { getEvent } from '@/app/lib/events'
+
+export default async function Page() {
+  const event = await getEvent('nextjs-conf')
+
+  return (
+    <section>
+      <h1>{event.name}</h1>
+      <p id="event-date" suppressHydrationWarning>
+        {new Date(event.date).toLocaleDateString()}
+      </p>
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `document.getElementById("event-date").textContent=new Date("${event.date}").toLocaleDateString()`,
+        }}
+      />
+    </section>
+  )
+}
+```
+
+يعمل هذا في تحميلات الصفحة الكاملة (الزيارات المباشرة وإعادة التحميل). أما في التنقلات من جهة العميل عبر `<Link>`، فراجع [استخراج مكوّن قابل لإعادة الاستخدام](#extracting-a-reusable-component).
+
+### فهم `suppressHydrationWarning`
+
+عندما يرطّب React الصفحة ويجد عدم تطابق في النص:
+
+- **بدون `suppressHydrationWarning`**: يعامل React ذلك كخطأ ترطيب ويتعافى بالتصيير من جهة العميل بدءًا من أقرب حدّ خطأ أو حدّ Suspense. وهذا يسبّب وميضًا، و**تضيع تصحيحات السكربتات المضمَّنة في المكوّنات الأخرى** داخل ذلك الحدّ لأن السكربتات لا يُعاد تنفيذها عندما يعيد React بناء DOM.
+- **مع `suppressHydrationWarning`**: يُبقي React على ما هو موجود في DOM ويتجاهل ناتج العميل لذلك العنصر. أي أن DOM هو الذي يفوز.
+
+يضع السكربت المضمَّن القيمة الصحيحة في DOM قبل أن يرطّب React الصفحة. وحتى مع مكوّنات الخادم، يقارن React بين DOM وحمولة RSC أثناء الترطيب، وقد غيّر السكربت المضمَّن النص. وتطلب الخاصية `suppressHydrationWarning` من React أن يقبل ما في DOM بدلًا من الحمولة.
+
+### استخراج مكوّن قابل لإعادة الاستخدام
+
+السكربتات التي تُدرَج عبر تحديثات DOM لا تُنفَّذ في المتصفح. وعند التنقل من جهة العميل، يصيّر React المكوّن من حمولة RSC فلا يعمل السكربت. وجعل المكوّن مكوّن عميل يحل ذلك: يعمل `toLocaleDateString()` مباشرةً في المتصفح عند التنقلات السلسة (soft navigations)، بينما يتولى السكربت المضمَّن التنقلات الكاملة (hard navigations). ويولّد [`useId`](https://react.dev/reference/react/useId) معرّفًا فريدًا ثابتًا لكل نسخة.
+
+ويحذّر React أيضًا أثناء التطوير عندما ينتج التصيير وسوم `<script>`. ولتجنب ذلك، غلّف السكربت في دالة مساعدة تضبط `type="text/javascript"` على الخادم و`type="text/plain"` على العميل. وضع على الدالة المساعدة `'use client'` ليعمل أيضًا عندما يستوردها مكوّن خادم مباشرةً. ويعالج `suppressHydrationWarning` عدم تطابق النوع.
+
+```tsx filename="app/components/inline-script.tsx" switcher
+'use client'
+
+export function InlineScript({ html }: { html: string }) {
+  return (
+    <script
+      type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'}
+      suppressHydrationWarning
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  )
+}
+```
+
+```jsx filename="app/components/inline-script.js" switcher
+'use client'
+
+export function InlineScript({ html }) {
+  return (
+    <script
+      type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'}
+      suppressHydrationWarning
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  )
+}
+```
+
+> **معلومة مفيدة**: يتجنب [`useServerInsertedHTML`](/docs/app/api-reference/functions/use-server-inserted-html) هذا التحذير أيضًا، لكنه لا يستطيع أن يحل محل `InlineScript` هنا. فهو يدرج السكربت قبل ترميز المكوّن، فيعمل السكربت قبل وجود عنصر `<time>`. وهو مناسب للسكربتات التي تعمل على المستند نفسه، مثل سكربت المظهر في [المظاهر](#themes).
+
+```tsx filename="app/components/local-date.tsx" switcher
+'use client'
+
+import { useId } from 'react'
+import { InlineScript } from './inline-script'
+
+export function LocalDate({
+  date,
+  options,
+}: {
+  date: string
+  options?: Intl.DateTimeFormatOptions
+}) {
+  const id = useId()
+
+  return (
+    <>
+      <time id={id} dateTime={date} suppressHydrationWarning>
+        {new Date(date).toLocaleDateString(undefined, options)}
+      </time>
+      <InlineScript
+        html={`{var n=document.getElementById("${id}");if(n)n.textContent=new Date("${date}").toLocaleDateString(undefined,${JSON.stringify(options)})}`}
+      />
+    </>
+  )
+}
+```
+
+```jsx filename="app/components/local-date.js" switcher
+'use client'
+
+import { useId } from 'react'
+import { InlineScript } from './inline-script'
+
+export function LocalDate({ date, options }) {
+  const id = useId()
+
+  return (
+    <>
+      <time id={id} dateTime={date} suppressHydrationWarning>
+        {new Date(date).toLocaleDateString(undefined, options)}
+      </time>
+      <InlineScript
+        html={`{var n=document.getElementById("${id}");if(n)n.textContent=new Date("${date}").toLocaleDateString(undefined,${JSON.stringify(options)})}`}
+      />
+    </>
+  )
+}
+```
+
+- **التنقل الكامل (Hard navigation)** (التحميل الأول، إعادة التحميل): ينفَّذ السكربت أثناء تحليل HTML ويصحّح التاريخ. وتطلب الخاصية `suppressHydrationWarning` من React أن يقبل ما في DOM.
+- **التنقل من جهة العميل (Client-side navigation)** (عبر `<Link>`): يعمل `toLocaleDateString()` في المتصفح كجزء من تصيير مكوّن العميل. والسكربت من النوع `text/plain` فيُتجاهل.
+
+```tsx filename="app/events/page.tsx" switcher
+import { LocalDate } from '@/app/components/local-date'
+import { getEvent } from '@/app/lib/events'
+
+export default async function Page() {
+  const event = await getEvent('nextjs-conf')
+
+  return (
+    <section>
+      <h1>{event.name}</h1>
+      <LocalDate
+        date={event.date}
+        options={{ year: 'numeric', month: 'long', day: 'numeric' }}
+      />
+    </section>
+  )
+}
+```
+
+```jsx filename="app/events/page.js" switcher
+import { LocalDate } from '@/app/components/local-date'
+import { getEvent } from '@/app/lib/events'
+
+export default async function Page() {
+  const event = await getEvent('nextjs-conf')
+
+  return (
+    <section>
+      <h1>{event.name}</h1>
+      <LocalDate
+        date={event.date}
+        options={{ year: 'numeric', month: 'long', day: 'numeric' }}
+      />
+    </section>
+  )
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - استخدم عنصر [`<time>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/time) مع السمة `dateTime` حتى تتمكن محركات البحث وقارئات الشاشة من تحليل سلسلة ISO بغض النظر عن النص المعروض.
+> - تحظر [سياسات أمان المحتوى](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) الصارمة التي لا تسمح بـ `'unsafe-inline'` السكربتات المضمَّنة التي تستخدم `dangerouslySetInnerHTML`. وإذا كان تطبيقك يستخدم CSP، فستحتاج إلى إضافة [nonce](/docs/app/guides/content-security-policy).
+
+## المظاهر
+
+قد تُصيَّر صفحتك على الخادم بمظهر افتراضي (مثل الفاتح)، بينما حفظ المستخدم تفضيل الوضع الداكن في `localStorage`. وتعمل تقنية السكربت المضمَّن نفسها: اقرأ القيمة واضبط السمة `data-theme` على `<html>` قبل أن يرسم المتصفح الصفحة.
+
+```tsx filename="app/layout.tsx" switcher
+export default function RootLayout({ children }: LayoutProps<'/'>) {
+  return (
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`,
+          }}
+        />
+      </head>
+      <body>{children}</body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`,
+          }}
+        />
+      </head>
+      <body>{children}</body>
+    </html>
+  )
+}
+```
+
+```css filename="app/globals.css"
+[data-theme='light'] {
+  --background: #ffffff;
+  --foreground: #000000;
+}
+
+[data-theme='dark'] {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+}
+```
+
+يعمل السكربت في `<head>`، فيُطبَّق المظهر الصحيح قبل رسم أي محتوى. ويعالج `try/catch` الحالات التي لا يتوفر فيها `localStorage`.
+
+> **معلومة مفيدة**: يمكنك أيضًا إرجاع سكربت المظهر من [`useServerInsertedHTML`](/docs/app/api-reference/functions/use-server-inserted-html) في مكوّن عميل، مع راية (flag) `useRef` حتى يُدرَج مرة واحدة فقط. هذا يتجنب تحذير السكربت، لكن السكربت يعمل على المستند الأولي فقط. وهذا مقبول مع المظهر، لأن السمة التي يضبطها على `<html>` تبقى عبر التنقلات.
+
+### حفظ المظهر في ملف تعريف الارتباط (cookie)
+
+على عكس `localStorage`، يُرسَل ملف تعريف الارتباط (cookie) مع كل طلب، لذلك _يمكن_ للخادم قراءته باستخدام [`cookies()`](/docs/app/api-reference/functions/cookies). لكن قراءته في التخطيط الجذر تُخرج التطبيق كله من العرض المسبق الثابت (static prerendering) (وفي ظل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، تفرض الحجب على كل مقطع تحت ذلك التخطيط). وللإبقاء على الصفحة معروضة مسبقًا بشكل ثابت بقيمة افتراضية عامة مع تجنب الوميض، اقرأ ملف تعريف الارتباط داخل السكربت المضمَّن بدلًا من ذلك:
+
+```tsx filename="app/layout.tsx" switcher
+export default function RootLayout({ children }: LayoutProps<'/'>) {
+  return (
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=document.cookie.match(/(?:^|; )theme=([^;]*)/);if(m)document.documentElement.setAttribute("data-theme",decodeURIComponent(m[1]))}catch(e){}})()`,
+          }}
+        />
+      </head>
+      <body>{children}</body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=document.cookie.match(/(?:^|; )theme=([^;]*)/);if(m)document.documentElement.setAttribute("data-theme",decodeURIComponent(m[1]))}catch(e){}})()`,
+          }}
+        />
+      </head>
+      <body>{children}</body>
+    </html>
+  )
+}
+```
+
+ولتبديل المظاهر، اضبط السمة على `<html>` واحفظ الاختيار في ملف تعريف الارتباط:
+
+```js
+const theme = 'dark'
+document.documentElement.setAttribute('data-theme', theme)
+document.cookie = `theme=${encodeURIComponent(theme)}; path=/; max-age=31536000; SameSite=Lax`
+```
+
+## المزامنة مع حالة React
+
+عندما يدير مكوّن عميل حالة تفاعلية (مثل أي قسم من الأكورديون مفتوح)، يجب أن تطابق الحالة الأولية لـ React ما وضعه السكربت المضمَّن في DOM. استخدم **مُهيِّئ حالة كسول** يقرأ من المصدر نفسه الذي يقرأ منه السكربت.
+
+```tsx filename="app/components/accordion.tsx" switcher
+'use client'
+
+import { useState, useCallback } from 'react'
+import { InlineScript } from './inline-script'
+
+const STORAGE_KEY = 'open-section'
+
+const sections = [
+  {
+    id: 'setup',
+    title: 'Setup',
+    content: 'Install dependencies and create your project.',
+  },
+  {
+    id: 'usage',
+    title: 'Usage',
+    content: 'Import the component and pass your data.',
+  },
+  {
+    id: 'deploy',
+    title: 'Deploy',
+    content: 'Push to your Git provider and deploy.',
+  },
+]
+
+const DEFAULT_ID = sections[0].id
+const SECTION_IDS = sections.map((s) => s.id)
+
+export function Accordion() {
+  const [openId, setOpenId] = useState(() => {
+    if (typeof window === 'undefined') return DEFAULT_ID
+    return localStorage.getItem(STORAGE_KEY) ?? DEFAULT_ID
+  })
+
+  const handleToggle = useCallback(
+    (id: string) => (e: React.ToggleEvent<HTMLDetailsElement>) => {
+      if (e.newState === 'open') {
+        setOpenId(id)
+        localStorage.setItem(STORAGE_KEY, id)
+      }
+    },
+    []
+  )
+
+  return (
+    <div>
+      {sections.map((section) => (
+        <details
+          key={section.id}
+          name="accordion"
+          id={`section-${section.id}`}
+          open={openId === section.id}
+          onToggle={handleToggle(section.id)}
+        >
+          <summary>{section.title}</summary>
+          <p>{section.content}</p>
+        </details>
+      ))}
+      <InlineScript
+        html={`{var id=localStorage.getItem("${STORAGE_KEY}")??"${DEFAULT_ID}";${JSON.stringify(SECTION_IDS)}.forEach(function(s){var el=document.getElementById("section-"+s);if(el){if(s===id)el.setAttribute("open","");else el.removeAttribute("open")}})}`}
+      />
+    </div>
+  )
+}
+```
+
+```jsx filename="app/components/accordion.js" switcher
+'use client'
+
+import { useState, useCallback } from 'react'
+import { InlineScript } from './inline-script'
+
+const STORAGE_KEY = 'open-section'
+
+const sections = [
+  {
+    id: 'setup',
+    title: 'Setup',
+    content: 'Install dependencies and create your project.',
+  },
+  {
+    id: 'usage',
+    title: 'Usage',
+    content: 'Import the component and pass your data.',
+  },
+  {
+    id: 'deploy',
+    title: 'Deploy',
+    content: 'Push to your Git provider and deploy.',
+  },
+]
+
+const DEFAULT_ID = sections[0].id
+const SECTION_IDS = sections.map((s) => s.id)
+
+export function Accordion() {
+  const [openId, setOpenId] = useState(() => {
+    if (typeof window === 'undefined') return DEFAULT_ID
+    return localStorage.getItem(STORAGE_KEY) ?? DEFAULT_ID
+  })
+
+  const handleToggle = useCallback(
+    (id) => (e) => {
+      if (e.newState === 'open') {
+        setOpenId(id)
+        localStorage.setItem(STORAGE_KEY, id)
+      }
+    },
+    []
+  )
+
+  return (
+    <div>
+      {sections.map((section) => (
+        <details
+          key={section.id}
+          name="accordion"
+          id={`section-${section.id}`}
+          open={openId === section.id}
+          onToggle={handleToggle(section.id)}
+        >
+          <summary>{section.title}</summary>
+          <p>{section.content}</p>
+        </details>
+      ))}
+      <InlineScript
+        html={`{var id=localStorage.getItem("${STORAGE_KEY}")??"${DEFAULT_ID}";${JSON.stringify(SECTION_IDS)}.forEach(function(s){var el=document.getElementById("section-"+s);if(el){if(s===id)el.setAttribute("open","");else el.removeAttribute("open")}})}`}
+      />
+    </div>
+  )
+}
+```
+
+يقرأ السكربت المضمَّن ومُهيِّئ `useState` الكسول كلاهما من `localStorage`. ولذلك يتفقان دائمًا، فتطابق حالة React الأولية ما في DOM.
+
+## إعادة تطبيق السمات أثناء التطوير
+
+يضبط السكربت المضمَّن السمة أثناء التحليل، وهذا كل ما يحتاجه إصدار الإنتاج. أما أثناء التطوير، فإن [الوضع الصارم في React (Strict Mode)](https://react.dev/reference/react/StrictMode) يعيد تركيب المكوّنات مرة واحدة لكشف الأخطاء، وعند إعادة التركيب هذه يعيد ضبط `<html>` و`<head>` و`<body>` بحيث تبقى السمات التي يديرها من JSX فقط، فيمحو السمة التي ضبطها السكربت. فتُصيَّر الصفحة بدون السمة، متجاهلةً مصدر القيمة الحقيقي.
+
+إحدى طرق الإصلاح هي أن تفعل ما كنت ستفعله لو لم يكن هناك سكربت مضمَّن أصلًا. اقرأ القيمة المخزَّنة على العميل وطبّقها، في المكوّن الذي يملك المظهر، داخل [`useLayoutEffect`](https://react.dev/reference/react/useLayoutEffect) الذي يعمل [قبل الرسم](#why-not-useeffect):
+
+```tsx filename="app/components/theme-toggle.tsx"
+'use client'
+
+import { useLayoutEffect } from 'react'
+
+export function ThemeToggle() {
+  // Re-apply after React clears it on the dev remount. This is a no-op in production.
+  useLayoutEffect(() => {
+    const theme = localStorage.getItem('theme')
+    if (theme) document.documentElement.setAttribute('data-theme', theme)
+  }, [])
+
+  function toggle() {
+    const next =
+      (localStorage.getItem('theme') ?? 'light') === 'dark' ? 'light' : 'dark'
+    localStorage.setItem('theme', next)
+    document.documentElement.setAttribute('data-theme', next)
+  }
+
+  return <button onClick={toggle}>Toggle theme</button>
+}
+```
+
+## متى تستخدم أساليب أخرى
+
+إذا كان بإمكان المتصفح إعادة استخدام قيمة مولَّدة على الخادم، فـ[مرّرها كخاصية](/docs/app/getting-started/server-and-client-components#passing-data-from-server-to-client-components). ولا تستخدم سكربتًا مضمَّنًا إلا عندما تحتاج القيمة الخاصة بالمتصفح إلى الظهور قبل أول عملية رسم.
+
+| الحالة                                                            | الأسلوب                                                                                                                                                                                                |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| يعتمد التاريخ على بيانات الطلب (ملفات تعريف الارتباط، الترويسات)  | استخدم [`headers()`](/docs/app/api-reference/functions/headers) أو [`cookies()`](/docs/app/api-reference/functions/cookies) لقراءة بيانات الطلب والتنسيق على الخادم                                  |
+| يتحدث التاريخ مباشرةً (عدّادات تنازلية، ساعات)                    | استخدم القيمة الأولية نفسها على الخادم والعميل، ثم [حدّثها في تأثير (Effect)](/docs/messages/blocking-prerender-current-time-client#move-into-effect-or-event-handler)                                 |
+| الصفحة ديناميكية بالكامل أصلًا                                    | نسّق التاريخ على الخادم باستخدام ترويسة `Accept-Language`                                                                                                                                              |
+| ترجمة المحتوى بين اللغات                                          | استخدم [التدويل](/docs/app/guides/internationalization) مع عمليات بناء ثابتة لكل لغة محلية أو التصيير الديناميكي                                                                                            |
+| يمكن للمحتوى الخاص بالمتصفح أن ينتظر حتى الترطيب                  | اعرض [محتوى بديلًا مصيَّرًا على الخادم](#rendering-client-specific-content)                                                                                                                           |
+| تشترك الواجهة في قيمة متغيرة في المتصفح، مثل حالة الشبكة          | استخدم [`useSyncExternalStore` مع لقطة للخادم](https://react.dev/reference/react/useSyncExternalStore#adding-support-for-server-rendering) ليبدأ الترطيب بالقيمة التي صيّرها الخادم                    |
+
+### تصيير المحتوى الخاص بالعميل
+
+إذا كان التاريخ المنسَّق على الخادم مفيدًا عند أول رسم، فاعرضه كمحتوى بديل (fallback) لـ[مكوّن يعمل في المتصفح فقط](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser). احسب النص مرة واحدة على الخادم:
+
+```jsx filename="app/page.js"
+import { LocalDateWithFallback } from '@/app/components/browser-date'
+
+export default function Page() {
+  const date = '2026-06-15T18:00:00Z'
+  const serverLabel = new Date(date).toLocaleDateString()
+
+  return <LocalDateWithFallback date={date} serverLabel={serverLabel} />
+}
+```
+
+استخدم هذا النص كما هو في المحتوى البديل. وينسّق المتصفح نسخته الخاصة بعد أن يكتمل `use(browser())`:
+
+```jsx filename="app/components/browser-date.js"
+'use client'
+
+import { Suspense, use } from 'react'
+import { browser } from 'react-dom'
+
+function BrowserDate({ date }) {
+  use(browser())
+
+  return <time dateTime={date}>{new Date(date).toLocaleDateString()}</time>
+}
+
+export function LocalDateWithFallback({ date, serverLabel }) {
+  return (
+    <Suspense fallback={<time dateTime={date}>{serverLabel}</time>}>
+      <BrowserDate date={date} />
+    </Suspense>
+  )
+}
+```
+
+قد يتغير التاريخ عندما يستبدل React المحتوى البديل. وإذا كان يجب أن يظهر التاريخ المنسَّق في المتصفح عند أول رسم، فاستخدم [السكربت المضمَّن](#fixing-it-with-an-inline-script). وبالنسبة إلى مكوّن [يُحمَّل ويُصيَّر أول مرة بعد نقرة](/docs/app/guides/lazy-loading#loading-on-interaction)، لا يوجد محتوى مصيَّر على الخادم لذلك المكوّن ليرطّبه React.
+
+### لماذا لا نستخدم `useEffect`؟
+
+يستخدم [مثال التصيير على مرحلتين](https://react.dev/reference/react/useEffect#displaying-different-content-on-the-server-and-the-client) في React النص المؤقت نفسه على الخادم وأثناء الترطيب، ثم يحدّثه في تأثير (Effect). وقد يرى المستخدم النص المؤقت قبل أن يعمل التأثير. كما أن ضبط الحالة بشكل متزامن داخل التأثير يضيف عملية تصيير ويُفعّل [`react-hooks/set-state-in-effect`](https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect).
+
+يعمل `useLayoutEffect` قبل الرسم لكن بعد الترطيب. فهو يمنع الوميض بين الترطيب والرسم، لكنه لا يمنع الوميض بين وصول HTML وترطيب React. ففي الاتصالات البطيئة، يرسم المتصفح HTML القادم من الخادم قبل أن يُحمَّل React. أما السكربت المضمَّن فيعمل أثناء **تحليل** HTML، قبل أن يدخل React في الصورة.
+
+### لماذا لا نقرأ من الترويسات أو ملفات تعريف الارتباط وقت الطلب؟
+
+تتيح قراءة `Accept-Language` باستخدام `await headers()` للخادم التنسيق لكل طلب. ومع Cache Components، يمكنك تغليف التاريخ وحده بـ Suspense مع محتوى بديل لتبقى بقية الصفحة ثابتة. لكنك ستضطر إلى عرض محتوى بديل بدلًا من المحتوى الفوري، كما أن `Accept-Language` لا تتضمن معلومات المنطقة الزمنية.
+
+## الخطوات التالية
+
+- [اقرأ ملفات تعريف الارتباط](/docs/app/api-reference/functions/cookies) أو [الترويسات](/docs/app/api-reference/functions/headers) عندما تحتاج إلى التنسيق بناءً على بيانات الطلب.
+- [اضبط التدويل](/docs/app/guides/internationalization) لدعم لغات متعددة.
+- [خطأ ترطيب React](/docs/messages/react-hydration-error) لحلول الأسباب الشائعة الأخرى لعدم تطابق الترطيب.

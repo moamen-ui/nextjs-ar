@@ -1,0 +1,192 @@
+---
+title: useSelectedLayoutSegment
+description: مرجع API للخطّاف useSelectedLayoutSegment.
+---
+
+`useSelectedLayoutSegment` هو خطّاف (Hook) خاص بـ **مكوّنات العميل (Client Components)**، يتيح لك قراءة مقطع المسار (route segment) النشط الواقع **بمستوى واحد أسفل** التخطيط (Layout) الذي يُستدعى منه.
+
+وهو مفيد لواجهات التنقل، مثل علامات التبويب داخل تخطيط أب التي يتغير نمطها بحسب المقطع الابن النشط.
+
+```tsx filename="app/example-client-component.tsx" switcher
+'use client'
+
+import { useSelectedLayoutSegment } from 'next/navigation'
+
+export default function ExampleClientComponent() {
+  const segment = useSelectedLayoutSegment()
+
+  return <p>Active segment: {segment}</p>
+}
+```
+
+```jsx filename="app/example-client-component.js" switcher
+'use client'
+
+import { useSelectedLayoutSegment } from 'next/navigation'
+
+export default function ExampleClientComponent() {
+  const segment = useSelectedLayoutSegment()
+
+  return <p>Active segment: {segment}</p>
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - بما أن `useSelectedLayoutSegment` خطّاف لـ [مكوّنات العميل](/docs/app/getting-started/server-and-client-components)، وأن التخطيطات هي [مكوّنات خادم](/docs/app/getting-started/server-and-client-components) افتراضيًا، فعادةً ما يُستدعى `useSelectedLayoutSegment` عبر مكوّن عميل يُستورد داخل التخطيط.
+> - يُرجع `useSelectedLayoutSegment` المقطع الواقع أسفل التخطيط بمستوى واحد فقط. ولإرجاع جميع المقاطع النشطة، راجع [`useSelectedLayoutSegments`](/docs/app/api-reference/functions/use-selected-layout-segments)
+> - في المسارات الشاملة ([catch-all](/docs/app/api-reference/file-conventions/dynamic-routes#catch-all-segments))، تُرجع المقاطع المطابقة بوصفها سلسلة نصية واحدة مدمجة. فعلى سبيل المثال، مع `app/blog/[...slug]/page.js`، فإن الاستدعاء من `app/blog/layout.js` عند زيارة `/blog/a/b/c` يُرجع `'a/b/c'`.
+
+## المعاملات
+
+```tsx
+const segment = useSelectedLayoutSegment(parallelRouteKey?: string)
+```
+
+يقبل `useSelectedLayoutSegment` _اختياريًا_ [`parallelRouteKey`](/docs/app/api-reference/file-conventions/parallel-routes#with-useselectedlayoutsegments)، وهو يتيح لك قراءة مقطع المسار النشط داخل تلك الفتحة (slot).
+
+## القيمة المُرجعة
+
+يُرجع `useSelectedLayoutSegment` سلسلة نصية تمثل المقطع النشط، أو `null` إذا لم يوجد مقطع.
+
+فعلى سبيل المثال، مع التخطيطات وعناوين URL أدناه، سيكون المقطع المُرجع كما يلي:
+
+| التخطيط                   | عنوان URL الذي جرت زيارته               | المقطع المُرجع   |
+| ------------------------- | ------------------------------ | ---------------- |
+| `app/layout.js`           | `/`                            | `null`           |
+| `app/layout.js`           | `/dashboard`                   | `'dashboard'`    |
+| `app/dashboard/layout.js` | `/dashboard`                   | `null`           |
+| `app/dashboard/layout.js` | `/dashboard/settings`          | `'settings'`     |
+| `app/dashboard/layout.js` | `/dashboard/analytics`         | `'analytics'`    |
+| `app/dashboard/layout.js` | `/dashboard/analytics/monthly` | `'analytics'`    |
+
+وفي المسارات الشاملة (`[...slug]`)، يحتوي المقطع المُرجع على جميع مقاطع المسار المطابقة مدمجة في سلسلة نصية واحدة:
+
+| التخطيط              | عنوان URL الذي جرت زيارته | المقطع المُرجع   |
+| -------------------- | ---------------- | ---------------- |
+| `app/blog/layout.js` | `/blog/a/b/c`    | `'a/b/c'`        |
+
+## السلوك
+
+### Cache Components
+
+عند تفعيل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents)، قد يتطلب `useSelectedLayoutSegment` وجود حدّ [`Suspense`](https://react.dev/reference/react/Suspense). ويعتمد ذلك على ما إذا كان يمكن حلّ المقطع النشط أثناء العرض المسبق (prerendering).
+
+- **المسارات الثابتة والمسارات التي تستخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params)**: كل مقطع مسار، بما في ذلك المعاملات الديناميكية، معروف وقت البناء. ويمكن حلّ المقطع النشط أثناء العرض المسبق، لذا يُحَلّ `useSelectedLayoutSegment` على الخادم ولا حاجة إلى حدّ `Suspense`.
+- **المسارات ذات المعاملات الديناميكية التي لا يغطيها `generateStaticParams`**: المعامل هنا [معامل احتياطي (fallback param)](/docs/app/api-reference/functions/generate-static-params#all-paths-at-build-time) غير معروف حتى وقت الطلب. ولا يمكن حلّ المقطع النشط أثناء العرض المسبق، لذا يعلّق `useSelectedLayoutSegment` التصيير (suspends). غلّف المكوّن (أو أحد آبائه) بحدّ `Suspense` ليُصيَّر محتواه البديل (fallback) أثناء العرض المسبق؛ وإلا فسيفشل البناء.
+
+ينطبق هذا حتى لو كان المكوّن الذي يستدعي `useSelectedLayoutSegment` ثابتًا بحد ذاته. فعلى سبيل المثال، شريط علامات التبويب المُصيَّر في تخطيط أب يُعلَّق في أي صفحة تحته فيها معامل ديناميكي غير معروف. وللإبقاء على بقية التخطيط معروضًا مسبقًا، غلّف المكوّن الذي يستدعي `useSelectedLayoutSegment` (أو أحد آبائه) بحدّ `Suspense` مع محتوى بديل.
+
+راجع [Next.js encountered URL data in a Client Component outside of Suspense](/docs/messages/blocking-prerender-client-hook) لمعرفة خيارات الإصلاح الكاملة وما بينها من مفاضلات.
+
+## أمثلة
+
+### إنشاء مكوّن رابط نشط
+
+يمكنك استخدام `useSelectedLayoutSegment` لإنشاء مكوّن رابط نشط يتغير نمطه بحسب المقطع النشط. فعلى سبيل المثال، قائمة المقالات المميزة في الشريط الجانبي لمدونة:
+
+```tsx filename="app/blog/blog-nav-link.tsx" switcher
+'use client'
+
+import Link from 'next/link'
+import { useSelectedLayoutSegment } from 'next/navigation'
+
+// This *client* component will be imported into a blog layout
+export default function BlogNavLink({
+  slug,
+  children,
+}: {
+  slug: string
+  children: React.ReactNode
+}) {
+  // Navigating to `/blog/hello-world` will return 'hello-world'
+  // for the selected layout segment
+  const segment = useSelectedLayoutSegment()
+  const isActive = slug === segment
+
+  return (
+    <Link
+      href={`/blog/${slug}`}
+      // Change style depending on whether the link is active
+      style={{ fontWeight: isActive ? 'bold' : 'normal' }}
+    >
+      {children}
+    </Link>
+  )
+}
+```
+
+```jsx filename="app/blog/blog-nav-link.js" switcher
+'use client'
+
+import Link from 'next/link'
+import { useSelectedLayoutSegment } from 'next/navigation'
+
+// This *client* component will be imported into a blog layout
+export default function BlogNavLink({ slug, children }) {
+  // Navigating to `/blog/hello-world` will return 'hello-world'
+  // for the selected layout segment
+  const segment = useSelectedLayoutSegment()
+  const isActive = slug === segment
+
+  return (
+    <Link
+      href={`/blog/${slug}`}
+      // Change style depending on whether the link is active
+      style={{ fontWeight: isActive ? 'bold' : 'normal' }}
+    >
+      {children}
+    </Link>
+  )
+}
+```
+
+```tsx filename="app/blog/layout.tsx" switcher
+// Import the Client Component into a parent Layout (Server Component)
+import BlogNavLink from './blog-nav-link'
+import getFeaturedPosts from './get-featured-posts'
+
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const featuredPosts = await getFeaturedPosts()
+  return (
+    <div>
+      {featuredPosts.map((post) => (
+        <div key={post.id}>
+          <BlogNavLink slug={post.slug}>{post.title}</BlogNavLink>
+        </div>
+      ))}
+      <div>{children}</div>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/blog/layout.js" switcher
+// Import the Client Component into a parent Layout (Server Component)
+import BlogNavLink from './blog-nav-link'
+import getFeaturedPosts from './get-featured-posts'
+
+export default async function Layout({ children }) {
+  const featuredPosts = await getFeaturedPosts()
+  return (
+    <div>
+      {featuredPosts.map((post) => (
+        <div key={post.id}>
+          <BlogNavLink slug={post.slug}>{post.title}</BlogNavLink>
+        </div>
+      ))}
+      <div>{children}</div>
+    </div>
+  )
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                       |
+| --------- | ------------------------------- |
+| `v13.0.0` | أُضيف `useSelectedLayoutSegment`. |

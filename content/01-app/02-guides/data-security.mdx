@@ -1,0 +1,611 @@
+---
+title: كيف تفكر في أمان البيانات في Next.js
+nav_title: أمان البيانات
+description: تعرّف على ميزات أمان البيانات المدمجة في Next.js وعلى أفضل الممارسات لحماية بيانات تطبيقك.
+related:
+  title: الخطوات التالية
+  description: اعرف المزيد عن المواضيع المذكورة في هذا الدليل.
+  links:
+    - app/guides/authentication
+    - app/guides/content-security-policy
+    - app/guides/forms
+    - app/guides/server-actions
+---
+
+تحسّن [مكوّنات خادم React (React Server Components)](https://react.dev/reference/rsc/server-components) الأداء وتبسّط جلب البيانات، لكنها تغيّر أيضًا مكان الوصول إلى البيانات وطريقته، مما يغيّر بعض الافتراضات الأمنية التقليدية في التعامل مع البيانات في تطبيقات الواجهة الأمامية.
+
+سيساعدك هذا الدليل على فهم كيفية التفكير في أمان البيانات في Next.js وكيفية تطبيق أفضل الممارسات.
+
+## أساليب جلب البيانات
+
+هناك ثلاثة أساليب رئيسية نوصي بها لجلب البيانات في Next.js، بحسب حجم مشروعك وعمره:
+
+- [واجهات HTTP البرمجية](#external-http-apis): للتطبيقات والمؤسسات الكبيرة القائمة.
+- [طبقة الوصول إلى البيانات](#data-access-layer): للمشاريع الجديدة.
+- [الوصول إلى البيانات على مستوى المكوّن](#component-level-data-access): للنماذج الأولية والتعلّم.
+
+نوصي باختيار أسلوب واحد لجلب البيانات وتجنّب الخلط بين الأساليب. فهذا يوضّح ما يمكن توقعه، سواء للمطوّرين الذين يعملون على شيفرتك أو لمدقّقي الأمان.
+
+### واجهات HTTP البرمجية الخارجية
+
+ينبغي أن تتبع نموذج **انعدام الثقة (Zero Trust)** عند اعتماد مكوّنات الخادم في مشروع قائم. يمكنك الاستمرار في استدعاء نقاط نهاية واجهاتك البرمجية الحالية مثل REST أو GraphQL من مكوّنات الخادم باستخدام [`fetch`](/docs/app/api-reference/functions/fetch)، تمامًا كما تفعل في مكوّنات العميل.
+
+```tsx filename="app/page.tsx"
+import { cookies } from 'next/headers'
+
+export default async function Page() {
+  const cookieStore = await cookies()
+  const token = cookieStore.get('AUTH_TOKEN')?.value
+
+  const res = await fetch('https://api.example.com/profile', {
+    headers: {
+      Cookie: `AUTH_TOKEN=${token}`,
+      // Other headers
+    },
+  })
+
+  // ....
+}
+```
+
+يناسب هذا الأسلوب الحالات التالية:
+
+- لديك بالفعل ممارسات أمنية مطبّقة.
+- تستخدم فرق الواجهة الخلفية المنفصلة لغات أخرى أو تدير الواجهات البرمجية باستقلالية.
+
+### طبقة الوصول إلى البيانات
+
+للمشاريع الجديدة، نوصي بإنشاء **طبقة وصول إلى البيانات (Data Access Layer أو DAL)** مخصصة. وهي مكتبة داخلية تتحكم في كيفية جلب البيانات ووقته، وفي ما يُمرَّر إلى سياق التصيير لديك.
+
+ينبغي أن تفعل طبقة الوصول إلى البيانات ما يلي:
+
+- أن تعمل على الخادم فقط.
+- أن تجري فحوصات التفويض.
+- أن تُرجع **كائنات نقل بيانات (Data Transfer Objects أو DTOs)** آمنة تقتصر على الحد الأدنى من البيانات.
+
+يجمع هذا الأسلوب كل منطق الوصول إلى البيانات في مكان واحد، فيسهّل فرض وصول متسق إلى البيانات ويقلل خطر أخطاء التفويض. كما تستفيد من مشاركة ذاكرة تخزين مؤقت في الذاكرة بين أجزاء مختلفة من الطلب الواحد.
+
+```ts filename="data/auth.ts"
+import { cache } from 'react'
+import { cookies } from 'next/headers'
+
+// Cached helper methods makes it easy to get the same value in many places
+// without manually passing it around. This discourages passing it from Server
+// Component to Server Component which minimizes risk of passing it to a Client
+// Component.
+export const getCurrentUser = cache(async () => {
+  const cookieStore = await cookies()
+  const token = cookieStore.get('AUTH_TOKEN')
+  const decodedToken = await decryptAndValidate(token)
+  // Don't include secret tokens or private information as public fields.
+  // Use classes to avoid accidentally passing the whole object to the client.
+  return new User(decodedToken.id)
+})
+```
+
+```tsx filename="data/user-dto.tsx"
+import 'server-only'
+import { getCurrentUser } from './auth'
+
+function canSeeUsername(viewer: User) {
+  // Public info for now, but can change
+  return true
+}
+
+function canSeePhoneNumber(viewer: User, team: string) {
+  // Privacy rules
+  return viewer.isAdmin || team === viewer.team
+}
+
+export async function getProfileDTO(slug: string) {
+  // Don't pass values, read back cached values, also solves context and easier to make it lazy
+
+  // use a database API that supports safe templating of queries
+  const [rows] = await sql`SELECT * FROM user WHERE slug = ${slug}`
+  const userData = rows[0]
+
+  const currentUser = await getCurrentUser()
+
+  // only return the data relevant for this query and not everything
+  // <https://www.w3.org/2001/tag/doc/APIMinimization>
+  return {
+    username: canSeeUsername(currentUser) ? userData.username : null,
+    phonenumber: canSeePhoneNumber(currentUser, userData.team)
+      ? userData.phonenumber
+      : null,
+  }
+}
+```
+
+```tsx filename="app/page.tsx"
+import { getProfileDTO } from '../../data/user-dto'
+
+export default async function Page({ params }) {
+  const { slug } = await params
+  // This page can now safely pass around this profile knowing
+  // that it shouldn't contain anything sensitive.
+  const profile = await getProfileDTO(slug)
+  ...
+}
+```
+
+> **معلومة مفيدة**: ينبغي تخزين المفاتيح السرية في متغيرات البيئة، لكن طبقة الوصول إلى البيانات وحدها هي التي ينبغي أن تصل إلى `process.env`. هذا يمنع تسرّب الأسرار إلى أجزاء أخرى من التطبيق.
+
+### الوصول إلى البيانات على مستوى المكوّن
+
+للنماذج الأولية السريعة والتجربة المتكررة، يمكن وضع استعلامات قاعدة البيانات مباشرةً في مكوّنات الخادم.
+
+لكن هذا الأسلوب يجعل من الأسهل كشف بيانات خاصة للعميل عن غير قصد، على سبيل المثال:
+
+```tsx filename="app/page.tsx"
+import Profile from './components/profile.tsx'
+
+export default async function Page({ params }) {
+  const { slug } = await params
+  const [rows] = await sql`SELECT * FROM user WHERE slug = ${slug}`
+  const userData = rows[0]
+  // EXPOSED: This exposes all the fields in userData to the client because
+  // we are passing the data from the Server Component to the Client.
+  return <Profile user={userData} />
+}
+```
+
+```tsx filename="app/ui/profile.tsx"
+'use client'
+
+// BAD: This is a bad props interface because it accepts way more data than the
+// Client Component needs and it encourages server components to pass all that
+// data down. A better solution would be to accept a limited object with just
+// the fields necessary for rendering the profile.
+export default async function Profile({ user }: { user: User }) {
+  return (
+    <div>
+      <h1>{user.name}</h1>
+      ...
+    </div>
+  )
+}
+```
+
+ينبغي أن تنقّي البيانات قبل تمريرها إلى مكوّن العميل:
+
+```ts filename="data/user.ts"
+import { sql } from './db'
+
+export async function getUser(slug: string) {
+  const [rows] = await sql`SELECT * FROM user WHERE slug = ${slug}`
+  const user = rows[0]
+
+  // Return only the public fields
+  return {
+    name: user.name,
+  }
+}
+```
+
+```tsx filename="app/page.tsx"
+import { getUser } from '../data/user'
+import Profile from './ui/profile'
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  const publicProfile = await getUser(slug)
+  return <Profile user={publicProfile} />
+}
+```
+
+## قراءة البيانات
+
+### تمرير البيانات من الخادم إلى العميل
+
+عند التحميل الأول، تعمل مكوّنات الخادم ومكوّنات العميل معًا على الخادم لتوليد HTML. لكنها تُنفَّذ في أنظمة وحدات معزولة. وهذا يضمن أن مكوّنات الخادم تستطيع الوصول إلى البيانات والواجهات البرمجية الخاصة، بينما لا تستطيع مكوّنات العميل ذلك.
+
+**مكوّنات الخادم:**
+
+- تعمل على الخادم فقط.
+- يمكنها الوصول بأمان إلى متغيرات البيئة والأسرار وقواعد البيانات والواجهات البرمجية الداخلية.
+
+**مكوّنات العميل:**
+
+- تعمل على الخادم أثناء العرض المسبق (prerendering)، لكن يجب أن تلتزم بالافتراضات الأمنية نفسها المطبّقة على الشيفرة التي تعمل في المتصفح.
+- يجب ألا تصل إلى بيانات ذات امتيازات أو إلى وحدات مخصصة للخادم فقط.
+
+هذا يضمن أن التطبيق آمن افتراضيًا، لكن من الممكن كشف بيانات خاصة عن غير قصد من خلال طريقة جلب البيانات أو تمريرها إلى المكوّنات.
+
+### التلويث (Tainting)
+
+لمنع كشف البيانات الخاصة للعميل عن غير قصد، يمكنك استخدام واجهات React البرمجية للتلويث (Taint APIs):
+
+- [`experimental_taintObjectReference`](https://react.dev/reference/react/experimental_taintObjectReference) لكائنات البيانات.
+- [`experimental_taintUniqueValue`](https://react.dev/reference/react/experimental_taintUniqueValue) لقيم محددة.
+
+يمكنك تفعيل استخدامها في تطبيق Next.js عبر الخيار [`experimental.taint`](/docs/app/api-reference/config/next-config-js/taint) في `next.config.js`:
+
+```js filename="next.config.js"
+module.exports = {
+  experimental: {
+    taint: true,
+  },
+}
+```
+
+يمنع هذا تمرير الكائنات أو القيم الملوَّثة إلى العميل. لكنه طبقة حماية إضافية فقط، وما زال عليك تصفية البيانات وتنقيتها في [طبقة الوصول إلى البيانات](#data-access-layer) قبل تمريرها إلى سياق التصيير في React.
+
+> **معلومة مفيدة**:
+>
+> - افتراضيًا، تكون متغيرات البيئة متاحة على الخادم فقط. ويكشف Next.js للعميل أي متغير بيئة يبدأ بالبادئة `NEXT_PUBLIC_`. [اعرف المزيد](/docs/app/guides/environment-variables).
+> - يُحظر افتراضيًا تمرير الدوال والأصناف (classes) إلى مكوّنات العميل.
+
+### منع تنفيذ الشيفرة المخصصة للخادم فقط على العميل
+
+لمنع تنفيذ الشيفرة المخصصة للخادم فقط على العميل، يمكنك وسم الوحدة باستخدام الحزمة [`server-only`](https://www.npmjs.com/package/server-only):
+
+```ts filename="lib/data.ts"
+import 'server-only'
+
+//...
+```
+
+هذا يضمن بقاء الشيفرة الملكية أو منطق العمل الداخلي على الخادم، إذ يتسبب استيراد الوحدة في بيئة العميل بخطأ أثناء البناء.
+
+يتعامل Next.js مع استيرادات `server-only` داخليًا، ولا يستخدم محتويات هذه الحزم من NPM. لكن إذا كانت قواعد الفحص (linting) لديك تشير إلى تبعيات زائدة، فيمكنك تثبيتها لتجنّب المشكلات.
+
+```bash package="npm"
+npm install server-only
+```
+
+```bash package="yarn"
+yarn add server-only
+```
+
+```bash package="pnpm"
+pnpm add server-only
+```
+
+```bash package="bun"
+bun add server-only
+```
+
+اقرأ المزيد عن `server-only` في قسم [منع تسمّم البيئة (environment poisoning)](/docs/app/getting-started/server-and-client-components#preventing-environment-poisoning).
+
+## تعديل البيانات
+
+يتعامل Next.js مع التعديلات عبر [إجراءات الخادم (Server Actions)](https://react.dev/reference/rsc/server-functions).
+
+### ميزات الأمان المدمجة في إجراءات الخادم
+
+افتراضيًا، عند إنشاء إجراء خادم وتصديره، يمكن الوصول إليه عبر طلب POST مباشر، وليس فقط من خلال واجهة المستخدم في تطبيقك. وهذا يعني أنه حتى لو لم يُستورَد إجراء الخادم أو الدالة المساعدة في مكان آخر من شيفرتك، فلا يزال بالإمكان استدعاؤه من الخارج.
+
+لتحسين الأمان، يوفّر Next.js الميزات المدمجة التالية:
+
+- **معرّفات إجراءات آمنة:** ينشئ Next.js معرّفات مشفّرة وغير حتمية (non-deterministic) تتيح للعميل الإشارة إلى إجراء الخادم واستدعاءه. ويُعاد حساب هذه المعرّفات دوريًا بين عمليات البناء لتعزيز الأمان.
+- **إزالة الشيفرة الميتة:** تُزال إجراءات الخادم غير المستخدمة (التي يُشار إليها بمعرّفاتها) من حزمة العميل لمنع الوصول العام إليها.
+
+> **معلومة مفيدة**:
+>
+> تُنشأ المعرّفات أثناء التصريف وتُخزَّن مؤقتًا لمدة أقصاها 14 يومًا. ويُعاد توليدها عند بدء بناء جديد أو عند إبطال ذاكرة البناء المؤقتة.
+> يقلل هذا التحسين الأمني المخاطر في الحالات التي تغيب فيها طبقة المصادقة. لكن عليك مع ذلك أن تعامل إجراءات الخادم على أنه يمكن الوصول إليها عبر طلبات POST مباشرة، وأن تتحقق من المصادقة والتفويض داخل كل إجراء.
+
+```jsx
+// app/actions.js
+'use server'
+
+// If this action **is** used in our application, Next.js
+// will create a secure ID to allow the client to reference
+// and call the Server Action.
+export async function updateUserAction(formData) {}
+
+// If this action **is not** used in our application, Next.js
+// will automatically remove this code during `next build`
+// and will not create a public endpoint.
+export async function deleteUserAction(formData) {}
+```
+
+### التحقق من مدخلات العميل
+
+ينبغي أن تتحقق دائمًا من المدخلات الواردة من العميل، لأنه يمكن تعديلها بسهولة. على سبيل المثال: بيانات النماذج ومعاملات URL والترويسات و`searchParams`:
+
+```tsx filename="app/page.tsx"
+// BAD: Trusting searchParams directly
+export default async function Page({ searchParams }) {
+  const isAdmin = (await searchParams).isAdmin
+  if (isAdmin === 'true') {
+    // Vulnerable: relies on untrusted client data
+    return <AdminPanel />
+  }
+}
+
+// GOOD: Re-verify every time
+import { cookies } from 'next/headers'
+import { verifyAdmin } from './auth'
+
+export default async function Page() {
+  const cookieStore = await cookies()
+  const token = cookieStore.get('AUTH_TOKEN')
+  const isAdmin = await verifyAdmin(token)
+
+  if (isAdmin) {
+    return <AdminPanel />
+  }
+}
+```
+
+### المصادقة والتفويض
+
+لا يمتد فحص المصادقة على مستوى الصفحة إلى إجراءات الخادم المعرّفة داخلها. أعد التحقق دائمًا داخل الإجراء:
+
+```tsx filename="app/admin/page.tsx" highlight={13,14,15,16}
+import { auth } from '@/lib/auth'
+import { redirect } from 'next/navigation'
+
+export default async function AdminPage() {
+  const session = await auth()
+  if (!session?.user?.isAdmin) {
+    redirect('/login')
+  }
+
+  return (
+    <form
+      action={async () => {
+        'use server'
+        const session = await auth()
+        if (!session?.user?.isAdmin) {
+          throw new Error('Unauthorized')
+        }
+        await db.record.deleteMany()
+      }}
+    >
+      <button>Delete Records</button>
+    </form>
+  )
+}
+```
+
+فحص `auth()` المميَّز داخل الإجراء بالغ الأهمية. فإعادة التوجيه على مستوى الصفحة في السطر 6 تتحكم في واجهة المستخدم التي تُصيَّر، أما إجراء الخادم فهو نقطة دخول منفصلة ويجب أن يتحقق من هوية المستدعي بنفسه.
+
+إضافةً إلى المصادقة (هل المستخدم مسجّل الدخول؟)، تذكّر أن تتحقق من **التفويض** (هل لدى هذا المستخدم صلاحية التصرف في هذا المورد المحدد؟). فهذا يمنع ثغرات [المرجع المباشر غير الآمن للكائنات (Insecure Direct Object Reference أو IDOR)](https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html):
+
+```tsx filename="app/actions.ts"
+'use server'
+
+import { auth } from '@/lib/auth'
+import { db } from '@/lib/db'
+
+export async function deletePost(postId: string) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const post = await db.post.findUnique({ where: { id: postId } })
+
+  // Check that the user owns this resource
+  if (post.authorId !== session.user.id) {
+    throw new Error('Forbidden')
+  }
+
+  await db.post.delete({ where: { id: postId } })
+}
+```
+
+اعرف المزيد عن [المصادقة](/docs/app/guides/authentication) في Next.js.
+
+### استخدام طبقة الوصول إلى البيانات للتعديلات
+
+كما نوصي بـ[طبقة الوصول إلى البيانات](#data-access-layer) لقراءة البيانات، يمكنك تطبيق النمط نفسه على التعديلات. فهذا يُبقي منطق المصادقة والتفويض وقاعدة البيانات في وحدة `server-only` مخصصة، بينما تظل إجراءات `"use server"` خفيفة.
+
+```ts filename="data/posts.ts"
+import 'server-only'
+
+import { auth } from '@/lib/auth'
+import { db } from '@/lib/db'
+
+export async function deletePost(postId: string) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+
+  const post = await db.post.findUnique({ where: { id: postId } })
+
+  if (post.authorId !== session.user.id) {
+    throw new Error('Forbidden')
+  }
+
+  await db.post.delete({ where: { id: postId } })
+}
+```
+
+ثم يفوّض إجراء `"use server"` العمل إلى طبقة الوصول إلى البيانات:
+
+```ts filename="app/actions.ts"
+'use server'
+
+import { deletePost } from '@/data/posts'
+import { revalidatePath } from 'next/cache'
+
+export async function deletePostAction(postId: string) {
+  await deletePost(postId) // Auth + authz happen inside the DAL
+  revalidatePath('/posts')
+}
+```
+
+> **معلومة مفيدة**: يمكنك استخدام `import 'server-only'` في كل من طبقة الوصول إلى البيانات وملف `"use server"` نفسه. وكلاهما يعمل عندما يُستورَد الإجراء داخل مكوّن عميل (على سبيل المثال لتمريره إلى `useActionState`)، لأن وحدات `"use server"` تُحلّ في طبقة webpack مخصصة للخادم فقط.
+
+### التحكم في القيم المُرجَعة
+
+تُسلسَل القيم التي تُرجعها إجراءات الخادم وتُرسَل إلى العميل. أرجِع فقط ما تحتاجه واجهة المستخدم، وليس سجلات قاعدة البيانات الخام.
+
+```tsx filename="app/actions.ts"
+'use server'
+
+import { auth } from '@/lib/auth'
+import { db } from '@/lib/db'
+
+// BAD: Returns the full database record, which may include
+// internal fields the client should not see.
+export async function updateUser(data: FormData) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+  return db.user.update({
+    where: { id: session.user.id },
+    data: { name: data.get('name') as string },
+  })
+}
+
+// GOOD: Returns only what the client needs.
+export async function updateUserSafe(data: FormData) {
+  const session = await auth()
+  if (!session?.user) {
+    throw new Error('Unauthorized')
+  }
+  await db.user.update({
+    where: { id: session.user.id },
+    data: { name: data.get('name') as string },
+  })
+  return { success: true }
+}
+```
+
+### تحديد معدل الطلبات
+
+للعمليات المكلفة (مثل إرسال رسائل البريد الإلكتروني أو الكتابة في قاعدة بيانات)، فكّر في إضافة تحديد لمعدل الطلبات (rate limiting) لمنع إساءة الاستخدام. راجع مثال [تحديد معدل الطلبات](/docs/app/guides/backend-for-frontend#rate-limiting) في دليل Backend for Frontend.
+
+### الإغلاقات والتشفير
+
+يؤدي تعريف إجراء خادم داخل مكوّن إلى إنشاء [إغلاق (closure)](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures) يتيح للإجراء الوصول إلى نطاق الدالة الخارجية. على سبيل المثال، يمكن للإجراء `publish` الوصول إلى المتغير `publishVersion`:
+
+```tsx filename="app/page.tsx" switcher
+export default async function Page() {
+  const publishVersion = await getLatestVersion();
+
+  async function publish() {
+    "use server";
+    if (publishVersion !== await getLatestVersion()) {
+      throw new Error('The version has changed since pressing publish');
+    }
+    ...
+  }
+
+  return (
+    <form>
+      <button formAction={publish}>Publish</button>
+    </form>
+  );
+}
+```
+
+```jsx filename="app/page.js" switcher
+export default async function Page() {
+  const publishVersion = await getLatestVersion();
+
+  async function publish() {
+    "use server";
+    if (publishVersion !== await getLatestVersion()) {
+      throw new Error('The version has changed since pressing publish');
+    }
+    ...
+  }
+
+  return (
+    <form>
+      <button formAction={publish}>Publish</button>
+    </form>
+  );
+}
+```
+
+تفيد الإغلاقات عندما تحتاج إلى التقاط _لقطة_ من البيانات (مثل `publishVersion`) وقت التصيير، لتُستخدم لاحقًا عند استدعاء الإجراء.
+
+لكن لكي يحدث ذلك، تُرسَل المتغيرات الملتقطة إلى العميل ثم تعود إلى الخادم عند استدعاء الإجراء. ولمنع كشف البيانات الحساسة للعميل، يشفّر Next.js المتغيرات التي يلتقطها الإغلاق تلقائيًا. ويُولَّد مفتاح خاص جديد لكل إجراء في كل مرة يُبنى فيها تطبيق Next.js. وهذا يعني أنه لا يمكن استدعاء الإجراءات إلا ضمن بناء محدد.
+
+> **معلومة مفيدة**: لا نوصي بالاعتماد على التشفير وحده لمنع كشف القيم الحساسة على العميل.
+
+### استبدال مفاتيح التشفير (متقدم)
+
+عند **استضافة** تطبيق Next.js **ذاتيًا** على عدة خوادم، قد ينتهي الأمر بأن يكون لكل نسخة خادم مفتاح تشفير مختلف، مما يؤدي إلى تعارضات محتملة.
+
+للتخفيف من ذلك، يمكنك استبدال مفتاح التشفير باستخدام متغير البيئة `process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`. فتحديد هذا المتغير يضمن أن تبقى مفاتيح التشفير ثابتة عبر عمليات البناء، وأن تستخدم جميع نسخ الخادم المفتاح نفسه.
+
+يجب أن يكون المفتاح قيمة مرمّزة بصيغة base64 يطابق طولها بعد فك الترميز حجمًا صالحًا لمفتاح AES (16 أو 24 أو 32 بايتًا). يولّد Next.js مفاتيح بطول 32 بايتًا افتراضيًا. يمكنك توليد مفتاح متوافق باستخدام أدوات التشفير في منصتك، على سبيل المثال:
+
+```bash
+openssl rand -base64 32
+```
+
+هذه حالة استخدام متقدمة، يكون فيها اتساق سلوك التشفير عبر عدة عمليات نشر أمرًا حاسمًا لتطبيقك. اتبع ممارسات الأمان القياسية مثل تدوير المفاتيح والتوقيع. راجع [دليل الاستضافة الذاتية](/docs/app/guides/self-hosting#server-functions-encryption-key) للاطلاع على الاعتبارات الخاصة بالنشر.
+
+### الأصول (origins) المسموح بها (متقدم)
+
+بما أنه يمكن استدعاء إجراءات الخادم من عنصر `<form>`، فإن ذلك يعرّضها لـ[هجمات CSRF](https://developer.mozilla.org/en-US/docs/Glossary/CSRF).
+
+خلف الكواليس، تستخدم إجراءات الخادم الطريقة `POST`، ولا يُسمح باستدعائها إلا بهذه الطريقة من HTTP. وهذا يمنع معظم ثغرات CSRF في المتصفحات الحديثة، خصوصًا مع كون [ملفات تعريف الارتباط SameSite](https://web.dev/articles/samesite-cookies-explained) هي الوضع الافتراضي.
+
+وكحماية إضافية، تقارن إجراءات الخادم في Next.js أيضًا [ترويسة Origin](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Origin) بـ[ترويسة Host](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Host) (أو `X-Forwarded-Host`). وإذا لم تتطابقا، يُلغى الطلب. بعبارة أخرى، لا يمكن استدعاء إجراءات الخادم إلا على المضيف نفسه الذي تُقدَّم منه الصفحة التي تحتويها.
+
+وفي التطبيقات الكبيرة التي تستخدم وكلاء عكسيين (reverse proxies) أو معماريات خلفية متعددة الطبقات (حيث يختلف خادم الواجهة البرمجية عن نطاق الإنتاج)، يُوصى باستخدام الخيار [`experimental.serverActions.allowedOrigins`](/docs/app/api-reference/config/next-config-js/serverActions) لتحديد مضيفين موثوقين إضافيين. ويقبل هذا الخيار مصفوفة من السلاسل النصية.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+module.exports = {
+  experimental: {
+    serverActions: {
+      allowedOrigins: ['my-proxy.com', '*.my-proxy.com'],
+    },
+  },
+}
+```
+
+اعرف المزيد عن [الأمان وإجراءات الخادم](https://nextjs.org/blog/security-nextjs-server-components-actions).
+
+### تجنّب الآثار الجانبية أثناء التصيير
+
+ينبغي ألا تكون التعديلات (مثل تسجيل خروج المستخدمين أو تحديث قواعد البيانات أو إبطال ذاكرة التخزين المؤقت) أثرًا جانبيًا أبدًا، لا في مكوّنات الخادم ولا في مكوّنات العميل. ويمنع Next.js صراحةً ضبط ملفات تعريف الارتباط (cookies) أو تشغيل إعادة التحقق من ذاكرة التخزين المؤقت داخل دوال التصيير، لتفادي الآثار الجانبية غير المقصودة.
+
+```tsx filename="app/page.tsx"
+// BAD: Triggering a mutation during rendering
+export default async function Page({ searchParams }) {
+  if ((await searchParams).logout) {
+    const cookieStore = await cookies()
+    cookieStore.delete('AUTH_TOKEN')
+  }
+
+  return <UserProfile />
+}
+```
+
+بدلًا من ذلك، ينبغي أن تستخدم إجراءات الخادم للتعامل مع التعديلات.
+
+```tsx filename="app/page.tsx"
+// GOOD: Using Server Actions to handle mutations
+import { logout } from './actions'
+
+export default function Page() {
+  return (
+    <>
+      <UserProfile />
+      <form action={logout}>
+        <button type="submit">Logout</button>
+      </form>
+    </>
+  )
+}
+```
+
+> **معلومة مفيدة**: يستخدم Next.js طلبات `POST` للتعامل مع التعديلات. وهذا يمنع الآثار الجانبية العرضية الناتجة عن طلبات GET، ويقلل مخاطر تزوير الطلبات عبر المواقع (Cross-Site Request Forgery أو CSRF).
+
+## التدقيق
+
+إذا كنت تجري تدقيقًا لمشروع Next.js، فهذه بعض الأمور التي نوصي بإيلائها اهتمامًا إضافيًا:
+
+- **طبقة الوصول إلى البيانات:** هل هناك ممارسة معتمدة لطبقة وصول إلى البيانات معزولة؟ تحقق من أن حزم قواعد البيانات ومتغيرات البيئة لا تُستورد خارج طبقة الوصول إلى البيانات.
+- **ملفات `"use client"`:** هل تتوقع خصائص (props) المكوّنات بيانات خاصة؟ وهل توقيعات الأنواع (type signatures) واسعة أكثر من اللازم؟
+- **ملفات `"use server"`:** هل يُتحقق من وسائط الإجراء داخل الإجراء أو داخل طبقة الوصول إلى البيانات؟ وهل يُعاد تفويض المستخدم داخل الإجراء؟ وهل يتحقق الإجراء من ملكية المورد (التفويض، وليس المصادقة فقط)؟ وهل تُصفّى القيم المُرجَعة إلى ما يحتاجه العميل فقط؟ وهل يُفوَّض الوصول إلى قاعدة البيانات إلى طبقة وصول إلى البيانات من نوع `server-only`؟
+- **`/[param]/.`** المجلدات ذات الأقواس المربعة هي مدخلات من المستخدم. هل يُتحقق من المعاملات (params)؟
+- **`proxy.ts` و`route.ts`:** لهما صلاحيات كبيرة. اقضِ وقتًا إضافيًا في تدقيقهما بالأساليب التقليدية. أجرِ اختبار الاختراق (Penetration Testing) أو فحص الثغرات (Vulnerability Scanning) بانتظام أو بما يتوافق مع دورة تطوير البرمجيات لدى فريقك.

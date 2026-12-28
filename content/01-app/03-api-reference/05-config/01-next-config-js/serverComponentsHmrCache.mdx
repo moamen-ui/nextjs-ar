@@ -1,0 +1,36 @@
+---
+title: serverComponentsHmrCache
+description: اضبط ما إذا كانت استجابات fetch في مكوّنات الخادم تُخزَّن مؤقتًا عبر طلبات التحديث الناتجة عن HMR.
+version: experimental
+---
+
+يتيح لك الخيار التجريبي `serverComponentsHmrCache` تخزين استجابات `fetch` مؤقتًا في مكوّنات الخادم (Server Components) عبر عمليات التحديث بالاستبدال الفوري للوحدات (Hot Module Replacement أو HMR) في بيئة التطوير المحلية. ينتج عن ذلك استجابات أسرع وتكلفة أقل لاستدعاءات API المدفوعة.
+
+افتراضيًا تُطبَّق ذاكرة HMR المؤقتة على جميع طلبات `fetch`، بما فيها الطلبات التي تستخدم الخيار `cache: 'no-store'`. أي أن الطلبات غير المخزّنة مؤقتًا لن تعرض بيانات حديثة بين عمليات تحديث HMR. غير أن الذاكرة المؤقتة تُمسح عند التنقل أو عند إعادة تحميل الصفحة بالكامل.
+
+يمكنك تعطيل ذاكرة HMR المؤقتة بضبط `serverComponentsHmrCache` على `false` في ملف `next.config.js`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    serverComponentsHmrCache: false, // defaults to true
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    serverComponentsHmrCache: false, // defaults to true
+  },
+}
+
+module.exports = nextConfig
+```
+
+> **معلومة مفيدة**: لتحسين قابلية المراقبة (observability) نوصي باستخدام الخيار [`logging.fetches`](/docs/app/api-reference/config/next-config-js/logging)، الذي يسجّل في وحدة التحكم أثناء التطوير حالات العثور في ذاكرة `fetch` المؤقتة (hit) وعدم العثور (miss).

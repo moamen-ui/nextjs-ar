@@ -1,0 +1,364 @@
+---
+title: تحسين تحزيم الحزم
+nav_title: تحزيم الحزم
+description: تعرّف على كيفية تحليل حزم الخادم والعميل في تطبيقك وتحسينها باستخدام Next.js Bundle Analyzer لـ Turbopack، وإضافة `@next/bundle-analyzer` لـ Webpack.
+related:
+  description: اعرف المزيد عن تحسين تطبيقك للإنتاج.
+  links:
+    - app/guides/production-checklist
+---
+
+التحزيم (bundling) هو عملية دمج شيفرة تطبيقك وتبعياتها في ملفات ناتجة محسَّنة للعميل والخادم. تُحمَّل الحزم الأصغر بشكل أسرع، وتقلّل زمن تنفيذ JavaScript، وتحسّن [Core Web Vitals](https://web.dev/articles/vitals)، وتخفض أزمنة البدء البارد (cold start) للخادم.
+
+يحسّن Next.js الحزم تلقائيًا عبر تقسيم الشيفرة وإزالة الشيفرة غير المستخدمة (tree-shaking) وتقنيات أخرى. ومع ذلك، هناك حالات قد تحتاج فيها إلى تحسين حزمك يدويًا.
+
+هناك أداتان لتحليل حزم تطبيقك:
+
+- [Next.js Bundle Analyzer لـ Turbopack](#nextjs-bundle-analyzer)
+- [إضافة `@next/bundle-analyzer` لـ Webpack](#nextbundle-analyzer-for-webpack)
+
+سيرشدك هذا الدليل إلى كيفية استخدام كل أداة، وكيفية [تحسين الحزم الكبيرة](#optimizing-large-bundles).
+
+## Next.js Bundle Analyzer
+
+> متاح في الإصدار v16.1 وما بعده. يمكنك مشاركة ملاحظاتك في [نقاش GitHub المخصص](https://github.com/vercel/next.js/discussions/86731) ومشاهدة العرض التوضيحي على [turbopack-bundle-analyzer-demo.vercel.sh](https://turbopack-bundle-analyzer-demo.vercel.sh/).
+
+يتكامل Next.js Bundle Analyzer مع الرسم البياني للوحدات (module graph) في Turbopack. يمكنك فحص وحدات الخادم والعميل مع تتبّع دقيق للاستيراد، مما يسهّل العثور على التبعيات الكبيرة. افتح العرض التوضيحي التفاعلي لـ Bundle Analyzer لاستكشاف الرسم البياني للوحدات.
+
+### الخطوة 1: شغّل Turbopack Bundle Analyzer
+
+للبدء، شغّل الأمر التالي وافتح العرض التفاعلي في متصفحك.
+
+```bash filename="Terminal" package="npm"
+npx next analyze
+```
+
+```bash filename="Terminal" package="yarn"
+yarn next analyze
+```
+
+```bash filename="Terminal" package="pnpm"
+pnpm next analyze
+```
+
+```bash filename="Terminal" package="bun"
+bunx next analyze
+```
+
+### الخطوة 2: صفِّ الوحدات وافحصها
+
+داخل الواجهة يمكنك التصفية بحسب المسار (route) أو البيئة (العميل أو الخادم) أو النوع (JavaScript أو CSS أو JSON)، أو البحث بحسب الملف:
+
+<Video
+  caption="جولة في واجهة Next.js Bundle Analyzer"
+  src="/videos/bundle-analyzer.mp4"
+  width={1708}
+  height={1080}
+/>
+
+### الخطوة 3: تتبّع الوحدات عبر سلاسل الاستيراد
+
+تعرض الخريطة الشجرية (treemap) كل وحدة على شكل مستطيل، وتمثّل مساحة المستطيل حجم الوحدة.
+
+انقر على وحدة لترى حجمها، وافحص سلسلة الاستيراد الكاملة الخاصة بها، وشاهد بالضبط أين تُستخدم في تطبيقك:
+
+<Image
+  alt="تستورد صفحة المنشورات ChevronLeftIcon.js عبر transitions.tsx."
+  caption="عرض سلسلة الاستيراد في Next.js Bundle Analyzer"
+  srcLight="/docs/light/bundle-analyzer.png"
+  srcDark="/docs/dark/bundle-analyzer.png"
+  width={1600}
+  height={874}
+/>
+
+### الخطوة 4: اكتب الناتج على القرص للمشاركة أو المقارنة
+
+إذا أردت مشاركة التحليل مع زملائك أو مقارنة أحجام الحزم قبل التحسينات وبعدها، فيمكنك تخطي العرض التفاعلي وحفظ التحليل في ملف ثابت باستخدام الراية (flag) `--output`:
+
+```bash filename="Terminal" package="npm"
+npx next analyze --output
+```
+
+```bash filename="Terminal" package="yarn"
+yarn next analyze --output
+```
+
+```bash filename="Terminal" package="pnpm"
+pnpm next analyze --output
+```
+
+```bash filename="Terminal" package="bun"
+bunx next analyze --output
+```
+
+يكتب هذا الأمر الناتج في `.next/diagnostics/analyze`. ويمكنك نسخ هذا المجلد إلى مكان آخر لمقارنة النتائج:
+
+```bash filename="Terminal"
+cp -r .next/diagnostics/analyze ./analyze-before-refactor
+```
+
+### تصدير بيانات التحليل
+
+> متاح في الإصدار v16.4 وما بعده. يمكنك مشاركة ملاحظاتك في [نقاش GitHub المخصص](https://github.com/vercel/next.js/discussions/86731) ومشاهدة العرض التوضيحي على [turbopack-bundle-analyzer-demo.vercel.sh](https://turbopack-bundle-analyzer-demo.vercel.sh/).
+
+استخدم `next analyze export` لبثّ لقطة محفوظة بصيغة JSON Lines لتستعملها السكربتات أو أدوات الذكاء الاصطناعي، دون إعادة البناء أو تشغيل خادم:
+
+```bash filename="Terminal" package="npm"
+npx next analyze --output --snapshot before
+npx next analyze export --snapshot before > bundle-graph.jsonl
+```
+
+```bash filename="Terminal" package="yarn"
+yarn next analyze --output --snapshot before
+yarn next analyze export --snapshot before > bundle-graph.jsonl
+```
+
+```bash filename="Terminal" package="pnpm"
+pnpm next analyze --output --snapshot before
+pnpm next analyze export --snapshot before > bundle-graph.jsonl
+```
+
+```bash filename="Terminal" package="bun"
+bunx next analyze --output --snapshot before
+bunx next analyze export --snapshot before > bundle-graph.jsonl
+```
+
+راجع [مرجع CLI](/docs/app/api-reference/cli/next#next-analyze-export-options) لمعرفة خيارات التصدير.
+
+> تتوفر خيارات أخرى لـ Bundle Analyzer، راجع وثائق مرجع Next.js CLI للاطلاع على القائمة الكاملة.
+
+### امنح وكيل الذكاء الاصطناعي لديك وصولًا إلى محلل الحزم
+
+تمنح مهارة [`next-bundle-optimizer`](https://www.skills.sh/vercel/next.js/next-bundle-optimizer) وكيل الذكاء الاصطناعي لديك وصولًا إلى البيانات التي يعتمد عليها محلل الحزم في Turbopack، ليحدد تلقائيًا مصادر حزم العميل الكبيرة التي تؤثر في أداء التحميل الأول لموقعك.
+
+أولًا، ثبّت المهارة:
+
+```bash filename="Terminal"
+npx skills add vercel/next.js --skill next-bundle-optimizer
+```
+
+ثم أعطِ وكيلك موجّهًا نصيًا (prompt). في وضع التدقيق فقط يُنتج الوكيل تقريرًا دون إجراء أي تغييرات:
+
+```prompt
+Use the next-bundle-optimizer skill to produce a report of the initial load performance of this site.
+```
+
+يمكنك أيضًا أن تطلب من وكيلك إصلاح أي مشكلات، فيحسّن موقعك بناءً على ما توصّل إليه. أو اجعله يركّز على مسار محدد بذكره في الموجّه النصي.
+
+## `@next/bundle-analyzer` لـ Webpack
+
+[`@next/bundle-analyzer`](https://www.npmjs.com/package/@next/bundle-analyzer) إضافة تساعدك على إدارة أحجام حزم تطبيقك. فهي تولّد تقريرًا مرئيًا بحجم كل حزمة وتبعياتها. ويمكنك استخدام هذه المعلومات لإزالة التبعيات الكبيرة، أو تقسيم شيفرتك، أو [تحميلها تحميلًا كسولًا](/docs/app/guides/lazy-loading).
+
+### الخطوة 1: التثبيت
+
+ثبّت الإضافة بتشغيل الأمر التالي:
+
+```bash package="pnpm"
+pnpm add @next/bundle-analyzer
+```
+
+```bash package="npm"
+npm install @next/bundle-analyzer
+```
+
+```bash package="yarn"
+yarn add @next/bundle-analyzer
+```
+
+```bash package="bun"
+bun add @next/bundle-analyzer
+```
+
+ثم أضف إعدادات محلل الحزم إلى ملف `next.config.js`.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {}
+
+const withBundleAnalyzer = require('@next/bundle-analyzer')({
+  enabled: process.env.ANALYZE === 'true',
+})
+
+module.exports = withBundleAnalyzer(nextConfig)
+```
+
+### الخطوة 2: توليد تقرير
+
+شغّل الأمر التالي لتحليل حزمك:
+
+```bash
+ANALYZE=true npm run build
+# or
+ANALYZE=true yarn build
+# or
+ANALYZE=true pnpm build
+```
+
+سيفتح التقرير ثلاث علامات تبويب جديدة في متصفحك يمكنك فحصها.
+
+## تحسين الحزم الكبيرة
+
+بعد أن تحدد وحدة كبيرة، يعتمد الحل على حالتك. فيما يلي الأسباب الشائعة وكيفية معالجتها:
+
+### الحزم ذات الصادرات الكثيرة
+
+إذا كنت تستخدم حزمة تصدّر مئات الوحدات (مثل مكتبات الأيقونات والأدوات المساعدة)، فيمكنك تحسين طريقة حلّ تلك الاستيرادات باستخدام الخيار [`optimizePackageImports`](/docs/app/api-reference/config/next-config-js/optimizePackageImports) في ملف `next.config.js`. يحمّل هذا الخيار الوحدات التي تستخدمها _فعليًا_ فقط، مع إبقاء سهولة كتابة عبارات الاستيراد بصادرات مسماة كثيرة.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    optimizePackageImports: ['icon-library'],
+  },
+}
+
+module.exports = nextConfig
+```
+
+> **معلومة مفيدة**: يحسّن Next.js بعض المكتبات تلقائيًا أيضًا، لذلك لا تحتاج إلى إدراجها في قائمة `optimizePackageImports`. راجع [القائمة الكاملة](/docs/app/api-reference/config/next-config-js/optimizePackageImports) للحزم المدعومة.
+
+### أعباء العميل الثقيلة
+
+من الأسباب الشائعة لكبر حزم العميل تنفيذ عمل تصيير مكلف في مكوّنات العميل. وكثيرًا ما يحدث هذا مع المكتبات التي لا وجود لها إلا لتحويل البيانات إلى واجهة، مثل تلوين الصياغة (syntax highlighting) أو رسم المخططات أو تحليل Markdown.
+
+وإذا كان هذا العمل لا يتطلب واجهات API الخاصة بالمتصفح أو تفاعل المستخدم، فيمكن تشغيله في مكوّن خادم.
+
+في هذا المثال، يعمل مُلوِّن صياغة مبني على prism داخل مكوّن عميل. ورغم أن الناتج النهائي مجرد كتلة `<code>`، فإن مكتبة التلوين بأكملها تُضمَّن في حزمة JavaScript الخاصة بالعميل:
+
+```tsx filename="app/blog/[slug]/page.tsx"
+'use client'
+
+import Highlight from 'prism-react-renderer'
+import theme from 'prism-react-renderer/themes/github'
+
+export default function Page() {
+  const code = `export function hello() {
+    console.log("hi")
+  }`
+
+  return (
+    <article>
+      <h1>Blog Post Title</h1>
+
+      {/* The prism package and its tokenization logic are shipped to the client */}
+      <Highlight code={code} language="tsx" theme={theme}>
+        {({ className, style, tokens, getLineProps, getTokenProps }) => (
+          <pre className={className} style={style}>
+            <code>
+              {tokens.map((line, i) => (
+                <div key={i} {...getLineProps({ line })}>
+                  {line.map((token, key) => (
+                    <span key={key} {...getTokenProps({ token })} />
+                  ))}
+                </div>
+              ))}
+            </code>
+          </pre>
+        )}
+      </Highlight>
+    </article>
+  )
+}
+```
+
+يزيد هذا حجم الحزمة لأن العميل يجب أن ينزّل مكتبة التلوين وينفّذها، مع أن النتيجة HTML ثابت.
+
+بدلًا من ذلك، انقل منطق التلوين إلى مكوّن خادم وصيّر HTML النهائي على الخادم. وسيستلم العميل الترميز المصيَّر فقط.
+
+```tsx filename="app/blog/[slug]/page.tsx"
+import { codeToHtml } from 'shiki'
+
+export default async function Page() {
+  const code = `export function hello() {
+    console.log("hi")
+  }`
+
+  // The Shiki package runs on the server and is never bundled for the client.
+  const highlightedHtml = await codeToHtml(code, {
+    lang: 'tsx',
+    theme: 'github-dark',
+  })
+
+  return (
+    <article>
+      <h1>Blog Post Title</h1>
+
+      {/* Client receives plain markup */}
+      <pre>
+        <code dangerouslySetInnerHTML={{ __html: highlightedHtml }} />
+      </pre>
+    </article>
+  )
+}
+```
+
+<AppOnly>
+
+### استبعاد حزم محددة من التحزيم
+
+تُحزَّم الحزم المستوردة داخل مكوّنات الخادم ومعالجات المسار (Route Handlers) تلقائيًا بواسطة Next.js.
+
+يمكنك استبعاد حزم محددة من التحزيم باستخدام الخيار [`serverExternalPackages`](/docs/app/api-reference/config/next-config-js/serverExternalPackages) في ملف `next.config.js`.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  serverExternalPackages: ['package-name'],
+}
+
+module.exports = nextConfig
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+### الحزم الخارجية غير المحزَّمة مسبقًا
+
+افتراضيًا، لا تُحزَّم الحزم المستوردة في تطبيقك. وقد يؤثر ذلك في الأداء إذا لم تكن الحزم الخارجية محزَّمة مسبقًا، مثلًا إذا استُوردت من مستودع أحادي (monorepo) أو من `node_modules`.
+
+ولتحزيم حزم محددة، يمكنك استخدام الخيار [`transpilePackages`](/docs/app/api-reference/config/next-config-js/transpilePackages) في ملف `next.config.js`.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  transpilePackages: ['package-name'],
+}
+
+module.exports = nextConfig
+```
+
+ولتحزيم جميع الحزم تلقائيًا، يمكنك استخدام الخيار [`bundlePagesRouterDependencies`](/docs/pages/api-reference/config/next-config-js/bundlePagesRouterDependencies) في ملف `next.config.js`. وقيمته الافتراضية `false`.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  bundlePagesRouterDependencies: true,
+}
+
+module.exports = nextConfig
+```
+
+### استبعاد حزم محددة من التحزيم
+
+إذا حددت حزمًا لا ينبغي أن تكون في الحزمة، فيمكنك استبعادها من التحزيم التلقائي باستخدام الخيار [`serverExternalPackages`](/docs/pages/api-reference/config/next-config-js/serverExternalPackages) في ملف `next.config.js`:
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Automatically bundle external packages:
+  bundlePagesRouterDependencies: true,
+  // Opt specific packages out of bundling:
+  serverExternalPackages: ['package-name'],
+}
+
+module.exports = nextConfig
+```
+
+</PagesOnly>
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                        |
+| --------- | ---------------------------------------------------------------- |
+| `v16.4.0` | إضافة `next analyze export` ومهارة `next-bundle-optimizer`.      |

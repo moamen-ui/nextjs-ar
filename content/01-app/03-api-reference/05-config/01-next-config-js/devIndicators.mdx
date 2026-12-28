@@ -1,0 +1,52 @@
+---
+title: devIndicators
+description: اضبط موضع مؤشر التطوير في Next.js وظهوره باستخدام devIndicators.
+---
+
+استخدم `devIndicators` في `next.config` لتعيين الموضع الأولي لمؤشر التطوير في Next.js أو لإخفائه عند عدم النشاط.
+
+راجع [دليل Next.js DevTools](/docs/app/guides/devtools) لفتح DevTools ونقل المؤشر وطيّ شارات التشخيص.
+
+## الموضع
+
+عيّن `devIndicators.position` في `next.config.ts` لاختيار المكان الذي يظهر فيه المؤشر في البداية. والقيمة الافتراضية هي `bottom-left`.
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  devIndicators: {
+    position: 'bottom-right', // 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'
+  },
+}
+
+export default nextConfig
+```
+
+لتغيير الزاوية من المتصفح، اسحب الشارة أو استخدم [تفضيل Position](/docs/app/guides/devtools#position).
+
+## إخفاء المؤشر
+
+لإخفاء المؤشر في حال عدم النشاط، عيّن `devIndicators` إلى `false`. وستظل أخطاء التصريف وأخطاء وقت التشغيل وInsights تظهر، ويمكنك فتح قائمة DevTools كلما كانت شارة تشخيص ظاهرة. ولإخفاء المؤشر مؤقتًا من المتصفح، استخدم [Show indicator](/docs/app/guides/devtools#show-indicator) في Preferences.
+
+```ts filename="next.config.ts"
+const nextConfig: NextConfig = {
+  devIndicators: false,
+}
+
+export default nextConfig
+```
+
+## استكشاف الأخطاء وإصلاحها
+
+### المؤشر لا يصنّف مسارًا بأنه ثابت
+
+راجع [معلومات المسار في DevTools](/docs/app/guides/devtools#route-information) لمعرفة التسمية Static/Dynamic وعلاقتها بـ Cache Components.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v16.0.0` | أُزيلت الخيارات `appIsrStatus` و`buildActivity` و`buildActivityPosition`.                                                                                      |
+| `v15.2.0` | مؤشر محسّن على الشاشة مع الخيار الجديد `position`. وأُهملت الخيارات `appIsrStatus` و`buildActivity` و`buildActivityPosition`. |
+| `v15.0.0` | أُضيف مؤشر ثابت على الشاشة مع الخيار `appIsrStatus`.                                                                                                           |

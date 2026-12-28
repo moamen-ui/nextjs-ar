@@ -1,0 +1,126 @@
+---
+title: useLightningcss
+description: فعّل الدعم التجريبي لـ Lightning CSS.
+version: experimental
+---
+
+دعم تجريبي لاستخدام [Lightning CSS](https://lightningcss.dev) مع webpack. Lightning CSS محوّل ومصغّر CSS سريع مكتوب بلغة Rust.
+
+إذا لم يُضبط هذا الخيار، يستخدم Next.js على webpack افتراضيًا [PostCSS](https://postcss.org/) مع [`postcss-preset-env`](https://www.npmjs.com/package/postcss-preset-env).
+
+يستخدم Turbopack الأداة Lightning CSS افتراضيًا منذ Next 14.2. ولا أثر لخيار الإعداد هذا على Turbopack، فهو يستخدم Lightning CSS دائمًا.
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    useLightningcss: false, // default, ignored on Turbopack
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    useLightningcss: true, // disables PostCSS on webpack
+  },
+}
+
+module.exports = nextConfig
+```
+
+## `lightningCssFeatures`
+
+افتراضيًا، يقرر Lightning CSS أي ميزات CSS يحوّلها بناءً على أهداف [browserslist](https://browsersl.ist/) لديك. ويتيح لك الخيار `lightningCssFeatures` تجاوز ذلك بإجبار ميزات محددة على أن تُحوَّل دائمًا (`include`) أو ألا تُحوَّل أبدًا (`exclude`)، بغض النظر عن دعم المتصفحات.
+
+وينطبق هذا على webpack (عند تفعيل `useLightningcss`) وعلى Turbopack كليهما.
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    useLightningcss: true,
+    lightningCssFeatures: {
+      // Always transpile these features, even if targets support them
+      include: ['light-dark', 'oklab-colors'],
+      // Never transpile these features, even if targets don't support them
+      exclude: ['nesting'],
+    },
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    useLightningcss: true,
+    lightningCssFeatures: {
+      // Always transpile these features, even if targets support them
+      include: ['light-dark', 'oklab-colors'],
+      // Never transpile these features, even if targets don't support them
+      exclude: ['nesting'],
+    },
+  },
+}
+
+module.exports = nextConfig
+```
+
+### الخيارات
+
+| الخيار    | النوع      | الوصف                                                                      |
+| --------- | ---------- | -------------------------------------------------------------------------- |
+| `include` | `string[]` | ميزات تُحوَّل دائمًا، بغض النظر عن أهداف المتصفحات.                        |
+| `exclude` | `string[]` | ميزات لا تُحوَّل أبدًا، حتى عندما تتطلبها أهداف المتصفحات.                 |
+
+### الميزات المتاحة
+
+الميزات الفردية:
+
+| اسم الميزة                          | الوصف                                                |
+| ----------------------------------- | ---------------------------------------------------- |
+| `nesting`                           | [التداخل في CSS (CSS Nesting)](https://drafts.csswg.org/css-nesting/) |
+| `not-selector-list`                 | `:not` مع عدة محددات                                 |
+| `dir-selector`                      | المحدد `:dir()`                                      |
+| `lang-selector-list`                | `:lang()` مع عدة لغات                                 |
+| `is-selector`                       | المحدد `:is()`                                       |
+| `text-decoration-thickness-percent` | القيم المئوية في `text-decoration-thickness`         |
+| `media-interval-syntax`             | صياغة الفترات (interval) لنطاقات استعلام الوسائط                |
+| `media-range-syntax`                | صياغة النطاق في استعلام الوسائط (`width >= 600px`)   |
+| `custom-media-queries`              | قواعد `@custom-media`                                |
+| `clamp-function`                    | الدالة `clamp()`                                     |
+| `color-function`                    | الدالة `color()`                                     |
+| `oklab-colors`                      | الألوان `oklab()` و`oklch()`                         |
+| `lab-colors`                        | الألوان `lab()` و`lch()`                             |
+| `p3-colors`                         | ألوان Display P3                                     |
+| `hex-alpha-colors`                  | الألوان الست عشرية من 4 أو 8 خانات مع قناة ألفا         |
+| `space-separated-color-notation`    | تدوين الألوان المفصول بمسافات (`rgb(0 0 0)`)         |
+| `font-family-system-ui`             | عائلة الخطوط `system-ui`                             |
+| `double-position-gradients`         | نقاط التدرج ذات الموضعين                             |
+| `vendor-prefixes`                   | الخصائص والقيم ذات بادئات المتصفحات                  |
+| `logical-properties`                | الخصائص والقيم المنطقية                              |
+| `light-dark`                        | دالة اللون `light-dark()`                            |
+
+المجموعات المركّبة (اختصار لتفعيل عدة ميزات دفعة واحدة):
+
+| اسم المجموعة    | تشمل                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `selectors`     | `nesting`, `not-selector-list`, `dir-selector`, `lang-selector-list`, `is-selector`                                             |
+| `media-queries` | `media-interval-syntax`, `media-range-syntax`, `custom-media-queries`                                                           |
+| `colors`        | `color-function`, `oklab-colors`, `lab-colors`, `p3-colors`, `hex-alpha-colors`, `space-separated-color-notation`, `light-dark` |
+
+## سجل الإصدارات
+
+| الإصدار  | التغييرات                                                                                                                                                                                         |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `16.2.0` | إضافة `lightningCssFeatures`.                                                                                                                                                                     |
+| `15.1.0` | أُزيل دعم `useSwcCss` من Turbopack.                                                                                                                                                               |
+| `14.2.0` | تغيّر معالج CSS الافتراضي في Turbopack من `@swc/css` إلى Lightning CSS. وأصبح `useLightningcss` متجاهَلًا في Turbopack، وأُضيف خيار للتوافق مع السلوك القديم (legacy) هو `experimental.turbo.useSwcCss`.                         |

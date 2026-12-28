@@ -1,0 +1,218 @@
+---
+title: الترقية باستخدام وكيل برمجة
+nav_title: الترقية باستخدام وكيل برمجة
+description: استخدم وكيل برمجة لترقية تطبيق Next.js والتحقق منه.
+version: experimental
+related:
+  links:
+    - app/getting-started/upgrading
+    - app/api-reference/cli/next
+    - app/api-reference/config/next-config-js/agentUpgrade
+    - app/guides/ai-agents
+---
+
+استخدم `next upgrade --agent` ليقوم وكيل برمجة بترقية تطبيقك والتحقق منه. يحدد الأمر الإصدار المستهدف وفق السياسة المضبوطة، ويجهّز أدلة الترحيل والمهارات (Skills) ذات الصلة، ثم يسلّم المهمة إلى الوكيل.
+
+يدعم الأمر مشاريع App Router وPages Router. أما تشغيل [`next upgrade`](/docs/app/api-reference/cli/next#next-upgrade-options) وحده فيبدأ سير عمل أدوات تعديل الشيفرة (codemods) التفاعلي.
+
+## بدء الترقية
+
+شغّل أحدث أداة سطر أوامر للترقية من مجلد تطبيقك:
+
+```bash filename="Terminal"
+npx next@canary upgrade --agent=latest
+```
+
+ومن جذر مساحة العمل (workspace)، مرّر مجلد التطبيق:
+
+```bash filename="Terminal"
+npx next@canary upgrade apps/web --agent=latest
+```
+
+يؤدي استخدام `next@canary` إلى تشغيل أحدث أدوات الترقية، حتى لو كان التطبيق يستخدم إصدارًا أقدم من Next.js. تقرأ أداة سطر الأوامر الإصدار المثبّت في التطبيق، ولا تختار هدفًا من Canary إلا إذا كان التطبيق يستخدم إصدار Canary بالفعل. وإذا كان مدير الحزم في المشروع يحدد حدًّا أدنى لعمر الإصدار، فإن الأداة تستخدم أحدث إصدار Canary تسمح به تلك السياسة.
+
+## اختيار السياسة
+
+| السياسة                | السلوك                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `security`            | بالنسبة لإصدار مستقر متأثر، تختار أحدث إصدار آمن ضمن أقدم إصدار رئيسي مؤهل.                     |
+| `latest`              | تنقل التطبيقات المستقرة وRC وbeta والمعاينة إلى إصدار `latest` المستقر على npm، أو تنقل تطبيق Canary إلى إصدار `canary`. |
+| `experimental-future` | تطبّق سياسة `latest`، ثم تتبنى [الإعدادات الافتراضية المستقبلية (Future Defaults)](#adopt-future-defaults) المنطبقة.                      |
+
+اترك السياسة دون تحديد لاستخدام القيمة النصية من [`experimental.agentUpgrade`](/docs/app/api-reference/config/next-config-js/agentUpgrade). وإلا فسيستخدم الأمر `security`:
+
+```bash filename="Terminal"
+npx next@canary upgrade --agent
+```
+
+لا يمكن الجمع بين `--agent` و`--revision`.
+
+تدعم `security` التثبيتات المستقرة. ويمكن لتثبيتات Canary استخدام `latest` أو `experimental-future`. ويمكن لتثبيتات RC وbeta والمعاينة استخدام `latest` للانتقال إلى إصدار مستقر أحدث. أما قنوات الإصدارات التمهيدية (prerelease) الأخرى فغير مدعومة.
+
+### اعتماد الإعدادات الافتراضية المستقبلية
+
+الإعدادات الافتراضية المستقبلية (Future Defaults) هي ميزات يخطط Next.js لتفعيلها افتراضيًا، مثل Cache Components والجلب المسبق الجزئي (Partial Prefetching). السياسة `experimental-future` هي نسخة مبكرة من الطريقة التي ستساعد بها الترقيات التطبيقات على تبنّيها، حتى لو كان التطبيق يستخدم أحدث إصدار من Next.js بالفعل. وبذلك يصبح الانتقال إلى إعداد افتراضي جديد جزءًا من الترقية بدلًا من أن يكون ترحيلًا منفصلًا.
+
+بالنسبة لمشاريع App Router على Next.js 16.3 أو أحدث، تجهّز السياسة حاليًا دليل Cache Components ومهارة (Skill) الاعتماد:
+
+```bash filename="Terminal"
+npx next@canary upgrade --agent=experimental-future
+```
+
+يمكن لمشاريع Pages Router استخدامها لترقيات الإصدارات، لكنها لا تعرض Cache Components إلا بعد أن يستخدم المشروع App Router.
+
+لاعتماد الميزات الجديدة اليوم، استخدم مهارات الاعتماد الخاصة بها مباشرةً. راجع [الترحيل إلى Cache Components](/docs/app/guides/migrating-to-cache-components#use-the-adoption-skill-recommended) و[اعتماد الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/guides/adopting-partial-prefetching#use-the-adoption-skill-recommended).
+
+## ما يفعله الأمر
+
+قبل بدء جلسة الوكيل، تفحص أداة سطر الأوامر الإصدار المثبّت وبيانات الإصدارات وأي بيانات أمنية تتطلبها السياسة المختارة. وتتوقف مع توضيح السبب إذا لم تكن هناك حاجة إلى ترقية أو تعذّر عليها تحديد هدف.
+
+وفي حالة ترقية جاهزة، تنسخ الأداة أدلة الترحيل ذات الصلة إلى مجلد مؤقت، وتجهّز المهارات (Skills) المنطبقة، وتنشئ مهمة للهدف المختار. وفي الترقية إلى إصدار رئيسي، تتضمن المهمة دليل كل إصدار رئيسي تمر به الترقية. كما تطلب من الوكيل التحقق من وجود عمل مكرر، واستخدام شجرة عمل Git منفصلة (worktree) عند توفرها، وتشغيل الفحوصات ذات الصلة، والتحقق من النتيجة.
+
+وتطلب المهمة أيضًا من الوكيل حفظ السياسة المختارة في `next.config` باسم `experimental.agentUpgrade` لتذكيرات الترقية المستقبلية. ولتعطيل التذكيرات، اضبط الخيار على `false`.
+
+عند تشغيل الأمر داخل وكيل برمجة، تطبع الأداة المهمة ليتبعها الوكيل الحالي. وفي طرفية تفاعلية، يمكنها بدء جلسة Codex أو Claude Code مثبّتة لديك، أو نسخ المهمة لوكيل آخر. وفي طرفية غير تفاعلية، تطبع المهمة.
+
+## اختيار طريقة تشغيل الوكيل
+
+عند بدء الأمر من طرفية تفاعلية، يسألك عن الوكيل المثبّت الذي تريد استخدامه. وفي جلسة وكيل جديدة، يمكنك أيضًا اختيار نموذجه، وجهد الاستدلال (reasoning effort)، وهل تستخدم أذونات Auto، وهل تستخدم شجرة عمل Git منفصلة. وتعتمد الخيارات المتاحة على الوكيل المختار وإصدار أداة سطر الأوامر.
+
+تعرض الطرفية أسئلة مشابهة لما يلي:
+
+```txt filename="Terminal"
+Multiple coding agents detected. Which one would you like to use?
+Use ↑/↓ to choose, then press Enter.
+
+❯ Continue with Codex
+  Continue with Claude Code
+  Copy prompt for another coding agent
+  Cancel
+
+Which Codex model should run the upgrade?
+❯ Terra
+  Sol
+  Cancel
+
+Which reasoning effort should the upgrade use?
+  low
+  medium
+❯ high
+  xhigh
+  max
+  ultra
+  Cancel
+
+Use Auto permission mode for Codex?
+❯ Yes
+  No, ask for approval
+  Cancel
+
+Open the upgrade in a separate Git worktree?
+❯ Yes
+  No
+```
+
+وعند تشغيل الأمر من داخل وكيل برمجة قائم، فإنه يقدّم المهمة المجهّزة إلى ذلك الوكيل بدلًا من ذلك. ويحتفظ الوكيل بالنموذج وجهد الاستدلال والأذونات المضبوطة أصلًا لجلسته.
+
+## تشغيل ترقيات مجدولة على GitHub
+
+يمكن أيضًا تشغيل ترقية الوكيل تلقائيًا ضمن CI باستخدام GitHub Actions. لإعداد سير العمل، شغّل أداة سطر أوامر الترقية مع `--ci` من مجلد تطبيقك:
+
+```bash filename="Terminal"
+npx next@canary upgrade --ci
+```
+
+يستخدم الأمر [GitHub CLI](https://cli.github.com) لفتح طلب سحب (pull request) يضيف سير العمل إلى مستودعك. وإذا كان طلب سحب للإعداد مفتوحًا بالفعل أو كان سير العمل مثبّتًا، فإن الأداة تعطيك رابطًا إليه.
+
+يتطلب الإعداد ما يلي:
+
+- مستودع `origin` على GitHub.com، وحسابًا مسجّل الدخول في GitHub CLI يستطيع الدفع إلى المستودع وإضافة ملفات سير العمل.
+- تطبيقًا واحدًا يستخدم npm أو pnpm أو Yarn 1، مع ملف قفل (lockfile) واحد مودَع بجانب `package.json` الخاص به في الفرع الافتراضي. مساحات العمل (workspaces) وYarn 2 وما بعده وBun غير مدعومة.
+
+تسألك الأداة عن الترقيات التي تريد التحقق منها، والوكيل المستضاف والنموذج اللذين تريد استخدامهما، وهل تريد فتح طلب سحب للإعداد. ويؤدي تمرير `--ci security` أو `--ci latest` إلى تخطي سؤال السياسة. وهذا مثال على شكل الإعداد في الطرفية:
+
+```txt filename="Terminal"
+Choose the upgrade policy:
+❯ Security updates (only for security advisories)
+  Latest stable release (every new stable release)
+
+Choose the hosted agent for the scheduled GitHub workflow:
+❯ Codex with an OpenAI API key
+  Claude Code with an Anthropic API key
+  Codex with a Vercel AI Gateway API key
+  Claude Code with a Vercel AI Gateway API key
+  Claude Code with a Claude subscription
+
+Which Codex model should run the upgrade?
+❯ Terra
+  Sol
+
+Which reasoning effort should the upgrade use?
+❯ Model default
+  high
+
+Open a setup pull request against acme/web (main)?
+❯ Open pull request
+  Cancel
+```
+
+بعد فتح طلب سحب الإعداد، ترشدك الأداة في إعداد سرَّي مستودع GitHub Actions. ولكل منهما، يمكنها فتح الصفحة التي تنشئ القيمة، ثم تقرأ القيمة التي تلصقها دون عرضها وتخزّنها باستخدام GitHub CLI. ويمكنك أيضًا تخطي سر وإضافته لاحقًا باستخدام `gh secret set` أو من **Settings > Secrets and variables > Actions**.
+
+| السر                          | القيمة                                                                                                                                                                                                     |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_UPGRADE_AGENT_CREDENTIAL` | مفتاح OpenAI API لـ Codex، أو مفتاح Anthropic API لـ Claude Code، أو مفتاح API من [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) لأي منهما، أو رمز اشتراك Claude من `claude setup-token` |
+| `NEXT_UPGRADE_PUBLISH_TOKEN`    | رمز وصول شخصي دقيق الصلاحيات (fine-grained personal access token) لهذا المستودع مع صلاحية القراءة والكتابة على Contents وPull requests                                                                                         |
+
+يضيف طلب سحب الإعداد الملف `.github/workflows/next-upgrade.yml`. يثبّت هذا الملف سير العمل القابل لإعادة الاستخدام على إيداع (commit) محدد، ويسجّل إصدار أداة سطر أوامر Next.js المستخدم في الإعداد. وهذا مقتطف لتطبيق يستخدم Codex مع سياسة `security`:
+
+```yaml filename=".github/workflows/next-upgrade.yml"
+on:
+  schedule:
+    - cron: '0 0 * * *' # daily
+  workflow_dispatch:
+
+jobs:
+  upgrade:
+    uses: vercel/next-upgrade-action/.github/workflows/next-upgrade.yml@<commit>
+    with:
+      policy: security
+      agent: codex
+      # ...
+    secrets:
+      agent-credential: ${{ secrets.NEXT_UPGRADE_AGENT_CREDENTIAL }}
+      publish-token: ${{ secrets.NEXT_UPGRADE_PUBLISH_TOKEN }}
+```
+
+بعد دمج طلب سحب الإعداد، يعمل سير العمل يوميًا افتراضيًا. ويمكنك تغيير الجدولة بتعديل تعبير cron. ولبدء التشغيل يدويًا، انتقل إلى **Actions > Next.js upgrade > Run workflow**.
+
+يتحقق كل تشغيل في CI مما إذا كانت الترقية مطلوبة قبل أن يبدأ وكيلًا مستضافًا:
+
+1. إذا كان طلب سحب للترقية من تشغيل سابق لا يزال مفتوحًا، فإن سير العمل يتوقف.
+2. وإلا، يفحص سير العمل التطبيق وفق السياسة المختارة. وإذا كان التطبيق محدّثًا بالفعل وفق تلك السياسة، فإن سير العمل يتوقف هنا.
+3. إذا كانت هناك ترقية متاحة، يرقّي الوكيل المستضاف التطبيق ويتحقق منه. ثم يفتح سير العمل طلب سحب يتضمن التغييرات للمراجعة.
+
+## ضبط تذكيرات الترقية
+
+تذكيرات الترقية مفعّلة افتراضيًا مع السياسة `security`. اضبط [`experimental.agentUpgrade`](/docs/app/api-reference/config/next-config-js/agentUpgrade) لاختيار سياسة أخرى أو لتعطيل التذكيرات:
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: 'latest',
+  },
+}
+
+export default nextConfig
+```
+
+اضبط الخيار على `false` لتعطيل التذكيرات.
+
+لا يرقّي الخيار التطبيق تلقائيًا. ففي طرفية تفاعلية، يواصل `next dev` أو `next build` العمل بينما يكون التذكير مفتوحًا، ويخزّن مخرجاته مؤقتًا. ويوقف **Upgrade now** الأمر قبل بدء الترقية. ويعيدك **Skip** إلى الأمر الجاري ويعيد عرض تلك المخرجات. ويتجاهل **Skip until next version** التذكير للإصدار المثبّت. راجع [سلوك التذكير](/docs/app/api-reference/config/next-config-js/agentUpgrade#reminder-behavior) للتفاصيل.
+
+وعندما يصادف وكيل برمجة تذكيرًا، فإنه يبلّغ عن الترقية المتاحة، ويمكنه متابعة المهمة الأصلية بعد إعادة محاولة الأمر.
+
+وأثناء `next dev`، يمكن لأدوات Next.js DevTools أيضًا عرض **Vulnerability Insight** عندما يكون الإصدار المثبّت متأثرًا بثغرة أمنية معروفة. وتوفر هذه الملاحظة (insight) موجّهًا نصيًا (prompt) قابلًا للنسخ لبدء ترقية `security` باستخدام وكيل برمجة.
+
+تحتاج أداة سطر الأوامر إلى الوصول إلى بيانات الإصدارات، وإلى بيانات التنبيهات الأمنية في حالة الأهداف المستقرة. وإذا تعذّر عليها تحديد هدف، فإنها تذكر السبب دون بدء جلسة وكيل.

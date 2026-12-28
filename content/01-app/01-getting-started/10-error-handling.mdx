@@ -1,0 +1,439 @@
+---
+title: معالجة الأخطاء
+description: تعلّم كيف تعرض الأخطاء المتوقعة وتعالج الاستثناءات غير الملتقطة.
+related:
+  title: مرجع API
+  description: اعرف المزيد عن الميزات المذكورة في هذه الصفحة بقراءة مرجع API.
+  links:
+    - app/api-reference/functions/redirect
+    - app/api-reference/file-conventions/error
+    - app/api-reference/functions/catchError
+    - app/api-reference/functions/not-found
+    - app/api-reference/file-conventions/not-found
+---
+
+يمكن تقسيم الأخطاء إلى فئتين: [الأخطاء المتوقعة](#handling-expected-errors) و[الاستثناءات غير الملتقطة](#handling-uncaught-exceptions). ستشرح لك هذه الصفحة كيف تعالج هذه الأخطاء في تطبيق Next.js الخاص بك.
+
+## معالجة الأخطاء المتوقعة
+
+الأخطاء المتوقعة هي التي قد تحدث أثناء التشغيل العادي للتطبيق، مثل الأخطاء الناتجة عن [التحقق من النماذج من جهة الخادم](/docs/app/guides/forms) أو عن الطلبات الفاشلة. يجب معالجة هذه الأخطاء صراحةً وإرجاعها إلى العميل.
+
+### دوال الخادم
+
+يمكنك استخدام الخطّاف (Hook) [`useActionState`](https://react.dev/reference/react/useActionState) لمعالجة الأخطاء المتوقعة في [دوال الخادم (Server Functions)](https://react.dev/reference/rsc/server-functions).
+
+لهذه الأخطاء، تجنّب استخدام كتل `try`/`catch` ورمي الأخطاء. بدلًا من ذلك، مثّل الأخطاء المتوقعة على أنها قيم مُرجعة.
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+export async function createPost(prevState: any, formData: FormData) {
+  const title = formData.get('title')
+  const content = formData.get('content')
+
+  const res = await fetch('https://api.vercel.app/posts', {
+    method: 'POST',
+    body: { title, content },
+  })
+  const json = await res.json()
+
+  if (!res.ok) {
+    return { message: 'Failed to create post' }
+  }
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+export async function createPost(prevState, formData) {
+  const title = formData.get('title')
+  const content = formData.get('content')
+
+  const res = await fetch('https://api.vercel.app/posts', {
+    method: 'POST',
+    body: { title, content },
+  })
+  const json = await res.json()
+
+  if (!res.ok) {
+    return { message: 'Failed to create post' }
+  }
+}
+```
+
+يمكنك تمرير الإجراء إلى الخطّاف `useActionState` واستخدام `state` المُرجَعة لعرض رسالة الخطأ.
+
+```tsx filename="app/ui/form.tsx" highlight={11,19} switcher
+'use client'
+
+import { useActionState } from 'react'
+import { createPost } from '@/app/actions'
+
+const initialState = {
+  message: '',
+}
+
+export function Form() {
+  const [state, formAction, pending] = useActionState(createPost, initialState)
+
+  return (
+    <form action={formAction}>
+      <label htmlFor="title">Title</label>
+      <input type="text" id="title" name="title" required />
+      <label htmlFor="content">Content</label>
+      <textarea id="content" name="content" required />
+      {state?.message && <p aria-live="polite">{state.message}</p>}
+      <button disabled={pending}>Create Post</button>
+    </form>
+  )
+}
+```
+
+```jsx filename="app/ui/form.js" highlight={11,19} switcher
+'use client'
+
+import { useActionState } from 'react'
+import { createPost } from '@/app/actions'
+
+const initialState = {
+  message: '',
+}
+
+export function Form() {
+  const [state, formAction, pending] = useActionState(createPost, initialState)
+
+  return (
+    <form action={formAction}>
+      <label htmlFor="title">Title</label>
+      <input type="text" id="title" name="title" required />
+      <label htmlFor="content">Content</label>
+      <textarea id="content" name="content" required />
+      {state?.message && <p aria-live="polite">{state.message}</p>}
+      <button disabled={pending}>Create Post</button>
+    </form>
+  )
+}
+```
+
+### مكوّنات الخادم
+
+عند جلب البيانات داخل مكوّن خادم (Server Component)، يمكنك استخدام الاستجابة لتصيير رسالة خطأ شرطيًا أو لـ[`redirect`](/docs/app/api-reference/functions/redirect).
+
+```tsx filename="app/page.tsx" switcher
+export default async function Page() {
+  const res = await fetch(`https://...`)
+  const data = await res.json()
+
+  if (!res.ok) {
+    return 'There was an error.'
+  }
+
+  return '...'
+}
+```
+
+```jsx filename="app/page.js" switcher
+export default async function Page() {
+  const res = await fetch(`https://...`)
+  const data = await res.json()
+
+  if (!res.ok) {
+    return 'There was an error.'
+  }
+
+  return '...'
+}
+```
+
+### غير موجود
+
+يمكنك استدعاء الدالة [`notFound`](/docs/app/api-reference/functions/not-found) داخل مقطع مسار (route segment) واستخدام الملف [`not-found.js`](/docs/app/api-reference/file-conventions/not-found) لعرض واجهة 404.
+
+```tsx filename="app/blog/[slug]/page.tsx" switcher
+import { notFound } from 'next/navigation'
+import { getPostBySlug } from '@/lib/posts'
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  const post = getPostBySlug(slug)
+
+  if (!post) {
+    notFound()
+  }
+
+  return <div>{post.title}</div>
+}
+```
+
+```jsx filename="app/blog/[slug]/page.js" switcher
+import { notFound } from 'next/navigation'
+import { getPostBySlug } from '@/lib/posts'
+
+export default async function Page({ params }) {
+  const { slug } = await params
+  const post = getPostBySlug(slug)
+
+  if (!post) {
+    notFound()
+  }
+
+  return <div>{post.title}</div>
+}
+```
+
+```tsx filename="app/blog/[slug]/not-found.tsx" switcher
+export default function NotFound() {
+  return <div>404 - Page Not Found</div>
+}
+```
+
+```jsx filename="app/blog/[slug]/not-found.js" switcher
+export default function NotFound() {
+  return <div>404 - Page Not Found</div>
+}
+```
+
+## معالجة الاستثناءات غير الملتقطة
+
+الاستثناءات غير الملتقطة هي أخطاء غير متوقعة تدل على أخطاء برمجية أو مشكلات ما كان ينبغي أن تحدث في التدفق العادي لتطبيقك. يجب معالجتها برمي الأخطاء، لتلتقطها بعد ذلك حدود الخطأ (Error Boundaries).
+
+### حدود الخطأ المتداخلة
+
+يستخدم Next.js حدود الخطأ لمعالجة الاستثناءات غير الملتقطة. تلتقط حدود الخطأ الأخطاء في مكوّناتها الأبناء وتعرض واجهة بديلة (fallback UI) بدلًا من شجرة المكوّنات التي تعطّلت.
+
+أنشئ حدّ خطأ بإضافة ملف [`error.js`](/docs/app/api-reference/file-conventions/error) داخل مقطع مسار وتصدير مكوّن React:
+
+```tsx filename="app/dashboard/error.tsx" switcher
+'use client' // Error boundaries must be Client Components
+
+import { useEffect } from 'react'
+
+export default function ErrorPage({
+  error,
+  retry,
+}: {
+  error: unknown
+  retry: () => void
+}) {
+  useEffect(() => {
+    // Log the error to an error reporting service
+    console.error(error)
+  }, [error])
+
+  return (
+    <div>
+      <h2>Something went wrong!</h2>
+      <button
+        onClick={
+          // Attempt to recover by re-fetching and re-rendering the segment
+          () => retry()
+        }
+      >
+        Try again
+      </button>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/dashboard/error.js" switcher
+'use client' // Error boundaries must be Client Components
+
+import { useEffect } from 'react'
+
+export default function ErrorPage({ error, retry }) {
+  useEffect(() => {
+    // Log the error to an error reporting service
+    console.error(error)
+  }, [error])
+
+  return (
+    <div>
+      <h2>Something went wrong!</h2>
+      <button
+        onClick={
+          // Attempt to recover by re-fetching and re-rendering the segment
+          () => retry()
+        }
+      >
+        Try again
+      </button>
+    </div>
+  )
+}
+```
+
+تصعد الأخطاء إلى أقرب حدّ خطأ أب. وهذا يتيح معالجة دقيقة للأخطاء بوضع ملفات `error.tsx` في مستويات مختلفة من [التسلسل الهرمي للمسارات](/docs/app/getting-started/project-structure#component-hierarchy).
+
+<Image
+  alt="التسلسل الهرمي لمكوّنات الأخطاء المتداخلة"
+  srcLight="/docs/light/nested-error-component-hierarchy.png"
+  srcDark="/docs/dark/nested-error-component-hierarchy.png"
+  width="1600"
+  height="687"
+/>
+
+وللتعافي من الأخطاء على مستوى المكوّن، تتيح لك الدالة [`catchError`](/docs/app/api-reference/functions/catchError) إنشاء حدود خطأ يمكنها تغليف أي جزء من شجرة المكوّنات:
+
+```tsx filename="app/custom-error-boundary.tsx" switcher
+'use client'
+
+import { catchError, type ErrorInfo } from 'next/error'
+
+function ErrorFallback(props: { title: string }, { error, retry }: ErrorInfo) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  return (
+    <div>
+      <h2>{props.title}</h2>
+      <p>{message}</p>
+      <button onClick={() => retry()}>Try again</button>
+    </div>
+  )
+}
+
+export default catchError(ErrorFallback)
+```
+
+```jsx filename="app/custom-error-boundary.js" switcher
+'use client'
+
+import { catchError } from 'next/error'
+
+function ErrorFallback(props, { error, retry }) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  return (
+    <div>
+      <h2>{props.title}</h2>
+      <p>{message}</p>
+      <button onClick={() => retry()}>Try again</button>
+    </div>
+  )
+}
+
+export default catchError(ErrorFallback)
+```
+
+ثم استخدم المكوّن المُرجَع كغلاف في أي تخطيط (layout) أو صفحة:
+
+```tsx filename="app/some-component.tsx" switcher
+import ErrorBoundary from './custom-error-boundary'
+
+export default function Component({ children }: { children: React.ReactNode }) {
+  return <ErrorBoundary title="Dashboard Error">{children}</ErrorBoundary>
+}
+```
+
+```jsx filename="app/some-component.js" switcher
+import ErrorBoundary from './custom-error-boundary'
+
+export default function Component({ children }) {
+  return <ErrorBoundary title="Dashboard Error">{children}</ErrorBoundary>
+}
+```
+
+لا تلتقط حدود الخطأ الأخطاء داخل معالجات الأحداث. فهي مصمّمة لالتقاط الأخطاء [أثناء التصيير](https://react.dev/reference/react/Component#static-getderivedstatefromerror) لعرض **واجهة بديلة** بدلًا من تعطّل التطبيق كله.
+
+وعمومًا، لا تعالج حدود الخطأ الأخطاء في معالجات الأحداث أو الشيفرة غير المتزامنة لأنها تعمل بعد التصيير.
+
+ولمعالجة هذه الحالات، التقط الخطأ يدويًا وخزّنه باستخدام `useState` أو `useReducer`، ثم حدّث واجهة المستخدم لإبلاغ المستخدم.
+
+```tsx
+'use client'
+
+import { useState } from 'react'
+
+export function Button() {
+  const [error, setError] = useState(null)
+
+  const handleClick = () => {
+    try {
+      // do some work that might fail
+      throw new Error('Exception')
+    } catch (reason) {
+      setError(reason)
+    }
+  }
+
+  if (error) {
+    /* render fallback UI */
+  }
+
+  return (
+    <button type="button" onClick={handleClick}>
+      Click me
+    </button>
+  )
+}
+```
+
+لاحظ أن الأخطاء غير المعالجة داخل `startTransition` من `useTransition` تصعد إلى أقرب حدّ خطأ.
+
+```tsx
+'use client'
+
+import { useTransition } from 'react'
+
+export function Button() {
+  const [pending, startTransition] = useTransition()
+
+  const handleClick = () =>
+    startTransition(() => {
+      throw new Error('Exception')
+    })
+
+  return (
+    <button type="button" onClick={handleClick}>
+      Click me
+    </button>
+  )
+}
+```
+
+### الأخطاء العامة
+
+ومع أن ذلك أقل شيوعًا، يمكنك معالجة الأخطاء في التخطيط الجذر (root layout) باستخدام الملف [`global-error.js`](/docs/app/api-reference/file-conventions/error#global-error) الموجود في المجلد الجذر `app`، حتى عند استخدام [التدويل](/docs/app/guides/internationalization). يجب أن تعرّف واجهة الخطأ العامة وسمي `<html>` و`<body>` الخاصين بها، لأنها تحلّ محل التخطيط الجذر أو القالب (template) عندما تكون نشطة.
+
+```tsx filename="app/global-error.tsx" switcher
+'use client' // Error boundaries must be Client Components
+
+export default function GlobalError({
+  error,
+  retry,
+}: {
+  error: unknown
+  retry: () => void
+}) {
+  return (
+    // global-error must include html and body tags
+    <html>
+      <body>
+        <h2>Something went wrong!</h2>
+        <button onClick={() => retry()}>Try again</button>
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/global-error.js" switcher
+'use client' // Error boundaries must be Client Components
+
+export default function GlobalError({ error, retry }) {
+  return (
+    // global-error must include html and body tags
+    <html>
+      <body>
+        <h2>Something went wrong!</h2>
+        <button onClick={() => retry()}>Try again</button>
+      </body>
+    </html>
+  )
+}
+```

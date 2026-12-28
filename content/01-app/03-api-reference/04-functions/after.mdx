@@ -1,0 +1,307 @@
+---
+title: after
+description: مرجع API للدالة after.
+---
+
+يتيح لك `after` جدولة عمل يُنفَّذ بعد انتهاء الاستجابة (أو العرض المسبق). وهذا مفيد للمهام والآثار الجانبية الأخرى التي يجب ألا تحجب الاستجابة، مثل التسجيل (logging) والتحليلات.
+
+يمكن استخدامه في [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) (بما في ذلك [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata))، و[دوال الخادم](/docs/app/getting-started/mutating-data)، و[معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route)، و[Proxy](/docs/app/api-reference/file-conventions/proxy).
+
+تقبل الدالة دالة رد نداء (callback) تُنفَّذ بعد انتهاء الاستجابة (أو العرض المسبق):
+
+```tsx filename="app/layout.tsx" switcher
+import { after } from 'next/server'
+// Custom logging function
+import { log } from '@/app/utils'
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  after(() => {
+    // Execute after the layout is rendered and sent to the user
+    log()
+  })
+  return <>{children}</>
+}
+```
+
+```jsx filename="app/layout.jsx" switcher
+import { after } from 'next/server'
+// Custom logging function
+import { log } from '@/app/utils'
+
+export default function Layout({ children }) {
+  after(() => {
+    // Execute after the layout is rendered and sent to the user
+    log()
+  })
+  return <>{children}</>
+}
+```
+
+> **معلومة مفيدة**: `after` ليس [واجهة وقت الطلب (Request-time API)](/docs/app/glossary#request-time-apis)، واستدعاؤه لا يجعل المسار ديناميكيًا. وإذا استُخدم داخل صفحة ثابتة، فستُنفَّذ دالة رد النداء وقت البناء، أو كلما أُعيد التحقق من الصفحة.
+
+## المرجع
+
+### المعاملات
+
+- دالة رد نداء (callback) تُنفَّذ بعد انتهاء الاستجابة (أو العرض المسبق).
+
+### المدة
+
+سيعمل `after` طوال المدة القصوى الافتراضية للمنصة أو المدة القصوى المهيأة لمسارك. وإذا كانت منصتك تدعم ذلك، يمكنك ضبط حد المهلة باستخدام إعداد مقطع المسار [`maxDuration`](/docs/app/api-reference/file-conventions/route-segment-config/maxDuration).
+
+### الموثوقية
+
+تنفيذ `after` غير مضمون (best-effort): تعمل دالة رد النداء في العملية نفسها التي تعالج الطلب، ولا تُعاد محاولتها، وتتوقف إذا بلغ الطلب `maxDuration` أو توقف الخادم. وللأعمال التي يجب أن تكتمل، مثل إرسال رسائل البريد الإلكتروني أو معالجة المدفوعات، استخدم [مهمة خلفية](/docs/app/guides/background-jobs).
+
+## معلومة مفيدة
+
+- سيُنفَّذ `after` حتى لو لم تكتمل الاستجابة بنجاح، بما في ذلك عند رمي خطأ أو عند استدعاء `notFound` أو `redirect`.
+- في مكوّنات الخادم، يمكنك استخدام [`cache`](https://react.dev/reference/react/cache) من React لإزالة تكرار الدوال المستدعاة داخل `after`. تعيد دالة رد النداء استخدام القيم التي حُسبت بالفعل أثناء التصيير. راجع [إعادة استخدام البيانات باستخدام `React.cache`](/docs/app/getting-started/fetching-data#reusing-data-with-reactcache).
+- يمكن تضمين `after` داخل استدعاءات `after` أخرى، فعلى سبيل المثال، يمكنك إنشاء دوال مساعدة تغلّف استدعاءات `after` لإضافة وظائف إضافية.
+
+## أمثلة
+
+### مع واجهات API الخاصة بالطلب
+
+يعتمد استخدام واجهات API الخاصة بالطلب مثل [`cookies`](/docs/app/api-reference/functions/cookies) و[`headers`](/docs/app/api-reference/functions/headers) داخل `after` على المكان الذي تُستدعى منه `after`.
+
+#### في معالجات المسار ودوال الخادم
+
+يمكنك استدعاء `cookies` و`headers` مباشرةً داخل دالة رد النداء الخاصة بـ `after` عند استخدامها في [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) و[دوال الخادم](/docs/app/getting-started/mutating-data). وهذا مفيد لتسجيل النشاط بعد عملية تعديل أو طلب API. على سبيل المثال:
+
+```ts filename="app/api/route.ts" highlight={2,10-16} switcher
+import { after } from 'next/server'
+import { cookies, headers } from 'next/headers'
+import { logUserAction } from '@/app/utils'
+
+export async function POST(request: Request) {
+  // Perform mutation
+  // ...
+
+  // Log user activity for analytics
+  after(async () => {
+    const userAgent = (await headers()).get('user-agent') || 'unknown'
+    const sessionCookie =
+      (await cookies()).get('session-id')?.value || 'anonymous'
+
+    logUserAction({ sessionCookie, userAgent })
+  })
+
+  return new Response(JSON.stringify({ status: 'success' }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+```
+
+```js filename="app/api/route.js" highlight={2,10-16} switcher
+import { after } from 'next/server'
+import { cookies, headers } from 'next/headers'
+import { logUserAction } from '@/app/utils'
+
+export async function POST(request) {
+  // Perform mutation
+  // ...
+
+  // Log user activity for analytics
+  after(async () => {
+    const userAgent = (await headers()).get('user-agent') || 'unknown'
+    const sessionCookie =
+      (await cookies()).get('session-id')?.value || 'anonymous'
+
+    logUserAction({ sessionCookie, userAgent })
+  })
+
+  return new Response(JSON.stringify({ status: 'success' }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+```
+
+#### في مكوّنات الخادم (الصفحات والتخطيطات)
+
+**لا** تستطيع [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) (بما فيها الصفحات والتخطيطات و`generateMetadata`) استخدام `cookies` أو `headers` أو غيرها من واجهات وقت الطلب داخل `after`. والسبب أن Next.js يحتاج إلى معرفة أي جزء من شجرة المكوّنات يصل إلى بيانات الطلب لدعم [العرض المسبق الجزئي (Partial Prerendering)](/docs/app/glossary#partial-prerendering-ppr) و[Cache Components](/docs/app/getting-started/caching)، بينما يعمل `after` بعد دورة حياة التصيير في React.
+
+إذا كنت بحاجة إلى بيانات الطلب داخل دالة رد النداء الخاصة بـ `after` في أحد مكوّنات الخادم، فاقرأها مسبقًا ومرّر القيم إليها:
+
+```tsx filename="app/page.tsx" highlight={8-10,12} switcher
+import { after } from 'next/server'
+import { cookies, headers } from 'next/headers'
+import { logUserAction } from '@/app/utils'
+
+export default async function Page() {
+  // Read request data before `after` — this is allowed
+  // These calls will be read during the component's rendering lifecycle
+  const userAgent = (await headers()).get('user-agent') || 'unknown'
+  const sessionCookie =
+    (await cookies()).get('session-id')?.value || 'anonymous'
+
+  after(() => {
+    // Use the values read above
+    logUserAction({ sessionCookie, userAgent })
+  })
+
+  return <h1>My Page</h1>
+}
+```
+
+```jsx filename="app/page.jsx" highlight={8-10,12} switcher
+import { after } from 'next/server'
+import { cookies, headers } from 'next/headers'
+import { logUserAction } from '@/app/utils'
+
+export default async function Page() {
+  // Read request data before `after` — this is allowed
+  // These calls will be read during the component's rendering lifecycle
+  const userAgent = (await headers()).get('user-agent') || 'unknown'
+  const sessionCookie =
+    (await cookies()).get('session-id')?.value || 'anonymous'
+
+  after(() => {
+    // Use the values read above
+    logUserAction({ sessionCookie, userAgent })
+  })
+
+  return <h1>My Page</h1>
+}
+```
+
+سيؤدي استدعاء `cookies()` أو `headers()` داخل دالة رد النداء الخاصة بـ `after` في أحد مكوّنات الخادم إلى رمي خطأ وقت التشغيل.
+
+#### مع Cache Components
+
+عند استخدام [Cache Components](/docs/app/getting-started/caching)، يجب تغليف المكوّنات التي تصل إلى بيانات الطلب مثل `cookies` أو `headers` داخل [`<Suspense>`](https://react.dev/reference/react/Suspense) حتى يمكن عرض بقية الصفحة مسبقًا ضمن هيكل ثابت (static shell).
+
+يمكنك دمج هذا النمط مع `after` بقراءة بيانات الطلب في مكوّن ديناميكي وتمريرها إلى `after`:
+
+```tsx filename="app/page.tsx" highlight={18-19,22-24} switcher
+import { Suspense } from 'react'
+import { after } from 'next/server'
+import { cookies } from 'next/headers'
+import { logUserAction } from '@/app/utils'
+
+export default function Page() {
+  return (
+    <>
+      <h1>Part of the static shell</h1>
+      <Suspense fallback={<p>Loading...</p>}>
+        <DynamicContent />
+      </Suspense>
+    </>
+  )
+}
+
+async function DynamicContent() {
+  const sessionCookie =
+    (await cookies()).get('session-id')?.value || 'anonymous'
+
+  // Schedule work after the response is sent
+  after(() => {
+    logUserAction({ sessionCookie })
+  })
+
+  return <p>Your session: {sessionCookie}</p>
+}
+```
+
+```jsx filename="app/page.jsx" highlight={18-19,22-24} switcher
+import { Suspense } from 'react'
+import { after } from 'next/server'
+import { cookies } from 'next/headers'
+import { logUserAction } from '@/app/utils'
+
+export default function Page() {
+  return (
+    <>
+      <h1>Part of the static shell</h1>
+      <Suspense fallback={<p>Loading...</p>}>
+        <DynamicContent />
+      </Suspense>
+    </>
+  )
+}
+
+async function DynamicContent() {
+  const sessionCookie =
+    (await cookies()).get('session-id')?.value || 'anonymous'
+
+  // Schedule work after the response is sent
+  after(() => {
+    logUserAction({ sessionCookie })
+  })
+
+  return <p>Your session: {sessionCookie}</p>
+}
+```
+
+في هذا المثال، يدخل `<h1>` والمحتوى البديل (fallback) الخاص بـ `<Suspense>` ضمن الهيكل الثابت. ويقرأ `DynamicContent` ملف تعريف الارتباط (cookie) أثناء التصيير ويمرره إلى `after` عبر الإغلاق (closure). وبما أن `cookies()` يُستدعى _خارج_ دالة رد النداء الخاصة بـ `after` (أثناء تصيير المكوّن)، فإن هذا يعمل بشكل صحيح.
+
+## دعم المنصات
+
+| خيار النشر                                                          | مدعوم             |
+| ------------------------------------------------------------------- | ----------------- |
+| [خادم Node.js](/docs/app/getting-started/deploying#nodejs-server)   | نعم               |
+| [حاوية Docker](/docs/app/getting-started/deploying#docker)          | نعم               |
+| [التصدير الثابت](/docs/app/getting-started/deploying#static-export) | لا                |
+| [المحوّلات (Adapters)](/docs/app/getting-started/deploying#adapters) | بحسب المنصة        |
+
+تعرّف على كيفية [إعداد `after`](/docs/app/guides/self-hosting#after) عند الاستضافة الذاتية لـ Next.js.
+
+<details id="after-serverless">
+  <summary>المرجع: دعم `after` للمنصات التي بلا خادم (serverless)</summary>
+
+يتطلب استخدام `after` في سياق بلا خادم (serverless) انتظار انتهاء المهام غير المتزامنة بعد إرسال الاستجابة. وفي Next.js وVercel يتحقق ذلك باستخدام أداة أساسية (primitive) تسمى `waitUntil(promise)`، وهي تمدّ عمر الاستدعاء في البيئة التي بلا خادم حتى تستقر جميع الوعود (promises) الممرَّرة إلى [`waitUntil`](https://vercel.com/docs/functions/functions-api-reference#waituntil).
+
+إذا أردت أن يتمكن مستخدموك من تشغيل `after`، فسيتعين عليك توفير تنفيذ خاص بك لـ `waitUntil` يعمل بطريقة مماثلة.
+
+عند استدعاء `after`، سيصل Next.js إلى `waitUntil` هكذا:
+
+```jsx
+const RequestContext = globalThis[Symbol.for('@next/request-context')]
+const contextValue = RequestContext?.get()
+const waitUntil = contextValue?.waitUntil
+```
+
+وهذا يعني أنه يُتوقع أن يحتوي `globalThis[Symbol.for('@next/request-context')]` على كائن كالتالي:
+
+```tsx
+type NextRequestContext = {
+  get(): NextRequestContextValue | undefined
+}
+
+type NextRequestContextValue = {
+  waitUntil?: (promise: Promise<any>) => void
+}
+```
+
+وهذا مثال على التنفيذ.
+
+```tsx
+import { AsyncLocalStorage } from 'node:async_hooks'
+
+const RequestContextStorage = new AsyncLocalStorage<NextRequestContextValue>()
+
+// Define and inject the accessor that next.js will use
+const RequestContext: NextRequestContext = {
+  get() {
+    return RequestContextStorage.getStore()
+  },
+}
+globalThis[Symbol.for('@next/request-context')] = RequestContext
+
+const handler = (req, res) => {
+  const contextValue = { waitUntil: YOUR_WAITUNTIL }
+  // Provide the value
+  return RequestContextStorage.run(contextValue, () => nextJsHandler(req, res))
+}
+```
+
+</details>
+
+## سجل الإصدارات
+
+| الإصدار      | التغييرات                    |
+| ------------ | ---------------------------- |
+| `v15.1.0`    | أصبح `after` مستقرًا.        |
+| `v15.0.0-rc` | تم تقديم `unstable_after`.   |

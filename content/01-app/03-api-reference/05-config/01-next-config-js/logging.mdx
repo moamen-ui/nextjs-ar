@@ -1,0 +1,191 @@
+---
+title: logging
+description: اضبط سلوك التسجيل (logging) في الطرفية عند تشغيل Next.js في وضع التطوير، بما في ذلك تسجيل fetch والطلبات الواردة وتمرير سجلات وحدة تحكم المتصفح إلى الطرفية.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+## الخيارات
+
+<AppOnly>
+
+### الجلب (Fetching)
+
+يمكنك ضبط مستوى التسجيل، وما إذا كان عنوان URL الكامل يُسجَّل في وحدة التحكم عند تشغيل Next.js في وضع التطوير.
+
+```js filename="next.config.js"
+module.exports = {
+  logging: {
+    fetches: {
+      fullUrl: true,
+    },
+  },
+}
+```
+
+أي طلبات `fetch` تُسترجع من [ذاكرة HMR المؤقتة لمكوّنات الخادم](/docs/app/api-reference/config/next-config-js/serverComponentsHmrCache) لا تُسجَّل افتراضيًا. لكن يمكن تفعيل ذلك بضبط `logging.fetches.hmrRefreshes` على `true`.
+
+```js filename="next.config.js"
+module.exports = {
+  logging: {
+    fetches: {
+      hmrRefreshes: true,
+    },
+  },
+}
+```
+
+### دوال الخادم (Server Functions)
+
+تُسجَّل استدعاءات [دوال الخادم](https://react.dev/reference/rsc/server-functions) افتراضيًا أثناء التطوير. يمكنك تعطيل ذلك بضبط `logging.serverFunctions` على `false`.
+
+```js filename="next.config.js"
+module.exports = {
+  logging: {
+    serverFunctions: false,
+  },
+}
+```
+
+عند التفعيل، تعرض الطرفية كل استدعاء لدالة الخادم مع اسم الدالة ووسائطها ومدة تنفيذها:
+
+```bash filename="Terminal"
+POST /
+  └─ ƒ myAction(arg1, arg2) in 5ms app/actions.ts
+```
+
+</AppOnly>
+
+### الطلبات الواردة
+
+افتراضيًا تُسجَّل جميع الطلبات الواردة في وحدة التحكم أثناء التطوير. يمكنك استخدام الخيار `incomingRequests` لتحديد الطلبات التي تُتجاهل.
+وبما أن هذا التسجيل يحدث في التطوير فقط، فإن هذا الخيار لا يؤثر في بناءات الإنتاج.
+
+```js filename="next.config.js"
+module.exports = {
+  logging: {
+    incomingRequests: {
+      ignore: [/\/api\/v1\/health/],
+    },
+  },
+}
+```
+
+أو يمكنك تعطيل تسجيل الطلبات الواردة بضبط `incomingRequests` على `false`.
+
+```js filename="next.config.js"
+module.exports = {
+  logging: {
+    incomingRequests: false,
+  },
+}
+```
+
+### سجلات وحدة تحكم المتصفح
+
+يمكنك تمرير سجلات وحدة تحكم المتصفح (مثل `console.log` و`console.warn` و`console.error`) إلى الطرفية أثناء التطوير. وهذا مفيد لتصحيح أخطاء الشيفرة على جهة العميل دون الحاجة إلى فتح أدوات المطوّر في المتصفح.
+
+```js filename="next.config.js"
+module.exports = {
+  logging: {
+    browserToTerminal: true,
+  },
+}
+```
+
+#### الخيارات
+
+يقبل الخيار `browserToTerminal` القيم التالية:
+
+| القيمة     | الوصف                                         |
+| --------- | --------------------------------------------------- |
+| `'warn'`  | تمرير التحذيرات والأخطاء فقط، وهو الافتراضي        |
+| `'error'` | تمرير الأخطاء فقط                                 |
+| `true`    | تمرير كل مخرجات وحدة التحكم (log وinfo وwarn وerror) |
+| `false`   | تعطيل تمرير سجلات المتصفح                      |
+
+```js filename="next.config.js"
+module.exports = {
+  logging: {
+    browserToTerminal: 'warn',
+  },
+}
+```
+
+> **معلومة مفيدة**: أثناء تفعيل نقطة نهاية MCP، تُكتب سجلات وحدة تحكم المتصفح أيضًا في ملف سجل التطوير. راجع [ملف سجل التطوير](/docs/app/guides/mcp#development-log-file) لمعرفة موقعه وحقوله.
+
+#### موقع المصدر
+
+عند التفعيل، تتضمن سجلات المتصفح افتراضيًا معلومات موقع المصدر (مسار الملف ورقم السطر). على سبيل المثال:
+
+<AppOnly>
+
+```tsx filename="app/page.tsx" highlight={8}
+'use client'
+
+export default function Home() {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        console.log('Hello World')
+      }}
+    >
+      Click me
+    </button>
+  )
+}
+```
+
+يؤدي النقر على الزر إلى طباعة هذه الرسالة في الطرفية:
+
+```bash filename="Terminal"
+[browser] Hello World (app/page.tsx:8:17)
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="pages/index.tsx" highlight={6}
+export default function Home() {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        console.log('Hello World')
+      }}
+    >
+      Click me
+    </button>
+  )
+}
+```
+
+يؤدي النقر على الزر إلى طباعة هذه الرسالة في الطرفية:
+
+```bash filename="Terminal"
+[browser] Hello World (pages/index.tsx:6:17)
+```
+
+</PagesOnly>
+
+### تعطيل التسجيل
+
+بالإضافة إلى ذلك، يمكنك تعطيل التسجيل أثناء التطوير بضبط `logging` على `false`.
+
+```js filename="next.config.js"
+module.exports = {
+  logging: false,
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                          |
+| --------- | -------------------------------------------------------------------------------- |
+| `v16.2.0` | إضافة `browserToTerminal` (نُقل من `experimental.browserDebugInfoInTerminal`) |
+| `v15.4.0` | إضافة `experimental.browserDebugInfoInTerminal`                             |
+| `v15.2.0` | إضافة `incomingRequests`                                                         |
+| `v15.0.0` | إضافة الخيار `logging: false`، وإضافة `fetches.hmrRefreshes` لـ App Router       |
+| `v14.0.0` | أصبح `logging.fetches` مستقرًا في App Router                                 |

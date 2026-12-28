@@ -1,0 +1,617 @@
+---
+title: كيفية الترحيل من Create React App إلى Next.js
+nav_title: Create React App
+description: تعرّف على كيفية ترحيل تطبيق React الحالي من Create React App إلى Next.js.
+---
+
+سيساعدك هذا الدليل على ترحيل موقع قائم على Create React App (CRA) إلى Next.js.
+
+## لماذا تنتقل؟
+
+هناك عدة أسباب قد تدفعك إلى الانتقال من Create React App إلى Next.js:
+
+### بطء التحميل الأولي للصفحة
+
+يعتمد Create React App على التصيير من جهة العميل فقط. وغالبًا ما تعاني التطبيقات التي تعمل من جهة العميل فقط، والمعروفة أيضًا بـ[تطبيقات الصفحة الواحدة (SPAs)](/docs/app/guides/single-page-applications)، من بطء التحميل الأولي للصفحة. ويحدث هذا لسببين:
+
+1. على المتصفح أن ينتظر تنزيل شيفرة React وحزمة تطبيقك بالكامل وتشغيلها قبل أن تتمكن شيفرتك من إرسال طلبات لتحميل البيانات.
+2. تكبر شيفرة تطبيقك مع كل ميزة جديدة وكل تبعية تضيفها.
+
+### غياب تقسيم الشيفرة التلقائي
+
+يمكن إلى حدٍّ ما التخفيف من مشكلة بطء التحميل السابقة بتقسيم الشيفرة. لكن إذا حاولت تقسيم الشيفرة يدويًا، فقد تتسبب عن غير قصد في تسلسل متتابع للطلبات عبر الشبكة (network waterfall). أما Next.js فيوفّر تقسيمًا تلقائيًا للشيفرة وإزالةً للشيفرة غير المستخدمة (tree shaking) مدمجَين في موجّهه وفي مسار البناء لديه.
+
+### التسلسل المتتابع لطلبات الشبكة
+
+ينشأ أحد الأسباب الشائعة لضعف الأداء عندما ترسل التطبيقات طلبات متتابعة بين العميل والخادم لجلب البيانات. ومن أنماط جلب البيانات في [تطبيق الصفحة الواحدة (SPA)](/docs/app/guides/single-page-applications) أن يُصيَّر عنصر نائب أولًا، ثم تُجلب البيانات بعد تركيب المكوّن. وللأسف، لا يستطيع المكوّن الابن بدء جلب بياناته إلا بعد أن ينتهي أبوه من تحميل بياناته الخاصة، فينتج عن ذلك «تسلسل متتابع» من الطلبات.
+
+ومع أن Next.js يدعم جلب البيانات على العميل، فإنه يتيح لك أيضًا نقل جلب البيانات إلى الخادم. وغالبًا ما يزيل هذا التسلسل المتتابع للطلبات بين العميل والخادم تمامًا.
+
+### حالات تحميل سريعة ومدروسة
+
+بفضل الدعم المدمج لـ [البثّ عبر React Suspense](/docs/app/getting-started/linking-and-navigating#streaming)، يمكنك تحديد أجزاء واجهتك التي تُحمَّل أولًا وبأي ترتيب، دون إنشاء تسلسل متتابع للطلبات.
+
+يتيح لك هذا بناء صفحات أسرع تحميلًا والتخلص من [انزياح التخطيط (layout shift)](https://vercel.com/blog/how-core-web-vitals-affect-seo).
+
+### اختر استراتيجية جلب البيانات
+
+بحسب احتياجاتك، يتيح لك Next.js اختيار استراتيجية جلب البيانات على مستوى الصفحة أو المكوّن. فمثلًا، يمكنك جلب البيانات من نظام إدارة المحتوى (CMS) وتصيير مقالات المدونة وقت البناء (SSG) لتحصل على سرعة تحميل عالية، أو جلب البيانات وقت الطلب (SSR) عند الحاجة.
+
+### الوكيل (Proxy)
+
+يتيح لك [Proxy في Next.js](/docs/app/api-reference/file-conventions/proxy) تشغيل شيفرة على الخادم قبل اكتمال الطلب. فمثلًا، يمكنك تجنّب ظهور محتوى غير مصادَق عليه لوهلة بأن تعيد في الوكيل توجيه المستخدم إلى صفحة تسجيل الدخول عند طلب الصفحات المخصصة للمصادَقين فقط. ويمكنك أيضًا استخدامه لميزات مثل اختبار A/B والتجارب (experimentation) و[التدويل](/docs/app/guides/internationalization).
+
+### تحسينات مدمجة
+
+كثيرًا ما تؤثر [الصور](/docs/app/api-reference/components/image) و[الخطوط](/docs/app/api-reference/components/font) و[السكربتات الخارجية](/docs/app/guides/scripts) تأثيرًا كبيرًا في أداء التطبيق. ويتضمن Next.js مكوّنات وواجهات برمجية متخصصة تحسّن هذه العناصر نيابةً عنك تلقائيًا.
+
+## خطوات الترحيل
+
+هدفنا هو الحصول على تطبيق Next.js يعمل في أسرع وقت ممكن لتتمكن بعد ذلك من اعتماد ميزات Next.js تدريجيًا. في البداية، سنتعامل مع تطبيقك على أنه تطبيق يعمل من جهة العميل فقط ([SPA](/docs/app/guides/single-page-applications)) دون استبدال الموجّه الحالي لديك فورًا. وهذا يقلل من التعقيد ومن تعارضات الدمج.
+
+> **ملاحظة**: إذا كنت تستخدم إعدادات متقدمة في CRA، مثل حقل `homepage` مخصص في ملف `package.json`، أو service worker مخصص، أو تعديلات محددة على Babel/webpack، فراجع قسم **اعتبارات إضافية** في نهاية هذا الدليل للاطلاع على نصائح لمحاكاة هذه الميزات أو تكييفها في Next.js.
+
+### الخطوة 1: ثبّت تبعية Next.js
+
+ثبّت Next.js في مشروعك الحالي:
+
+```bash package="pnpm"
+pnpm add next@latest
+```
+
+```bash package="npm"
+npm install next@latest
+```
+
+```bash package="yarn"
+yarn add next@latest
+```
+
+```bash package="bun"
+bun add next@latest
+```
+
+### الخطوة 2: أنشئ ملف إعدادات Next.js
+
+أنشئ ملف `next.config.ts` في جذر مشروعك (في المستوى نفسه مع `package.json`). يحتوي هذا الملف على [خيارات إعدادات Next.js](/docs/app/api-reference/config/next-config-js).
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  output: 'export', // Outputs a Single-Page Application (SPA)
+  distDir: 'build', // Changes the build output directory to `build`
+}
+
+export default nextConfig
+```
+
+> **ملاحظة**: استخدام `output: 'export'` يعني أنك تجري تصديرًا ثابتًا (static export). و**لن** تتوفر لك ميزات جهة الخادم مثل SSR أو واجهات API. يمكنك حذف هذا السطر للاستفادة من ميزات الخادم في Next.js.
+
+### الخطوة 3: أنشئ التخطيط الجذر
+
+يجب أن يتضمن تطبيق Next.js الذي يستخدم [App Router](/docs/app) ملف [التخطيط الجذر](/docs/app/api-reference/file-conventions/layout#root-layout)، وهو [مكوّن خادم React (Server Component)](/docs/app/getting-started/server-and-client-components) يغلّف جميع صفحاتك.
+
+وأقرب ما يماثل ملف التخطيط الجذر في تطبيق CRA هو `public/index.html`، الذي يتضمن الوسوم `<html>` و`<head>` و`<body>`.
+
+1. أنشئ مجلد `app` جديدًا داخل مجلد `src` (أو في جذر مشروعك إن كنت تفضّل وضع `app` في الجذر).
+2. داخل المجلد `app`، أنشئ ملف `layout.tsx` (أو `layout.js`):
+
+```tsx filename="app/layout.tsx" switcher
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return '...'
+}
+```
+
+```jsx filename="app/layout.js" switcher
+export default function RootLayout({ children }) {
+  return '...'
+}
+```
+
+والآن انسخ محتوى ملف `index.html` القديم إلى هذا المكوّن `<RootLayout>`. واستبدل `body div#root` (و`body noscript`) بالوسم `<div id="root">{children}</div>`.
+
+```tsx filename="app/layout.tsx" switcher
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="en">
+      <head>
+        <meta charSet="UTF-8" />
+        <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>React App</title>
+        <meta name="description" content="Web site created..." />
+      </head>
+      <body>
+        <div id="root">{children}</div>
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8" />
+        <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>React App</title>
+        <meta name="description" content="Web site created..." />
+      </head>
+      <body>
+        <div id="root">{children}</div>
+      </body>
+    </html>
+  )
+}
+```
+
+> **معلومة مفيدة**: يتجاهل Next.js افتراضيًا الملف `public/manifest.json` في CRA، والأيقونات الإضافية، و[إعدادات الاختبار](/docs/app/guides/testing). وإذا احتجت إليها، فإن Next.js يدعمها عبر [Metadata API](/docs/app/getting-started/metadata-and-og-images) وإعداد [الاختبار](/docs/app/guides/testing).
+
+### الخطوة 4: البيانات الوصفية
+
+يضيف Next.js تلقائيًا الوسمين `<meta charset="UTF-8" />` و`<meta name="viewport" content="width=device-width, initial-scale=1" />`، لذا يمكنك حذفهما من `<head>`:
+
+```tsx filename="app/layout.tsx" switcher
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="en">
+      <head>
+        <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+        <title>React App</title>
+        <meta name="description" content="Web site created..." />
+      </head>
+      <body>
+        <div id="root">{children}</div>
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <head>
+        <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+        <title>React App</title>
+        <meta name="description" content="Web site created..." />
+      </head>
+      <body>
+        <div id="root">{children}</div>
+      </body>
+    </html>
+  )
+}
+```
+
+تُضاف أي [ملفات بيانات وصفية](/docs/app/getting-started/metadata-and-og-images#file-based-metadata) مثل `favicon.ico` و`icon.png` و`robots.txt` تلقائيًا إلى الوسم `<head>` في التطبيق ما دمت قد وضعتها في المستوى الأعلى من المجلد `app`. وبعد نقل [جميع الملفات المدعومة](/docs/app/getting-started/metadata-and-og-images#file-based-metadata) إلى المجلد `app`، يمكنك حذف وسوم `<link>` الخاصة بها بأمان:
+
+```tsx filename="app/layout.tsx" switcher
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="en">
+      <head>
+        <title>React App</title>
+        <meta name="description" content="Web site created..." />
+      </head>
+      <body>
+        <div id="root">{children}</div>
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <head>
+        <title>React App</title>
+        <meta name="description" content="Web site created..." />
+      </head>
+      <body>
+        <div id="root">{children}</div>
+      </body>
+    </html>
+  )
+}
+```
+
+أخيرًا، يستطيع Next.js إدارة ما تبقى من وسوم `<head>` لديك عبر [Metadata API](/docs/app/getting-started/metadata-and-og-images). انقل ما تبقى من معلومات البيانات الوصفية إلى [كائن `metadata`](/docs/app/api-reference/functions/generate-metadata#metadata-object) مُصدَّر:
+
+```tsx filename="app/layout.tsx" switcher
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'React App',
+  description: 'Web site created with Next.js.',
+}
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="en">
+      <body>
+        <div id="root">{children}</div>
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+export const metadata = {
+  title: 'React App',
+  description: 'Web site created with Next.js.',
+}
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <body>
+        <div id="root">{children}</div>
+      </body>
+    </html>
+  )
+}
+```
+
+بهذه التغييرات، انتقلت من التصريح بكل شيء في `index.html` إلى اتباع النهج القائم على الاصطلاحات المدمج في إطار عمل Next.js ([Metadata API](/docs/app/getting-started/metadata-and-og-images)). يسهّل عليك هذا النهج تحسين ظهور صفحاتك في محركات البحث (SEO) وقابلية مشاركتها على الويب.
+
+### الخطوة 5: الأنماط
+
+مثل CRA، يدعم Next.js [CSS Modules](/docs/app/getting-started/css#css-modules) مباشرةً دون إعداد. كما يدعم [استيراد ملفات CSS العامة](/docs/app/getting-started/css#global-css).
+
+إذا كان لديك ملف CSS عام، فاستورده في الملف `app/layout.tsx`:
+
+```tsx filename="app/layout.tsx" switcher
+import '../index.css'
+
+export const metadata = {
+  title: 'React App',
+  description: 'Web site created with Next.js.',
+}
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="en">
+      <body>
+        <div id="root">{children}</div>
+      </body>
+    </html>
+  )
+}
+```
+
+وإذا كنت تستخدم Tailwind CSS، فراجع [وثائق التثبيت](/docs/app/getting-started/css#tailwind-css) لدينا.
+
+### الخطوة 6: أنشئ صفحة نقطة الدخول
+
+يستخدم Create React App الملف `src/index.tsx` (أو `index.js`) نقطةَ دخول. أما في Next.js (App Router)، فيقابل كل مجلد داخل المجلد `app` مسارًا، وينبغي أن يحتوي كل مجلد على ملف `page.tsx`.
+
+وبما أننا نريد إبقاء التطبيق تطبيق SPA في الوقت الحالي واعتراض **جميع** المسارات، فسنستخدم [مسارًا شاملًا اختياريًا (optional catch-all route)](/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments).
+
+1. **أنشئ مجلد `[[...slug]]` داخل `app`.**
+
+```bash
+app
+ ┣ [[...slug]]
+ ┃ ┗ page.tsx
+ ┣ layout.tsx
+```
+
+2. **أضف ما يلي إلى `page.tsx`**:
+
+```tsx filename="app/[[...slug]]/page.tsx" switcher
+export function generateStaticParams() {
+  return [{ slug: [''] }]
+}
+
+export default function Page() {
+  return '...' // We'll update this
+}
+```
+
+```jsx filename="app/[[...slug]]/page.js" switcher
+export function generateStaticParams() {
+  return [{ slug: [''] }]
+}
+
+export default function Page() {
+  return '...' // We'll update this
+}
+```
+
+يخبر هذا Next.js بتوليد مسار واحد للمقطع الفارغ (`/`)، فيربط عمليًا **جميع** المسارات بالصفحة نفسها. وهذه الصفحة [مكوّن خادم](/docs/app/getting-started/server-and-client-components) يُعرض مسبقًا في صورة HTML ثابت.
+
+### الخطوة 7: أضف نقطة دخول من جهة العميل فقط
+
+بعد ذلك، سنضمّن مكوّن App الجذر في تطبيق CRA داخل [مكوّن عميل (Client Component)](/docs/app/getting-started/server-and-client-components) كي يبقى كل المنطق على جهة العميل. وإذا كانت هذه أول مرة تستخدم فيها Next.js، فمن المفيد أن تعرف أن مكوّنات العميل (افتراضيًا) تُعرض مسبقًا على الخادم أيضًا. ويمكنك اعتبارها مكوّنات تملك قدرة إضافية على تشغيل JavaScript من جهة العميل.
+
+أنشئ ملف `client.tsx` (أو `client.js`) في `app/[[...slug]]/`:
+
+```tsx filename="app/[[...slug]]/client.tsx" switcher
+'use client'
+
+import dynamic from 'next/dynamic'
+
+const App = dynamic(() => import('../../App'), { ssr: false })
+
+export function ClientOnly() {
+  return <App />
+}
+```
+
+```jsx filename="app/[[...slug]]/client.js" switcher
+'use client'
+
+import dynamic from 'next/dynamic'
+
+const App = dynamic(() => import('../../App'), { ssr: false })
+
+export function ClientOnly() {
+  return <App />
+}
+```
+
+- يجعل التوجيه `'use client'` (directive) هذا الملف **مكوّن عميل**.
+- يعطّل الاستيراد `dynamic` مع `ssr: false` التصيير من جهة الخادم للمكوّن `<App />`، فيجعله يعمل من جهة العميل فقط حقًا (SPA).
+
+والآن حدّث `page.tsx` (أو `page.js`) ليستخدم مكوّنك الجديد:
+
+```tsx filename="app/[[...slug]]/page.tsx" switcher
+import { ClientOnly } from './client'
+
+export function generateStaticParams() {
+  return [{ slug: [''] }]
+}
+
+export default function Page() {
+  return <ClientOnly />
+}
+```
+
+```jsx filename="app/[[...slug]]/page.js" switcher
+import { ClientOnly } from './client'
+
+export function generateStaticParams() {
+  return [{ slug: [''] }]
+}
+
+export default function Page() {
+  return <ClientOnly />
+}
+```
+
+### الخطوة 8: حدّث استيراد الصور الثابتة
+
+في CRA، يُرجع استيراد ملف صورة عنوانه العام (public URL) في صورة سلسلة نصية:
+
+```tsx
+import image from './img.png'
+
+export default function App() {
+  return <img src={image} />
+}
+```
+
+أما في Next.js، فيُرجع استيراد الصور الثابتة كائنًا. ويمكن بعدها استخدام هذا الكائن مباشرةً مع [المكوّن `<Image>`](/docs/app/api-reference/components/image) في Next.js، أو يمكنك استخدام الخاصية `src` من الكائن مع وسم `<img>` الحالي لديك.
+
+يوفّر المكوّن `<Image>` فائدة إضافية هي [التحسين التلقائي للصور](/docs/app/api-reference/components/image). فهو يضبط تلقائيًا السمتين `width` و`height` لوسم `<img>` الناتج بناءً على أبعاد الصورة. يمنع هذا انزياح التخطيط عند تحميل الصورة. ومع ذلك، قد يسبب هذا مشكلات إذا كان تطبيقك يحتوي على صور نُسّق أحد بُعديها فقط دون ضبط البعد الآخر على `auto`. فعندما لا يُضبط البعد على `auto`، تكون قيمته الافتراضية قيمة سمة البعد في `<img>`، مما قد يجعل الصورة تظهر مشوَّهة.
+
+إبقاء وسم `<img>` سيقلل عدد التغييرات في تطبيقك ويمنع المشكلات المذكورة أعلاه. ويمكنك لاحقًا، إن رغبت، الانتقال إلى المكوّن `<Image>` للاستفادة من تحسين الصور عبر [إعداد محمّل (loader)](/docs/app/api-reference/components/image#loader)، أو عبر الانتقال إلى خادم Next.js الافتراضي الذي يوفر تحسينًا تلقائيًا للصور.
+
+**حوّل مسارات الاستيراد المطلقة للصور المستوردة من `/public` إلى استيراد نسبي:**
+
+```tsx
+// Before
+import logo from '/logo.png'
+
+// After
+import logo from '../public/logo.png'
+```
+
+**مرّر الخاصية `src` للصورة بدلًا من كائن الصورة بالكامل إلى وسم `<img>`:**
+
+```tsx
+// Before
+<img src={logo} />
+
+// After
+<img src={logo.src} />
+```
+
+أو يمكنك الإشارة إلى العنوان العام لأصل الصورة اعتمادًا على اسم الملف. فمثلًا، سيقدّم `public/logo.png` الصورة في تطبيقك عند `/logo.png`، وهذه هي قيمة `src`.
+
+> **تحذير:** إذا كنت تستخدم TypeScript، فقد تواجه أخطاء في الأنواع عند الوصول إلى الخاصية `src`. ولإصلاحها، عليك إضافة `next-env.d.ts` إلى [مصفوفة `include`](https://www.typescriptlang.org/tsconfig#include) في ملف `tsconfig.json`. سيولّد Next.js هذا الملف تلقائيًا عند تشغيل تطبيقك في الخطوة 9.
+
+### الخطوة 9: رحّل متغيرات البيئة
+
+يدعم Next.js [متغيرات البيئة](/docs/app/guides/environment-variables) بشكل مشابه لـ CRA، لكنه **يتطلب** البادئة `NEXT_PUBLIC_` لأي متغير تريد كشفه في المتصفح.
+
+والفرق الرئيسي هو البادئة المستخدمة لكشف متغيرات البيئة على جهة العميل. غيّر جميع متغيرات البيئة ذات البادئة `REACT_APP_` إلى `NEXT_PUBLIC_`.
+
+### الخطوة 10: حدّث السكربتات في `package.json`
+
+حدّث سكربتات `package.json` لتستخدم أوامر Next.js. وأضف أيضًا `.next` و`next-env.d.ts` إلى ملف `.gitignore`:
+
+```json filename="package.json"
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "npx serve@latest ./build"
+  }
+}
+```
+
+```txt filename=".gitignore"
+# ...
+.next
+next-env.d.ts
+```
+
+والآن يمكنك تشغيل:
+
+```bash package="pnpm"
+pnpm dev
+```
+
+```bash package="npm"
+npm run dev
+```
+
+```bash package="yarn"
+yarn dev
+```
+
+```bash package="bun"
+bun dev
+```
+
+افتح [http://localhost:3000](http://localhost:3000). ستجد تطبيقك يعمل الآن على Next.js (في وضع SPA).
+
+### الخطوة 11: نظّف المشروع
+
+يمكنك الآن إزالة البقايا الخاصة بـ Create React App:
+
+- `public/index.html`
+- `src/index.tsx`
+- `src/react-app-env.d.ts`
+- إعداد `reportWebVitals`
+- التبعية `react-scripts` (أزل تثبيتها من `package.json`)
+
+## اعتبارات إضافية
+
+### استخدام `homepage` مخصص في CRA
+
+إذا كنت قد استخدمت الحقل `homepage` في ملف `package.json` لتطبيق CRA لتقديم التطبيق تحت مسار فرعي محدد، فيمكنك تحقيق ذلك في Next.js باستخدام [إعداد `basePath`](/docs/app/api-reference/config/next-config-js/basePath) في `next.config.ts`:
+
+```ts filename="next.config.ts"
+import { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  basePath: '/my-subpath',
+  // ...
+}
+
+export default nextConfig
+```
+
+### التعامل مع `Service Worker` مخصص
+
+إذا كنت قد استخدمت service worker الخاص بـ CRA (مثل `serviceWorker.js` من `create-react-app`)، فيمكنك تسجيله باستخدام الصياغة التالية:
+
+```ts
+await navigator.serviceWorker.register(new URL('../serviceWorker.js', import.meta.url), ...)
+```
+
+اعرف المزيد حول كيفية إنشاء [تطبيقات الويب التقدمية (PWAs)](/docs/app/guides/progressive-web-apps) باستخدام Next.js.
+
+### توجيه طلبات API عبر وكيل
+
+إذا كان تطبيق CRA لديك يستخدم الحقل `proxy` في `package.json` لتمرير الطلبات إلى خادم خلفي، فيمكنك تحقيق ذلك عبر [إعادة الكتابة (rewrites) في Next.js](/docs/app/api-reference/config/next-config-js/rewrites) في `next.config.ts`:
+
+```ts filename="next.config.ts"
+import { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  async rewrites() {
+    return [
+      {
+        source: '/api/:path*',
+        destination: 'https://your-backend.com/:path*',
+      },
+    ]
+  },
+}
+```
+
+### webpack مخصص
+
+إذا كان لديك إعداد webpack أو Babel مخصص في CRA، فيمكنك توسيع إعدادات Next.js في `next.config.ts`:
+
+```ts filename="next.config.ts"
+import { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  webpack: (config, { isServer }) => {
+    // Modify the webpack config here
+    return config
+  },
+}
+
+export default nextConfig
+```
+
+> **ملاحظة**: يتطلب هذا استخدام Webpack بإضافة `--webpack` إلى سكربت `dev` لديك.
+
+### إعداد TypeScript
+
+يُعدّ Next.js إعدادات TypeScript تلقائيًا إذا كان لديك ملف `tsconfig.json`. تأكد من أن `next-env.d.ts` مدرج في مصفوفة `include` في `tsconfig.json`:
+
+```json
+{
+  "include": ["next-env.d.ts", "app/**/*", "src/**/*"]
+}
+```
+
+## التوافق مع أدوات التحزيم
+
+يستخدم Create React App أداة webpack للتحزيم. أما Next.js فيعتمد الآن افتراضيًا على [Turbopack](/docs/app/api-reference/config/next-config-js/turbopack) لتطوير محلي أسرع:
+
+```bash
+next dev  # Uses Turbopack by default
+```
+
+لاستخدام Webpack بدلًا منه (على غرار CRA):
+
+```bash
+next dev --webpack
+```
+
+ولا يزال بإمكانك تقديم [إعداد webpack مخصص](/docs/app/api-reference/config/next-config-js/webpack) إذا احتجت إلى ترحيل إعدادات webpack متقدمة من CRA.
+
+## الخطوات التالية
+
+إذا سار كل شيء على ما يرام، فلديك الآن تطبيق Next.js يعمل كتطبيق صفحة واحدة. أنت لا تستفيد بعد من ميزات Next.js مثل التصيير من جهة الخادم أو التوجيه القائم على الملفات، لكن يمكنك الآن اعتمادها تدريجيًا:
+
+- **انتقل من React Router** إلى [App Router في Next.js](/docs/app) لتحصل على:
+  - تقسيم تلقائي للشيفرة
+  - [التصيير من جهة الخادم بالبثّ](/docs/app/api-reference/file-conventions/loading)
+  - [مكوّنات خادم React](/docs/app/getting-started/server-and-client-components)
+- **حسّن الصور** باستخدام [المكوّن `<Image>`](/docs/app/api-reference/components/image)
+- **حسّن الخطوط** باستخدام [`next/font`](/docs/app/api-reference/components/font)
+- **حسّن السكربتات الخارجية** باستخدام [المكوّن `<Script>`](/docs/app/guides/scripts)
+- **فعّل ESLint** مع [القواعد الموصى بها](/docs/app/api-reference/config/eslint#setup-eslint) في Next.js
+
+> **ملاحظة**: التصدير الثابت (`output: 'export'`) [لا يدعم حاليًا](https://github.com/vercel/next.js/issues/54393) الخطّاف `useParams` ولا ميزات الخادم الأخرى. ولاستخدام جميع ميزات Next.js، احذف `output: 'export'` من ملف `next.config.ts`.

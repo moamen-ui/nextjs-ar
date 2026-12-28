@@ -1,0 +1,83 @@
+---
+title: agentUpgrade
+description: اضبط ترقيات وكلاء البرمجة وتذكيراتها.
+version: experimental
+related:
+  links:
+    - app/guides/upgrading/agent-upgrade
+    - app/guides/ai-agents
+    - app/api-reference/cli/next
+---
+
+يحدد الخيار `experimental.agentUpgrade` السياسة الافتراضية للأمر [`next upgrade --agent`](/docs/app/guides/upgrading/agent-upgrade)، ويتحكم في تذكيرات الترقية أثناء `next dev` و`next build`. ويستخدم السياسة `security` افتراضيًا.
+
+```ts filename="next.config.ts" switcher highlight={5}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: 'latest',
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher highlight={4}
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    agentUpgrade: 'latest',
+  },
+}
+
+module.exports = nextConfig
+```
+
+يقبل الخيار القيم التالية:
+
+| القيمة                | السلوك                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `false`               | يعطّل تذكيرات الترقية.                                                                                                                     |
+| `security` (الافتراضي) | يفحص التثبيتات المستقرة بحثًا عن نشرات أمنية، ويوصي بترقية آمنة عند توفرها.                                                               |
+| `latest`              | يوصي بإصدار رئيسي أو فرعي أحدث على قناة التطبيق الحالية، المستقرة أو Canary.                                                              |
+| `experimental-future` | يستخدم السياسة `latest` ويوصي أيضًا بـ [الإعدادات الافتراضية المستقبلية (Future Defaults)](/docs/app/guides/upgrading/agent-upgrade#adopt-future-defaults) المنطبقة. |
+
+لا يرقّي الخيار التطبيق تلقائيًا. وهو يتحكم في التذكيرات والسياسة المستخدمة عندما لا يتضمن `next upgrade --agent` قيمة.
+
+## سلوك التذكير
+
+في طرفية تفاعلية، يعرض التذكير المؤهل أثناء `next dev` أو `next build` هذه الإجراءات. ويواصل الأمر عمله خلف المحث ويخزّن مخرجاته مؤقتًا ريثما تقرر.
+
+- **Upgrade now** يوقف الأمر الحالي ويبدأ `next upgrade --agent` بالسياسة المضبوطة.
+- **Skip** يعود إلى الأمر الجاري ويعيد عرض مخرجاته المخزّنة مؤقتًا.
+- **Skip until next version** يحفظ التجاهل للإصدار المثبّت والسياسة.
+
+وإذا لم تختر خلال عشر ثوانٍ، أو تجاوزت المخرجات المخزّنة مؤقتًا نحو 10 MiB، يُتجاهل التذكير تلقائيًا.
+
+وعندما يشغّل وكيل برمجة `next dev` أو `next build`، يوقف أول تذكير مؤهل الأمر مع تعليمات للإبلاغ عن الترقية. وإعادة تشغيل الأمر نفسه مباشرةً تواصل المهمة الأصلية مع تحذير.
+
+وعند تفعيل تذكيرات الترقية، يكتب `next dev` أيضًا كتلة ترقية مُدارة منفصلة في `AGENTS.md`. وتفوّض هذه الكتلة معالجة تذكيرات واجهة سطر الأوامر المثبّتة:
+
+```md filename="AGENTS.md"
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
+```
+
+ضبط `experimental.agentUpgrade: false` يزيل هذه الكتلة عند التشغيل التالي لـ `next dev`. وتعمل قواعد التوثيق (`agentRules`) وتعليمات الملاحظات (`agentFeedback`) باستقلال بعضها عن بعض. ويتضمن `create-next-app` كتلة الترقية للتطبيقات الجديدة التي تستخدم السياسة الافتراضية `security`.
+
+تتطلب التذكيرات أن يدعم إصدار Next.js المثبّت الخيار `experimental.agentUpgrade`. وتشغيل واجهة سطر أوامر الترقية الحالية من Canary لا يضيف تذكيرات إلى تثبيت أقدم.
+
+وأثناء `next dev`، يمكن لـ Next.js DevTools أن يعرض أيضًا **Vulnerability Insight** عندما يتأثر الإصدار المثبّت بثغرة أمنية معروفة. وتوفر هذه الملاحظة موجّهًا نصيًا (prompt) قابلًا للنسخ لبدء ترقية من النوع `security` مع وكيل برمجة.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                     |
+| --------- | ------------------------------------------------------------- |
+| `v16.5.0` | يزامن `next dev` كتلة الترقية المُدارة عند كل تشغيل.          |
+| `v16.4.0` | أُضيف خيار الإعداد `experimental.agentUpgrade`.               |

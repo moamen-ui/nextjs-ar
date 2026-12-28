@@ -1,0 +1,27 @@
+---
+title: إعداد مقطع المسار
+description: تعرّف على كيفية إعداد خيارات مقاطع المسار في Next.js.
+---
+
+تتيح لك خيارات إعداد مقطع المسار (Route Segment Config) ضبط سلوك [صفحة](/docs/app/api-reference/file-conventions/page) أو [تخطيط](/docs/app/api-reference/file-conventions/layout) أو [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route) بتصدير المتغيرات التالية مباشرةً:
+
+| الخيار                                                                                             | النوع                                                              | الافتراضي                    |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------- |
+| [`dynamicParams`](/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams)     | `boolean`                                                         | `true`                     |
+| [`runtime`](/docs/app/api-reference/file-conventions/route-segment-config/runtime)                 | `'nodejs' \| 'edge' (deprecated)`                                 | `'nodejs'`                 |
+| [`preferredRegion`](/docs/app/api-reference/file-conventions/route-segment-config/preferredRegion) | `'auto' \| 'global' \| 'home' \| string \| string[] (deprecated)` | `'auto'`                   |
+| [`maxDuration`](/docs/app/api-reference/file-conventions/route-segment-config/maxDuration)         | `number`                                                          | تحدده منصة النشر |
+
+عند تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، تدعم الصفحات والتخطيطات أيضًا الخيار التالي:
+
+| الخيار                                                                                       | النوع                                                               | الافتراضي  |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------- |
+| [`ensureStatic`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic) | `'auto'` \| `'shell'` \| `'prefetch'` \| `'navigation'` \| `false` | `'auto'` |
+
+## سجل الإصدارات
+
+| الإصدار      |                                                                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v16.0.0`    | أُزيلت `dynamic` و`dynamicParams` و`revalidate` و`fetchCache` عند تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents). راجع [التخزين المؤقت وإعادة التحقق (النموذج السابق)](/docs/app/guides/caching-without-cache-components#route-segment-config). |
+| `v16.0.0`    | أُزيل `export const experimental_ppr = true`. تتوفر [أداة تعديل الشيفرة (codemod)](/docs/app/guides/upgrading/codemods#remove-experimental_ppr-route-segment-config-from-app-router-pages-and-layouts).                                                                                                  |
+| `v15.0.0-RC` | أُهمل `export const runtime = "experimental-edge"`. تتوفر [أداة تعديل الشيفرة (codemod)](/docs/app/guides/upgrading/codemods#transform-app-router-route-segment-config-runtime-value-from-experimental-edge-to-edge).                                                                                 |

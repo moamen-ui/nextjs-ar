@@ -1,0 +1,81 @@
+---
+title: generateSitemaps
+nav_title: generateSitemaps
+description: تعرّف على كيفية استخدام الدالة generateSitemaps لإنشاء عدة خرائط موقع لتطبيقك.
+related:
+  title: الخطوات التالية
+  description: تعرّف على كيفية إنشاء خرائط الموقع لتطبيق Next.js.
+  links:
+    - app/api-reference/file-conventions/metadata/sitemap
+---
+
+يمكنك استخدام الدالة `generateSitemaps` لإنشاء عدة خرائط موقع (sitemaps) لتطبيقك.
+
+## القيمة المُرجعة
+
+يُرجع `generateSitemaps` مصفوفة من الكائنات، لكل كائن منها الخاصية `id`.
+
+## عناوين URL
+
+ستكون خرائط الموقع التي تنشئها متاحة على المسار `/.../sitemap/[id].xml`. على سبيل المثال: `/product/sitemap/1.xml`.
+
+## مثال
+
+على سبيل المثال، لتقسيم خريطة موقع باستخدام `generateSitemaps`، أرجع مصفوفة من الكائنات تحتوي على المعرّف `id` لكل خريطة موقع. ثم استخدم `id` لإنشاء خرائط الموقع الفريدة.
+
+```ts filename="app/product/sitemap.ts" switcher
+import type { MetadataRoute } from 'next'
+import { BASE_URL } from '@/app/lib/constants'
+
+export async function generateSitemaps() {
+  // Fetch the total number of products and calculate the number of sitemaps needed
+  return [{ id: 0 }, { id: 1 }, { id: 2 }, { id: 3 }]
+}
+
+export default async function sitemap(props: {
+  id: Promise<string>
+}): Promise<MetadataRoute.Sitemap> {
+  const id = await props.id
+  // Google's limit is 50,000 URLs per sitemap
+  const start = id * 50000
+  const end = start + 50000
+  const products = await getProducts(
+    `SELECT id, date FROM products WHERE id BETWEEN ${start} AND ${end}`
+  )
+  return products.map((product) => ({
+    url: `${BASE_URL}/product/${product.id}`,
+    lastModified: product.date,
+  }))
+}
+```
+
+```js filename="app/product/sitemap.js" switcher
+import { BASE_URL } from '@/app/lib/constants'
+
+export async function generateSitemaps() {
+  // Fetch the total number of products and calculate the number of sitemaps needed
+  return [{ id: 0 }, { id: 1 }, { id: 2 }, { id: 3 }]
+}
+
+export default async function sitemap(props) {
+  const id = await props.id
+  // Google's limit is 50,000 URLs per sitemap
+  const start = id * 50000
+  const end = start + 50000
+  const products = await getProducts(
+    `SELECT id, date FROM products WHERE id BETWEEN ${start} AND ${end}`
+  )
+  return products.map((product) => ({
+    url: `${BASE_URL}/product/${product.id}`,
+    lastModified: product.date,
+  }))
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                                                                            |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v16.0.0` | تُمرَّر قيم `id` التي يُرجعها `generateSitemaps` الآن إلى دالة خريطة الموقع على هيئة وعد (promise) يُحَلّ إلى `string`.                                      |
+| `v15.0.0` | ينشئ `generateSitemaps` الآن عناوين URL متسقة بين التطوير والإنتاج                                                                                   |
+| `v13.3.2` | أُضيف `generateSitemaps`. في بيئة التطوير، يمكنك عرض خريطة الموقع المُنشأة على `/.../sitemap.xml/[id]`. على سبيل المثال: `/product/sitemap.xml/1`. |

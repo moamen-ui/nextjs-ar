@@ -1,0 +1,282 @@
+---
+title: كيفية استخدام الفيديو وتحسينه
+nav_title: الفيديو
+description: توصيات وأفضل الممارسات لتحسين الفيديو في تطبيق Next.js الخاص بك.
+---
+
+توضّح هذه الصفحة كيفية استخدام الفيديو في تطبيقات Next.js، وكيفية تخزين ملفات الفيديو وعرضها دون التأثير في الأداء.
+
+## استخدام `<video>` و`<iframe>`
+
+يمكن تضمين الفيديو في الصفحة باستخدام وسم HTML **`<video>`** لملفات الفيديو المباشرة، و**`<iframe>`** للفيديو المستضاف على منصات خارجية.
+
+### `<video>`
+
+يمكن لوسم HTML [`<video>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/video) تضمين محتوى فيديو مستضاف ذاتيًا أو مقدَّم مباشرةً، مما يمنحك تحكمًا كاملًا في التشغيل والمظهر.
+
+```jsx filename="app/ui/video.jsx"
+export function Video() {
+  return (
+    <video
+      width="320"
+      height="240"
+      poster="/path/to/poster.jpg"
+      controls
+      preload="none"
+    >
+      <source src="/path/to/video.mp4" type="video/mp4" />
+      <track
+        src="/path/to/captions.vtt"
+        kind="subtitles"
+        srcLang="en"
+        label="English"
+      />
+      Your browser does not support the video tag.
+    </video>
+  )
+}
+```
+
+### السمات الشائعة لوسم `<video>`
+
+| السمة         | الوصف                                                                                                     | مثال على القيمة                      |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `src`         | تحدد مصدر ملف الفيديو.                                                                                    | `<video src="/path/to/video.mp4" />` |
+| `width`       | تحدد عرض مشغّل الفيديو.                                                                                   | `<video width="320" />`              |
+| `height`      | تحدد ارتفاع مشغّل الفيديو.                                                                                | `<video height="240" />`             |
+| `controls`    | إذا وُجدت، فإنها تعرض المجموعة الافتراضية من عناصر التحكم في التشغيل.                                     | `<video controls />`                 |
+| `autoPlay`    | تبدأ تشغيل الفيديو تلقائيًا عند تحميل الصفحة. ملاحظة: تختلف سياسات التشغيل التلقائي بين المتصفحات.        | `<video autoPlay />`                 |
+| `loop`        | تعيد تشغيل الفيديو في حلقة متكررة.                                                                        | `<video loop />`                     |
+| `muted`       | تكتم الصوت افتراضيًا. تُستخدم غالبًا مع `autoPlay`.                                                       | `<video muted />`                    |
+| `poster`      | صورة تظهر في مربع الفيديو إلى أن يتوفر الإطار الأول.                                                      | `<video poster="/poster.jpg" />`     |
+| `preload`     | تحدد كيفية التحميل المسبق للفيديو. القيم: `none` و`metadata` و`auto`.                                     | `<video preload="none" />`           |
+| `playsInline` | تتيح التشغيل المضمَّن في أجهزة iOS، وغالبًا ما تكون ضرورية لعمل التشغيل التلقائي في Safari على iOS.       | `<video playsInline />`              |
+
+> **معلومة مفيدة**: عند استخدام السمة `autoPlay`، من المهم أيضًا تضمين السمة `muted` لضمان تشغيل الفيديو تلقائيًا في معظم المتصفحات، والسمة `playsInline` للتوافق مع أجهزة iOS.
+
+للاطلاع على قائمة شاملة بسمات الفيديو، راجع [توثيق MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/video#attributes).
+
+### أفضل ممارسات الفيديو
+
+- **الأبعاد:** حدّد `width` و`height`، أو `aspect-ratio` في CSS، كي يحجز المتصفح المساحة قبل تحميل الملف. الفيديو بلا أبعاد ينكمش ثم يدفع بقية الصفحة إلى الأسفل، وهذا يؤثر سلبًا في [Cumulative Layout Shift](https://web.dev/articles/cls).
+- **صورة الغلاف (Poster):** استخدم `poster` لملء تلك المساحة المحجوزة أثناء تحميل الفيديو، خصوصًا مع `preload="none"`، حيث لا يُجلب أي إطار حتى يبدأ التشغيل.
+- **المحتوى البديل:** عند استخدام الوسم `<video>`، ضمّن محتوى بديلًا داخل الوسم للمتصفحات التي لا تدعم تشغيل الفيديو.
+- **الترجمة النصية أو التعليقات التوضيحية:** ضمّن ترجمة نصية أو تعليقات توضيحية للمستخدمين الصم وضعاف السمع. استخدم الوسم [`<track>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/track) مع عناصر `<video>` لتحديد مصادر ملفات التعليقات.
+- **عناصر تحكم يمكن الوصول إليها:** يُنصح باستخدام عناصر التحكم القياسية في فيديو HTML5 لدعم التنقل بلوحة المفاتيح والتوافق مع قارئات الشاشة. وللاحتياجات المتقدمة، فكّر في استخدام مشغّلات من جهات خارجية مثل [react-player](https://github.com/cookpete/react-player) أو [video.js](https://videojs.com/)، فهي توفر عناصر تحكم يمكن الوصول إليها وتجربة متسقة عبر المتصفحات.
+
+### `<iframe>`
+
+يتيح لك وسم HTML `<iframe>` تضمين الفيديو من منصات خارجية مثل YouTube أو Vimeo.
+
+```jsx filename="app/page.jsx"
+export default function Page() {
+  return (
+    <iframe src="https://www.youtube.com/embed/19g66ezsKAg" allowFullScreen />
+  )
+}
+```
+
+### السمات الشائعة لوسم `<iframe>`
+
+| السمة             | الوصف                                                                  | مثال على القيمة                        |
+| ----------------- | ---------------------------------------------------------------------- | -------------------------------------- |
+| `src`             | عنوان URL للصفحة المراد تضمينها.                                       | `<iframe src="https://example.com" />` |
+| `width`           | تحدد عرض الـ iframe.                                                   | `<iframe width="500" />`               |
+| `height`          | تحدد ارتفاع الـ iframe.                                                | `<iframe height="300" />`              |
+| `allowFullScreen` | تسمح بعرض محتوى الـ iframe في وضع ملء الشاشة.                          | `<iframe allowFullScreen />`           |
+| `sandbox`         | تفعّل مجموعة إضافية من القيود على المحتوى داخل الـ iframe.             | `<iframe sandbox />`                   |
+| `loading`         | تحسّن سلوك التحميل (مثل التحميل الكسول).                               | `<iframe loading="lazy" />`            |
+| `style`           | تطبّق CSS، مثل `aspect-ratio` للحفاظ على شكل ثابت للمربع.              | `<iframe style={{ border: 0 }} />`     |
+| `title`           | توفّر عنوانًا للـ iframe لدعم إمكانية الوصول.                          | `<iframe title="Description" />`       |
+
+يتقلّص الـ iframe بلا أبعاد إلى أن يُحمَّل محتواه، تمامًا مثل الفيديو. امنحه `width` و`height` أو `aspect-ratio`، خصوصًا مع `loading="lazy"`، حيث قد يكتمل التضمين بعد وقت طويل من رسم الصفحة المحيطة به.
+
+للاطلاع على قائمة شاملة بسمات iframe، راجع [توثيق MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/iframe#attributes).
+
+### اختيار طريقة تضمين الفيديو
+
+هناك طريقتان لتضمين الفيديو في تطبيق Next.js:
+
+- **ملفات الفيديو المستضافة ذاتيًا أو المباشرة:** ضمّن الفيديو المستضاف ذاتيًا باستخدام الوسم `<video>` في الحالات التي تتطلب تحكمًا تفصيليًا في وظائف المشغّل ومظهره. تتيح طريقة التكامل هذه داخل Next.js تخصيص محتوى الفيديو والتحكم فيه.
+- **استخدام خدمات استضافة الفيديو (YouTube وVimeo وغيرها):** مع خدمات استضافة الفيديو مثل YouTube أو Vimeo، ستضمّن مشغّلاتها المبنية على iframe باستخدام الوسم `<iframe>`. تحدّ هذه الطريقة من تحكّمك في المشغّل بعض الشيء، لكنها توفّر سهولة الاستخدام والميزات التي تقدمها هذه المنصات.
+
+اختر طريقة التضمين التي تتوافق مع متطلبات تطبيقك وتجربة المستخدم التي تسعى إلى تقديمها.
+
+### تضمين الفيديو المستضاف خارجيًا
+
+لتضمين الفيديو من منصات خارجية، يمكنك استخدام Next.js لجلب معلومات الفيديو، واستخدام React Suspense للتعامل مع حالة المحتوى البديل (fallback) أثناء التحميل.
+
+**1. أنشئ مكوّن خادم لتضمين الفيديو**
+
+الخطوة الأولى هي إنشاء [مكوّن خادم](/docs/app/getting-started/server-and-client-components) يولّد الـ iframe المناسب لتضمين الفيديو. سيجلب هذا المكوّن عنوان URL لمصدر الفيديو ويصيّر الـ iframe.
+
+```jsx filename="app/ui/video-component.jsx"
+export default async function VideoComponent() {
+  const src = await getVideoSrc()
+
+  return <iframe src={src} allowFullScreen />
+}
+```
+
+**2. ابثّ مكوّن الفيديو باستخدام React Suspense**
+
+بعد إنشاء مكوّن الخادم لتضمين الفيديو، الخطوة التالية هي [بثّ](/docs/app/api-reference/file-conventions/loading) المكوّن باستخدام [React Suspense](https://react.dev/reference/react/Suspense).
+
+```jsx filename="app/page.jsx"
+import { Suspense } from 'react'
+import VideoComponent from '../ui/VideoComponent.jsx'
+
+export default function Page() {
+  return (
+    <section>
+      <Suspense fallback={<p>Loading video...</p>}>
+        <VideoComponent />
+      </Suspense>
+      {/* Other content of the page */}
+    </section>
+  )
+}
+```
+
+> **معلومة مفيدة**: عند تضمين الفيديو من منصات خارجية، ضع في اعتبارك أفضل الممارسات التالية:
+>
+> - تأكد من أن عناصر الفيديو المضمَّنة متجاوبة. استخدم CSS لجعل الـ iframe أو مشغّل الفيديو يتكيف مع أحجام الشاشات المختلفة.
+> - طبّق [استراتيجيات لتحميل الفيديو](https://yoast.com/site-speed-tips-for-faster-video/) بحسب ظروف الشبكة، خصوصًا للمستخدمين ذوي باقات البيانات المحدودة.
+
+ينتج عن هذا النهج تجربة مستخدم أفضل لأنه يمنع حجب الصفحة، أي أن بإمكان المستخدم التفاعل مع الصفحة بينما يُبثّ مكوّن الفيديو تدريجيًا.
+
+ولتجربة تحميل أكثر جاذبية وإفادة، فكّر في استخدام هيكل مؤقت (skeleton) للتحميل بوصفه واجهة المحتوى البديل. فبدلًا من عرض رسالة تحميل بسيطة، يمكنك عرض هيكل يشبه مشغّل الفيديو كما يلي:
+
+```jsx filename="app/page.jsx"
+import { Suspense } from 'react'
+import VideoComponent from '../ui/VideoComponent.jsx'
+import VideoSkeleton from '../ui/VideoSkeleton.jsx'
+
+export default function Page() {
+  return (
+    <section>
+      <Suspense fallback={<VideoSkeleton />}>
+        <VideoComponent />
+      </Suspense>
+      {/* Other content of the page */}
+    </section>
+  )
+}
+```
+
+## الفيديو المستضاف ذاتيًا
+
+قد يكون من الأفضل استضافة الفيديو ذاتيًا لعدة أسباب:
+
+- **التحكم الكامل والاستقلالية**: تمنحك الاستضافة الذاتية إدارة مباشرة لمحتوى الفيديو، من التشغيل إلى المظهر، مما يضمن الملكية والتحكم الكاملين دون قيود المنصات الخارجية.
+- **التخصيص للاحتياجات المحددة**: مثالية للمتطلبات الفريدة، مثل فيديوهات الخلفية الديناميكية، إذ تتيح تخصيصًا دقيقًا يتوافق مع احتياجات التصميم والوظائف.
+- **اعتبارات الأداء وقابلية التوسع**: اختر حلول تخزين عالية الأداء وقابلة للتوسع في آنٍ واحد، لدعم زيادة عدد الزيارات وحجم المحتوى بفاعلية.
+- **التكلفة والتكامل**: وازن بين تكاليف التخزين وعرض النطاق الترددي والحاجة إلى تكامل سهل مع إطار عمل Next.js ومنظومتك التقنية الأوسع.
+
+### استخدام Vercel Blob لاستضافة الفيديو
+
+يوفّر [Vercel Blob](https://vercel.com/docs/vercel-blob?utm_source=next-site&utm_medium=docs&utm_campaign=next-website) طريقة فعّالة لاستضافة الفيديو، فهو حل تخزين سحابي قابل للتوسع ويعمل جيدًا مع Next.js. إليك كيفية استضافة فيديو باستخدام Vercel Blob:
+
+**1. رفع فيديو إلى Vercel Blob**
+
+في لوحة تحكم Vercel، انتقل إلى علامة التبويب "Storage" واختر مخزن [Vercel Blob](https://vercel.com/docs/vercel-blob?utm_source=next-site&utm_medium=docs&utm_campaign=next-website) الخاص بك. في الزاوية العلوية اليمنى من جدول Blob، ابحث عن زر "Upload" وانقر عليه. ثم اختر ملف الفيديو الذي تريد رفعه. بعد اكتمال الرفع، سيظهر ملف الفيديو في جدول Blob.
+
+وبدلًا من ذلك، يمكنك رفع الفيديو باستخدام إجراء خادم (server action). وللاطلاع على التعليمات التفصيلية، راجع توثيق Vercel حول [الرفع من جهة الخادم](https://vercel.com/docs/vercel-blob/server-upload). كما يدعم Vercel [الرفع من جهة العميل](https://vercel.com/docs/vercel-blob/client-upload). وقد تكون هذه الطريقة أفضل في بعض حالات الاستخدام.
+
+**2. عرض الفيديو في Next.js**
+
+بعد رفع الفيديو وتخزينه، يمكنك عرضه في تطبيق Next.js. إليك مثالًا على كيفية ذلك باستخدام الوسم `<video>` وReact Suspense:
+
+```jsx filename="app/page.jsx"
+import { Suspense } from 'react'
+import { list } from '@vercel/blob'
+
+export default function Page() {
+  return (
+    <Suspense fallback={<p>Loading video...</p>}>
+      <VideoComponent fileName="my-video.mp4" />
+    </Suspense>
+  )
+}
+
+async function VideoComponent({ fileName }) {
+  const { blobs } = await list({
+    prefix: fileName,
+    limit: 1,
+  })
+  const { url } = blobs[0]
+
+  return (
+    <video controls preload="none" aria-label="Video player">
+      <source src={url} type="video/mp4" />
+      Your browser does not support the video tag.
+    </video>
+  )
+}
+```
+
+في هذا النهج، تستخدم الصفحة عنوان URL الخاص بالفيديو من `@vercel/blob` لعرض الفيديو باستخدام `VideoComponent`. ويُستخدم React Suspense لعرض محتوى بديل إلى أن يُجلب عنوان URL للفيديو ويصبح الفيديو جاهزًا للعرض.
+
+### إضافة ترجمة نصية إلى الفيديو
+
+إذا كانت لديك ترجمة نصية للفيديو، فيمكنك إضافتها بسهولة باستخدام العنصر `<track>` داخل الوسم `<video>`. يمكنك جلب ملف الترجمة من [Vercel Blob](https://vercel.com/docs/vercel-blob?utm_source=next-site&utm_medium=docs&utm_campaign=next-website) بطريقة مشابهة لملف الفيديو. إليك كيفية تحديث `<VideoComponent>` ليتضمن الترجمة النصية.
+
+```jsx filename="app/page.jsx"
+async function VideoComponent({ fileName }) {
+  const { blobs } = await list({
+    prefix: fileName,
+    limit: 2,
+  })
+  const { url } = blobs[0]
+  const { url: captionsUrl } = blobs[1]
+
+  return (
+    <video controls preload="none" aria-label="Video player">
+      <source src={url} type="video/mp4" />
+      <track src={captionsUrl} kind="subtitles" srcLang="en" label="English" />
+      Your browser does not support the video tag.
+    </video>
+  )
+}
+```
+
+باتباع هذا النهج، يمكنك استضافة الفيديو ذاتيًا ودمجه في تطبيقات Next.js بفاعلية.
+
+## الموارد
+
+لمواصلة التعلّم حول تحسين الفيديو وأفضل الممارسات، يُرجى الرجوع إلى المصادر التالية:
+
+- **فهم صيغ الفيديو والترميزات (codecs)**: اختر الصيغة والترميز المناسبين لاحتياجاتك، مثل MP4 للتوافق أو WebM للتحسين على الويب. لمزيد من التفاصيل، راجع [دليل Mozilla حول ترميزات الفيديو](https://developer.mozilla.org/en-US/docs/Web/Media/Formats/Video_codecs).
+- **ضغط الفيديو**: استخدم أدوات مثل FFmpeg لضغط الفيديو بفاعلية، مع الموازنة بين الجودة وحجم الملف. تعرّف على تقنيات الضغط في [الموقع الرسمي لـ FFmpeg](https://www.ffmpeg.org/).
+- **ضبط الدقة ومعدل البت**: اضبط [الدقة ومعدل البت](https://www.dacast.com/blog/bitrate-vs-resolution/#:~:text=The%20two%20measure%20different%20aspects,yield%20different%20qualities%20of%20video) بحسب منصة المشاهدة، مع إعدادات أقل للأجهزة المحمولة.
+- **شبكات توصيل المحتوى (CDNs)**: استخدم شبكة توصيل محتوى لتسريع توصيل الفيديو والتعامل مع كثافة الزيارات. عند استخدام بعض حلول التخزين، مثل Vercel Blob، تُعالَج وظيفة CDN تلقائيًا نيابةً عنك. [اعرف المزيد](https://vercel.com/docs/cdn?utm_source=next-site&utm_medium=docs&utm_campaign=next-website) عن شبكات توصيل المحتوى وفوائدها.
+
+استكشف منصات بثّ الفيديو التالية لدمج الفيديو في مشاريع Next.js الخاصة بك:
+
+### المكوّن مفتوح المصدر `next-video`
+
+- يوفّر مكوّن `<Video>` لـ Next.js، متوافقًا مع خدمات استضافة متنوعة منها [Vercel Blob](https://vercel.com/docs/vercel-blob?utm_source=next-site&utm_medium=docs&utm_campaign=next-website) وS3 وBackblaze وMux.
+- [توثيق تفصيلي](https://next-video.dev/docs) لاستخدام `next-video.dev` مع خدمات استضافة مختلفة.
+
+### التكامل مع Cloudinary
+
+- [التوثيق ودليل التكامل](https://next.cloudinary.dev/) الرسميان لاستخدام Cloudinary مع Next.js.
+- يتضمن مكوّن `<CldVideoPlayer>` لـ [دعم فيديو جاهز للاستخدام](https://next.cloudinary.dev/cldvideoplayer/basic-usage).
+- اطّلع على [أمثلة](https://github.com/cloudinary-community/cloudinary-examples/?tab=readme-ov-file#nextjs) لدمج Cloudinary مع Next.js، بما فيها [البثّ بمعدل بت تكيفي](https://github.com/cloudinary-community/cloudinary-examples/tree/main/examples/nextjs-cldvideoplayer-abr).
+- تتوفر أيضًا [مكتبات Cloudinary](https://cloudinary.com/documentation) أخرى، منها Node.js SDK.
+
+### واجهة Mux Video API
+
+- توفّر Mux [قالبًا تمهيديًا](https://github.com/muxinc/video-course-starter-kit) لإنشاء دورة فيديو باستخدام Mux وNext.js.
+- تعرّف على توصيات Mux لتضمين [فيديو عالي الأداء لتطبيق Next.js الخاص بك](https://www.mux.com/for/nextjs).
+- استكشف [مشروعًا نموذجيًا](https://with-mux-video.vercel.app/) يوضّح استخدام Mux مع Next.js.
+
+### Fastly
+
+- اعرف المزيد عن دمج حلول Fastly لـ [الفيديو عند الطلب](https://www.fastly.com/products/streaming-media/video-on-demand) والوسائط المبثوثة في Next.js.
+
+### التكامل مع ImageKit.io
+
+- اطّلع على [دليل البدء السريع الرسمي](https://imagekit.io/docs/integration/nextjs) لدمج ImageKit مع Next.js.
+- يوفّر التكامل مكوّن `<IKVideo>` الذي يقدّم [دعمًا سلسًا للفيديو](https://imagekit.io/docs/integration/nextjs#rendering-videos).
+- يمكنك أيضًا استكشاف [مكتبات ImageKit](https://imagekit.io/docs) الأخرى، مثل Node.js SDK المتوفر كذلك.

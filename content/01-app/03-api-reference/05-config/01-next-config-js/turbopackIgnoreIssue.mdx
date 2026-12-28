@@ -1,0 +1,173 @@
+---
+title: turbopack.ignoreIssue
+description: أخفِ أخطاء وتحذيرات محددة من Turbopack في مخرجات سطر الأوامر وفي طبقة الأخطاء (error overlay).
+related:
+  title: الخطوات التالية
+  description: اعرف المزيد عن إعداد Turbopack.
+  links:
+    - app/api-reference/config/next-config-js/turbopack
+    - app/api-reference/turbopack
+---
+
+يتيح لك الخيار `turbopack.ignoreIssue` تصفية أخطاء وتحذيرات محددة من [Turbopack](/docs/app/api-reference/turbopack) حتى لا تظهر في مخرجات سطر الأوامر ولا في طبقة الأخطاء (error overlay). وهذا مفيد لإخفاء التحذيرات المعروفة التي لا تؤثر في تطبيقك، مثل التبعيات الاختيارية التي تُركت عمدًا دون حل (unresolved).
+
+هذا الخيار متاح فقط عند استخدام Turbopack (`next dev --turbopack`).
+
+## الاستخدام
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  turbopack: {
+    ignoreIssue: [
+      {
+        path: '**/vendor/**',
+      },
+    ],
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  turbopack: {
+    ignoreIssue: [
+      {
+        path: '**/vendor/**',
+      },
+    ],
+  },
+}
+
+module.exports = nextConfig
+```
+
+## الخيارات
+
+كل قاعدة في المصفوفة `ignoreIssue` كائن له الحقول التالية:
+
+| الحقل                         | النوع              | مطلوب | الوصف                                      |
+| ----------------------------- | ------------------ | ----- | ------------------------------------------ |
+| [`path`](#path)               | `string \| RegExp` | نعم   | يطابق مسار الملف الذي نشأت فيه المشكلة     |
+| [`title`](#title)             | `string \| RegExp` | لا    | يطابق عنوان المشكلة                        |
+| [`description`](#description) | `string \| RegExp` | لا    | يطابق وصف المشكلة                          |
+
+تُخفى المشكلة عندما تطابق `path` **وكل** الحقول الأخرى المحددة في القاعدة. وإذا حُدد `path` وحده، تُخفى أي مشكلة قادمة من ملف مطابق.
+
+> **معلومة مفيدة**: قد تتغير عناوين المشكلات وأوصافها بين إصدارات Turbopack. الحقل `path` مستقر عمومًا، لكن لا يُضمن أن يبقى ثابتًا لكل أنواع المشكلات. فعندما يكون ذلك ممكنًا، فضّل أنماط `path` الأكثر تحديدًا على المطابقة بـ `title` أو `description`.
+
+### `path`
+
+**نمط glob** (إذا كان سلسلة نصية) أو **تعبير نمطي** يطابق مسار الملف الذي نشأت فيه المشكلة.
+
+```js filename="next.config.js"
+module.exports = {
+  turbopack: {
+    ignoreIssue: [
+      // Glob pattern: suppress issues from any file under vendor/
+      { path: '**/vendor/**' },
+      // RegExp: suppress issues from files matching a pattern
+      { path: /node_modules\/legacy-lib/ },
+    ],
+  },
+}
+```
+
+### `title`
+
+**مطابقة تامة للسلسلة** (إذا كان سلسلة نصية) أو **تعبير نمطي** يطابق عنوان المشكلة.
+
+```js filename="next.config.js"
+module.exports = {
+  turbopack: {
+    ignoreIssue: [
+      {
+        path: '**/src/**',
+        title: /^Module not found/,
+      },
+    ],
+  },
+}
+```
+
+### `description`
+
+**مطابقة تامة للسلسلة** (إذا كان سلسلة نصية) أو **تعبير نمطي** يطابق وصف المشكلة.
+
+```js filename="next.config.js"
+module.exports = {
+  turbopack: {
+    ignoreIssue: [
+      {
+        path: '**/src/**',
+        description: /Cannot find module 'optional-dep'/,
+      },
+    ],
+  },
+}
+```
+
+## أمثلة
+
+### إخفاء التحذيرات الخاصة بالتبعيات الاختيارية
+
+إذا كانت شيفرتك تضع استدعاء `require()` اختياريًا داخل `try/catch`، فقد يعرض Turbopack تحذير "Module not found". يمكنك إخفاؤه:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  turbopack: {
+    ignoreIssue: [
+      {
+        path: '**/lib/optional-feature/**',
+        title: /^Module not found/,
+      },
+    ],
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  turbopack: {
+    ignoreIssue: [
+      {
+        path: '**/lib/optional-feature/**',
+        title: /^Module not found/,
+      },
+    ],
+  },
+}
+
+module.exports = nextConfig
+```
+
+### الجمع بين عدة قواعد
+
+يمكنك تحديد عدة قواعد لإخفاء مشكلات مختلفة:
+
+```js filename="next.config.js"
+module.exports = {
+  turbopack: {
+    ignoreIssue: [
+      { path: '**/vendor/**' },
+      { path: '**/legacy/**', title: /^Module not found/ },
+      { path: /generated\//, description: /expected identifier/ },
+    ],
+  },
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                           |
+| --------- | ----------------------------------- |
+| `v16.2.0` | إضافة `turbopack.ignoreIssue`.      |

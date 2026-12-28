@@ -1,0 +1,434 @@
+---
+title: كيفية جلب البيانات من جهة العميل باستخدام SWR
+nav_title: SWR
+description: اجلب البيانات من جهة العميل باستخدام SWR، ووفّر بيانات أولية اختياريًا من مكوّن خادم، ونسّق ذاكرات التخزين المؤقت في الخادم والعميل.
+related:
+  description: أدلة ومراجع ذات صلة.
+  links:
+    - app/getting-started/fetching-data
+    - app/guides/single-page-applications
+    - app/getting-started/caching
+    - app/api-reference/directives/use-cache
+    - app/api-reference/file-conventions/route
+    - app/api-reference/functions/updateTag
+---
+
+استخدم [SWR](https://swr.vercel.app) لجلب البيانات في مكوّنات العميل، وتوفير بيانات أولية من مكوّنات الخادم، وتنسيق التعديلات في المتصفح مع بيانات الخادم المخزَّنة مؤقتًا. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching) لاختيار النمط.
+
+## جلب البيانات في العميل
+
+يمكن لـ SWR أن يجلب البيانات بالكامل في المتصفح عندما يستطيع العرض الأولي انتظار طلب من المتصفح بعد الترطيب (hydration). اختر [حالة تحميل مضمّنة أو حالة تحميل باستخدام Suspense](/docs/app/guides/client-side-data-fetching#choose-a-client-fetching-pattern) بحسب الموضع الذي ينبغي أن تظهر فيه واجهة التحميل. في هذه الأمثلة، يبدأ `query` فارغًا ويُحدَّث من حالة العميل بعد الترطيب.
+
+استخدم `useSWR` عندما ينبغي للمكوّن أن يصيّر حالات التحميل والخطأ الخاصة به. يؤخر المفتاح الشرطي الطلب حتى يوفّر التفاعل مدخلًا:
+
+```tsx filename="app/product-autocomplete.tsx"
+'use client'
+
+import useSWR from 'swr'
+
+type Product = { id: string; name: string }
+
+async function fetcher(url: string): Promise<Product[]> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('Failed to fetch products')
+  return response.json()
+}
+
+export function ProductAutocomplete({ query }: { query: string }) {
+  const {
+    data = [],
+    error,
+    isLoading,
+  } = useSWR(
+    query ? `/api/products?query=${encodeURIComponent(query)}` : null,
+    fetcher
+  )
+
+  if (!query) return null
+  if (error) return <p>Failed to load products.</p>
+  if (isLoading) return <p>Loading products...</p>
+
+  return (
+    <ul>
+      {data.map((product) => (
+        <li key={product.id}>{product.name}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+## استخدام Suspense لبيانات العميل
+
+استخدم `suspense: true` عندما ينبغي لأقرب حدّ Suspense أن يحدد واجهة التحميل. أبقِ الهيكل التفاعلي خارج الحدّ ليظل متاحًا أثناء تحميل النتائج:
+
+```tsx filename="app/product-autocomplete.tsx"
+'use client'
+
+import { Suspense } from 'react'
+import useSWR from 'swr'
+
+type Product = { id: string; name: string }
+
+async function fetcher(url: string): Promise<Product[]> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('Failed to fetch products')
+  return response.json()
+}
+
+export function ProductAutocomplete({ query }: { query: string }) {
+  if (!query) return null
+
+  return (
+    <Suspense fallback={<p>Loading products...</p>}>
+      <ProductResults query={query} />
+    </Suspense>
+  )
+}
+
+function ProductResults({ query }: { query: string }) {
+  const { data } = useSWR(
+    `/api/products?query=${encodeURIComponent(query)}`,
+    fetcher,
+    { suspense: true }
+  )
+
+  return (
+    <ul>
+      {data.map((product) => (
+        <li key={product.id}>{product.name}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+مع مفتاح غير شرطي، يضمن SWR أن تكون `data` معرّفة بعد أن يُحلّ Suspense. تعامل مع أخطاء الطلبات باستخدام أقرب [حدّ خطأ (Error Boundary)](/docs/app/getting-started/error-handling#nested-error-boundaries).
+
+تكون قيمة `isLoading` هي `true` عندما يكون هناك طلب قيد التنفيذ ولا توجد بيانات محمّلة لعرضها. وتكون قيمة `isValidating` هي `true` كلما كان هناك طلب قيد التنفيذ، بما في ذلك إعادة التحقق في الخلفية.
+
+استخدم مدخلات طلب ثابتة في مفتاح SWR. القيم التي تُنشأ أثناء التصيير، مثل `Date.now()` أو `new Date()`، تنتج إدخالًا جديدًا في ذاكرة التخزين المؤقت بعد إعادة التركيب (remount). وبالنسبة لنطاق زمني متحرك، حدّث المفتاح وفق فترة التحديث المقصودة.
+
+مع `suspense: true`، يتعامل Suspense مع الحالة الأولية التي لا توجد فيها بيانات. أما إعادة التحقق اللاحقة للمفتاح نفسه فتُبقي البيانات الحالية معروضة بدلًا من إظهار المحتوى البديل (fallback) لـ Suspense مرة أخرى. استخدم `isValidating` لتوفير استجابة بصرية عند التحديث في الخلفية. اعرف المزيد عن [حالات التحميل في SWR](https://swr.vercel.app/docs/advanced/understanding#combining-with-isloading-and-isvalidating-for-better-ux).
+
+اعرف المزيد: [جلب البيانات في SWR](https://swr.vercel.app/docs/data-fetching).
+
+> **معلومة مفيدة**: يمكن لقراءات Suspense المستقلة أن تبدأ بالتوازي عندما تُصيَّر في مكوّنات شقيقة. أما قراءات Suspense المتعددة في مكوّن واحد فتعمل بالتتابع. اعرف المزيد عن [التسلسل المتتابع لطلبات الشبكة (waterfall)](/docs/app/guides/migrating/from-create-react-app#network-waterfalls) و[Suspense في SWR](https://swr.vercel.app/docs/suspense).
+
+## توفير بيانات أولية من مكوّن خادم
+
+استخدم [نمط البيانات المقدَّمة من الخادم](/docs/app/guides/client-side-data-fetching#choose-a-client-fetching-pattern) عندما يحتاج التصيير الأول إلى البيانات ويجب أن يواصل SWR إدارتها في المتصفح. مع SWR 2.3.0 وReact 19، يمكن لمكوّن خادم أن يوفّر بيانات بديلة (fallback) قبل أن يتولى العميل الأمر.
+
+اجعل نطاق `<SWRConfig>` مقتصرًا على مقطع المسار الذي يملك البيانات. يُبقي المزوّد (provider) الخاصية `fallback` قريبة من مستهلكها ويتجنب إضافة بيانات ميزة إلى تخطيط مشترك:
+
+```tsx filename="app/products/[id]/page.tsx" switcher
+import { Suspense } from 'react'
+import { SWRConfig } from 'swr'
+import { getProduct } from './data' // some server-side function
+import { productCache } from './product-cache'
+import { ProductView } from './product-view'
+
+export default function Page({ params }: PageProps<'/products/[id]'>) {
+  return (
+    <Suspense fallback={<p>Loading…</p>}>
+      {params.then(({ id }) => (
+        <ProductData id={id} />
+      ))}
+    </Suspense>
+  )
+}
+
+function ProductData({ id }: { id: string }) {
+  return (
+    <SWRConfig
+      value={{
+        fallback: {
+          // Not awaited: only components that read this key suspend
+          [productCache.key(id)]: getProduct(id),
+        },
+      }}
+    >
+      <ProductView id={id} />
+    </SWRConfig>
+  )
+}
+```
+
+```jsx filename="app/products/[id]/page.js" switcher
+import { Suspense } from 'react'
+import { SWRConfig } from 'swr'
+import { getProduct } from './data' // some server-side function
+import { productCache } from './product-cache'
+import { ProductView } from './product-view'
+
+export default function Page({ params }) {
+  return (
+    <Suspense fallback={<p>Loading…</p>}>
+      {params.then(({ id }) => (
+        <ProductData id={id} />
+      ))}
+    </Suspense>
+  )
+}
+
+function ProductData({ id }) {
+  return (
+    <SWRConfig
+      value={{
+        fallback: {
+          // Not awaited: only components that read this key suspend
+          [productCache.key(id)]: getProduct(id),
+        },
+      }}
+    >
+      <ProductView id={id} />
+    </SWRConfig>
+  )
+}
+```
+
+يجب أن يستخدم `fallback` ومكوّن العميل مفتاح SWR نفسه. عرّف المفتاح مرة واحدة ليشترك الموضعان في الهوية نفسها:
+
+```ts filename="app/products/[id]/product-cache.ts" switcher
+export const productCache = {
+  key: (id: string) => `/api/products/${id}`,
+}
+```
+
+```js filename="app/products/[id]/product-cache.js" switcher
+export const productCache = {
+  key: (id) => `/api/products/${id}`,
+}
+```
+
+في مثال الصفحة، يُبقي الوعد (promise) المُرجَع من `params.then()` المحتوى البديل (fallback) ظاهرًا حتى تُحلّ معاملات المسار. ثم ينشئ `ProductData` من `getProduct(id)` وعدًا منفصلًا لا ينتظره (unawaited)، من أجل `fallback` في SWR. يمرّر React هذا الوعد عبر حمولة مكوّنات خادم React، ويُعلَّق (suspend) المكوّن الذي يقرأ المفتاح المطابق حتى تُحلّ البيانات.
+
+يقرأ مكوّن العميل البيانات باستخدام `useSWR` بالمفتاح نفسه:
+
+```tsx filename="app/products/[id]/product-view.tsx" switcher
+'use client'
+
+import useSWR from 'swr'
+import { productCache } from './product-cache'
+
+type Product = { id: string; name: string }
+
+async function fetcher(url: string): Promise<Product> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('Failed to fetch product')
+  return response.json()
+}
+
+export function ProductView({ id }: { id: string }) {
+  const { data } = useSWR(productCache.key(id), fetcher, { suspense: true })
+
+  return <h1>{data.name}</h1>
+}
+```
+
+```jsx filename="app/products/[id]/product-view.js" switcher
+'use client'
+
+import useSWR from 'swr'
+import { productCache } from './product-cache'
+
+async function fetcher(url) {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('Failed to fetch product')
+  return response.json()
+}
+
+export function ProductView({ id }) {
+  const { data } = useSWR(productCache.key(id), fetcher, { suspense: true })
+
+  return <h1>{data.name}</h1>
+}
+```
+
+> **معلومة مفيدة**: يجب أن يتطابق مفتاح `fallback` ومفتاح `useSWR` تمامًا. وإذا اختلفا، يتجاهل SWR قيمة `fallback` ويجلب البيانات في العميل.
+
+توفّر `fallback` القيمة الأولية للخطّاف (Hook). وافتراضيًا، يتعامل SWR مع البيانات البديلة على أنها قديمة (stale) ويبدأ إعادة تحقق في المتصفح بعد الترطيب.
+
+لا يوفر SWR نافذة حداثة مبنية على الوقت للبيانات البديلة. ضبط `revalidateIfStale: false` يتجاوز إعادة التحقق عندما يُركَّب الخطّاف ببيانات مخزَّنة مؤقتًا. ينطبق هذا الإعداد على كل عملية تركيب، بخلاف `staleTime` في TanStack Query.
+
+ولا يزال بإمكان التركيز وإعادة الاتصال والاستطلاع الدوري (polling) و`mutate` أن تعيد التحقق من المفتاح. ولتحديث البيانات وفق جدول زمني، اضبط [`refreshInterval`](https://swr.vercel.app/docs/revalidation#revalidate-on-interval).
+
+يشير مفتاح SWR إلى [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route) بطريقة `GET`. ويمكن لمعالج المسار أن يستدعي دالة `getProduct` نفسها التي توفّر البيانات البديلة، بينما يستخدم المتصفح عنوان URL لإعادة التحقق والاستطلاع الدوري.
+
+اعرف المزيد: [وسائط SWR ومفاتيحه](https://swr.vercel.app/docs/arguments) و[SWR مع App Router في Next.js](https://swr.vercel.app/docs/with-nextjs).
+
+## تخزين البيانات المقدَّمة من الخادم مؤقتًا باستخدام Cache Components
+
+فعّل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في `next.config.ts` قبل استخدام هذا النمط. يمكنك بعدها أن تخزّن مؤقتًا بيانات الخادم المستخدمة بوصفها بيانات بديلة في SWR. أضف [`use cache`](/docs/app/api-reference/directives/use-cache)، واختر ملف إعداد التخزين المؤقت (profile) في [`cacheLife`](/docs/app/api-reference/functions/cacheLife)، وطبّق [`cacheTag`](/docs/app/api-reference/functions/cacheTag) لتتمكن التعديلات من إبطالها:
+
+```ts filename="app/products/[id]/data.ts" switcher
+import { cacheLife, cacheTag } from 'next/cache'
+
+export async function getProduct(id: string) {
+  'use cache'
+  cacheLife('max')
+  cacheTag(`product:${id}`)
+
+  const product = await db.product.findUnique({ where: { id } })
+  if (!product) throw new Error('Product not found')
+  return product
+}
+```
+
+```js filename="app/products/[id]/data.js" switcher
+import { cacheLife, cacheTag } from 'next/cache'
+
+export async function getProduct(id) {
+  'use cache'
+  cacheLife('max')
+  cacheTag(`product:${id}`)
+
+  const product = await db.product.findUnique({ where: { id } })
+  if (!product) throw new Error('Product not found')
+  return product
+}
+```
+
+يستخدم هذا المثال `cacheLife('max')` لأن عمليات الكتابة تُبطل وسم المنتج. وضمن ملف الإعداد هذا، تتحكم `stale` في المدة التي يمكن فيها لذاكرة العميل المؤقتة في Next.js إعادة استخدام حمولة مجلوبة مسبقًا، بينما تتحكم `revalidate` و`expire` في ذاكرة الخادم المؤقتة. اختر ملف إعداد بمدة أقصر عندما ينبغي أن تُحدَّث قيمة الخادم مع مرور الوقت.
+
+يملك SWR ذاكرة تخزين مؤقت منفصلة في المتصفح، لذلك لا يلزم أن تطابق خيارات إعادة التحقق فيه `cacheLife`.
+
+عندما يحدّث التعديل نفسه ذاكرة المتصفح المؤقتة ويُبطل بيانات الخادم المخزَّنة مؤقتًا، يمكنك تعريف الهويتين معًا في عقد مشترك واحد:
+
+```diff filename="app/products/[id]/product-cache.ts" switcher
+ export const productCache = {
+   key: (id: string) => `/api/products/${id}`,
++  tag: (id: string) => `product:${id}`,
+ }
+```
+
+```diff filename="app/products/[id]/product-cache.js" switcher
+ export const productCache = {
+   key: (id) => `/api/products/${id}`,
++  tag: (id) => `product:${id}`,
+ }
+```
+
+يمكن لدالة الخادم حينئذٍ استدعاء `cacheTag(productCache.tag(id))`. أبقِ هذا العقد خاليًا من الاستيرادات الخاصة بالخادم فقط أو بالعميل فقط لتتمكن كلتا طبقتي التخزين المؤقت من إعادة استخدامه.
+
+## تنسيق ذاكرات التخزين المؤقت في الخادم والعميل بعد التعديلات
+
+توفّر البيانات البديلة القيمة الأولية. وبعد الترطيب، يدير SWR ذاكرة المتصفح المؤقتة وإعادة التحقق. وللبيانات المعاد استخدامها، أبقِ مفتاح SWR ووسم الخادم في عقد التخزين المؤقت نفسه:
+
+```ts filename="app/activity/activity-cache.ts" switcher
+export const activityCache = {
+  key: '/api/activity/unread',
+  tag: (userId: string) => `activity:${userId}`,
+}
+```
+
+```js filename="app/activity/activity-cache.js" switcher
+export const activityCache = {
+  key: '/api/activity/unread',
+  tag: (userId) => `activity:${userId}`,
+}
+```
+
+استخدم المفتاح نفسه في البيانات البديلة وقراءة مكوّن العميل والتعديل. مع SWR، مرّر الكتابة إلى [`mutate`](https://swr.vercel.app/docs/mutation) وقدّم `optimisticData`. يعرض SWR القيمة المتفائلة فورًا ويتراجع عنها إذا فشلت الكتابة. يُبقي هذا المثال القيمة المتفائلة بعد نجاح الإجراء لأن القيمة النهائية معروفة:
+
+```tsx filename="app/activity/mark-read-button.tsx" switcher
+'use client'
+
+import { useSWRConfig } from 'swr'
+import { markActivityReadAction } from './actions'
+import { activityCache } from './activity-cache'
+
+export function MarkReadButton() {
+  const { mutate } = useSWRConfig()
+
+  function markRead() {
+    return mutate(
+      activityCache.key,
+      async () => {
+        await markActivityReadAction()
+        return { count: 0 }
+      },
+      {
+        optimisticData: { count: 0 },
+        revalidate: false,
+        rollbackOnError: true,
+        throwOnError: false,
+      }
+    )
+  }
+
+  return <button onClick={markRead}>Mark read</button>
+}
+```
+
+```jsx filename="app/activity/mark-read-button.js" switcher
+'use client'
+
+import { useSWRConfig } from 'swr'
+import { markActivityReadAction } from './actions'
+import { activityCache } from './activity-cache'
+
+export function MarkReadButton() {
+  const { mutate } = useSWRConfig()
+
+  function markRead() {
+    return mutate(
+      activityCache.key,
+      async () => {
+        await markActivityReadAction()
+        return { count: 0 }
+      },
+      {
+        optimisticData: { count: 0 },
+        revalidate: false,
+        rollbackOnError: true,
+        throwOnError: false,
+      }
+    )
+  }
+
+  return <button onClick={markRead}>Mark read</button>
+}
+```
+
+يكتب إجراء الخادم (Server Action) في قاعدة البيانات ويُنهي صلاحية بيانات الخادم الموسومة باستخدام [`updateTag`](/docs/app/api-reference/functions/updateTag). ضع وسمًا على استعلام الخادم المخزَّن مؤقتًا باستخدام [`cacheTag`](/docs/app/api-reference/functions/cacheTag) ليتطابق الوسم:
+
+```ts filename="app/activity/actions.ts" switcher
+'use server'
+
+import { updateTag } from 'next/cache'
+import {
+  getCurrentUserId,
+  markActivityRead as markActivityReadInDatabase,
+} from './data'
+import { activityCache } from './activity-cache'
+
+export async function markActivityReadAction() {
+  const userId = await getCurrentUserId()
+  await markActivityReadInDatabase(userId)
+  updateTag(activityCache.tag(userId))
+}
+```
+
+```js filename="app/activity/actions.js" switcher
+'use server'
+
+import { updateTag } from 'next/cache'
+import {
+  getCurrentUserId,
+  markActivityRead as markActivityReadInDatabase,
+} from './data'
+import { activityCache } from './activity-cache'
+
+export async function markActivityReadAction() {
+  const userId = await getCurrentUserId()
+  await markActivityReadInDatabase(userId)
+  updateTag(activityCache.tag(userId))
+}
+```
+
+تحدّث قيمة SWR المتفائلة الشاشة الحالية. ويضمن `updateTag` أن تُرجع قراءة الخادم المخزَّنة مؤقتًا التالية بيانات نشاط حديثة.
+
+> **معلومة مفيدة**: استدعِ `updateTag` عندما يغيّر إجراء خادم قراءة مخزَّنة مؤقتًا يجب أن تعكس الكتابة فورًا. القراءة غير المخزَّنة مؤقتًا ليس لها وسم في الخادم لتحديثه. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching#coordinate-mutations) لمعرفة سلوكيات الإبطال الأخرى.
+
+شاهد [العرض التوضيحي المباشر `next-spa-patterns`](https://next-spa-patterns.labs.vercel.dev/swr) و[شيفرته المصدرية](https://github.com/nextjs/next-spa-patterns/tree/main/app/swr). واعرف المزيد عن [التعديل والتحديثات المتفائلة في SWR](https://swr.vercel.app/docs/mutation) و[توثيق SWR](https://swr.vercel.app/docs/getting-started).

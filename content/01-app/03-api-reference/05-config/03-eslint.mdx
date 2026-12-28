@@ -1,0 +1,411 @@
+---
+title: إضافة ESLint
+nav_title: ESLint
+description: تعرّف على كيفية استخدام إضافة ESLint وإعدادها لاكتشاف المشكلات الشائعة في تطبيق Next.js.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يوفّر Next.js حزمة إعداد لـ ESLint هي [`eslint-config-next`](https://www.npmjs.com/package/eslint-config-next)، تسهّل اكتشاف المشكلات الشائعة في تطبيقك. وتتضمن الإضافة [`@next/eslint-plugin-next`](https://www.npmjs.com/package/@next/eslint-plugin-next) مع مجموعات القواعد الموصى بها من [`eslint-plugin-react`](https://www.npmjs.com/package/eslint-plugin-react) و[`eslint-plugin-react-hooks`](https://www.npmjs.com/package/eslint-plugin-react-hooks).
+
+توفّر الحزمة إعدادين رئيسيين:
+
+- **`eslint-config-next`**: الإعداد الأساسي بقواعد Next.js وReact وخطّافات React. ويدعم ملفات JavaScript وTypeScript.
+- **`eslint-config-next/core-web-vitals`**: يتضمن كل ما في الإعداد الأساسي، ويرفع أيضًا القواعد المؤثرة في [Core Web Vitals](https://web.dev/vitals/) من تحذيرات إلى أخطاء. وهو الموصى به لمعظم المشاريع.
+
+وبالإضافة إلى ذلك، لمشاريع TypeScript:
+
+- **`eslint-config-next/typescript`**: يضيف قواعد فحص خاصة بـ TypeScript من [`typescript-eslint`](https://typescript-eslint.io/). استخدمه إلى جانب الإعداد الأساسي أو إعداد core-web-vitals.
+
+## إعداد ESLint
+
+ابدأ الفحص (linting) سريعًا باستخدام واجهة سطر أوامر ESLint (الإعداد المسطّح، flat config):
+
+1. ثبّت ESLint وإعداد Next.js:
+
+   ```bash package="pnpm"
+   pnpm add -D eslint eslint-config-next
+   ```
+
+   ```bash package="npm"
+   npm i -D eslint eslint-config-next
+   ```
+
+   ```bash package="yarn"
+   yarn add --dev eslint eslint-config-next
+   ```
+
+   ```bash package="bun"
+   bun add -d eslint eslint-config-next
+   ```
+
+2. أنشئ الملف `eslint.config.mjs` بإعداد Next.js:
+
+   ```js filename="eslint.config.mjs"
+   import { defineConfig, globalIgnores } from 'eslint/config'
+   import nextVitals from 'eslint-config-next/core-web-vitals'
+
+   const eslintConfig = defineConfig([
+     ...nextVitals,
+     // Override default ignores of eslint-config-next.
+     globalIgnores([
+       // Default ignores of eslint-config-next:
+       '.next/**',
+       'out/**',
+       'build/**',
+       'next-env.d.ts',
+     ]),
+   ])
+
+   export default eslintConfig
+   ```
+
+3. شغّل ESLint:
+
+   ```bash package="pnpm"
+   pnpm exec eslint .
+   ```
+
+   ```bash package="npm"
+   npx eslint .
+   ```
+
+   ```bash package="yarn"
+   yarn eslint .
+   ```
+
+   ```bash package="bun"
+   bunx eslint .
+   ```
+
+> **معلومة مفيدة**:
+>
+> - تدعم `eslint-config-next` الإصدارين ESLint 9 وESLint 10. ويتطلب ESLint 10 إصدار Node.js بالصيغة `^20.19.0` أو `^22.13.0` أو `>=24`.
+> - بدءًا من `eslint-config-next@16.4.0`، يعمل الاكتشاف الافتراضي لإصدار React مع ESLint 10. ويمكنك إزالة التجاوز `settings.react.version` الذي أُضيف حلًّا بديلًا لخطأ `context.getFilename`.
+> - بعض الإضافات المضمَّنة في `eslint-config-next` لا تُدرج ESLint 10 في تبعياتها النظيرة (peer dependencies) بعد، لذا قد يعرض مدير الحزم تحذيرات عن التبعيات النظيرة، أو يفشل عند تفعيل التبعيات النظيرة الصارمة.
+
+## المرجع
+
+تتضمن الحزمة `eslint-config-next` مجموعات القواعد `recommended` من إضافات ESLint التالية:
+
+- [`eslint-plugin-react`](https://www.npmjs.com/package/eslint-plugin-react)
+- [`eslint-plugin-react-hooks`](https://www.npmjs.com/package/eslint-plugin-react-hooks)
+- [`@next/eslint-plugin-next`](https://www.npmjs.com/package/@next/eslint-plugin-next)
+
+### القواعد
+
+قواعد `@next/eslint-plugin-next` المضمَّنة هي:
+
+| مفعّلة في الإعداد الموصى به | القاعدة                                                                                                                  | الوصف                                                                                                            |
+| :-------------------------: | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+|      <Check size={18} />      | [@next/next/google-font-display](/docs/messages/google-font-display)                                                     | فرض سلوك font-display مع خطوط Google.                                                                            |
+|      <Check size={18} />      | [@next/next/google-font-preconnect](/docs/messages/google-font-preconnect)                                               | التأكد من استخدام `preconnect` مع خطوط Google.                                                                   |
+|      <Check size={18} />      | [@next/next/inline-script-id](/docs/messages/inline-script-id)                                                           | فرض وجود السمة `id` على مكوّنات `next/script` ذات المحتوى المضمَّن.                                            |
+|      <Check size={18} />      | [@next/next/next-script-for-ga](/docs/messages/next-script-for-ga)                                                       | تفضيل المكوّن `next/script` عند استخدام السكربت المضمَّن لـ Google Analytics.                                     |
+|      <Check size={18} />      | [@next/next/no-assign-module-variable](/docs/messages/no-assign-module-variable)                                         | منع الإسناد إلى المتغير `module`.                                                                                |
+|      <Check size={18} />      | [@next/next/no-async-client-component](/docs/messages/no-async-client-component)                                         | منع أن تكون مكوّنات العميل دوالّ غير متزامنة (async).                                                               |
+|      <Check size={18} />      | [@next/next/no-before-interactive-script-outside-document](/docs/messages/no-before-interactive-script-outside-document) | منع استخدام استراتيجية `beforeInteractive` في `next/script` خارج `pages/_document.js`.                           |
+|      <Check size={18} />      | [@next/next/no-css-tags](/docs/messages/no-css-tags)                                                                     | منع وسوم أوراق الأنماط اليدوية.                                                                                  |
+|      <Check size={18} />      | [@next/next/no-document-import-in-page](/docs/messages/no-document-import-in-page)                                       | منع استيراد `next/document` خارج `pages/_document.js`.                                                           |
+|      <Check size={18} />      | [@next/next/no-duplicate-head](/docs/messages/no-duplicate-head)                                                         | منع تكرار استخدام `<Head>` في `pages/_document.js`.                                                              |
+|      <Check size={18} />      | [@next/next/no-head-element](/docs/messages/no-head-element)                                                             | منع استخدام العنصر `<head>`.                                                                                     |
+|      <Check size={18} />      | [@next/next/no-head-import-in-document](/docs/messages/no-head-import-in-document)                                       | منع استخدام `next/head` في `pages/_document.js`.                                                                 |
+|      <Check size={18} />      | [@next/next/no-html-link-for-pages](/docs/messages/no-html-link-for-pages)                                               | منع استخدام عناصر `<a>` للتنقل إلى صفحات Next.js الداخلية.                                                       |
+|      <Check size={18} />      | [@next/next/no-img-element](/docs/messages/no-img-element)                                                               | منع استخدام العنصر `<img>` بسبب بطء LCP وارتفاع استهلاك عرض النطاق.                                              |
+|      <Check size={18} />      | [@next/next/no-page-custom-font](/docs/messages/no-page-custom-font)                                                     | منع الخطوط المخصصة الخاصة بصفحة واحدة فقط.                                                                       |
+|      <Check size={18} />      | [@next/next/no-script-component-in-head](/docs/messages/no-script-component-in-head)                                     | منع استخدام `next/script` داخل المكوّن `next/head`.                                                              |
+|      <Check size={18} />      | [@next/next/no-styled-jsx-in-document](/docs/messages/no-styled-jsx-in-document)                                         | منع استخدام `styled-jsx` في `pages/_document.js`.                                                                |
+|      <Check size={18} />      | [@next/next/no-sync-scripts](/docs/messages/no-sync-scripts)                                                             | منع السكربتات المتزامنة.                                                                                         |
+|      <Check size={18} />      | [@next/next/no-title-in-document-head](/docs/messages/no-title-in-document-head)                                         | منع استخدام `<title>` مع المكوّن `Head` من `next/document`.                                                      |
+|      <Check size={18} />      | @next/next/no-typos                                                                                                      | منع الأخطاء الإملائية الشائعة في [دوال جلب البيانات في Next.js](/docs/pages/building-your-application/data-fetching) |
+|      <Check size={18} />      | [@next/next/no-unwanted-polyfillio](/docs/messages/no-unwanted-polyfillio)                                               | منع تكرار polyfills القادمة من Polyfill.io.                                                                      |
+
+نوصي باستخدام [تكامل](https://eslint.org/docs/user-guide/integrations#editors) مناسب لعرض التحذيرات والأخطاء مباشرةً في محرر الشيفرة أثناء التطوير.
+
+<details>
+  <summary>إزالة `next lint`</summary>
+
+بدءًا من Next.js 16، أُزيل `next lint`.
+
+ونتيجةً لهذه الإزالة، لم يعد الخيار `eslint` في ملف إعداد Next لديك لازمًا ويمكن حذفه بأمان.
+
+</details>
+
+## أمثلة
+
+### تحديد مجلد جذر داخل مستودع أحادي (monorepo)
+
+إذا كنت تستخدم `@next/eslint-plugin-next` في مشروع لا يكون Next.js مثبّتًا فيه في مجلد الجذر (مثل المستودع الأحادي)، فيمكنك إخبار `@next/eslint-plugin-next` بمكان تطبيق Next.js لديك باستخدام الخاصية `settings` في `eslint.config.mjs`:
+
+```js filename="eslint.config.mjs"
+import { defineConfig } from 'eslint/config'
+import eslintNextPlugin from '@next/eslint-plugin-next'
+
+const eslintConfig = defineConfig([
+  {
+    files: ['**/*.{js,jsx,ts,tsx}'],
+    plugins: {
+      '@next/next': eslintNextPlugin,
+    },
+    settings: {
+      next: {
+        rootDir: 'packages/my-app/',
+      },
+    },
+  },
+])
+
+export default eslintConfig
+```
+
+يمكن أن تكون `rootDir` مسارًا (نسبيًا أو مطلقًا)، أو نمط glob (مثل `"packages/*/"`)، أو مصفوفة من المسارات و/أو أنماط glob.
+
+### تعطيل القواعد
+
+إذا أردت تعديل أي قواعد توفّرها الإضافات المدعومة (`react` و`react-hooks` و`next`) أو تعطيلها، فيمكنك تغييرها مباشرةً باستخدام الخاصية `rules` في `eslint.config.mjs`:
+
+```js filename="eslint.config.mjs"
+import { defineConfig, globalIgnores } from 'eslint/config'
+import nextVitals from 'eslint-config-next/core-web-vitals'
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  {
+    rules: {
+      'react/no-unescaped-entities': 'off',
+      '@next/next/no-page-custom-font': 'off',
+    },
+  },
+  // Override default ignores of eslint-config-next.
+  globalIgnores([
+    // Default ignores of eslint-config-next:
+    '.next/**',
+    'out/**',
+    'build/**',
+    'next-env.d.ts',
+  ]),
+])
+
+export default eslintConfig
+```
+
+### مع Core Web Vitals
+
+فعّل الإعداد `eslint-config-next/core-web-vitals` في إعداد ESLint لديك.
+
+```js filename="eslint.config.mjs"
+import { defineConfig, globalIgnores } from 'eslint/config'
+import nextVitals from 'eslint-config-next/core-web-vitals'
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  // Override default ignores of eslint-config-next.
+  globalIgnores([
+    // Default ignores of eslint-config-next:
+    '.next/**',
+    'out/**',
+    'build/**',
+    'next-env.d.ts',
+  ]),
+])
+
+export default eslintConfig
+```
+
+يرفع `eslint-config-next/core-web-vitals` بعض قواعد الفحص في `@next/eslint-plugin-next` من تحذيرات إلى أخطاء للمساعدة في تحسين مقاييس [Core Web Vitals](https://web.dev/vitals/) لديك.
+
+> يُضمَّن الإعداد `eslint-config-next/core-web-vitals` تلقائيًا في التطبيقات الجديدة المبنية بـ [Create Next App](/docs/app/api-reference/cli/create-next-app).
+
+### مع TypeScript
+
+بالإضافة إلى قواعد ESLint الخاصة بـ Next.js، سيضيف `create-next-app --typescript` أيضًا قواعد فحص خاصة بـ TypeScript عبر `eslint-config-next/typescript` إلى إعدادك:
+
+```js filename="eslint.config.mjs"
+import { defineConfig, globalIgnores } from 'eslint/config'
+import nextVitals from 'eslint-config-next/core-web-vitals'
+import nextTs from 'eslint-config-next/typescript'
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  // Override default ignores of eslint-config-next.
+  globalIgnores([
+    // Default ignores of eslint-config-next:
+    '.next/**',
+    'out/**',
+    'build/**',
+    'next-env.d.ts',
+  ]),
+])
+
+export default eslintConfig
+```
+
+تستند هذه القواعد إلى [`plugin:@typescript-eslint/recommended`](https://typescript-eslint.io/linting/configs#recommended).
+راجع [typescript-eslint > Configs](https://typescript-eslint.io/linting/configs) لمزيد من التفاصيل.
+
+#### مع TypeScript 7
+
+عند استخدام TypeScript 7، ما زال `eslint-config-next` يحتاج إلى واجهة برمجة مصرِّف TypeScript 6 من أجل `typescript-eslint`. وتثبيت TypeScript 7 مباشرةً باسم `typescript` يتسبب في فشل تحميل إعداد ESLint.
+
+مع npm، استخدم هذه الأسماء المستعارة (aliases) في `package.json` ثم شغّل `npm install`:
+
+```json filename="package.json"
+{
+  "devDependencies": {
+    "@typescript/native": "npm:typescript@7.0.2",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
+  }
+}
+```
+
+وهذا يوفّر واجهة TypeScript 6 لأدوات الفحص بينما يشغّل `tsc` الإصدار TypeScript 7. ويشغّل الأمر `tsc6` الإصدار TypeScript 6.
+
+راجع [تعليمات الإعداد جنبًا إلى جنب](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0) من Microsoft و[بلاغ المتابعة في typescript-eslint](https://github.com/typescript-eslint/typescript-eslint/issues/10940) بشأن الدعم الأصلي لـ TypeScript 7.
+
+### مع Prettier
+
+يحتوي ESLint أيضًا على قواعد لتنسيق الشيفرة، وقد تتعارض مع إعداد [Prettier](https://prettier.io/) الحالي لديك. ونوصي بتضمين [eslint-config-prettier](https://github.com/prettier/eslint-config-prettier) في إعداد ESLint لتعمل أداتا ESLint وPrettier معًا.
+
+أولًا، ثبّت التبعية:
+
+```bash package="pnpm"
+pnpm add -D eslint-config-prettier
+```
+
+```bash package="npm"
+npm i -D eslint-config-prettier
+```
+
+```bash package="yarn"
+yarn add --dev eslint-config-prettier
+```
+
+```bash package="bun"
+bun add -d eslint-config-prettier
+```
+
+ثم أضف `prettier` إلى إعداد ESLint الحالي لديك:
+
+```js filename="eslint.config.mjs"
+import { defineConfig, globalIgnores } from 'eslint/config'
+import nextVitals from 'eslint-config-next/core-web-vitals'
+import prettier from 'eslint-config-prettier/flat'
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  prettier,
+  // Override default ignores of eslint-config-next.
+  globalIgnores([
+    // Default ignores of eslint-config-next:
+    '.next/**',
+    'out/**',
+    'build/**',
+    'next-env.d.ts',
+  ]),
+])
+
+export default eslintConfig
+```
+
+### تشغيل الفحص على الملفات المهيّأة للإيداع (staged)
+
+إذا أردت استخدام ESLint مع [lint-staged](https://github.com/okonet/lint-staged) لتشغيل أداة الفحص على ملفات git المهيّأة للإيداع، فأضف ما يلي إلى الملف `.lintstagedrc.js` في جذر مشروعك:
+
+```js filename=".lintstagedrc.js"
+const path = require('path')
+
+const buildEslintCommand = (filenames) =>
+  `eslint --fix ${filenames
+    .map((f) => `"${path.relative(process.cwd(), f)}"`)
+    .join(' ')}`
+
+module.exports = {
+  '*.{js,jsx,ts,tsx}': [buildEslintCommand],
+}
+```
+
+## ترحيل إعداد قائم
+
+إذا كان ESLint مُعدًّا في تطبيقك بالفعل، فهناك طريقتان لدمج قواعد فحص Next.js، بحسب إعدادك.
+
+#### استخدام الإضافة مباشرةً
+
+استخدم `@next/eslint-plugin-next` مباشرةً إذا كان لديك أي مما يلي مُعدًّا بالفعل:
+
+- إضافات متعارضة مثبّتة بشكل منفصل أو عبر إعداد آخر (مثل `airbnb` أو `react-app`):
+  - `react`
+  - `react-hooks`
+  - `jsx-a11y`
+  - `import`
+- `parserOptions` مخصصة تختلف عن الافتراضيات في Next.js (فقط إذا كنت قد [خصّصت إعداد Babel](/docs/pages/guides/babel))
+- `eslint-plugin-import` مع [محلِّلات (resolvers)](https://github.com/benmosher/eslint-plugin-import#resolvers) مخصصة لـ Node.js و/أو TypeScript
+
+في هذه الحالات، استخدم `@next/eslint-plugin-next` مباشرةً لتجنب التعارضات:
+
+أولًا، ثبّت الإضافة:
+
+```bash package="pnpm"
+pnpm add -D @next/eslint-plugin-next
+```
+
+```bash package="npm"
+npm i -D @next/eslint-plugin-next
+```
+
+```bash package="yarn"
+yarn add --dev @next/eslint-plugin-next
+```
+
+```bash package="bun"
+bun add -d @next/eslint-plugin-next
+```
+
+ثم أضفها إلى إعداد ESLint:
+
+```js filename="eslint.config.mjs"
+import { defineConfig } from 'eslint/config'
+import nextPlugin from '@next/eslint-plugin-next'
+
+const eslintConfig = defineConfig([
+  // Your other configurations...
+  {
+    files: ['**/*.{js,jsx,ts,tsx}'],
+    plugins: {
+      '@next/next': nextPlugin,
+    },
+    rules: {
+      ...nextPlugin.configs.recommended.rules,
+    },
+  },
+])
+
+export default eslintConfig
+```
+
+يزيل هذا النهج خطر التصادمات أو الأخطاء التي قد تحدث عند استيراد الإضافات أو المحلِّلات (parsers) نفسها عبر عدة إعدادات.
+
+#### الإضافة إلى إعداد قائم
+
+إذا كنت تضيف Next.js إلى إعداد ESLint قائم، فانشر (spread) إعداد Next.js داخل المصفوفة لديك:
+
+```js filename="eslint.config.mjs"
+import nextConfig from 'eslint-config-next/core-web-vitals'
+// Your other config imports...
+
+const eslintConfig = [
+  // Your other configurations...
+  ...nextConfig,
+]
+
+export default eslintConfig
+```
+
+عندما تنشر `...nextConfig`، فإنك تضيف عدة كائنات إعداد تتضمن أنماط الملفات والإضافات والقواعد والتجاهلات (ignores) وإعدادات المحلِّل (parser). ويطبّق ESLint الإعدادات بالترتيب، لذا يمكن للقواعد اللاحقة أن تتجاوز القواعد السابقة في الملفات المطابقة.
+
+> **معلومة مفيدة**: يناسب هذا النهج الإعدادات البسيطة. وإذا كان لديك إعداد قائم معقد فيه أنماط ملفات أو إعدادات إضافات محددة تتعارض، ففكّر في استخدام الإضافة مباشرةً (كما هو موضح أعلاه) لتحكم أدق.
+
+| الإصدار   | التغييرات                                                                                                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v16.4.0` | أضافت `eslint-config-next` توافقًا مع ESLint 10، بما في ذلك دعم الاكتشاف الافتراضي لإصدار React.                                                                                                                    |
+| `v16.0.0` | أُزيل `next lint` وخيار `eslint` في next.config.js لصالح واجهة سطر أوامر ESLint. وتتوافر [أداة تعديل الشيفرة (codemod)](/docs/app/guides/upgrading/codemods#migrate-from-next-lint-to-eslint-cli) لمساعدتك في الترحيل.                      |

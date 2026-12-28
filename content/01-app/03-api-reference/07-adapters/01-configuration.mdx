@@ -1,0 +1,17 @@
+---
+title: الإعداد
+description: اضبط `adapterPath` أو `NEXT_ADAPTER_PATH` لاستخدام محوّل نشر (adapter) مخصص.
+---
+
+لاستخدام محوّل (adapter)، حدّد مسار وحدة المحوّل في `adapterPath`:
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  adapterPath: require.resolve('./my-adapter.js'),
+}
+
+module.exports = nextConfig
+```
+
+وبدلًا من ذلك، يمكن ضبط `NEXT_ADAPTER_PATH` لتفعيل الاستخدام دون إعدادات في منصات النشر.

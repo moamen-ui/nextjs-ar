@@ -1,0 +1,73 @@
+---
+title: exposeTestingApiInProductionBuild
+description: اكشف واجهة اختبار التنقل الفوري (Instant Navigation) في بناءات الإنتاج لاختبارات النهاية إلى النهاية.
+version: experimental
+related:
+  title: ذو صلة
+  description: تعرّف على كيفية فحص التنقل الفوري واختباره.
+  links:
+    - app/api-reference/file-conventions/route-segment-config/instant
+    - app/guides/instant-navigation
+    - app/guides/testing/playwright
+---
+
+استخدم `experimental.exposeTestingApiInProductionBuild` لتضمين واجهة اختبار التنقل الفوري في بناء الإنتاج. تستخدم [الدالة المساعدة `instant()` من `@next/playwright`](/docs/app/guides/testing/playwright#testing-instant-navigations) هذه الواجهة لإيقاف المحتوى الذي يُنتج وقت الطلب مؤقتًا بينما يتحقق اختبار النهاية إلى النهاية من الواجهة المتاحة فورًا.
+
+فعّل هذا الخيار فقط لبناء اختبار مخصص:
+
+```ts filename="next.config.ts" switcher highlight={3,8}
+import type { NextConfig } from 'next'
+
+const exposeTestingApi = process.env.EXPOSE_TESTING_API === '1'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  experimental: {
+    exposeTestingApiInProductionBuild: exposeTestingApi,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher highlight={1,7}
+const exposeTestingApi = process.env.EXPOSE_TESTING_API === '1'
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  cacheComponents: true,
+  experimental: {
+    exposeTestingApiInProductionBuild: exposeTestingApi,
+  },
+}
+
+module.exports = nextConfig
+```
+
+عيّن `EXPOSE_TESTING_API=1` عند بناء خادم الاختبار وتشغيله.
+
+```bash filename="Terminal"
+EXPOSE_TESTING_API=1 pnpm build
+EXPOSE_TESTING_API=1 pnpm start
+```
+
+يعيد الخادم تحميل `next.config` عند بدء التشغيل، لذا أبقِ الخيار مفعّلًا عند تشغيل `next start`. وإذا عطّلت الخيار عند بدء التشغيل، فإن `instant()` يسمح لتحميلات الصفحة الأولية بتصيير المحتوى الذي يُنتج وقت الطلب، مع استمرار إيقاف عمليات التنقل من جهة العميل مؤقتًا.
+
+ولا يؤدي تعيين الشرط عند تشغيل `next start` فقط إلى إضافة واجهة الاختبار إلى بناء موجود.
+
+## المرجع
+
+| القيمة           | السلوك                                                                    |
+| ---------------- | ------------------------------------------------------------------------- |
+| `false` أو غير معيَّنة | تستبعد واجهة الاختبار من بناءات الإنتاج. وهذا هو الافتراضي.          |
+| `true`           | تضمّن واجهة الاختبار في بناء الإنتاج.                                     |
+
+يتطلب هذا الخيار [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents). وتكشف بناءات التطوير واجهة الاختبار تلقائيًا عند تفعيل Cache Components.
+
+> **معلومة مفيدة**: لا تفعّل هذا الخيار في نشر إنتاج موجّه للمستخدمين. اقصره على بناءات الإنتاج المحلية أو عمليات النشر التجريبية (preview) أو غيرها من البيئات المستخدمة لاختبارات النهاية إلى النهاية.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                    |
+| --------- | ------------------------------------------------------------ |
+| `v16.2.0` | أُضيف `experimental.exposeTestingApiInProductionBuild`.      |

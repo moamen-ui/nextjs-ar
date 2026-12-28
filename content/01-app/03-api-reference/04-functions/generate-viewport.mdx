@@ -1,0 +1,351 @@
+---
+title: generateViewport
+description: مرجع API للدالة generateViewport.
+related:
+  title: الخطوات التالية
+  description: اطّلع على جميع خيارات واجهة Metadata API.
+  links:
+    - app/api-reference/file-conventions/metadata
+    - app/getting-started/caching
+    - app/api-reference/config/next-config-js/cacheComponents
+---
+
+يمكنك تخصيص منفذ العرض (viewport) الأولي للصفحة باستخدام الكائن الثابت `viewport` أو الدالة الديناميكية `generateViewport`.
+
+> **معلومة مفيدة**:
+>
+> - تصدير الكائن `viewport` والدالة `generateViewport` **مدعوم فقط في مكوّنات الخادم**.
+> - لا يمكنك تصدير الكائن `viewport` والدالة `generateViewport` معًا من مقطع المسار نفسه.
+> - إذا كنت ترحّل تصديرات `metadata`، يمكنك استخدام [أداة تعديل الشيفرة metadata-to-viewport-export](/docs/app/guides/upgrading/codemods#metadata-to-viewport-export) (codemod) لتحديث تعديلاتك.
+
+## الكائن `viewport`
+
+لتحديد خيارات منفذ العرض، صدّر الكائن `viewport` من الملف `layout.jsx` أو `page.jsx`.
+
+```tsx filename="layout.tsx | page.tsx" switcher
+import type { Viewport } from 'next'
+
+export const viewport: Viewport = {
+  themeColor: 'black',
+}
+
+export default function Page() {}
+```
+
+```jsx filename="layout.jsx | page.jsx" switcher
+export const viewport = {
+  themeColor: 'black',
+}
+
+export default function Page() {}
+```
+
+## الدالة `generateViewport`
+
+يجب أن يُرجع `generateViewport` [كائن `Viewport`](#viewport-fields) يحتوي على حقل واحد أو أكثر من حقول منفذ العرض.
+
+```tsx filename="layout.tsx | page.tsx" switcher
+export function generateViewport({ params }) {
+  return {
+    themeColor: '...',
+  }
+}
+```
+
+```jsx filename="layout.js | page.js" switcher
+export function generateViewport({ params }) {
+  return {
+    themeColor: '...',
+  }
+}
+```
+
+في TypeScript، يمكن تحديد نوع الوسيط `params` عبر [`PageProps<'/route'>`](/docs/app/api-reference/file-conventions/page#page-props-helper) أو [`LayoutProps<'/route'>`](/docs/app/api-reference/file-conventions/layout#layout-props-helper) بحسب المكان الذي تُعرَّف فيه `generateViewport`.
+
+> **معلومة مفيدة**:
+>
+> - إذا كان منفذ العرض لا يعتمد على معلومات الطلب، فيجب تعريفه باستخدام [الكائن الثابت `viewport`](#the-viewport-object) بدلًا من `generateViewport`.
+
+## حقول Viewport
+
+تضبط حقول Viewport وسوم meta الخاصة بمنفذ العرض ولون المظهر (theme) ومخطط الألوان.
+
+### `themeColor`
+
+يضبط `themeColor` وسم meta الخاص بـ `theme-color`. استخدم استعلامات الوسائط (media queries) لتوفير ألوان مختلفة لظروف مختلفة.
+
+اعرف المزيد عن [`theme-color`](https://developer.mozilla.org/docs/Web/HTML/Element/meta/name/theme-color).
+
+**لون مظهر بسيط**
+
+```tsx filename="layout.tsx | page.tsx" switcher
+import type { Viewport } from 'next'
+
+export const viewport: Viewport = {
+  themeColor: 'black',
+}
+```
+
+```jsx filename="layout.jsx | page.jsx" switcher
+export const viewport = {
+  themeColor: 'black',
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta name="theme-color" content="black" />
+```
+
+**مع السمة media**
+
+```tsx filename="layout.tsx | page.tsx" switcher
+import type { Viewport } from 'next'
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: 'cyan' },
+    { media: '(prefers-color-scheme: dark)', color: 'black' },
+  ],
+}
+```
+
+```jsx filename="layout.jsx | page.jsx" switcher
+export const viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: 'cyan' },
+    { media: '(prefers-color-scheme: dark)', color: 'black' },
+  ],
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="cyan" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="black" />
+```
+
+يقبل `themeColor` سلسلة نصية للون، أو واصفًا بالشكل `{ color: string, media?: string }`، أو مصفوفة من الواصفات.
+
+### `width` و`initialScale` و`maximumScale` و`userScalable`
+
+يضبط Next.js القيمتين `width: 'device-width'` و`initialScale: 1` افتراضيًا. ولا يستبدل التصدير `viewport` أو القيمة المُرجعة من `generateViewport` إلا الحقول التي يوفرها. أما الحقول المحذوفة فتحتفظ بالقيم الموروثة أو الافتراضية. لإزالة التوجيه الافتراضي `initial-scale`، اضبط `initialScale: undefined`.
+
+```tsx filename="layout.tsx | page.tsx" switcher
+import type { Viewport } from 'next'
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+}
+```
+
+```jsx filename="layout.jsx | page.jsx" switcher
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+/>
+```
+
+يقبل Next.js حقول التخطيط هذه. راجع [مرجع `viewport`](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meta/name/viewport) لمعرفة معاني التوجيهات ودعم المتصفحات.
+
+| الحقل                                          | المدخلات المقبولة                                                |
+| ---------------------------------------------- | ---------------------------------------------------------------- |
+| `width`, `height`                              | `string` أو `number`                                             |
+| `initialScale`, `minimumScale`, `maximumScale` | `number`                                                         |
+| `userScalable`                                 | `boolean` (يُنتج `yes` أو `no`)                                  |
+| [`viewportFit`](#viewportfit)                  | `'auto'` أو `'contain'` أو `'cover'`                             |
+| `interactiveWidget`                            | `'resizes-visual'` أو `'resizes-content'` أو `'overlays-content'` |
+
+### `viewportFit`
+
+يضبط `viewportFit` التوجيه `viewport-fit` في وسم meta الخاص بمنفذ العرض.
+
+استخدم `'cover'` لملء شاشة الجهاز بالكامل. واستخدم متغيرات CSS الخاصة بـ [هوامش المنطقة الآمنة](https://developer.mozilla.org/docs/Web/CSS/env#parameters) لإبقاء المحتوى بعيدًا عن الأجزاء المقتطعة من الشاشة.
+
+```tsx filename="layout.tsx | page.tsx" switcher
+import type { Viewport } from 'next'
+
+export const viewport: Viewport = {
+  viewportFit: 'cover',
+}
+```
+
+```jsx filename="layout.jsx | page.jsx" switcher
+export const viewport = {
+  viewportFit: 'cover',
+}
+```
+
+يُحتفظ بالقيمتين الافتراضيتين لـ `width` و`initialScale`:
+
+```html filename="<head> output" hideLineNumbers
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1, viewport-fit=cover"
+/>
+```
+
+### `colorScheme`
+
+يضبط `colorScheme` وسم meta الخاص بـ `color-scheme`.
+
+اعرف المزيد عن [`color-scheme`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/meta/name#:~:text=color%2Dscheme%3A%20specifies,of%20the%20following%3A).
+
+```tsx filename="layout.tsx | page.tsx" switcher
+import type { Viewport } from 'next'
+
+export const viewport: Viewport = {
+  colorScheme: 'dark',
+}
+```
+
+```jsx filename="layout.jsx | page.jsx" switcher
+export const viewport = {
+  colorScheme: 'dark',
+}
+```
+
+```html filename="<head> output" hideLineNumbers
+<meta name="color-scheme" content="dark" />
+```
+
+يقبل `colorScheme` القيم `'normal'` أو `'light'` أو `'dark'` أو `'light dark'` أو `'dark light'` أو `'only light'`.
+
+## مع Cache Components
+
+عند تفعيل [Cache Components](/docs/app/getting-started/caching)، يتبع `generateViewport` القواعد نفسها التي تتبعها بقية المكوّنات. فإذا كان منفذ العرض يقرأ بيانات وقت التشغيل (`cookies()` أو `headers()` أو `params` أو `searchParams`) أو يجلب بيانات غير مخزَّنة مؤقتًا، فإنه يُؤجَّل إلى وقت الطلب.
+
+وعلى خلاف البيانات الوصفية، لا يمكن بثّ منفذ العرض، لأنه يؤثر في واجهة التحميل الأولي للصفحة. فإذا أُجّلت `generateViewport` إلى وقت الطلب، فستبقى الصفحة محجوبة حتى تُحَلّ.
+
+إذا كان منفذ العرض يعتمد على بيانات خارجية لكن ليس على بيانات وقت التشغيل، فاستخدم `use cache`:
+
+```tsx filename="app/layout.tsx" highlight={2}
+export async function generateViewport() {
+  'use cache'
+  const { width, initialScale } = await db.query('viewport-size')
+  return { width, initialScale }
+}
+```
+
+وإذا كان منفذ العرض يتطلب فعلًا بيانات وقت التشغيل، فغلّف عنصر المستند `<body>` بحدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) لقبول التصيير الديناميكي بالكامل:
+
+```tsx filename="app/layout.tsx" highlight={1,13,17}
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+
+export async function generateViewport() {
+  const cookieJar = await cookies()
+  return {
+    themeColor: cookieJar.get('theme-color')?.value,
+  }
+}
+
+export default function RootLayout({ children }) {
+  return (
+    <Suspense fallback={null}>
+      <html>
+        <body>{children}</body>
+      </html>
+    </Suspense>
+  )
+}
+```
+
+يقبل [المحتوى البديل (fallback) الفارغ](/docs/app/guides/streaming#choosing-a-fallback) لهذا الحدّ حالة تحميل أولية فارغة إلى أن يُحَلّ منفذ العرض.
+
+وبدلًا من ذلك، يمكنك إخراج المقطع من التحقق من التنقل الفوري باستخدام [`instant = false`](/docs/app/api-reference/file-conventions/route-segment-config/instant). عندئذٍ يُصيَّر المسار عند كل طلب، ويبقى التنقل محجوبًا إلى أن يكتمل التصيير:
+
+```tsx filename="app/dashboard/layout.tsx" highlight={1,3}
+import { cookies } from 'next/headers'
+
+export const instant = false
+
+export async function generateViewport() {
+  const cookieJar = await cookies()
+  return {
+    themeColor: cookieJar.get('theme-color')?.value,
+  }
+}
+
+export default function DashboardLayout({ children }) {
+  return <section>{children}</section>
+}
+```
+
+يُخرج ضبط `instant = false` المقطع الذي يصدّره فقط من التحقق. أما المقاطع المتفرعة منه فيظل التحقق الافتراضي العام مطبَّقًا عليها. راجع [Next.js encountered runtime data in `generateViewport()`](/docs/messages/blocking-prerender-viewport-runtime) للاطلاع على جميع خيارات الإصلاح والمفاضلات بينها وكيفية الإخراج من التحقق على مستوى الشجرة الفرعية بأكملها.
+
+> **معلومة مفيدة**: استخدم [عدة تخطيطات جذرية](/docs/app/api-reference/file-conventions/layout#root-layout) لعزل منفذ العرض الديناميكي بالكامل في مسارات محددة، مع الاستمرار في السماح لبقية المسارات في تطبيقك بتوليد هيكل ثابت (static shell).
+
+## الأنواع
+
+يمكنك إضافة أمان الأنواع إلى كائن منفذ العرض باستخدام النوع `Viewport`. إذا كنت تستخدم [إضافة TypeScript المدمجة](/docs/app/api-reference/config/typescript) في بيئة التطوير المتكاملة (IDE)، فلا حاجة إلى إضافة النوع يدويًا، لكن يمكنك إضافته صراحةً إن أردت.
+
+### الكائن `viewport`
+
+```tsx
+import type { Viewport } from 'next'
+
+export const viewport: Viewport = {
+  themeColor: 'black',
+}
+```
+
+### الدالة `generateViewport`
+
+#### دالة عادية
+
+```tsx
+import type { Viewport } from 'next'
+
+export function generateViewport(): Viewport {
+  return {
+    themeColor: 'black',
+  }
+}
+```
+
+#### مع خصائص المقطع
+
+```tsx
+import type { Viewport } from 'next'
+
+type Props = {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+export function generateViewport({ params, searchParams }: Props): Viewport {
+  return {
+    themeColor: 'black',
+  }
+}
+
+export default function Page({ params, searchParams }: Props) {}
+```
+
+#### مشاريع JavaScript
+
+في مشاريع JavaScript، يمكنك استخدام JSDoc لإضافة أمان الأنواع.
+
+```js
+/** @type {import("next").Viewport} */
+export const viewport = {
+  themeColor: 'black',
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                     |
+| --------- | --------------------------------------------- |
+| `v14.0.0` | أُضيفت `viewport` و`generateViewport`.     |

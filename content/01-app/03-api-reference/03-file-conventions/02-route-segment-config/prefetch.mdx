@@ -1,0 +1,85 @@
+---
+title: prefetch
+nav_title: إعداد prefetch
+description: اضبط كيفية الجلب المسبق لمقطع مسار أثناء التنقل من جهة العميل.
+related:
+  title: الخطوات التالية
+  description: تعرّف على كيفية استخدام التنقلات الفورية عمليًا.
+  links:
+    - app/guides/instant-navigation
+    - app/api-reference/file-conventions/route-segment-config/instant
+---
+
+يتحكم إعداد مقطع المسار `prefetch` في كيفية الجلب المسبق (prefetching) لمقطع أثناء التنقل من جهة العميل. افتراضيًا، يدير إطار العمل الاستراتيجية بناءً على إعداد [`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching) في التطبيق. ولتجاوز ذلك في مقطع بعينه، عيّن هذا التصدير إلى إحدى القيم أدناه.
+
+> **معلومة مفيدة**:
+>
+> - لا يعمل التصدير `prefetch` إلا عند تفعيل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents).
+> - لا يمكن استخدام `prefetch` عندما يكون المقطع مكوّن عميل (Client Component).
+> - القيمتان اللتان يفيد تعيينهما هما `'partial'` و`'force-disabled'`. أما `'auto'` فهي الافتراضية وتعادل حذف التصدير؛ فلا تكتب `prefetch = 'auto'` صراحةً.
+> - إذا كانت `page` أو `layout` تستدعي أيضًا الدالة [`prefetch()`](/docs/app/api-reference/functions/prefetch)، فيجب استيرادها باسم آخر، على سبيل المثال `import { prefetch as prefetchStage } from 'next/cache'`.
+
+```tsx filename="layout.tsx | page.tsx" switcher
+export const prefetch = 'partial'
+
+export default function Page() {
+  return <div>...</div>
+}
+```
+
+```jsx filename="layout.js | page.js" switcher
+export const prefetch = 'partial'
+
+export default function Page() {
+  return <div>...</div>
+}
+```
+
+## الخيارات
+
+### `'partial'`
+
+يضم المقطع إلى [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/guides/adopting-partial-prefetching) دون تفعيل الراية العامة [`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching). يحمّل الرابط `<Link>` الذي يشير إلى مقطع فيه `prefetch = 'partial'` [App Shell](/docs/app/glossary#app-shell) الخاص بالمسار بدلًا من الجلب المسبق الكامل القديم. عيّن هذا على الوجهة، لا على الرابط.
+
+بالنسبة إلى الروابط التي تختار جلبًا مسبقًا أوسع باستخدام [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch)، يستخدم Next.js الجلب المسبق لكل رابط. يصيّر الخادم استجابة جديدة تحلّ بيانات URL (`params` و`searchParams` وعنوان URL الكامل). وفي الصفحات التي يمكن تصيير كل محتواها تصييرًا ثابتًا، يقدّم Next.js عمليات الجلب المسبق من ذاكرة التخزين المؤقت الثابتة. أما إذا كانت الصفحة تصل إلى بيانات غير ثابتة، فيُجلب محتواها مسبقًا وقت التشغيل.
+
+استخدم هذا للاعتماد التدريجي عندما لا تستطيع تفعيل `partialPrefetching` للتطبيق كله دفعة واحدة. وبعد أن يصبح `prefetch = 'partial'` في كل مسار ضمن النطاق، فعّل الراية العامة وأزل التصديرات الخاصة بكل مسار. تتطلب ترقية [App Shells للمعاملات غير المدرجة](/docs/app/guides/incremental-static-regeneration-cache-components) في ذاكرة ISR المؤقتة الراية العامة، لذا توقع عمليات تصيير في الخلفية وعمليات كتابة في ذاكرة التخزين المؤقت بعد تفعيلها.
+
+> **معلومة مفيدة**: عندما ينفّذ Next.js الجلب المسبق لكل رابط لمقطع ما، تُضمَّن جميع المقاطع التابعة في الطلب نفسه. وستُجلب مسبقًا ضمن الاستجابة حتى المقاطع الأعمق في الشجرة المضبوطة على `'force-disabled'`.
+
+```tsx filename="page.tsx"
+export const prefetch = 'partial'
+```
+
+### `'force-disabled'`
+
+لا يجلب هذا المقطع مسبقًا أبدًا. لن يطلب العميل بيانات المقطع قبل التنقل. استخدمه للمقاطع التي يكون الجلب المسبق لها مهدرًا للموارد، مثل الصفحات التي تتطلب المصادقة ونادرًا ما تُزار.
+
+> **معلومة مفيدة**: لا تمنع القيمة `'force-disabled'` Next.js من الجلب المسبق للبيانات الوصفية الخاصة بالمسار. لكن بيانات المقطع الفعلية لهذا المقطع وجميع المقاطع الأعمق ستُستبعد من الجلب المسبق.
+
+## العلاقة مع الخاصية `<Link prefetch>`
+
+يبدأ الجلب المسبق برابط `<Link>` يعبّر عن النية (هل ينبغي جلب هذه الوجهة مسبقًا، وإلى أي حد ينبغي التبكير في جلبها)، وينتهي عند مقطع يحدد سقفًا للتكلفة (كم من العمل يُقبل إنجازه مسبقًا، لأي رابط يشير إلى هنا).
+
+لا تستطيع الوجهة معرفة الروابط التي تستهدفها، لذا فإن إعداد المقطع يضع حدًّا لما يجلبه أي `<Link prefetch={true}>`:
+
+- [`'partial'`](#partial): App Shell للروابط الافتراضية؛ أما `<Link prefetch={true}>` فيحلّ إضافةً بيانات URL (`params` و`searchParams` وعنوان URL الكامل) والمحتوى المخزَّن مؤقتًا الذي يعتمد عليها.
+- [`'force-disabled'`](#force-disabled): تخطَّ بيانات المقطع تمامًا.
+
+يتخطى `<Link prefetch={false}>` الجلب المسبق على مستوى الرابط بغض النظر عن كيفية إعداد الوجهة.
+
+> **معلومة مفيدة**: في الصفحات التي يمكن تصيير كل محتواها تصييرًا ثابتًا، يقدّم Next.js عمليات الجلب المسبق من ذاكرة التخزين المؤقت الثابتة (أو من CDN). وإذا وصلت الصفحة إلى بيانات غير ثابتة مثل ملفات تعريف الارتباط (cookies) أو الترويسات (headers)، فتُجلب مسبقًا وقت التشغيل بتصيير جديد على الخادم، وهذا يكلّف وقت معالج على الخادم لكل مشاهدة للصفحة.
+
+## TypeScript
+
+```tsx
+type Prefetch = 'auto' | 'partial' | 'force-disabled'
+
+export const prefetch: Prefetch = 'partial'
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                              |
+| --------- | ------------------------------------------------------------------------------------ |
+| `v16.3.0` | استقر التصدير `prefetch` وحلّ محل `unstable_prefetch` (مع Cache Components فقط). |

@@ -1,0 +1,227 @@
+---
+title: taint
+description: فعّل تلويث الكائنات والقيم (tainting).
+version: experimental
+---
+
+## الاستخدام
+
+يفعّل الخيار `taint` دعم واجهات API التجريبية في React لتلويث الكائنات والقيم (tainting). تساعد هذه الميزة على منع تمرير البيانات الحساسة إلى العميل عن طريق الخطأ. وعند تفعيلها يمكنك استخدام:
+
+- [`experimental_taintObjectReference`](https://react.dev/reference/react/experimental_taintObjectReference) لتلويث مراجع الكائنات.
+- [`experimental_taintUniqueValue`](https://react.dev/reference/react/experimental_taintUniqueValue) لتلويث القيم الفريدة.
+
+> **معلومة مفيدة**: يؤدي تشغيل هذه الراية (flag) أيضًا إلى تفعيل قناة React `experimental` لمجلد `app`، ويلوّث `process.env` فلا يمكن تمريره كاملًا إلى مكوّن عميل (Client Component).
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    taint: true,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    taint: true,
+  },
+}
+
+module.exports = nextConfig
+```
+
+> **تحذير:** لا تعتمد على واجهة taint بوصفها الآلية الوحيدة لمنع كشف البيانات الحساسة للعميل. راجع [توصياتنا الأمنية](/blog/security-nextjs-server-components-actions).
+
+تتيح لك واجهات taint أن تكون استباقيًا في الحماية، بتلويث البيانات التي لا يُسمح بمرورها عبر الحد بين الخادم والعميل (Server-Client boundary) تلويثًا صريحًا وتصريحيًا. وعند تمرير كائن أو قيمة كهذه عبر الحد بين الخادم والعميل، يرمي React خطأً.
+
+يفيد هذا في الحالات التالية:
+
+- عندما تكون طرق قراءة البيانات خارجة عن سيطرتك
+- عندما تضطر إلى التعامل مع أشكال بيانات حساسة لم تعرّفها أنت
+- عندما يجري الوصول إلى بيانات حساسة أثناء تصيير مكوّن الخادم
+
+يُنصح بتصميم بياناتك وواجهات API بحيث لا تُرجَع البيانات الحساسة إلى سياقات لا تحتاج إليها.
+
+## محاذير
+
+- لا يستطيع التلويث تتبّع الكائنات إلا بالمرجع. ونسخ الكائن ينتج نسخة غير ملوّثة، فتفقد كل الضمانات التي توفرها الواجهة. وعليك أن تلوّث النسخة أيضًا.
+- يُطبَّق تلويث `process.env` المدمج على مرجع الكائن فقط. أما قراءة متغيرات فردية مثل `process.env.MY_VAR` وتمرير السلسلة النصية الناتجة إلى مكوّن عميل فلا تتأثر به، وكذلك تمرير نسخة مثل `{ ...process.env }`.
+- لا يستطيع التلويث تتبّع البيانات المشتقة من قيمة ملوّثة. وعليك أن تلوّث القيمة المشتقة أيضًا.
+- تبقى القيم ملوّثة ما دام مرجع عمرها (lifetime reference) ضمن النطاق. راجع [مرجع معاملات `experimental_taintUniqueValue`](https://react.dev/reference/react/experimental_taintUniqueValue#parameters) لمزيد من المعلومات.
+
+## أمثلة
+
+### تلويث مرجع كائن
+
+في هذه الحالة تُرجع الدالة `getUserDetails` بيانات عن مستخدم معيّن. نلوّث مرجع كائن المستخدم حتى لا يستطيع عبور الحد بين الخادم والعميل. لنفترض مثلًا أن `UserCard` مكوّن عميل.
+
+```ts switcher
+import { experimental_taintObjectReference } from 'react'
+
+async function getUserDetails(id: string): Promise<UserDetails> {
+  const user = await db.queryUserById(id)
+
+  experimental_taintObjectReference(
+    'Do not use the entire user info object. Instead, select only the fields you need.',
+    user
+  )
+
+  return user
+}
+```
+
+```js switcher
+import { experimental_taintObjectReference } from 'react'
+
+async function getUserDetails(id) {
+  const user = await db.queryUserById(id)
+
+  experimental_taintObjectReference(
+    'Do not use the entire user info object. Instead, select only the fields you need.',
+    user
+  )
+
+  return user
+}
+```
+
+لا يزال بإمكاننا الوصول إلى الحقول الفردية في الكائن الملوّث `userDetails`.
+
+```tsx filename="app/contact/page.tsx switcher
+export async function ContactPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  const userDetails = await getUserDetails(id)
+
+  return (
+    <UserCard
+      firstName={userDetails.firstName}
+      lastName={userDetails.lastName}
+    />
+  )
+}
+```
+
+```jsx filename="app/contact/page.js switcher
+export async function ContactPage({ params }) {
+  const { id } = await params
+  const userDetails = await getUserDetails(id)
+
+  return (
+    <UserCard
+      firstName={userDetails.firstName}
+      lastName={userDetails.lastName}
+    />
+  )
+}
+```
+
+والآن سيؤدي تمرير الكائن بأكمله إلى مكوّن العميل إلى رمي خطأ.
+
+```tsx switcher
+export async function ContactPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const userDetails = await getUserDetails(id)
+
+  // Throws an error
+  return <UserCard user={userDetails} />
+}
+```
+
+```jsx switcher
+export async function ContactPage({ params }) {
+  const { id } = await params
+  const userDetails = await getUserDetails(id)
+
+  // Throws an error
+  return <UserCard user={userDetails} />
+}
+```
+
+### تلويث قيمة فريدة
+
+في هذه الحالة يمكننا الوصول إلى إعدادات الخادم بانتظار (await) استدعاءات `configService.getConfigDetails`. غير أن إعدادات النظام تحتوي على `SERVICE_API_KEY` الذي لا نريد كشفه للعملاء.
+
+يمكننا تلويث القيمة `config.SERVICE_API_KEY`.
+
+```ts switcher
+import { experimental_taintUniqueValue } from 'react'
+
+async function getSystemConfig(): Promise<SystemConfig> {
+  const config = await configService.getConfigDetails()
+
+  experimental_taintUniqueValue(
+    'Do not pass configuration tokens to the client',
+    config,
+    config.SERVICE_API_KEY
+  )
+
+  return config
+}
+```
+
+```js switcher
+import { experimental_taintUniqueValue } from 'react'
+
+async function getSystemConfig() {
+  const config = await configService.getConfigDetails()
+
+  experimental_taintUniqueValue(
+    'Do not pass configuration tokens to the client',
+    config,
+    config.SERVICE_API_KEY
+  )
+
+  return config
+}
+```
+
+لا يزال بإمكاننا الوصول إلى الخصائص الأخرى في الكائن `systemConfig`.
+
+```tsx
+export async function Dashboard() {
+  const systemConfig = await getSystemConfig()
+
+  return <ClientDashboard version={systemConfig.SERVICE_API_VERSION} />
+}
+```
+
+لكن تمرير `SERVICE_API_KEY` إلى `ClientDashboard` يرمي خطأً.
+
+```tsx
+export async function Dashboard() {
+  const systemConfig = await getSystemConfig()
+  // Someone makes a mistake in a PR
+  const version = systemConfig.SERVICE_API_KEY
+
+  return <ClientDashboard version={version} />
+}
+```
+
+لاحظ أنه حتى لو أُعيد إسناد `systemConfig.SERVICE_API_KEY` إلى متغير جديد، فإن تمريره إلى مكوّن عميل لا يزال يرمي خطأً.
+
+أما القيمة المشتقة من قيمة فريدة ملوّثة فستُكشف للعميل.
+
+```tsx
+export async function Dashboard() {
+  const systemConfig = await getSystemConfig()
+  // Someone makes a mistake in a PR
+  const version = `version::${systemConfig.SERVICE_API_KEY}`
+
+  return <ClientDashboard version={version} />
+}
+```
+
+والأفضل هو حذف `SERVICE_API_KEY` من البيانات التي تُرجعها `getSystemConfig`.

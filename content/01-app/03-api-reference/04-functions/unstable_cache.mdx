@@ -1,0 +1,112 @@
+---
+title: unstable_cache
+description: مرجع API للدالة unstable_cache.
+---
+
+> **ملاحظة:**
+> في معظم حالات الاستخدام، يحل [`use cache`](/docs/app/api-reference/directives/use-cache) محل هذه الواجهة في Next.js 16. نوصي بتفعيل [Cache Components](/docs/app/getting-started/caching) والانتقال إلى التوجيه `use cache`.
+>
+> واصل استخدام `unstable_cache` للبيانات غير الآتية من `fetch` والتي يجب أن تبقى عبر عمليات النشر، عندما [لا يُعاد استخدام](/docs/app/api-reference/directives/use-cache-remote#when-entries-are-not-reused) إدخالات `use cache`، كما في عمليات البناء باستخدام webpack. ففي هذه الحالات لا تنتقل الإدخالات المخزَّنة مؤقتًا من `use cache` و[`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote) إلى عملية نشر جديدة، لأن [مفاتيح التخزين المؤقت](/docs/app/api-reference/directives/use-cache#cache-keys) الخاصة بها تتضمن معرّف البناء أو `deploymentId`.
+
+يتيح لك `unstable_cache` تخزين نتائج العمليات المكلفة، مثل استعلامات قواعد البيانات، مؤقتًا وإعادة استخدامها عبر طلبات متعددة.
+
+```jsx
+import { getUser } from './data';
+import { unstable_cache } from 'next/cache';
+
+const getCachedUser = unstable_cache(
+  async (id) => getUser(id),
+  ['my-app-user']
+);
+
+export default async function Component({ userID }) {
+  const user = await getCachedUser(userID);
+  ...
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - الوصول إلى بيانات الطلب مثل `headers` أو `cookies` داخل نطاق التخزين المؤقت غير مدعوم. اقرأ البيانات خارج الدالة المخزَّنة مؤقتًا ومرّر القيم التي تحتاج إليها وسائط.
+> - تستخدم هذه الواجهة ذاكرة التخزين المؤقت المدمجة في Next.js لحفظ النتيجة عبر الطلبات وعمليات النشر. راجع [التخزين المؤقت وإعادة التحقق](/docs/app/getting-started/caching).
+
+## العمليات غير المدعومة
+
+لا يمكن أن تعتمد الدالة الممرَّرة إلى `unstable_cache` على الطلب الوارد. اقرأ القيم من `cookies()` أو `headers()` قبل استدعاء الدالة المخزَّنة مؤقتًا، ثم مرّرها وسائط لتصبح جزءًا من مفتاح التخزين المؤقت.
+
+ولا يمكن للدالة المخزَّنة مؤقتًا أيضًا:
+
+- استدعاء `connection()`، لأنه يتطلب طلبًا واردًا
+- تفعيل وضع المسودة (draft mode) أو تعطيله
+- استدعاء `revalidateTag()` أو `updateTag()` أو `revalidatePath()` أثناء تنفيذ التخزين المؤقت
+- استدعاء دالة تستخدم التوجيه `use cache: private`
+
+نفّذ العمل المعتمد على الطلب قبل استدعاء الدالة المخزَّنة مؤقتًا. ونفّذ تعديلات البيانات وإعادة التحقق بعده من داخل إجراء خادم (Server Action) أو معالج مسار (Route Handler).
+
+## المعاملات
+
+```jsx
+const data = unstable_cache(fetchData, keyParts, options)()
+```
+
+- `fetchData`: دالة غير متزامنة تجلب البيانات التي تريد تخزينها مؤقتًا. ويجب أن تكون دالة تُرجع `Promise`.
+- `keyParts`: مصفوفة إضافية من المفاتيح تضيف مزيدًا من التعريف إلى ذاكرة التخزين المؤقت. افتراضيًا، يستخدم `unstable_cache` أصلًا الوسائط والصيغة النصية لدالتك مفتاحًا للتخزين المؤقت. وهي اختيارية في معظم الحالات؛ ولا تحتاج إلى استخدامها إلا عندما تستخدم متغيرات خارجية دون تمريرها معاملات. ومع ذلك، من المهم إضافة الإغلاقات (closures) المستخدمة داخل الدالة إذا لم تمرّرها معاملات.
+- `options`: كائن يتحكم في سلوك ذاكرة التخزين المؤقت. ويمكن أن يحتوي على الخصائص التالية:
+  - `tags`: مصفوفة وسوم يمكن استخدامها للتحكم في إبطال ذاكرة التخزين المؤقت. ولن يستخدمها Next.js لتحديد هوية الدالة تحديدًا فريدًا.
+  - `revalidate`: عدد الثواني التي تُعاد بعدها عملية التحقق من ذاكرة التخزين المؤقت. أَغفِله أو مرّر `false` للتخزين المؤقت إلى أجل غير مسمى أو إلى أن تُستدعى دالة `revalidateTag()` أو `revalidatePath()` مطابقة.
+
+## القيمة المُرجعة
+
+يُرجع `unstable_cache` دالة تُرجع عند استدعائها وعدًا (`Promise`) يُحَلّ إلى البيانات المخزَّنة مؤقتًا. وإذا لم تكن البيانات في ذاكرة التخزين المؤقت، تُستدعى الدالة المعطاة، وتُخزَّن نتيجتها مؤقتًا وتُرجَع.
+
+## مثال
+
+```tsx filename="app/page.tsx" switcher
+import { unstable_cache } from 'next/cache'
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ userId: string }>
+}) {
+  const { userId } = await params
+  const getCachedUser = unstable_cache(
+    async () => {
+      return { id: userId }
+    },
+    [userId], // add the user ID to the cache key
+    {
+      tags: ['users'],
+      revalidate: 60,
+    }
+  )
+
+  //...
+}
+```
+
+```jsx filename="app/page.jsx" switcher
+import { unstable_cache } from 'next/cache'
+
+export default async function Page({ params }) {
+  const { userId } = await params
+  const getCachedUser = unstable_cache(
+    async () => {
+      return { id: userId }
+    },
+    [userId], // add the user ID to the cache key
+    {
+      tags: ['users'],
+      revalidate: 60,
+    }
+  )
+
+  //...
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                    |
+| --------- | ---------------------------- |
+| `v14.0.0` | أُضيف `unstable_cache`.     |

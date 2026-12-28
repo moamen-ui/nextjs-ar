@@ -1,0 +1,99 @@
+---
+title: معالجة الأخطاء
+description: عالج الأخطاء في تطبيق Next.js الخاص بك.
+---
+
+يشرح هذا التوثيق كيف يمكنك معالجة الأخطاء أثناء التطوير، وأخطاء جهة الخادم، وأخطاء جهة العميل.
+
+## معالجة الأخطاء أثناء التطوير
+
+عندما يحدث خطأ وقت التشغيل في مرحلة تطوير تطبيق Next.js، ستظهر لك **طبقة (overlay)** فوق الصفحة. وهي نافذة منبثقة تغطي صفحة الويب. وهي **لا** تظهر إلا عند تشغيل خادم التطوير باستخدام `next dev` عبر `pnpm dev` أو `npm run dev` أو `yarn dev` أو `bun dev`، ولا تُعرض في بيئة الإنتاج. وإصلاح الخطأ يُغلق الطبقة تلقائيًا.
+
+## معالجة أخطاء الخادم
+
+يوفّر Next.js صفحة 500 ثابتة افتراضيًا لمعالجة أخطاء جهة الخادم التي تحدث في تطبيقك. ويمكنك أيضًا [تخصيص هذه الصفحة](/docs/pages/building-your-application/routing/custom-error#customizing-the-500-page) بإنشاء ملف `pages/500.js`.
+
+وجود صفحة 500 في تطبيقك لا يعرض أخطاء محددة لمستخدم التطبيق.
+
+يمكنك أيضًا استخدام [صفحة 404](/docs/pages/building-your-application/routing/custom-error#404-page) لمعالجة خطأ محدد وقت التشغيل مثل `file not found`.
+
+## معالجة أخطاء العميل
+
+[حدود الخطأ (Error Boundaries)](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary) في React طريقة سلسة لمعالجة خطأ JavaScript في جهة العميل بحيث تستمر بقية أجزاء التطبيق في العمل. وإلى جانب منع الصفحة من الانهيار، تتيح لك توفير مكوّن بديل (fallback) مخصص، وحتى تسجيل معلومات الخطأ.
+
+لاستخدام حدود الخطأ في تطبيق Next.js الخاص بك، يجب عليك إنشاء مكوّن صنف (class component) باسم `ErrorBoundary` ولفّ الخاصية `Component` به في ملف `pages/_app.js`. وسيكون هذا المكوّن مسؤولًا عن:
+
+- تصيير واجهة بديلة بعد رمي خطأ
+- توفير طريقة لإعادة تعيين حالة التطبيق
+- تسجيل معلومات الخطأ
+
+يمكنك إنشاء مكوّن الصنف `ErrorBoundary` بتوسيع `React.Component`. على سبيل المثال:
+
+```jsx
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props)
+
+    // Define a state variable to track whether is an error or not
+    this.state = { hasError: false }
+  }
+  static getDerivedStateFromError(error) {
+    // Update state so the next render will show the fallback UI
+
+    return { hasError: true }
+  }
+  componentDidCatch(error, errorInfo) {
+    // You can use your own error logging service here
+    console.log({ error, errorInfo })
+  }
+  render() {
+    // Check if the error is thrown
+    if (this.state.hasError) {
+      // You can render any custom fallback UI
+      return (
+        <div>
+          <h2>Oops, there is an error!</h2>
+          <button
+            type="button"
+            onClick={() => this.setState({ hasError: false })}
+          >
+            Try again?
+          </button>
+        </div>
+      )
+    }
+
+    // Return children components in case of no error
+
+    return this.props.children
+  }
+}
+
+export default ErrorBoundary
+```
+
+يتتبّع المكوّن `ErrorBoundary` الحالة `hasError`. وقيمة متغير الحالة هذا قيمة منطقية. وعندما تكون قيمة `hasError` هي `true`، يصيّر المكوّن `ErrorBoundary` واجهة بديلة. وإلا فإنه يصيّر المكوّنات الابنة.
+
+بعد إنشاء المكوّن `ErrorBoundary`، استورده في ملف `pages/_app.js` للفّ الخاصية `Component` في تطبيق Next.js الخاص بك.
+
+```jsx
+// Import the ErrorBoundary component
+import ErrorBoundary from '../components/ErrorBoundary'
+
+function MyApp({ Component, pageProps }) {
+  return (
+    // Wrap the Component prop with ErrorBoundary component
+    <ErrorBoundary>
+      <Component {...pageProps} />
+    </ErrorBoundary>
+  )
+}
+
+export default MyApp
+```
+
+يمكنك معرفة المزيد عن [حدود الخطأ](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary) في وثائق React.
+
+### الإبلاغ عن الأخطاء
+
+لمراقبة أخطاء العميل، استخدم خدمة مثل [Sentry](https://github.com/vercel/next.js/tree/canary/examples/with-sentry) أو Bugsnag أو Datadog.

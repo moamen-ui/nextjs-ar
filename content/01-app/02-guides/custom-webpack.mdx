@@ -1,0 +1,47 @@
+---
+title: كيفية استخدام إصدار webpack مخصص في Next.js
+nav_title: Webpack المخصص
+description: استخدم نسخة webpack المثبَّتة في تطبيقك مع Next.js بدلًا من النسخة المضمَّنة.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+افتراضيًا، يستخدم الخيار `--webpack` إصدار webpack المضمَّن مع Next.js. ولاستخدام webpack المثبَّت في تطبيقك بدلًا منه، ثبّت webpack في تطبيقك ومرّر `--custom-webpack` إلى `next dev` أو `next build`. شغّل أمر التطوير وأمر الإنتاج كلًّا على حدة؛ فالأمر `next dev` يظل يعمل حتى توقفه:
+
+```bash package="pnpm"
+pnpm add -D webpack@^5.98.0
+pnpm next dev --custom-webpack
+pnpm next build --custom-webpack
+```
+
+```bash package="npm"
+npm install -D webpack@^5.98.0
+npx next dev --custom-webpack
+npx next build --custom-webpack
+```
+
+```bash package="yarn"
+yarn add -D webpack@^5.98.0
+yarn next dev --custom-webpack
+yarn next build --custom-webpack
+```
+
+```bash package="bun"
+bun add -D webpack@^5.98.0
+bunx next dev --custom-webpack
+bunx next build --custom-webpack
+```
+
+**استخدم إصدار webpack مخصصًا على مسؤوليتك الخاصة.** لا يتحقق Next.js من إصدار webpack المثبَّت، ولا يضمن التوافق مع الإصدارات الأخرى. تستخدم الأمثلة `^5.98.0`؛ وقد اختُبرت هذه الميزة مع webpack 5.98.0 و5.111.0.
+
+شغّل أمر التثبيت من مجلد تطبيقك. يكون الإصدار المخصص متاحًا عندما يقيّم Next.js الملف `next.config.js`، لذا يمكن لإعدادات webpack والإضافات (plugins) لديك استيراده. وإذا لم يكن webpack مثبَّتًا في التطبيق، فسيوضح الخيار `--custom-webpack` كيفية تثبيته.
+
+**عند استخدام pnpm مع تقييد الرفع (hoisting):** يحدد Next.js موقع webpack مباشرةً من تطبيقك، حتى عندما لا يرفعه pnpm. لكن إضافات webpack المخصصة أو أدوات مساحة العمل الأخرى قد تبحث عن webpack في مواقع حزمها الخاصة. وإذا لم تجده لأنك قيّدت [الرفع (hoisting)](https://pnpm.io/settings/node-modules#hoistpattern) في pnpm، فأضف `webpack` إلى `hoistPattern` الحالي في الملف `pnpm-workspace.yaml` في جذر مساحة العمل:
+
+```yaml filename="pnpm-workspace.yaml"
+hoistPattern:
+  - '*eslint*' # Example existing pattern; keep your own patterns.
+  - webpack
+```
+
+احتفظ بأي أنماط أخرى يستخدمها مشروعك. وإذا كنت تستخدم `hoistPattern` الافتراضي في pnpm (`['*']`)، فلا تحتاج إلى هذا الإعداد. وإذا عطّلت الرفع كليًا باستخدام `hoist: false`، ففعّله قبل استخدام `hoistPattern`. راجع [إعدادات node-modules في pnpm](https://pnpm.io/settings/node-modules) لمزيد من التفاصيل.

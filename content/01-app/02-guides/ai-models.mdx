@@ -1,0 +1,136 @@
+---
+title: كيف تستدعي نماذج الذكاء الاصطناعي في تطبيق Next.js
+nav_title: نماذج الذكاء الاصطناعي
+description: ابنِ نقطة نهاية ذكاء اصطناعي تبثّ الاستجابة في معالج مسار (Route Handler) في Next.js باستخدام AI SDK، ثم اربط النماذج واختبرها عبر AI Gateway أو مزوّد آخر.
+related:
+  links:
+    - app/getting-started/route-handlers
+    - app/guides/streaming
+    - app/guides/environment-variables
+---
+
+استخدم [معالج مسار](/docs/app/getting-started/route-handlers) (Route Handler) لاستدعاء نموذج لغوي من نقطة نهاية على الخادم وبثّ الاستجابة أثناء توليد النص. إبقاء استدعاءات النموذج على الخادم يحمي بيانات اعتمادك، ويعمل على أي استضافة تدعم [بثّ Next.js](/docs/app/guides/streaming#streaming-in-route-handlers).
+
+يستخدم هذا الدليل [AI SDK](https://ai-sdk.dev)، وهو مجموعة أدوات TypeScript مفتوحة المصدر أنشأها الفريق الذي يقف وراء Next.js، وهي من أكثر الحزم استخدامًا في بناء تطبيقات الذكاء الاصطناعي. توفّر واجهة موحّدة لتوليد النصوص وبثّها، والمخرجات المهيكلة، واستدعاءات الأدوات، وواجهات الدردشة عبر مزوّدي النماذج.
+
+## تثبيت AI SDK
+
+ثبّت الحزمة `ai` في مشروع Next.js الخاص بك. يتطلب AI SDK 7 الإصدار 22 من Node.js أو أحدث.
+
+```bash
+npm install ai@7
+```
+
+## بثّ استجابة من معالج مسار
+
+أنشئ نقطة نهاية على `/api/generate` تقبل موجّهًا نصيًا (prompt) وتُرجع بثًّا من النص العادي باستخدام `streamText`.
+
+```ts filename="app/api/generate/route.ts" switcher
+import { createTextStreamResponse, streamText, toTextStream } from 'ai'
+
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null)
+  const prompt = body?.prompt
+
+  if (typeof prompt !== 'string' || !prompt.trim()) {
+    return Response.json({ error: 'A prompt is required' }, { status: 400 })
+  }
+
+  const result = streamText({
+    model: 'anthropic/claude-sonnet-5',
+    prompt,
+  })
+
+  return createTextStreamResponse({
+    stream: toTextStream({ stream: result.stream }),
+  })
+}
+```
+
+```js filename="app/api/generate/route.js" switcher
+import { createTextStreamResponse, streamText, toTextStream } from 'ai'
+
+export async function POST(request) {
+  const body = await request.json().catch(() => null)
+  const prompt = body?.prompt
+
+  if (typeof prompt !== 'string' || !prompt.trim()) {
+    return Response.json({ error: 'A prompt is required' }, { status: 400 })
+  }
+
+  const result = streamText({
+    model: 'anthropic/claude-sonnet-5',
+    prompt,
+  })
+
+  return createTextStreamResponse({
+    stream: toTextStream({ stream: result.stream }),
+  })
+}
+```
+
+## ربط نموذج واختبار نقطة النهاية
+
+لتشغيل معالج المسار، يحتاج AI SDK إلى بيانات اعتماد لاستدعاء نموذج. يدعم AI SDK المزوّدين الرسميين والمتوافقين مع OpenAI ومزوّدي المجتمع. راجع [AI SDK Providers](https://ai-sdk.dev/providers/ai-sdk-providers) أو [Choosing a Provider](https://ai-sdk.dev/docs/getting-started/choosing-a-provider) إذا أردت الاتصال مباشرةً بحزمة مزوّد مخصصة أو بنموذج مستضاف ذاتيًا.
+
+عندما تمرّر سلسلة نصية بصيغة `'provider/model'` كما هو موضح أعلاه، يستخدم AI SDK افتراضيًا [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). AI Gateway مدمج في الحزمة `ai` ويتيح لك استدعاء نماذج من مزوّدين مختلفين عبر نقطة نهاية واحدة دون تثبيت حزم SDK منفصلة لكل مزوّد أو إدارة مفاتيح API متعددة.
+
+### إعداد AI Gateway
+
+طلبات النماذج عبر AI Gateway مدفوعة وتتطلب رصيدًا متاحًا أو وسيلة دفع في حسابك على Vercel.
+
+- **على Vercel**، يستخدم AI SDK تلقائيًا رمز OpenID Connect (OIDC) قصير العمر الخاص بالنشر عندما لا يكون `AI_GATEWAY_API_KEY` مضبوطًا.
+- **في التطوير المحلي مع مشروع Vercel**، استخدم Vercel CLI لربط مشروعك وسحب متغيرات بيئة التطوير الخاصة به، ومنها `VERCEL_OIDC_TOKEN`، إلى `.env.local`:
+
+  ```bash
+  vercel link
+  vercel env pull .env.local
+  ```
+
+  تنتهي صلاحية رموز OIDC المحلية بعد 12 ساعة. شغّل `vercel env pull .env.local` مرة أخرى وأعد تشغيل خادم التطوير لتجديد الرمز. وإذا كان `AI_GATEWAY_API_KEY` موجودًا أيضًا في بيئتك المحلية، فسيستخدم AI SDK ذلك المفتاح بدلًا من OIDC.
+
+- **على استضافة أخرى أو في مشروع محلي غير مرتبط**، صادق باستخدام [مفتاح API الخاص بـAI Gateway](https://vercel.com/docs/ai-gateway/authentication-and-byok/api-keys) بضبط متغير البيئة `AI_GATEWAY_API_KEY` على جهة الخادم.
+
+### إرسال طلب اختبار
+
+شغّل خادم التطوير باستخدام `npm run dev`، ثم أرسل طلبًا من نافذة طرفية أخرى:
+
+```bash
+curl -N http://localhost:3000/api/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"Explain what a Next.js Route Handler does in one sentence."}'
+```
+
+تُطبع الاستجابة كنص عادي. تعطّل الراية (flag) `-N` التخزين المؤقت لمخرجات curl كي يظهر النص فور وصوله.
+
+في لوحة تحكم Vercel، يمكنك معرفة النموذج والمزوّد اللذين خدما كل طلب، وعدد الرموز (tokens) التي استهلكها، وكلفته في [AI Gateway Logs](https://vercel.com/docs/ai-gateway/observability-and-spend/logs).
+
+> **تحذير:** لا تنشر نقطة نهاية عامة غير مصادَق عليها أمام نموذج مدفوع. قبل إتاحة معالج المسار هذا للمستخدمين، أضف [المصادقة](/docs/app/guides/authentication) و[تحديد معدل الطلبات](/docs/app/guides/backend-for-frontend#rate-limiting) للتحكم في من يستطيع استدعاءه وكم مرة.
+
+## تجربة نموذج آخر
+
+مع AI Gateway، يمكنك مقارنة الاستجابات للموجّه نفسه بتغيير `model` إلى `'google/gemini-3.5-flash'` وإعادة الطلب. تبقى نقطة النهاية وSDK وبيانات الاعتماد كما هي. ويمكنك أيضًا استخدام معرّفات نماذج مختلفة لمهام مختلفة في التطبيق نفسه. تحقق من الميزات التي يدعمها كل نموذج في [فهرس النماذج](https://vercel.com/ai-gateway/models).
+
+## إضافة نموذج احتياطي
+
+إذا كان ينبغي أن ينتقل الطلب إلى نموذج آخر عندما يكون النموذج الأساسي غير متاح، فاسرد النماذج الاحتياطية في `providerOptions.gateway.models`. اختر نماذج احتياطية تدعم الميزات التي يستخدمها طلبك، مثل استدعاءات الأدوات أو المخرجات المهيكلة.
+
+```ts filename="app/api/generate/route.ts"
+const result = streamText({
+  model: 'anthropic/claude-sonnet-5',
+  prompt,
+  providerOptions: {
+    gateway: {
+      models: ['google/gemini-3.5-flash'],
+    },
+  },
+})
+```
+
+يجرّب AI Gateway النموذج الأساسي أولًا، ثم يجرّب كل نموذج احتياطي بالترتيب إذا فشل النموذج الأساسي. راجع [النماذج الاحتياطية](https://vercel.com/docs/ai-gateway/models-and-providers/model-fallbacks).
+
+## الخطوات التالية
+
+- **ابنِ واجهة دردشة.** استخدم بثّ رسائل واجهة المستخدم في AI SDK والخطّاف `useChat` لإدارة سجل المحادثة والتعامل مع الأجزاء مثل استدعاءات الأدوات. راجع [دليل AI SDK لـApp Router](https://ai-sdk.dev/docs/getting-started/nextjs-app-router) أو [قالب Next.js Chatbot](https://github.com/vercel/chatbot).
+- **استكشف AI SDK.** تعرّف على المخرجات المهيكلة واستدعاء الأدوات والوكلاء (agents) في [توثيق AI SDK](https://ai-sdk.dev/docs/introduction).
+- **اربط SDK قائمًا.** يدعم AI Gateway أيضًا حزم SDK المتوافقة للمزوّدين عبر نقاط نهاية API الخاصة به. راجع [حزم SDK وواجهات API المدعومة](https://vercel.com/docs/ai-gateway/sdks-and-apis).

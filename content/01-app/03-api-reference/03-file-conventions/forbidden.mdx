@@ -1,0 +1,54 @@
+---
+title: forbidden.js
+description: مرجع API لملف forbidden.js الخاص.
+related:
+  links:
+    - app/api-reference/functions/forbidden
+version: experimental
+---
+
+يعرض ملف **forbidden** واجهة المستخدم عند استدعاء الدالة [`forbidden`](/docs/app/api-reference/functions/forbidden).
+
+قبل بدء البثّ، يُرجع Next.js رمز الحالة `403`. وبعد بدء البثّ يبقى رمز الحالة `200` وتُصيَّر واجهة forbidden ضمن الاستجابة. يحقن Next.js الوسم `<meta name="robots" content="noindex" />` في الحالتين. راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes) للتفاصيل.
+
+```tsx filename="app/forbidden.tsx" switcher
+import Link from 'next/link'
+
+export default function Forbidden() {
+  return (
+    <div>
+      <h2>Forbidden</h2>
+      <p>You are not authorized to access this resource.</p>
+      <Link href="/">Return Home</Link>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/forbidden.jsx" switcher
+import Link from 'next/link'
+
+export default function Forbidden() {
+  return (
+    <div>
+      <h2>Forbidden</h2>
+      <p>You are not authorized to access this resource.</p>
+      <Link href="/">Return Home</Link>
+    </div>
+  )
+}
+```
+
+## المرجع
+
+### الخصائص
+
+لا تقبل مكوّنات `forbidden.js` أي خصائص (props).
+
+> **معلومة مفيدة**: يرسل Next.js كل ملف `forbidden.js` مع كل مسار (route) تحت مقطعه، حتى عندما لا يُستدعى `forbidden()` أبدًا، ويحمّل مكوّنات العميل (Client Components) التي يستوردها في تلك الصفحات. فضّل استخدام مكوّنات الخادم (Server Components) و[`<Link>`](/docs/app/api-reference/components/link) هناك بدلًا من واجهة المستخدم التفاعلية.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                  |
+| --------- | -------------------------- |
+| `v15.1.0` | تم تقديم `forbidden.js`.   |

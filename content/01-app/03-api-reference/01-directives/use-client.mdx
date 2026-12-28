@@ -1,0 +1,123 @@
+---
+title: use client
+description: تعرّف على كيفية استخدام التوجيه (directive) use client لتصيير مكوّن على جهة العميل.
+---
+
+يعلن التوجيه (directive) `'use client'` عن نقطة دخول للمكوّنات (components) التي تُصيَّر على **جهة العميل**، وينبغي استخدامه عند إنشاء واجهات مستخدم (UI) تفاعلية تتطلب إمكانات JavaScript على جهة العميل، مثل إدارة الحالة (state) ومعالجة الأحداث والوصول إلى واجهات المتصفح البرمجية (browser APIs). وهذه ميزة في React.
+
+> **معلومة مفيدة**:
+>
+> لا تحتاج إلى إضافة التوجيه `'use client'` إلى كل ملف يحتوي على مكوّنات العميل (Client Components). يكفي أن تضيفه إلى الملفات التي تريد تصيير مكوّناتها مباشرةً داخل مكوّنات الخادم (Server Components). يحدد التوجيه `'use client'` [الحدّ بين الخادم والعميل](/docs/app/guides/server-and-client-boundary)، وتعمل المكوّنات المُصدَّرة من هذا الملف كنقاط دخول إلى العميل.
+
+## الاستخدام
+
+للإعلان عن نقطة دخول لمكوّنات العميل، أضف التوجيه `'use client'` **في أعلى الملف**، قبل أي عبارات استيراد. يسري التوجيه على الوحدة بأكملها، ولا يمكن وضعه داخل مكوّن أو دالة:
+
+```tsx filename="app/components/counter.tsx" highlight={1} switcher
+'use client'
+
+import { useState } from 'react'
+
+export default function Counter() {
+  const [count, setCount] = useState(0)
+
+  return (
+    <div>
+      <p>Count: {count}</p>
+      <button onClick={() => setCount(count + 1)}>Increment</button>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/components/counter.js" highlight={1} switcher
+'use client'
+
+import { useState } from 'react'
+
+export default function Counter() {
+  const [count, setCount] = useState(0)
+
+  return (
+    <div>
+      <p>Count: {count}</p>
+      <button onClick={() => setCount(count + 1)}>Increment</button>
+    </div>
+  )
+}
+```
+
+عند استخدام التوجيه `'use client'`، يجب أن تكون خصائص (props) مكوّنات العميل [قابلة للتسلسل](https://react.dev/reference/rsc/use-client#serializable-types). ويعني ذلك أن الخصائص يجب أن تكون بصيغة يستطيع React تسلسلها عند إرسال البيانات من الخادم إلى العميل.
+
+```tsx filename="app/components/counter.tsx" highlight={4} switcher
+'use client'
+
+export default function Counter({
+  onClick /* ❌ Function is not serializable */,
+}) {
+  return (
+    <div>
+      <button onClick={onClick}>Increment</button>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/components/counter.js" highlight={4} switcher
+'use client'
+
+export default function Counter({
+  onClick /* ❌ Function is not serializable */,
+}) {
+  return (
+    <div>
+      <button onClick={onClick}>Increment</button>
+    </div>
+  )
+}
+```
+
+## تضمين مكوّنات العميل داخل مكوّنات الخادم
+
+يتيح لك الجمع بين مكوّنات الخادم ومكوّنات العميل بناء تطبيقات عالية الأداء وتفاعلية في آن واحد:
+
+1. **مكوّنات الخادم**: استخدمها للمحتوى الثابت وجلب البيانات والعناصر الملائمة لمحركات البحث (SEO).
+2. **مكوّنات العميل**: استخدمها للعناصر التفاعلية التي تحتاج إلى الحالة أو التأثيرات (effects) أو واجهات المتصفح البرمجية.
+3. **تركيب المكوّنات**: ضمّن مكوّنات العميل داخل مكوّنات الخادم عند الحاجة، للفصل الواضح بين منطق الخادم ومنطق العميل.
+
+في المثال التالي:
+
+- `Header` هو مكوّن خادم يتولى المحتوى الثابت.
+- `Counter` هو مكوّن عميل يتيح التفاعل داخل الصفحة.
+
+```tsx filename="app/page.tsx" highlight={2,8} switcher
+import Header from './header'
+import Counter from './counter' // This is a Client Component
+
+export default function Page() {
+  return (
+    <div>
+      <Header />
+      <Counter />
+    </div>
+  )
+}
+```
+
+```jsx filename="app/page.js" highlight={2,8} switcher
+import Header from './header'
+import Counter from './counter' // This is a Client Component
+
+export default function Page() {
+  return (
+    <div>
+      <Header />
+      <Counter />
+    </div>
+  )
+}
+```
+
+## المرجع
+
+راجع [توثيق React](https://react.dev/reference/rsc/use-client) لمزيد من المعلومات عن `'use client'`.

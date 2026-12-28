@@ -1,0 +1,437 @@
+---
+title: كيف تشغّل المهام الخلفية والمهام طويلة التشغيل
+nav_title: المهام الخلفية
+description: تعرّف على متى تستخدم `after` للعمل غير المضمون (best-effort)، وكيف تستخدم Workflow SDK للمهام الخلفية المتينة (durable) والمهام طويلة التشغيل في Next.js.
+related:
+  title: مرجع API
+  description: اعرف المزيد عن واجهات API المستخدمة في هذا الدليل.
+  links:
+    - app/api-reference/functions/after
+    - app/api-reference/file-conventions/route-segment-config/maxDuration
+---
+
+بعض الأعمال لا ينبغي أن تجعل المستخدم ينتظر: تسجيل التحليلات، وإرسال رسائل البريد الإلكتروني، ومعالجة الملفات المرفوعة، واستدعاء نماذج الذكاء الاصطناعي، أو مزامنة البيانات مع خدمة أخرى. يوفّر لك Next.js طريقتين لتشغيل هذا العمل خارج الطلب:
+
+- يشغّل [`after`](/docs/app/api-reference/functions/after) دالة رد نداء (callback) بعد إرسال الاستجابة، ضمن الطلب نفسه.
+- يشغّل [Workflow SDK](https://workflow-sdk.dev) المهام الخلفية في قائمة انتظار، ويعيد محاولة الخطوات الفاشلة، ويحفظ التقدّم بحيث تنتهي المهمة حتى مع حدوث أعطال وعمليات نشر.
+
+يوضح هذا الدليل متى تستخدم كل طريقة، وكيف تُعدّ Workflow SDK في تطبيق Next.js.
+
+للاطلاع على تطبيق كامل يبثّ تقدّم سير العمل إلى الصفحة، راجع [مثال Workflow](https://github.com/vercel/next.js/tree/canary/examples/workflow).
+
+## اختيار النهج
+
+|                             | `after`                                                                                                      | Workflow SDK                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| **أين يعمل**                | ضمن الطلب نفسه، بعد إرسال الاستجابة                                                                          | في قائمة انتظار، خارج الطلب الذي بدأه                                  |
+| **المدة القصوى للتشغيل**    | حتى [`maxDuration`](/docs/app/api-reference/file-conventions/route-segment-config/maxDuration) الخاصة بالمسار | دقائق أو أيام أو شهور، مقسّمة إلى خطوات                                |
+| **عند حدوث فشل**            | تفشل دالة رد النداء ويضيع العمل                                                                              | تُعاد محاولة الخطوة الفاشلة، ولا تُكرَّر الخطوات المكتملة              |
+| **الأعطال وعمليات النشر**   | يضيع العمل الذي لم ينتهِ                                                                                     | تستأنف المهمة من آخر خطوة مكتملة                                       |
+| **إمكانية المتابعة**        | سجلاتك الخاصة                                                                                                | يُسجَّل كل تشغيل وخطوة وإعادة محاولة ويمكن فحصه                        |
+| **استخدمه من أجل**          | التسجيل والتحليلات وغيرها من الآثار الجانبية غير المضمونة (best-effort)                                         | رسائل البريد الإلكتروني والمدفوعات ومعالجة البيانات ووكلاء الذكاء الاصطناعي والعمليات متعددة الخطوات |
+
+قاعدة عامة جيدة: إذا كان ضياع العمل يُعد خللًا، فاستخدم سير عمل (workflow).
+
+## العمل غير المضمون (best-effort) مع `after`
+
+استخدم [`after`](/docs/app/api-reference/functions/after) للآثار الجانبية الصغيرة التي لا ينبغي أن تؤخر الاستجابة:
+
+```ts filename="app/api/posts/route.ts" switcher
+import { after } from 'next/server'
+import { db } from '@/lib/db'
+import { logEvent } from '@/lib/analytics'
+
+export async function POST(request: Request) {
+  const post = await db.post.create({ data: await request.json() })
+
+  after(async () => {
+    await logEvent('post_created', { postId: post.id })
+  })
+
+  return Response.json(post)
+}
+```
+
+```js filename="app/api/posts/route.js" switcher
+import { after } from 'next/server'
+import { db } from '@/lib/db'
+import { logEvent } from '@/lib/analytics'
+
+export async function POST(request) {
+  const post = await db.post.create({ data: await request.json() })
+
+  after(async () => {
+    await logEvent('post_created', { postId: post.id })
+  })
+
+  return Response.json(post)
+}
+```
+
+لا يضمن `after` إتمام العمل (best-effort). تعمل دالة رد النداء في العملية نفسها التي يعمل فيها الطلب، ولا تُعاد محاولتها ولا تُحفظ في أي مكان. ويضيع العمل عندما:
+
+- ترمي دالة رد النداء خطأً.
+- يبلغ الطلب [`maxDuration`](/docs/app/api-reference/file-conventions/route-segment-config/maxDuration) الخاصة به.
+- ينهار الخادم أو النسخة العاملة بلا خادم (serverless)، أو تُوقَف عند تقليص الموارد، أو يحلّ محلها نشر جديد.
+
+## العمل المتين (durable) مع Workflow SDK
+
+[Workflow SDK](https://workflow-sdk.dev) مكتبة مفتوحة المصدر للمهام الخلفية المتينة. تكتب المهمة كدالة async عادية وتميّزها بتوجيهين (directives):
+
+- `'use workflow'` يميّز الدالة التي تنسّق المهمة.
+- `'use step'` يميّز كل وحدة عمل. تعمل الخطوات مع وصول كامل إلى Node.js، وتُحفظ نتائجها فور اكتمالها.
+
+عندما تفشل خطوة، يعيد Workflow SDK محاولتها. وعندما تتوقف العملية، تستأنف المهمة من آخر خطوة مكتملة بدلًا من البدء من جديد.
+
+### الخطوة 1: تثبيت Workflow SDK
+
+ثبّت الحزمة `workflow`:
+
+```bash package="pnpm"
+pnpm add workflow
+```
+
+```bash package="npm"
+npm install workflow
+```
+
+```bash package="yarn"
+yarn add workflow
+```
+
+```bash package="bun"
+bun add workflow
+```
+
+ثم غلّف إعدادات Next.js لديك بـ`withWorkflow`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+import { withWorkflow } from 'workflow/next'
+
+const nextConfig: NextConfig = {
+  // Your Next.js config
+}
+
+export default withWorkflow(nextConfig)
+```
+
+```js filename="next.config.js" switcher
+const { withWorkflow } = require('workflow/next')
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Your Next.js config
+}
+
+module.exports = withWorkflow(nextConfig)
+```
+
+تصرّف `withWorkflow` سير العمل لديك (compile) وتضيف المسارات التي تشغّله تحت `/.well-known/workflow/`. وإذا كان في تطبيقك [Proxy](/docs/app/api-reference/file-conventions/proxy)، فاستثنِ هذه المسارات من matcher الخاص به:
+
+```ts filename="proxy.ts"
+export const config = {
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|.well-known/workflow/).*)',
+  ],
+}
+```
+
+> **معلومة مفيدة**: تعالج `withWorkflow` التوجيهين `"use workflow"` و`"use step"` وقت البناء، ويعمل الناتج كأي معالج مسار (Route Handler) آخر. لذلك يمكنك نشر تطبيقك في أي مكان يعمل فيه Next.js. راجع [النشر](#deploying) لمعرفة أين يخزّن Workflow SDK عمليات التشغيل على كل منصة.
+
+### الخطوة 2: كتابة سير عمل
+
+أنشئ سير عمل يسجّل مستخدمًا ويرسل رسالة ترحيب بالبريد الإلكتروني، ثم يرسل رسالة متابعة بعد ثلاثة أيام:
+
+```ts filename="workflows/onboarding.ts" switcher
+import { sleep } from 'workflow'
+import { db } from '@/lib/db'
+import { sendEmail } from '@/lib/email'
+
+export async function onboardUser(email: string) {
+  'use workflow'
+
+  const user = await createUser(email)
+  await sendWelcomeEmail(user.email)
+
+  // Pauses the workflow without using any compute
+  await sleep('3d')
+
+  await sendFollowUpEmail(user.email)
+
+  return { userId: user.id }
+}
+
+async function createUser(email: string) {
+  'use step'
+  // Upsert, so a retry after a lost result reuses the same user
+  return db.user.upsert({
+    where: { email },
+    create: { email },
+    update: {},
+  })
+}
+
+async function sendWelcomeEmail(email: string) {
+  'use step'
+  // If the email provider fails, this step is retried
+  await sendEmail({ to: email, template: 'welcome' })
+}
+
+async function sendFollowUpEmail(email: string) {
+  'use step'
+  await sendEmail({ to: email, template: 'follow-up' })
+}
+```
+
+```js filename="workflows/onboarding.js" switcher
+import { sleep } from 'workflow'
+import { db } from '@/lib/db'
+import { sendEmail } from '@/lib/email'
+
+export async function onboardUser(email) {
+  'use workflow'
+
+  const user = await createUser(email)
+  await sendWelcomeEmail(user.email)
+
+  // Pauses the workflow without using any compute
+  await sleep('3d')
+
+  await sendFollowUpEmail(user.email)
+
+  return { userId: user.id }
+}
+
+async function createUser(email) {
+  'use step'
+  // Upsert, so a retry after a lost result reuses the same user
+  return db.user.upsert({
+    where: { email },
+    create: { email },
+    update: {},
+  })
+}
+
+async function sendWelcomeEmail(email) {
+  'use step'
+  // If the email provider fails, this step is retried
+  await sendEmail({ to: email, template: 'welcome' })
+}
+
+async function sendFollowUpEmail(email) {
+  'use step'
+  await sendEmail({ to: email, template: 'follow-up' })
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - تعمل دالة سير العمل في آلة Node.js افتراضية حتمية (deterministic VM) داخل تطبيقك، وليس على جهاز منفصل، ويُعاد تشغيلها (replay) لاستعادة حالتها. أبقِ الآثار الجانبية مثل استدعاءات قاعدة البيانات وطلبات الشبكة داخل الخطوات. راجع [سير العمل والخطوات](https://workflow-sdk.dev/docs/how-it-works/understanding-directives#workflows-and-steps-primer).
+> - تعمل كل خطوة ضمن استدعاء دالة واحد، لذلك قسّم العمل الذي يستغرق أكثر من الحد الأقصى لمدة تشغيل الدالة في منصتك إلى عدة خطوات.
+> - تُحفظ وسائط سير العمل ونتائج الخطوات، لذلك يجب أن تكون قابلة للتحويل إلى صيغة متسلسلة (serializable).
+> - قد تعمل الخطوة أكثر من مرة، مثلًا عندما تفشل بعد الكتابة في قاعدة البيانات وقبل حفظ نتيجتها. اكتب الخطوات بحيث يكون تشغيلها مرة أخرى آمنًا. راجع [Idempotency](https://workflow-sdk.dev/docs/foundations/idempotency).
+> - لمنع إعادة محاولة خطوة ما، ارمِ [`FatalError`](https://workflow-sdk.dev/docs/foundations/errors-and-retries).
+
+### الخطوة 3: بدء سير العمل
+
+استدعِ `start` من [معالج مسار](/docs/app/api-reference/file-conventions/route) أو من [دالة خادم (Server Function)](/docs/app/getting-started/mutating-data). تضيف المهمة إلى قائمة الانتظار وتعود فورًا دون انتظار انتهاء سير العمل:
+
+```ts filename="app/api/signup/route.ts" switcher
+import { start } from 'workflow/api'
+import { onboardUser } from '@/workflows/onboarding'
+
+export async function POST(request: Request) {
+  const { email } = await request.json()
+  const run = await start(onboardUser, [email])
+
+  return Response.json({ runId: run.runId })
+}
+```
+
+```js filename="app/api/signup/route.js" switcher
+import { start } from 'workflow/api'
+import { onboardUser } from '@/workflows/onboarding'
+
+export async function POST(request) {
+  const { email } = await request.json()
+  const run = await start(onboardUser, [email])
+
+  return Response.json({ runId: run.runId })
+}
+```
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { start } from 'workflow/api'
+import { onboardUser } from '@/workflows/onboarding'
+
+export async function signUp(formData: FormData) {
+  const email = formData.get('email') as string
+  await start(onboardUser, [email])
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { start } from 'workflow/api'
+import { onboardUser } from '@/workflows/onboarding'
+
+export async function signUp(formData) {
+  const email = formData.get('email')
+  await start(onboardUser, [email])
+}
+```
+
+### الخطوة 4: التحقق من حالة التشغيل
+
+استخدم `runId` الذي تُرجعه `start` للبحث عن تشغيل باستخدام `getRun`. مثلًا، معالج مسار يمكن للصفحة استطلاعه (polling):
+
+```ts filename="app/api/runs/[runId]/route.ts" switcher
+import { getRun } from 'workflow/api'
+
+export async function GET(
+  request: Request,
+  { params }: RouteContext<'/api/runs/[runId]'>
+) {
+  const { runId } = await params
+  const run = getRun(runId)
+
+  if (!(await run.exists)) {
+    return Response.json({ error: 'Run not found' }, { status: 404 })
+  }
+
+  return Response.json({ status: await run.status })
+}
+```
+
+```js filename="app/api/runs/[runId]/route.js" switcher
+import { getRun } from 'workflow/api'
+
+export async function GET(request, { params }) {
+  const { runId } = await params
+  const run = getRun(runId)
+
+  if (!(await run.exists)) {
+    return Response.json({ error: 'Run not found' }, { status: 404 })
+  }
+
+  return Response.json({ status: await run.status })
+}
+```
+
+لإرسال التقدّم إلى واجهة المستخدم أثناء تشغيل سير العمل، اكتب في تدفق (stream) التشغيل من إحدى الخطوات واقرأه باستخدام `run.getReadable()`. راجع [البثّ](https://workflow-sdk.dev/docs/foundations/streaming).
+
+### الخطوة 5: انتظار حدث
+
+يمكن لسير العمل أن يتوقف مؤقتًا حتى يحدث شيء خارجه، مثل موافقة أو webhook. أنشئ خطّافًا (hook) برمز يمكنك إعادة بنائه لاحقًا، وانتظره بـ`await`:
+
+```ts filename="workflows/refund.ts" switcher
+import { createHook } from 'workflow'
+import { refundOrder } from '@/lib/payments'
+
+export async function refundRequest(orderId: string) {
+  'use workflow'
+
+  const hook = createHook<{ approved: boolean }>({
+    token: `refund:${orderId}`,
+  })
+
+  // Pauses until the hook is resumed, without using any compute
+  const { approved } = await hook
+
+  if (approved) {
+    await issueRefund(orderId)
+  }
+}
+
+async function issueRefund(orderId: string) {
+  'use step'
+  await refundOrder(orderId)
+}
+```
+
+```js filename="workflows/refund.js" switcher
+import { createHook } from 'workflow'
+import { refundOrder } from '@/lib/payments'
+
+export async function refundRequest(orderId) {
+  'use workflow'
+
+  const hook = createHook({
+    token: `refund:${orderId}`,
+  })
+
+  // Pauses until the hook is resumed, without using any compute
+  const { approved } = await hook
+
+  if (approved) {
+    await issueRefund(orderId)
+  }
+}
+
+async function issueRefund(orderId) {
+  'use step'
+  await refundOrder(orderId)
+}
+```
+
+استأنف سير العمل من دالة خادم باستخدام `resumeHook`. يحدّد الرمز التشغيل، لكنه لا يثبت أن المستدعي مفوَّض، لذلك تحقق من المستخدم أولًا:
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { resumeHook } from 'workflow/api'
+import { verifyAdmin } from '@/lib/auth'
+
+export async function reviewRefund(orderId: string, approved: boolean) {
+  await verifyAdmin()
+  await resumeHook(`refund:${orderId}`, { approved })
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { resumeHook } from 'workflow/api'
+import { verifyAdmin } from '@/lib/auth'
+
+export async function reviewRefund(orderId, approved) {
+  await verifyAdmin()
+  await resumeHook(`refund:${orderId}`, { approved })
+}
+```
+
+ولاستقبال طلب HTTP من خدمة أخرى بدلًا من ذلك، استخدم [webhook](https://workflow-sdk.dev/docs/foundations/hooks#understanding-webhooks).
+
+## فحص عمليات التشغيل
+
+يسجّل Workflow SDK كل تشغيل وخطوة وإعادة محاولة وسكون (sleep). أثناء التطوير، شغّل `next dev` وافتح لوحة التحكم المحلية:
+
+```bash filename="Terminal"
+npx workflow web
+```
+
+عند النشر على Vercel، تظهر عمليات التشغيل في لوحة تحكم مشروعك. وقد يوفّر مزوّد الاستضافة لديك لوحة تحكم مخصصة لسير العمل.
+
+## النشر
+
+يخزّن Workflow SDK عمليات التشغيل ويضع المهام في قائمة الانتظار في واجهة خلفية قابلة للاستبدال تسمى World. والـWorld منفصل عن [محوّل النشر (deployment adapter)](/docs/app/getting-started/deploying#adapters): فالمحوّل ينشر مسارات سير العمل كأي معالج مسار آخر، بينما يخزّن الـWorld عمليات التشغيل ويستدعي تلك المسارات عند وضع عمل في قائمة الانتظار.
+
+- **Vercel**: لا حاجة إلى أي إعداد. يعمل سير العمل على [Vercel Workflow](https://vercel.com/docs/workflows).
+- **خادم Node.js أو حاوية Docker**: عند [الاستضافة الذاتية](/docs/app/guides/self-hosting)، استخدم [Postgres World](https://workflow-sdk.dev/worlds/postgres). يحتاج العامل (worker) فيه إلى عملية طويلة التشغيل، تبدؤها من [`instrumentation.ts`](/docs/app/guides/instrumentation). ومسار تنفيذ سير العمل فيه غير مصادَق عليه افتراضيًا، لذلك [قيّد الوصول عند نقطة الدخول (ingress) أو الوكيل العكسي](https://workflow-sdk.dev/worlds/postgres#security) قبل إتاحة التطبيق للعامة.
+- **المنصات بلا خادم (serverless)**: استخدم World تستدعي قائمة الانتظار فيه تطبيقك عبر HTTP. راجع [Worlds](https://workflow-sdk.dev/worlds).
+
+اختر World باستخدام متغير البيئة `WORKFLOW_TARGET_WORLD`. خارج Vercel، يستخدم Workflow SDK الـWorld المحلي ما لم تحدد غيره. يحتفظ الـWorld المحلي بعمليات التشغيل في نظام ملفات الخادم، وهو مخصص للتطوير.
+
+## الخطوات التالية
+
+يغطي هذا الدليل الأساسيات. للاطلاع على تطبيق كامل، راجع [مثال Workflow](https://github.com/vercel/next.js/tree/canary/examples/workflow). ولمعرفة المزيد، راجع [توثيق Workflow SDK](https://workflow-sdk.dev/docs):
+
+- [سير العمل والخطوات](https://workflow-sdk.dev/docs/foundations/workflows-and-steps)
+- [الأخطاء وإعادة المحاولة](https://workflow-sdk.dev/docs/foundations/errors-and-retries)
+- [الخطّافات (Hooks) وwebhooks](https://workflow-sdk.dev/docs/foundations/hooks)
+- [Idempotency](https://workflow-sdk.dev/docs/foundations/idempotency)
+- [خيارات `withWorkflow`](https://workflow-sdk.dev/docs/api-reference/workflow-next/with-workflow)، بما فيها `basePath` وبادئات المسارات

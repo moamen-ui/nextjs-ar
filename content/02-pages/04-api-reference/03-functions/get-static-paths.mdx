@@ -1,0 +1,259 @@
+---
+title: getStaticPaths
+description: مرجع API للدالة `getStaticPaths`. تعرّف على كيفية جلب البيانات وتوليد صفحات ثابتة باستخدام `getStaticPaths`.
+---
+
+عند تصدير دالة اسمها `getStaticPaths` من صفحة تستخدم [المسارات الديناميكية (Dynamic Routes)](/docs/pages/building-your-application/routing/dynamic-routes)، يعرض Next.js مسبقًا بشكل ثابت (prerender) جميع المسارات المحددة في `getStaticPaths`.
+
+```tsx filename="pages/repo/[name].tsx" switcher
+import type {
+  InferGetStaticPropsType,
+  GetStaticProps,
+  GetStaticPaths,
+} from 'next'
+
+type Repo = {
+  name: string
+  stargazers_count: number
+}
+
+export const getStaticPaths = (async () => {
+  return {
+    paths: [
+      {
+        params: {
+          name: 'next.js',
+        },
+      }, // See the "paths" section below
+    ],
+    fallback: true, // false or "blocking"
+  }
+}) satisfies GetStaticPaths
+
+export const getStaticProps = (async (context) => {
+  const res = await fetch('https://api.github.com/repos/vercel/next.js')
+  const repo = await res.json()
+  return { props: { repo } }
+}) satisfies GetStaticProps<{
+  repo: Repo
+}>
+
+export default function Page({
+  repo,
+}: InferGetStaticPropsType<typeof getStaticProps>) {
+  return repo.stargazers_count
+}
+```
+
+```jsx filename="pages/repo/[name].js" switcher
+export async function getStaticPaths() {
+  return {
+    paths: [
+      {
+        params: {
+          name: 'next.js',
+        },
+      }, // See the "paths" section below
+    ],
+    fallback: true, // false or "blocking"
+  }
+}
+
+export async function getStaticProps() {
+  const res = await fetch('https://api.github.com/repos/vercel/next.js')
+  const repo = await res.json()
+  return { props: { repo } }
+}
+
+export default function Page({ repo }) {
+  return repo.stargazers_count
+}
+```
+
+## القيم التي يُرجعها getStaticPaths
+
+يجب أن تُرجع الدالة `getStaticPaths` كائنًا يحتوي على الخصائص **المطلوبة** التالية:
+
+### `paths`
+
+يحدد المفتاح `paths` المسارات التي ستُعرض مسبقًا. فعلى سبيل المثال، افترض أن لديك صفحة تستخدم [المسارات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes) باسم `pages/posts/[id].js`. إذا صدّرت `getStaticPaths` من هذه الصفحة وأرجعت ما يلي لـ `paths`:
+
+```js
+return {
+  paths: [
+    { params: { id: '1' }},
+    {
+      params: { id: '2' },
+      // with i18n configured the locale for the path can be returned as well
+      locale: "en",
+    },
+  ],
+  fallback: ...
+}
+```
+
+فسيولّد Next.js بشكل ثابت المسارين `/posts/1` و`/posts/2` أثناء `next build` باستخدام مكوّن الصفحة في `pages/posts/[id].js`.
+
+يجب أن تطابق قيمة كل كائن `params` المعاملات المستخدمة في اسم الصفحة:
+
+- إذا كان اسم الصفحة `pages/posts/[postId]/[commentId]`، فيجب أن تحتوي `params` على `postId` و`commentId`.
+- إذا كان اسم الصفحة يستخدم [المسارات الشاملة (catch-all routes)](/docs/pages/building-your-application/routing/dynamic-routes#catch-all-segments) مثل `pages/[...slug]`، فيجب أن تحتوي `params` على `slug` (وهي مصفوفة). وإذا كانت هذه المصفوفة `['hello', 'world']`، فسيولّد Next.js الصفحة `/hello/world` بشكل ثابت.
+- إذا كانت الصفحة تستخدم [مسارًا شاملًا اختياريًا (optional catch-all route)](/docs/pages/building-your-application/routing/dynamic-routes#optional-catch-all-segments)، فاستخدم `null` أو `[]` أو `undefined` أو `false` لتصيير المسار الأقرب إلى الجذر. فعلى سبيل المثال، إذا قدّمت `slug: false` للصفحة `pages/[[...slug]]`، فسيولّد Next.js الصفحة `/` بشكل ثابت.
+
+سلاسل `params` **حساسة لحالة الأحرف**، ويُفضَّل توحيد صيغتها (normalize) لضمان توليد المسارات بشكل صحيح. فعلى سبيل المثال، إذا أُرجعت القيمة `WoRLD` لمعامل ما، فلن تتطابق إلا إذا كان المسار الذي زاره المستخدم فعلًا هو `WoRLD`، وليس `world` ولا `World`.
+
+وبمعزل عن الكائن `params`، يمكن إرجاع حقل `locale` عند [إعداد i18n](/docs/pages/guides/internationalization)، وهو يضبط اللغة المحلية (locale) للمسار الذي يجري توليده.
+
+### `fallback: false`
+
+إذا كانت قيمة `fallback` هي `false`، فإن أي مسارات لا يُرجعها `getStaticPaths` ستؤدي إلى **صفحة 404**.
+
+عند تشغيل `next build`، يتحقق Next.js مما إذا كان `getStaticPaths` قد أرجع `fallback: false`، وعندئذٍ يبني **فقط** المسارات التي أرجعها `getStaticPaths`. هذا الخيار مفيد إذا كان لديك عدد قليل من المسارات المطلوب إنشاؤها، أو إذا كانت بيانات الصفحات الجديدة لا تُضاف كثيرًا. وإذا وجدت أنك بحاجة إلى إضافة مسارات أخرى وكانت قيمة `fallback` هي `false`، فسيلزمك تشغيل `next build` مرة أخرى لكي تُولَّد المسارات الجديدة.
+
+يعرض المثال التالي مسبقًا تدوينة واحدة لكل صفحة تسمى `pages/posts/[id].js`. تُجلب قائمة التدوينات من نظام إدارة محتوى (CMS) ويُرجعها `getStaticPaths`. ثم تجلب كل صفحة بيانات التدوينة من نظام إدارة المحتوى باستخدام [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props).
+
+```jsx filename="pages/posts/[id].js"
+function Post({ post }) {
+  // Render post...
+}
+
+// This function gets called at build time
+export async function getStaticPaths() {
+  // Call an external API endpoint to get posts
+  const res = await fetch('https://.../posts')
+  const posts = await res.json()
+
+  // Get the paths we want to prerender based on posts
+  const paths = posts.map((post) => ({
+    params: { id: post.id },
+  }))
+
+  // We'll prerender only these paths at build time.
+  // { fallback: false } means other routes should 404.
+  return { paths, fallback: false }
+}
+
+// This also gets called at build time
+export async function getStaticProps({ params }) {
+  // params contains the post `id`.
+  // If the route is like /posts/1, then params.id is 1
+  const res = await fetch(`https://.../posts/${params.id}`)
+  const post = await res.json()
+
+  // Pass post data to the page via props
+  return { props: { post } }
+}
+
+export default Post
+```
+
+### `fallback: true`
+
+<details>
+  <summary>أمثلة</summary>
+
+- [التوليد الثابت لعدد كبير من الصفحات](https://react-tweet.vercel.app/)
+
+</details>
+
+إذا كانت قيمة `fallback` هي `true`، فإن سلوك `getStaticProps` يتغير بالطرق التالية:
+
+- المسارات التي يُرجعها `getStaticPaths` ستُصيَّر إلى `HTML` وقت البناء بواسطة `getStaticProps`.
+- المسارات التي لم تُولَّد وقت البناء **لن** تؤدي إلى صفحة 404. وبدلًا من ذلك، سيقدّم Next.js نسخة [«بديلة» (fallback)](#fallback-pages) من الصفحة عند أول طلب لمثل هذا المسار. أما برامج الزحف على الويب، مثل Google، فلن تُقدَّم لها نسخة بديلة، بل سيتصرف المسار كما في [`fallback: 'blocking'`](#fallback-blocking).
+- عند الانتقال إلى صفحة قيمة `fallback` فيها `true` عبر `next/link` أو `next/router` (من جهة العميل)، فلن يقدّم Next.js نسخة بديلة، بل ستتصرف الصفحة كما في [`fallback: 'blocking'`](#fallback-blocking).
+- في الخلفية، سيولّد Next.js بشكل ثابت `HTML` و`JSON` للمسار المطلوب. ويشمل ذلك تشغيل `getStaticProps`.
+- عند الانتهاء، يتلقى المتصفح `JSON` الخاص بالمسار المولَّد. وسيُستخدم لتصيير الصفحة تلقائيًا بالخصائص المطلوبة. ومن منظور المستخدم، ستُستبدل الصفحة البديلة بالصفحة الكاملة.
+- في الوقت نفسه، يضيف Next.js هذا المسار إلى قائمة الصفحات المعروضة مسبقًا. وستُقدَّم الصفحة المولَّدة للطلبات اللاحقة إلى المسار نفسه، مثل الصفحات الأخرى المعروضة مسبقًا وقت البناء.
+
+> **معلومة مفيدة**: `fallback: true` غير مدعوم عند استخدام [`output: 'export'`](/docs/pages/guides/static-exports).
+
+#### متى يكون `fallback: true` مفيدًا؟
+
+يفيد `fallback: true` إذا كان تطبيقك يحتوي على عدد كبير جدًا من الصفحات الثابتة التي تعتمد على البيانات (مثل موقع تجارة إلكترونية كبير جدًا). فإذا أردت عرض جميع صفحات المنتجات مسبقًا، فستستغرق عمليات البناء وقتًا طويلًا جدًا.
+
+وبدلًا من ذلك، يمكنك توليد مجموعة فرعية صغيرة من الصفحات بشكل ثابت واستخدام `fallback: true` لبقية الصفحات. وعندما يطلب شخص ما صفحة لم تُولَّد بعد، سيرى المستخدم الصفحة مع مؤشر تحميل أو مكوّن هيكل مؤقت (skeleton).
+
+وبعد وقت قصير، ينتهي `getStaticProps` وتُصيَّر الصفحة بالبيانات المطلوبة. ومنذ ذلك الحين، سيحصل كل من يطلب الصفحة نفسها على الصفحة المعروضة مسبقًا بشكل ثابت.
+
+وهذا يضمن أن تكون تجربة المستخدمين سريعة دائمًا، مع الحفاظ على سرعة عمليات البناء ومزايا التوليد الثابت (Static Generation).
+
+لا _يحدّث_ `fallback: true` الصفحات المولَّدة، ولهذا الغرض اطّلع على [إعادة التوليد الثابت التدريجي (Incremental Static Regeneration)](/docs/pages/guides/incremental-static-regeneration).
+
+### `fallback: 'blocking'`
+
+إذا كانت قيمة `fallback` هي `'blocking'`، فإن المسارات الجديدة التي لا يُرجعها `getStaticPaths` ستنتظر توليد `HTML`، مثل SSR تمامًا (ومن هنا جاء اسم _blocking_)، ثم تُخزَّن مؤقتًا للطلبات المستقبلية بحيث يحدث ذلك مرة واحدة فقط لكل مسار.
+
+سيتصرف `getStaticProps` على النحو التالي:
+
+- المسارات التي يُرجعها `getStaticPaths` ستُصيَّر إلى `HTML` وقت البناء بواسطة `getStaticProps`.
+- المسارات التي لم تُولَّد وقت البناء **لن** تؤدي إلى صفحة 404. وبدلًا من ذلك، سيصيّر Next.js الصفحة على الخادم (SSR) عند أول طلب ويُرجع `HTML` المولَّد.
+- عند الانتهاء، يتلقى المتصفح `HTML` الخاص بالمسار المولَّد. ومن منظور المستخدم، سينتقل من «المتصفح يطلب الصفحة» إلى «تم تحميل الصفحة كاملة». ولا يوجد وميض لحالة التحميل أو الحالة البديلة.
+- في الوقت نفسه، يضيف Next.js هذا المسار إلى قائمة الصفحات المعروضة مسبقًا. وستُقدَّم الصفحة المولَّدة للطلبات اللاحقة إلى المسار نفسه، مثل الصفحات الأخرى المعروضة مسبقًا وقت البناء.
+
+لا _يحدّث_ `fallback: 'blocking'` الصفحات المولَّدة افتراضيًا. ولتحديث الصفحات المولَّدة، استخدم [إعادة التوليد الثابت التدريجي](/docs/pages/guides/incremental-static-regeneration) بالتزامن مع `fallback: 'blocking'`.
+
+> **معلومة مفيدة**: `fallback: 'blocking'` غير مدعوم عند استخدام [`output: 'export'`](/docs/pages/guides/static-exports).
+
+### الصفحات البديلة (Fallback pages)
+
+في النسخة «البديلة» (fallback) من الصفحة:
+
+- ستكون خصائص الصفحة (props) فارغة.
+- باستخدام [الموجّه](/docs/pages/api-reference/functions/use-router)، يمكنك اكتشاف ما إذا كانت النسخة البديلة قيد التصيير، إذ ستكون قيمة `router.isFallback` هي `true`.
+
+يوضح المثال التالي استخدام `isFallback`:
+
+```jsx filename="pages/posts/[id].js"
+import { useRouter } from 'next/router'
+
+function Post({ post }) {
+  const router = useRouter()
+
+  // If the page is not yet generated, this will be displayed
+  // initially until getStaticProps() finishes running
+  if (router.isFallback) {
+    return <div>Loading...</div>
+  }
+
+  // Render post...
+}
+
+// This function gets called at build time
+export async function getStaticPaths() {
+  return {
+    // Only `/posts/1` and `/posts/2` are generated at build time
+    paths: [{ params: { id: '1' } }, { params: { id: '2' } }],
+    // Enable statically generating additional pages
+    // For example: `/posts/3`
+    fallback: true,
+  }
+}
+
+// This also gets called at build time
+export async function getStaticProps({ params }) {
+  // params contains the post `id`.
+  // If the route is like /posts/1, then params.id is 1
+  const res = await fetch(`https://.../posts/${params.id}`)
+  const post = await res.json()
+
+  // Pass post data to the page via props
+  return {
+    props: { post },
+    // Re-generate the post at most once per second
+    // if a request comes in
+    revalidate: 1,
+  }
+}
+
+export default Post
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                                                                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v13.4.0` | أصبح [App Router](/docs/app/getting-started/fetching-data) مستقرًا الآن مع جلب بيانات مبسّط، بما في ذلك [`generateStaticParams()`](/docs/app/api-reference/functions/generate-static-params)                                      |
+| `v12.2.0` | أصبحت [إعادة التوليد الثابت التدريجي عند الطلب](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate) مستقرة.                                                                              |
+| `v12.1.0` | أُضيفت [إعادة التوليد الثابت التدريجي عند الطلب](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate) (تجريبية Beta).                                                                     |
+| `v9.5.0`  | [إعادة التوليد الثابت التدريجي](/docs/pages/guides/incremental-static-regeneration) المستقرة                                                                                                                                    |
+| `v9.3.0`  | طُرحت `getStaticPaths`.                                                                                                                                                                                                          |

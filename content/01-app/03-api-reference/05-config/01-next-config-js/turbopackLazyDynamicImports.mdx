@@ -1,0 +1,97 @@
+---
+title: turbopackLazyDynamicImports
+description: صرّف الاستيرادات الديناميكية من جهة العميل عند طلبها لأول مرة أثناء التطوير.
+version: experimental
+related:
+  links:
+    - app/api-reference/config/next-config-js/turbopackLazyDynamicImportsSSR
+---
+
+يؤجّل الخيار `experimental.turbopackLazyDynamicImports` تصريف أهداف `import()` الديناميكية من جهة العميل إلى أن يطلبها المتصفح لأول مرة أثناء `next dev`. وهو مفعّل افتراضيًا. لتعطيله، اضبط الخيار على `false`:
+
+```ts filename="next.config.ts" switcher highlight={5}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    turbopackLazyDynamicImports: false,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher highlight={4}
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    turbopackLazyDynamicImports: false,
+  },
+}
+
+module.exports = nextConfig
+```
+
+## كيف يعمل
+
+عند تفعيل `turbopackLazyDynamicImports`، ينتظر Turbopack ولا يصرّف هدف `import()` الديناميكي من جهة العميل حتى يطلب المتصفح الجزء (chunk) الخاص به. وتبقى الشيفرة التي لا يستوردها التطبيق أبدًا غير مصرَّفة طوال جلسة التطوير.
+
+على سبيل المثال، تُصرَّف الوحدة (module) المستوردة في مكوّن العميل هذا عندما يضغط الزائر على الزر:
+
+```tsx filename="app/greeting-button.tsx" switcher
+'use client'
+
+import { useState } from 'react'
+
+export function GreetingButton() {
+  const [message, setMessage] = useState('')
+
+  async function showGreeting() {
+    const { getGreeting } = await import('./get-greeting')
+    setMessage(getGreeting('Ada'))
+  }
+
+  return (
+    <>
+      <button onClick={showGreeting}>Show greeting</button>
+      <p>{message}</p>
+    </>
+  )
+}
+```
+
+```jsx filename="app/greeting-button.js" switcher
+'use client'
+
+import { useState } from 'react'
+
+export function GreetingButton() {
+  const [message, setMessage] = useState('')
+
+  async function showGreeting() {
+    const { getGreeting } = await import('./get-greeting')
+    setMessage(getGreeting('Ada'))
+  }
+
+  return (
+    <>
+      <button onClick={showGreeting}>Show greeting</button>
+      <p>{message}</p>
+    </>
+  )
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - القيمة الافتراضية للخيار هي `true`، ولا يؤثر إلا في Turbopack أثناء `next dev`. ولا يغيّر عمليات البناء للإنتاج.
+> - تظهر الأخطاء في الوحدة المؤجَّلة عندما يصرّف Turbopack تلك الوحدة لأول مرة.
+> - بعض أهداف [`next/dynamic`](/docs/app/guides/lazy-loading#nextdynamic) ما زالت تُصرَّف مبكرًا.
+> - لتأجيل الاستيرادات الديناميكية التي يُوصَل إليها أثناء تصيير مكوّنات العميل على الخادم، استخدم [`turbopackLazyDynamicImportsSSR`](/docs/app/api-reference/config/next-config-js/turbopackLazyDynamicImportsSSR).
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                              |
+| --------- | ---------------------------------------------------------------------- |
+| `v16.6.0` | الخيار `experimental.turbopackLazyDynamicImports` مفعّل افتراضيًا.     |
+| `v16.4.0` | إضافة خيار الإعداد `experimental.turbopackLazyDynamicImports`.         |

@@ -1,0 +1,155 @@
+---
+title: كيفية الترقية إلى الإصدار 12
+nav_title: الإصدار 12
+description: رقِّ تطبيق Next.js الخاص بك من الإصدار 11 إلى الإصدار 12.
+---
+
+للترقية إلى الإصدار 12، شغّل الأمر التالي:
+
+```bash filename="Terminal"
+npm i next@12 react@17 react-dom@17 eslint-config-next@12
+```
+
+```bash filename="Terminal"
+yarn add next@12 react@17 react-dom@17 eslint-config-next@12
+```
+
+```bash filename="Terminal"
+pnpm up next@12 react@17 react-dom@17 eslint-config-next@12
+```
+
+```bash filename="Terminal"
+bun add next@12 react@17 react-dom@17 eslint-config-next@12
+```
+
+> **معلومة مفيدة**: إذا كنت تستخدم TypeScript، فتأكد من ترقية `@types/react` و`@types/react-dom` أيضًا إلى الإصدارات المقابلة لهما.
+
+### الترقية إلى 12.2
+
+[البرمجية الوسيطة (Middleware)](/docs/messages/middleware-upgrade-guide) - إذا كنت تستخدم Middleware قبل `12.2`، فراجع [دليل الترقية](/docs/messages/middleware-upgrade-guide) لمزيد من المعلومات.
+
+### الترقية إلى 12.0
+
+[الحد الأدنى لإصدار Node.js](https://nodejs.org/en/) - رُفع الحد الأدنى لإصدار Node.js من `12.0.0` إلى `12.22.0`، وهو أول إصدار من Node.js يدعم وحدات ES (ES Modules) دعمًا أصليًا.
+
+[الحد الأدنى لإصدار React](https://react.dev/learn/add-react-to-an-existing-project) - الحد الأدنى المطلوب لإصدار React هو `17.0.2`. للترقية يمكنك تشغيل الأمر التالي في الطرفية:
+
+```bash filename="Terminal"
+npm install react@latest react-dom@latest
+
+yarn add react@latest react-dom@latest
+
+pnpm update react@latest react-dom@latest
+
+bun add react@latest react-dom@latest
+```
+
+#### SWC يحل محل Babel
+
+يستخدم Next.js الآن المصرِّف (compiler) [SWC](https://swc.rs/) المكتوب بلغة Rust لتصريف JavaScript/TypeScript. هذا المصرِّف الجديد أسرع من Babel بما يصل إلى 17 مرة عند تصريف الملفات الفردية، ويجعل Fast Refresh أسرع بما يصل إلى 5 مرات.
+
+يحافظ Next.js على التوافق الكامل مع الإصدارات السابقة للتطبيقات التي لديها [إعدادات Babel مخصصة](/docs/pages/guides/babel). وقد نُقلت إلى Rust جميع التحويلات التي يتولاها Next.js افتراضيًا، مثل styled-jsx وإزالة الشيفرة غير المستخدمة (tree shaking) الخاصة بـ `getStaticProps` / `getStaticPaths` / `getServerSideProps`.
+
+عندما يكون لدى التطبيق إعدادات Babel مخصصة، يتوقف Next.js تلقائيًا عن استخدام SWC لتصريف JavaScript/TypeScript، ويعود إلى استخدام Babel بالطريقة نفسها التي كانت في Next.js 11.
+
+ستُنقل في المستقبل القريب كثير من عمليات التكامل مع المكتبات الخارجية، التي تتطلب حاليًا تحويلات Babel مخصصة، إلى تحويلات SWC المكتوبة بلغة Rust. ومن ذلك على سبيل المثال لا الحصر:
+
+- Styled Components
+- Emotion
+- Relay
+
+لمنح الأولوية للتحويلات التي تساعدك على اعتماد SWC، يُرجى تزويدنا بملف `.babelrc` الخاص بك في [سلسلة الملاحظات هذه](https://github.com/vercel/next.js/discussions/30174).
+
+#### SWC يحل محل Terser في التصغير
+
+يمكنك اختيار استخدام SWC بدلًا من Terser لتصغير JavaScript بسرعة تصل إلى 7 أضعاف، عبر راية (flag) في `next.config.js`:
+
+```js filename="next.config.js"
+module.exports = {
+  swcMinify: true,
+}
+```
+
+يُفعَّل التصغير باستخدام SWC عبر راية اختيارية، وذلك لضمان اختباره على مزيد من تطبيقات Next.js الواقعية قبل أن يصبح الخيار الافتراضي في Next.js 12.1. إذا كانت لديك ملاحظات حول التصغير، فيُرجى تركها في [سلسلة الملاحظات هذه](https://github.com/vercel/next.js/discussions/30237).
+
+#### تحسينات في تحليل CSS لـ styled-jsx
+
+بالإضافة إلى المصرِّف المكتوب بلغة Rust، نفّذنا محلّل CSS جديدًا يستند إلى المحلّل المستخدم في تحويل Babel الخاص بـ styled-jsx. يتعامل هذا المحلّل الجديد مع CSS بصورة أفضل، ويُظهر الآن خطأً عند استخدام CSS غير صالح كان يمرّ سابقًا ويسبب سلوكًا غير متوقع.
+
+وبسبب هذا التغيير، سيُرمى خطأ عند وجود CSS غير صالح أثناء التطوير وعند تنفيذ `next build`. يؤثر هذا التغيير فقط في استخدام styled-jsx.
+
+#### تغيير العنصر المغلِّف في `next/image`
+
+يصيّر `next/image` الآن العنصر `<img>` داخل `<span>` بدلًا من `<div>`.
+
+إذا كان في تطبيقك CSS يستهدف span تحديدًا، مثل `.container span`، فقد يطابق بالخطأ، بعد الترقية إلى Next.js 12، العنصر المغلِّف داخل المكوّن `<Image>`. يمكنك تجنب ذلك بحصر المحدِّد في صنف معيّن مثل `.container span.item`، وتحديث المكوّن المعني بإضافة className المناسب، مثل `<span className="item" />`.
+
+وإذا كان في تطبيقك CSS يستهدف الوسم `<div>` الخاص بـ `next/image`، مثل `.container div`، فقد لا يطابقه بعد الآن. يمكنك تحديث المحدِّد إلى `.container span`، أو الأفضل أن تضيف `<div className="wrapper">` جديدًا يغلّف المكوّن `<Image>` وتستهدفه بدلًا من ذلك، مثل `.container .wrapper`.
+
+لم تتغير الخاصية `className`، وما زالت تُمرَّر إلى العنصر `<img>` الأساسي.
+
+راجع [التوثيق](/docs/pages/api-reference/components/image#styling-images) لمزيد من المعلومات.
+
+#### اتصال HMR أصبح يستخدم WebSocket
+
+كان Next.js يستخدم سابقًا اتصال [الأحداث المرسلة من الخادم](https://developer.mozilla.org/docs/Web/API/Server-sent_events) (server-sent events) لاستقبال أحداث الاستبدال الفوري للوحدات (HMR). أما Next.js 12 فيستخدم الآن اتصال WebSocket.
+
+في بعض الحالات، عند تمرير الطلبات عبر وكيل (proxy) إلى خادم التطوير الخاص بـ Next.js، ستحتاج إلى التأكد من معالجة طلب الترقية (upgrade) معالجةً صحيحة. على سبيل المثال، في `nginx` ستحتاج إلى إضافة الإعدادات التالية:
+
+```nginx
+location /_next/webpack-hmr {
+    proxy_pass http://localhost:3000/_next/webpack-hmr;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+}
+```
+
+إذا كنت تستخدم Apache (2.x)، فيمكنك إضافة الإعدادات التالية لتمكين WebSockets في الخادم. راجع المنفذ واسم المضيف وأسماء الخوادم.
+
+```
+<VirtualHost *:443>
+ # ServerName yourwebsite.local
+ ServerName "${WEBSITE_SERVER_NAME}"
+ ProxyPass / http://localhost:3000/
+ ProxyPassReverse / http://localhost:3000/
+ # Next.js 12 uses websocket
+ <Location /_next/webpack-hmr>
+    RewriteEngine On
+    RewriteCond %{QUERY_STRING} transport=websocket [NC]
+    RewriteCond %{HTTP:Upgrade} websocket [NC]
+    RewriteCond %{HTTP:Connection} upgrade [NC]
+    RewriteRule /(.*) ws://localhost:3000/_next/webpack-hmr/$1 [P,L]
+    ProxyPass ws://localhost:3000/_next/webpack-hmr retry=0 timeout=30
+    ProxyPassReverse ws://localhost:3000/_next/webpack-hmr
+ </Location>
+</VirtualHost>
+```
+
+وفي الخوادم المخصصة، مثل `express`، قد تحتاج إلى استخدام `app.all` لضمان تمرير الطلب بصورة صحيحة، على سبيل المثال:
+
+```js
+app.all('/_next/webpack-hmr', (req, res) => {
+  nextjsRequestHandler(req, res)
+})
+```
+
+> **ملاحظة:** في Next.js 16، أُعيدت تسمية مسار HMR WebSocket من `/_next/webpack-hmr` إلى `/_next/hmr`.
+
+#### إزالة دعم Webpack 4
+
+إذا كنت تستخدم webpack 5 بالفعل، فيمكنك تخطي هذا القسم.
+
+اعتمد Next.js أداة webpack 5 خيارًا افتراضيًا للتصريف في Next.js 11. وكما أُعلن في [توثيق الترقية إلى webpack 5](/docs/messages/webpack5)، يزيل Next.js 12 دعم webpack 4.
+
+إذا كان تطبيقك ما زال يستخدم webpack 4 عبر راية تعطيل webpack 5، فسترى الآن خطأً يحيل إلى [توثيق الترقية إلى webpack 5](/docs/messages/webpack5).
+
+#### الخيار `target` أصبح مهملًا
+
+إذا لم يكن لديك `target` في `next.config.js`، فيمكنك تخطي هذا القسم.
+
+أُهمل الخيار target لصالح دعم مدمج لتتبع التبعيات المطلوبة لتشغيل الصفحة.
+
+أثناء `next build`، يتتبع Next.js كل صفحة وتبعياتها تلقائيًا لتحديد جميع الملفات اللازمة لنشر النسخة الإنتاجية من تطبيقك.
+
+إذا كنت تستخدم حاليًا الخيار `target` مضبوطًا على `serverless`، فاقرأ [التوثيق حول كيفية الاستفادة من المخرجات الجديدة](/docs/pages/api-reference/config/next-config-js/output).

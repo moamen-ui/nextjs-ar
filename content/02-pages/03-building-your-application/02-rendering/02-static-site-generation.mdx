@@ -1,0 +1,183 @@
+---
+title: توليد المواقع الثابتة (SSG)
+description: استخدم توليد المواقع الثابتة (SSG) للعرض المسبق للصفحات وقت البناء.
+---
+
+<details>
+  <summary>أمثلة</summary>
+
+- [مثال Agility CMS](https://github.com/vercel/next.js/tree/canary/examples/cms-agilitycms) ([عرض توضيحي](https://next-blog-agilitycms.vercel.app/))
+- [مثال Builder.io](https://github.com/vercel/next.js/tree/canary/examples/cms-builder-io) ([عرض توضيحي](https://cms-builder-io.vercel.app/))
+- [مثال ButterCMS](https://github.com/vercel/next.js/tree/canary/examples/cms-buttercms) ([عرض توضيحي](https://next-blog-buttercms.vercel.app/))
+- [مثال Contentful](https://github.com/vercel/next.js/tree/canary/examples/cms-contentful) ([عرض توضيحي](https://app-router-contentful.vercel.app/))
+- [مثال Cosmic](https://github.com/vercel/next.js/tree/canary/examples/cms-cosmic) ([عرض توضيحي](https://next-blog-cosmic.vercel.app/))
+- [مثال DatoCMS](https://github.com/vercel/next.js/tree/canary/examples/cms-datocms) ([عرض توضيحي](https://next-blog-datocms.vercel.app/))
+- [مثال DotCMS](https://github.com/vercel/next.js/tree/canary/examples/cms-dotcms) ([عرض توضيحي](https://nextjs-dotcms-blog.vercel.app/))
+- [مثال Drupal](https://github.com/vercel/next.js/tree/canary/examples/cms-drupal) ([عرض توضيحي](https://cms-drupal.vercel.app/))
+- [مثال Enterspeed](https://github.com/vercel/next.js/tree/canary/examples/cms-enterspeed) ([عرض توضيحي](https://next-blog-demo.enterspeed.com/))
+- [مثال GraphCMS](https://github.com/vercel/next.js/tree/canary/examples/cms-graphcms) ([عرض توضيحي](https://next-blog-graphcms.vercel.app/))
+- [مثال Keystone](https://github.com/vercel/next.js/tree/canary/examples/cms-keystonejs-embedded) ([عرض توضيحي](https://nextjs-keystone-demo.vercel.app/))
+- [مثال Kontent.ai](https://github.com/vercel/next.js/tree/canary/examples/cms-kontent-ai) ([عرض توضيحي](https://next-blog-kontent-ai.vercel.app/))
+- [مثال Makeswift](https://github.com/vercel/next.js/tree/canary/examples/cms-makeswift) ([عرض توضيحي](https://nextjs-makeswift-example.vercel.app/))
+- [مثال Plasmic](https://github.com/vercel/next.js/tree/canary/examples/cms-plasmic) ([عرض توضيحي](https://nextjs-plasmic-example.vercel.app/))
+- [مثال Prepr](https://github.com/vercel/next.js/tree/canary/examples/cms-prepr) ([عرض توضيحي](https://next-blog-prepr.vercel.app/))
+- [مثال Prismic](https://github.com/vercel/next.js/tree/canary/examples/cms-prismic) ([عرض توضيحي](https://next-blog-prismic.vercel.app/))
+- [مثال Sanity](https://github.com/vercel/next.js/tree/canary/examples/cms-sanity) ([عرض توضيحي](https://next-blog.sanity.build/))
+- [مثال Sitecore XM Cloud](https://github.com/vercel/next.js/tree/canary/examples/cms-sitecore-xmcloud) ([عرض توضيحي](https://vercel-sitecore-xmcloud-demo.vercel.app/))
+- [مثال Storyblok](https://github.com/vercel/next.js/tree/canary/examples/cms-storyblok) ([عرض توضيحي](https://next-blog-storyblok.vercel.app/))
+- [مثال Strapi](https://github.com/vercel/next.js/tree/canary/examples/cms-strapi) ([عرض توضيحي](https://next-blog-strapi.vercel.app/))
+- [مثال TakeShape](https://github.com/vercel/next.js/tree/canary/examples/cms-takeshape) ([عرض توضيحي](https://next-blog-takeshape.vercel.app/))
+- [مثال Tina](https://github.com/vercel/next.js/tree/canary/examples/cms-tina) ([عرض توضيحي](https://cms-tina-example.vercel.app/))
+- [مثال Umbraco](https://github.com/vercel/next.js/tree/canary/examples/cms-umbraco) ([عرض توضيحي](https://nextjs-umbraco-sample-blog.vercel.app/))
+- [مثال Umbraco Heartcore](https://github.com/vercel/next.js/tree/canary/examples/cms-umbraco-heartcore) ([عرض توضيحي](https://next-blog-umbraco-heartcore.vercel.app/))
+- [مثال Webiny](https://github.com/vercel/next.js/tree/canary/examples/cms-webiny) ([عرض توضيحي](https://webiny-headlesscms-nextjs-example.vercel.app/))
+- [مثال WordPress](https://github.com/vercel/next.js/tree/canary/examples/cms-wordpress) ([عرض توضيحي](https://next-blog-wordpress.vercel.app/))
+- [مثال Blog Starter](https://github.com/vercel/next.js/tree/canary/examples/blog-starter) ([عرض توضيحي](https://next-blog-starter.vercel.app/))
+- [Static Tweet (عرض توضيحي)](https://react-tweet.vercel.app/)
+
+</details>
+
+إذا كانت الصفحة تستخدم **التوليد الثابت** (Static Generation)، فإن HTML الخاص بالصفحة يُولَّد **وقت البناء**. أي أنه في الإنتاج يُولَّد HTML الصفحة عند تشغيل `next build`. ثم يُعاد استخدام هذا HTML عند كل طلب، ويمكن تخزينه مؤقتًا بواسطة CDN.
+
+في Next.js، يمكنك توليد الصفحات توليدًا ثابتًا **مع بيانات أو بدونها**. لنلقِ نظرة على كل حالة.
+
+### التوليد الثابت دون بيانات
+
+افتراضيًا، يعرض Next.js الصفحات عرضًا مسبقًا باستخدام التوليد الثابت دون جلب بيانات. إليك مثالًا:
+
+```jsx
+function About() {
+  return <div>About</div>
+}
+
+export default About
+```
+
+لاحظ أن هذه الصفحة لا تحتاج إلى جلب أي بيانات خارجية لتُعرض مسبقًا. وفي حالات كهذه، يولّد Next.js ملف HTML واحدًا لكل صفحة وقت البناء.
+
+### التوليد الثابت مع بيانات
+
+تتطلب بعض الصفحات جلب بيانات خارجية لعرضها المسبق. هناك سيناريوهان، وقد ينطبق أحدهما أو كلاهما. وفي كل حالة، يمكنك استخدام هاتين الدالتين اللتين يوفرهما Next.js:
+
+1. يعتمد **محتوى** صفحتك على بيانات خارجية: استخدم `getStaticProps`.
+2. تعتمد **مسارات** صفحتك على بيانات خارجية: استخدم `getStaticPaths` (عادةً بالإضافة إلى `getStaticProps`).
+
+#### السيناريو 1: يعتمد محتوى صفحتك على بيانات خارجية
+
+**مثال**: قد تحتاج صفحة مدونتك إلى جلب قائمة المقالات من نظام إدارة محتوى (CMS).
+
+```jsx
+// TODO: Need to fetch `posts` (by calling some API endpoint)
+//       before this page can be prerendered.
+export default function Blog({ posts }) {
+  return (
+    <ul>
+      {posts.map((post) => (
+        <li>{post.title}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+لجلب هذه البيانات أثناء العرض المسبق، يتيح لك Next.js أن تصدّر (`export`) دالة `async` اسمها `getStaticProps` من الملف نفسه. تُستدعى هذه الدالة وقت البناء، وتتيح لك تمرير البيانات المجلوبة إلى `props` الصفحة أثناء العرض المسبق.
+
+```jsx
+export default function Blog({ posts }) {
+  // Render posts...
+}
+
+// This function gets called at build time
+export async function getStaticProps() {
+  // Call an external API endpoint to get posts
+  const res = await fetch('https://.../posts')
+  const posts = await res.json()
+
+  // By returning { props: { posts } }, the Blog component
+  // will receive `posts` as a prop at build time
+  return {
+    props: {
+      posts,
+    },
+  }
+}
+```
+
+لمعرفة المزيد عن كيفية عمل `getStaticProps`، اطّلع على [توثيق جلب البيانات](/docs/pages/building-your-application/data-fetching/get-static-props).
+
+#### السيناريو 2: تعتمد مسارات صفحتك على بيانات خارجية
+
+يتيح لك Next.js إنشاء صفحات ذات **مسارات ديناميكية**. فعلى سبيل المثال، يمكنك إنشاء ملف باسم `pages/posts/[id].js` لعرض مقال واحد من المدونة بحسب `id`. وهذا يتيح لك عرض المقال الذي `id` الخاص به `1` عند الوصول إلى `posts/1`.
+
+> لمعرفة المزيد عن التوجيه الديناميكي، راجع [توثيق التوجيه الديناميكي](/docs/pages/building-your-application/routing/dynamic-routes).
+
+لكن قد تعتمد قيم `id` التي تريد عرضها مسبقًا وقت البناء على بيانات خارجية.
+
+**مثال**: لنفترض أنك أضفت مقالًا واحدًا فقط (`id: 1`) إلى قاعدة البيانات. في هذه الحالة، لن ترغب إلا في العرض المسبق لـ `posts/1` وقت البناء.
+
+وفي وقت لاحق، قد تضيف المقال الثاني `id: 2`. عندها سترغب في العرض المسبق لـ `posts/2` أيضًا.
+
+إذن **مسارات** صفحتك التي تُعرض مسبقًا تعتمد على بيانات خارجية. وللتعامل مع ذلك، يتيح لك Next.js أن تصدّر (`export`) دالة `async` اسمها `getStaticPaths` من صفحة ديناميكية (`pages/posts/[id].js` في هذه الحالة). تُستدعى هذه الدالة وقت البناء، وتتيح لك تحديد المسارات التي تريد عرضها مسبقًا.
+
+```jsx
+// This function gets called at build time
+export async function getStaticPaths() {
+  // Call an external API endpoint to get posts
+  const res = await fetch('https://.../posts')
+  const posts = await res.json()
+
+  // Get the paths we want to prerender based on posts
+  const paths = posts.map((post) => ({
+    params: { id: post.id },
+  }))
+
+  // We'll prerender only these paths at build time.
+  // { fallback: false } means other routes should 404.
+  return { paths, fallback: false }
+}
+```
+
+وفي `pages/posts/[id].js` أيضًا، عليك تصدير `getStaticProps` لتتمكن من جلب بيانات المقال الذي يحمل هذا `id` واستخدامها في العرض المسبق للصفحة:
+
+```jsx
+export default function Post({ post }) {
+  // Render post...
+}
+
+export async function getStaticPaths() {
+  // ...
+}
+
+// This also gets called at build time
+export async function getStaticProps({ params }) {
+  // params contains the post `id`.
+  // If the route is like /posts/1, then params.id is 1
+  const res = await fetch(`https://.../posts/${params.id}`)
+  const post = await res.json()
+
+  // Pass post data to the page via props
+  return { props: { post } }
+}
+```
+
+لمعرفة المزيد عن كيفية عمل `getStaticPaths`، اطّلع على [توثيق جلب البيانات](/docs/pages/building-your-application/data-fetching/get-static-paths).
+
+### متى ينبغي أن أستخدم التوليد الثابت؟
+
+نوصي باستخدام **التوليد الثابت** (مع بيانات أو بدونها) كلما أمكن، لأن صفحتك تُبنى مرة واحدة ثم تُقدَّم عبر CDN، مما يجعلها أسرع بكثير من أن يصيّرها الخادم عند كل طلب.
+
+يمكنك استخدام التوليد الثابت لأنواع كثيرة من الصفحات، منها:
+
+- صفحات التسويق
+- مقالات المدونات ومعارض الأعمال
+- قوائم منتجات المتاجر الإلكترونية
+- صفحات المساعدة والتوثيق
+
+اسأل نفسك: "هل يمكنني العرض المسبق لهذه الصفحة **قبل** طلب المستخدم لها؟" إذا كانت الإجابة نعم، فاختر التوليد الثابت.
+
+وفي المقابل، فإن التوليد الثابت **ليس** فكرة جيدة إذا لم تستطع العرض المسبق للصفحة قبل طلب المستخدم لها. فقد تعرض صفحتك بيانات تُحدَّث كثيرًا، ويتغير محتواها عند كل طلب.
+
+وفي حالات كهذه، يمكنك اتباع أحد الخيارين التاليين:
+
+- استخدم التوليد الثابت مع **جلب البيانات من جهة العميل:** يمكنك تخطي العرض المسبق لبعض أجزاء الصفحة، ثم استخدام JavaScript في جهة العميل لملئها. لمعرفة المزيد عن هذا النهج، اطّلع على [توثيق جلب البيانات](/docs/pages/building-your-application/data-fetching/client-side).
+- استخدم **التصيير من جهة الخادم:** يعرض Next.js الصفحة عرضًا مسبقًا عند كل طلب. سيكون ذلك أبطأ لأن CDN لا يستطيع تخزين الصفحة مؤقتًا، لكن الصفحة المعروضة مسبقًا ستكون محدَّثة دائمًا. سنتحدث عن هذا النهج أدناه.

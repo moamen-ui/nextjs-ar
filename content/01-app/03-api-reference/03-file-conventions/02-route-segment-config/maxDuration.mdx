@@ -1,0 +1,28 @@
+---
+title: maxDuration
+description: مرجع API للخيار maxDuration في إعداد مقطع المسار.
+---
+
+يتيح لك الخيار `maxDuration` تعيين أقصى وقت تنفيذ (بالثواني) لمنطق جهة الخادم في مقطع مسار. ويمكن لمنصات النشر استخدام `maxDuration` من مخرجات بناء Next.js لإضافة حدود تنفيذ محددة.
+
+```tsx filename="layout.tsx | page.tsx | route.ts" switcher
+export const maxDuration = 5
+```
+
+```js filename="layout.js | page.js | route.js" switcher
+export const maxDuration = 5
+```
+
+## إجراءات الخادم
+
+إذا كنت تستخدم [إجراءات الخادم (Server Actions)](/docs/app/getting-started/mutating-data)، فعيّن `maxDuration` على مستوى الصفحة لتغيير المهلة الافتراضية لجميع إجراءات الخادم المستخدمة في الصفحة.
+
+## الأعمال طويلة الأمد
+
+يسري حدّ `maxDuration` على طلب واحد. لتشغيل عمل يستغرق وقتًا أطول مما تسمح به منصتك، أو يجب أن يكتمل حتى لو فشل الطلب، استخدم مهمة خلفية بدلًا من رفع `maxDuration`. راجع [المهام الخلفية](/docs/app/guides/background-jobs).
+
+## سجل الإصدارات
+
+| الإصدار    | التغييرات                   |
+| ---------- | ------------------------- |
+| `v13.4.10` | أُضيف `maxDuration`. |

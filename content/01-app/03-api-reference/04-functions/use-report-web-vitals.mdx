@@ -1,0 +1,262 @@
+---
+title: useReportWebVitals
+description: "قِس Core Web Vitals (LCP وCLS وINP) إضافةً إلى FCP وTTFB، وأبلغ بها أي مزوّد تحليلات باستخدام الخطّاف `useReportWebVitals`."
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يتيح لك الخطّاف (Hook) `useReportWebVitals` الإبلاغ عن [Core Web Vitals](https://web.dev/vitals/)، ويمكن استخدامه مع خدمة التحليلات لديك.
+
+تُستدعى الدوال الجديدة الممرَّرة إلى `useReportWebVitals` بالمقاييس المتاحة حتى تلك اللحظة. ولتجنّب الإبلاغ عن بيانات مكررة، تأكد من أن مرجع دالة رد النداء (callback) لا يتغيّر (كما في أمثلة الشيفرة أدناه).
+
+<PagesOnly>
+
+```jsx filename="pages/_app.js"
+import { useReportWebVitals } from 'next/web-vitals'
+
+const logWebVitals = (metric) => {
+  console.log(metric)
+}
+
+function MyApp({ Component, pageProps }) {
+  useReportWebVitals(logWebVitals)
+
+  return <Component {...pageProps} />
+}
+```
+
+</PagesOnly>
+
+<AppOnly>
+
+```jsx filename="app/_components/web-vitals.js"
+'use client'
+
+import { useReportWebVitals } from 'next/web-vitals'
+
+const logWebVitals = (metric) => {
+  console.log(metric)
+}
+
+export function WebVitals() {
+  useReportWebVitals(logWebVitals)
+
+  return null
+}
+```
+
+```jsx filename="app/layout.js"
+import { WebVitals } from './_components/web-vitals'
+
+export default function Layout({ children }) {
+  return (
+    <html>
+      <body>
+        <WebVitals />
+        {children}
+      </body>
+    </html>
+  )
+}
+```
+
+> بما أن الخطّاف `useReportWebVitals` يجب استخدامه في مكوّن عميل (Client Component)، أنشئ ملفًا منفصلًا للمكوّن `WebVitals` وضع `'use client'` في أعلاه، قبل أي عبارات استيراد. ثم استورد هذا المكوّن في التخطيط الجذر (root layout) ليبقى حدّ العميل مقتصرًا على هذه الوحدة وما تستورده.
+
+</AppOnly>
+
+## useReportWebVitals
+
+يتكون الكائن `metric` الممرَّر وسيطًا للخطّاف من عدد من الخصائص:
+
+- `id`: معرّف فريد للمقياس ضمن سياق تحميل الصفحة الحالي
+- `name`: اسم مقياس الأداء. تتضمن القيم الممكنة أسماء مقاييس [Web Vitals](#web-vitals) (TTFB وFCP وLCP وINP وCLS) الخاصة بتطبيقات الويب.
+- `delta`: الفرق بين القيمة الحالية والقيمة السابقة للمقياس. وتكون القيمة عادةً بالمللي ثانية، وتمثل التغيّر في قيمة المقياس مع مرور الوقت.
+- `entries`: مصفوفة من [Performance Entries](https://developer.mozilla.org/docs/Web/API/PerformanceEntry) المرتبطة بالمقياس. وتوفر هذه المدخلات معلومات تفصيلية عن أحداث الأداء المتعلقة بالمقياس.
+- `navigationType`: يشير إلى نوع التنقل الذي أدى إلى جمع المقياس. وتُشتق القيم من [PerformanceNavigationTiming.type](https://developer.mozilla.org/docs/Web/API/PerformanceNavigationTiming/type)، وقد تشمل `"navigate"` و`"reload"` و`"prerender"` و`"back-forward"` (بعد تطبيعها من `"back_forward"`) و`"back-forward-cache"` (استعادة من BFCache) و`"restore"` (صفحة استُعيدت بعد التخلص منها) و`"soft-navigation"`.
+- `navigationId`: معرّف التنقل الذي قِيس المقياس من أجله.
+- `navigationURL`: عنوان URL للتنقل الذي قِيس المقياس من أجله. وهذا مفيد خصوصًا في التنقلات السلسة (soft navigations) لأن المقياس قد يُبلَّغ عنه بعد أن يتغير عنوان URL مرة أخرى.
+- `navigationStartTime`: وقت بدء التنقل الذي قِيس المقياس من أجله.
+- `navigationInteractionId`: في التنقلات السلسة، معرّف التفاعل الذي أدى إلى التنقل.
+- `rating`: تقييم نوعي لقيمة المقياس يعطي حكمًا على الأداء. والقيم الممكنة هي `"good"` و`"needs-improvement"` و`"poor"`. ويُحدَّد التقييم عادةً بمقارنة قيمة المقياس بعتبات محددة مسبقًا تدل على أداء مقبول أو دون المستوى.
+- `value`: القيمة الفعلية أو مدة مدخل الأداء، وتكون عادةً بالمللي ثانية. وتوفر القيمة قياسًا كميًا لجانب الأداء الذي يتتبعه المقياس. ويعتمد مصدر القيمة على المقياس المحدد، وقد يأتي من [واجهات Performance API](https://developer.mozilla.org/docs/Web/API/Performance_API) المختلفة.
+
+## Web Vitals
+
+[Web Vitals](https://web.dev/vitals/) مجموعة من المقاييس المفيدة تهدف إلى رصد تجربة
+المستخدم في صفحة الويب. وجميع مقاييس Web Vitals التالية مضمّنة:
+
+- [Time to First Byte](https://developer.mozilla.org/docs/Glossary/Time_to_first_byte) (TTFB)
+- [First Contentful Paint](https://developer.mozilla.org/docs/Glossary/First_contentful_paint) (FCP)
+- [Largest Contentful Paint](https://web.dev/lcp/) (LCP)
+- [Cumulative Layout Shift](https://web.dev/cls/) (CLS)
+- [Interaction to Next Paint](https://web.dev/inp/) (INP)
+
+يمكنك التعامل مع نتائج كل هذه المقاييس باستخدام الخاصية `name`.
+
+<PagesOnly>
+
+```jsx filename="pages/_app.js"
+import { useReportWebVitals } from 'next/web-vitals'
+
+const handleWebVitals = (metric) => {
+  switch (metric.name) {
+    case 'FCP': {
+      // handle FCP results
+    }
+    case 'LCP': {
+      // handle LCP results
+    }
+    // ...
+  }
+}
+
+function MyApp({ Component, pageProps }) {
+  useReportWebVitals(handleWebVitals)
+
+  return <Component {...pageProps} />
+}
+```
+
+</PagesOnly>
+
+<AppOnly>
+
+```tsx filename="app/components/web-vitals.tsx" switcher
+'use client'
+
+import { useReportWebVitals } from 'next/web-vitals'
+
+type ReportWebVitalsCallback = Parameters<typeof useReportWebVitals>[0]
+
+const handleWebVitals: ReportWebVitalsCallback = (metric) => {
+  switch (metric.name) {
+    case 'FCP': {
+      // handle FCP results
+    }
+    case 'LCP': {
+      // handle LCP results
+    }
+    // ...
+  }
+}
+
+export function WebVitals() {
+  useReportWebVitals(handleWebVitals)
+}
+```
+
+```jsx filename="app/components/web-vitals.js" switcher
+'use client'
+
+import { useReportWebVitals } from 'next/web-vitals'
+
+const handleWebVitals = (metric) => {
+  switch (metric.name) {
+    case 'FCP': {
+      // handle FCP results
+    }
+    case 'LCP': {
+      // handle LCP results
+    }
+    // ...
+  }
+}
+
+export function WebVitals() {
+  useReportWebVitals(handleWebVitals)
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+## مقاييس مخصصة
+
+إضافةً إلى المقاييس الأساسية المذكورة أعلاه، هناك بعض المقاييس المخصصة الإضافية
+التي تقيس الوقت الذي تستغرقه الصفحة للترطيب (hydration) والتصيير:
+
+- `Next.js-hydration`: المدة التي تستغرقها الصفحة لبدء الترطيب وإنهائه (بالمللي ثانية)
+- `Next.js-route-change-to-render`: المدة التي تستغرقها الصفحة لبدء التصيير بعد
+  تغيّر المسار (بالمللي ثانية)
+- `Next.js-render`: المدة التي تستغرقها الصفحة لإنهاء التصيير بعد تغيّر المسار (بالمللي ثانية)
+
+يُبلّغ Next.js عن هذه المقاييس المخصصة إلى الدالة `reportWebVitals` المُصدَّرة من
+`pages/_app`، ويُبلّغ عن مقاييس [Web Vitals](#web-vitals) المذكورة أعلاه إلى `useReportWebVitals`.
+ولكل نقطة دخول مجموعتها الخاصة، لذا صدِّر `reportWebVitals` إلى جانب الخطّاف
+لتستقبل المجموعتين معًا:
+
+```jsx filename="pages/_app.js"
+import { useReportWebVitals } from 'next/web-vitals'
+
+const logWebVitals = (metric) => {
+  console.log(metric)
+}
+
+export default function MyApp({ Component, pageProps }) {
+  useReportWebVitals(logWebVitals)
+
+  return <Component {...pageProps} />
+}
+
+export function reportWebVitals(metric) {
+  switch (metric.name) {
+    case 'Next.js-hydration':
+      // handle hydration results
+      break
+    case 'Next.js-route-change-to-render':
+      // handle route-change to render results
+      break
+    case 'Next.js-render':
+      // handle render results
+      break
+    default:
+      break
+  }
+}
+```
+
+تعمل هذه المقاييس في جميع المتصفحات التي تدعم [User Timing API](https://caniuse.com/#feat=user-timing).
+
+</PagesOnly>
+
+## إرسال النتائج إلى أنظمة خارجية
+
+يمكنك إرسال النتائج إلى أي نقطة نهاية (endpoint) لقياس
+الأداء الفعلي لموقعك لدى المستخدمين وتتبّعه. على سبيل المثال:
+
+```js
+function postWebVitals(metric) {
+  const body = JSON.stringify(metric)
+  const url = 'https://example.com/analytics'
+
+  // Use `navigator.sendBeacon()` if available, falling back to `fetch()`.
+  if (navigator.sendBeacon) {
+    navigator.sendBeacon(url, body)
+  } else {
+    fetch(url, { body, method: 'POST', keepalive: true })
+  }
+}
+
+useReportWebVitals(postWebVitals)
+```
+
+> **معلومة مفيدة**: إذا كنت تستخدم [Google Analytics](https://analytics.google.com/analytics/web/)، فإن استخدام
+> قيمة `id` يتيح لك بناء توزيعات المقاييس يدويًا (لحساب المئينات (percentiles)،
+> وغيرها)
+
+> ```js
+> useReportWebVitals((metric) => {
+>   // Use `window.gtag` if you initialized Google Analytics as this example:
+>   // https://github.com/vercel/next.js/blob/canary/examples/with-google-analytics
+>   window.gtag('event', metric.name, {
+>     value: Math.round(
+>       metric.name === 'CLS' ? metric.value * 1000 : metric.value
+>     ), // values must be integers
+>     event_label: metric.id, // id unique to current page load
+>     non_interaction: true, // avoids affecting bounce rate.
+>   })
+> })
+> ```
+>
+> اقرأ المزيد عن [إرسال النتائج إلى Google Analytics](https://github.com/GoogleChrome/web-vitals#send-the-results-to-google-analytics).

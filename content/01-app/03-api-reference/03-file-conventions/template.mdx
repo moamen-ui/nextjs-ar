@@ -1,0 +1,162 @@
+---
+title: template.js
+description: مرجع API للملف template.js.
+---
+
+يشبه ملف **template** [التخطيط (layout)](/docs/app/getting-started/layouts-and-pages#creating-a-layout) في أنه يغلّف تخطيطًا أو صفحة. لكن على عكس التخطيطات التي تستمر عبر المسارات وتحافظ على الحالة، تُعطى القوالب مفتاحًا (key) فريدًا، أي أن مكوّنات العميل (Client Components) الابنة تعيد ضبط حالتها عند التنقل.
+
+وهي مفيدة عندما تحتاج إلى:
+
+- إعادة مزامنة `useEffect` عند التنقل.
+- إعادة ضبط حالة مكوّنات العميل الابنة عند التنقل. على سبيل المثال، حقل الإدخال.
+- تغيير سلوك إطار العمل الافتراضي. على سبيل المثال، تعرض حدود Suspense داخل التخطيطات المحتوى البديل (fallback) عند التحميل الأول فقط، بينما تعرضه القوالب عند كل تنقل.
+
+## الاصطلاح
+
+يمكن تعريف القالب بتصدير مكوّن React افتراضي من ملف `template.js`. ويجب أن يقبل المكوّن الخاصية `children`.
+
+<Image
+  alt="الملف الخاص template.js"
+  srcLight="/docs/light/template-special-file.png"
+  srcDark="/docs/dark/template-special-file.png"
+  width="1600"
+  height="444"
+/>
+
+```tsx filename="app/template.tsx" switcher
+export default function Template({ children }: { children: React.ReactNode }) {
+  return <div>{children}</div>
+}
+```
+
+```jsx filename="app/template.js" switcher
+export default function Template({ children }) {
+  return <div>{children}</div>
+}
+```
+
+من حيث التداخل، يُصيَّر `template.js` بين التخطيط وأبنائه. وفيما يلي ناتج مبسّط:
+
+```jsx filename="Output"
+<Layout>
+  {/* Note that the template is given a unique key. */}
+  <Template key={routeParam}>{children}</Template>
+</Layout>
+```
+
+في [التسلسل الهرمي للمكوّنات](/docs/app/getting-started/project-structure#component-hierarchy)، يُصيَّر `template.js` بين `layout.js` و`error.js`. فهو يغلّف `error.js` و`loading.js` و`not-found.js` و`page.js`، لكنه **لا** يغلّف `layout.js` في المقطع نفسه.
+
+## الخصائص
+
+### `children` (مطلوبة)
+
+يقبل القالب الخاصية `children`.
+
+```jsx filename="Output"
+<Layout>
+  {/* Note that the template is automatically given a unique key. */}
+  <Template key={routeParam}>{children}</Template>
+</Layout>
+```
+
+## السلوك
+
+- **مكوّنات الخادم (Server Components)**: القوالب افتراضيًا هي مكوّنات خادم.
+- **مع التنقل**: تحصل القوالب على مفتاح فريد لمستوى مقطعها الخاص. ويُعاد تركيبها عندما يتغير ذلك المقطع (بما في ذلك معاملاته الديناميكية). أما التنقلات داخل المقاطع الأعمق فلا تعيد تركيب القوالب الأعلى مستوى. ولا تتسبب معاملات البحث (search params) في إعادة التركيب.
+- **إعادة ضبط الحالة**: سيعيد أي مكوّن عميل داخل القالب ضبط حالته عند التنقل.
+- **إعادة تشغيل التأثيرات**: ستعيد التأثيرات (Effects) مثل `useEffect` المزامنة لأن المكوّن يُعاد تركيبه.
+- **إعادة ضبط DOM**: تُنشأ عناصر DOM داخل القالب من جديد بالكامل.
+
+### القوالب أثناء التنقل وإعادة التركيب
+
+يوضح هذا القسم كيف تتصرف القوالب أثناء التنقل. ويبيّن خطوة بخطوة أي القوالب يُعاد تركيبها عند كل تغيير في المسار ولماذا.
+
+باستخدام شجرة المشروع هذه:
+
+```
+app
+├── about
+│   ├── page.tsx
+├── blog
+│   ├── [slug]
+│   │   └── page.tsx
+│   ├── page.tsx
+│   └── template.tsx
+├── layout.tsx
+├── page.tsx
+└── template.tsx
+```
+
+بالبدء من `/`، تبدو شجرة React تقريبًا هكذا.
+
+> ملاحظة: قيم `key` الظاهرة في الأمثلة توضيحية، وقد تختلف القيم في تطبيقك.
+
+```jsx filename="Output"
+<RootLayout>
+  {/* app/template.tsx */}
+  <Template key="/">
+    <Page />
+  </Template>
+</RootLayout>
+```
+
+عند التنقل إلى `/about` (يتغير المقطع الأول)، يتغير مفتاح القالب الجذر، فيُعاد تركيبه:
+
+```jsx filename="Output"
+<RootLayout>
+  {/* app/template.tsx */}
+  <Template key="/about">
+    <AboutPage />
+  </Template>
+</RootLayout>
+```
+
+عند التنقل إلى `/blog` (يتغير المقطع الأول)، يتغير مفتاح القالب الجذر فيُعاد تركيبه، ويُركَّب قالب مستوى blog:
+
+```jsx filename="Output"
+<RootLayout>
+  {/* app/template.tsx (root) */}
+  <Template key="/blog">
+    {/* app/blog/template.tsx */}
+    <Template key="/blog">
+      <BlogIndexPage />
+    </Template>
+  </Template>
+</RootLayout>
+```
+
+عند التنقل داخل المقطع الأول نفسه إلى `/blog/first-post` (يتغير المقطع الابن)، لا يتغير مفتاح القالب الجذر، لكن يتغير مفتاح قالب مستوى blog، فيُعاد تركيبه:
+
+```jsx filename="Output"
+<RootLayout>
+  {/* app/template.tsx (root) */}
+  <Template key="/blog">
+    {/* app/blog/template.tsx */}
+    {/* remounts because the child segment at this level changed */}
+    <Template key="/blog/first-post">
+      <BlogPostPage slug="first-post" />
+    </Template>
+  </Template>
+</RootLayout>
+```
+
+عند التنقل إلى `/blog/second-post` (المقطع الأول نفسه ومقطع ابن مختلف)، لا يتغير مفتاح القالب الجذر، لكن يتغير مفتاح قالب مستوى blog، فيُعاد تركيبه مرة أخرى:
+
+```jsx filename="Output"
+<RootLayout>
+  {/* app/template.tsx (root) */}
+  <Template key="/blog">
+    {/* app/blog/template.tsx */}
+    {/* remounts again due to changed child segment */}
+    <Template key="/blog/second-post">
+      <BlogPostPage slug="second-post" />
+    </Template>
+  </Template>
+</RootLayout>
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                |
+| --------- | ------------------------ |
+| `v13.0.0` | تم تقديم `template`.     |

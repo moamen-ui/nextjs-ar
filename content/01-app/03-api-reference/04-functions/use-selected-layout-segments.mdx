@@ -1,0 +1,98 @@
+---
+title: useSelectedLayoutSegments
+description: مرجع API للخطّاف useSelectedLayoutSegments.
+---
+
+`useSelectedLayoutSegments` هو خطّاف (Hook) خاص بـ **مكوّنات العميل (Client Components)**، يتيح لك قراءة مقاطع المسار (route segments) النشطة **أسفل** التخطيط (Layout) الذي يُستدعى منه.
+
+وهو مفيد لإنشاء واجهات في التخطيطات الأب تحتاج إلى معرفة المقاطع الابنة النشطة، مثل مسار التنقل التفصيلي (breadcrumbs).
+
+```tsx filename="app/example-client-component.tsx" switcher
+'use client'
+
+import { useSelectedLayoutSegments } from 'next/navigation'
+
+export default function ExampleClientComponent() {
+  const segments = useSelectedLayoutSegments()
+
+  return (
+    <ul>
+      {segments.map((segment, index) => (
+        <li key={index}>{segment}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+```jsx filename="app/example-client-component.js" switcher
+'use client'
+
+import { useSelectedLayoutSegments } from 'next/navigation'
+
+export default function ExampleClientComponent() {
+  const segments = useSelectedLayoutSegments()
+
+  return (
+    <ul>
+      {segments.map((segment, index) => (
+        <li key={index}>{segment}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - بما أن `useSelectedLayoutSegments` خطّاف لـ [مكوّنات العميل](/docs/app/getting-started/server-and-client-components)، وأن التخطيطات هي [مكوّنات خادم](/docs/app/getting-started/server-and-client-components) افتراضيًا، فعادةً ما يُستدعى `useSelectedLayoutSegments` عبر مكوّن عميل يُستورد داخل التخطيط.
+> - تتضمن المقاطع المُرجعة [مجموعات المسارات (Route Groups)](/docs/app/api-reference/file-conventions/route-groups)، وقد لا ترغب في ظهورها في واجهتك. يمكنك استخدام دالة المصفوفة [`filter`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/filter) لإزالة العناصر التي تبدأ بقوس.
+> - في المسارات الشاملة ([catch-all](/docs/app/api-reference/file-conventions/dynamic-routes#catch-all-segments))، تُرجع المقاطع المطابقة بوصفها سلسلة نصية واحدة مدمجة داخل المصفوفة. فعلى سبيل المثال، مع `app/blog/[...slug]/page.js`، فإن الاستدعاء من `app/layout.js` عند زيارة `/blog/a/b/c` يُرجع `['blog', 'a/b/c']`، وليس `['blog', 'a', 'b', 'c']`.
+
+## المعاملات
+
+```tsx
+const segments = useSelectedLayoutSegments(parallelRouteKey?: string)
+```
+
+يقبل `useSelectedLayoutSegments` _اختياريًا_ [`parallelRouteKey`](/docs/app/api-reference/file-conventions/parallel-routes#with-useselectedlayoutsegments)، وهو يتيح لك قراءة مقطع المسار النشط داخل تلك الفتحة (slot).
+
+## القيمة المُرجعة
+
+يُرجع `useSelectedLayoutSegments` مصفوفة من السلاسل النصية تحتوي على المقاطع النشطة بدءًا من المستوى الواقع مباشرةً أسفل التخطيط الذي استُدعي منه الخطّاف، أو مصفوفة فارغة إذا لم توجد مقاطع.
+
+فعلى سبيل المثال، مع التخطيطات وعناوين URL أدناه، ستكون المقاطع المُرجعة كما يلي:
+
+| التخطيط                   | عنوان URL الذي جرت زيارته      | المقاطع المُرجعة            |
+| ------------------------- | --------------------- | --------------------------- |
+| `app/layout.js`           | `/`                   | `[]`                        |
+| `app/layout.js`           | `/dashboard`          | `['dashboard']`             |
+| `app/layout.js`           | `/dashboard/settings` | `['dashboard', 'settings']` |
+| `app/dashboard/layout.js` | `/dashboard`          | `[]`                        |
+| `app/dashboard/layout.js` | `/dashboard/settings` | `['settings']`              |
+
+وفي المسارات الشاملة (`[...slug]`)، تُرجع جميع مقاطع المسار المطابقة بوصفها سلسلة نصية واحدة مدمجة داخل المصفوفة:
+
+| التخطيط              | عنوان URL الذي جرت زيارته | المقاطع المُرجعة    |
+| -------------------- | ---------------- | ------------------- |
+| `app/layout.js`      | `/blog/a/b/c`    | `['blog', 'a/b/c']` |
+| `app/blog/layout.js` | `/blog/a/b/c`    | `['a/b/c']`         |
+
+## السلوك
+
+### Cache Components
+
+عند تفعيل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents)، قد يتطلب `useSelectedLayoutSegments` وجود حدّ [`Suspense`](https://react.dev/reference/react/Suspense). ويعتمد ذلك على ما إذا كان يمكن حلّ المقاطع النشطة أثناء العرض المسبق (prerendering).
+
+- **المسارات الثابتة والمسارات التي تستخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params)**: كل مقطع مسار، بما في ذلك المعاملات الديناميكية، معروف وقت البناء. ويمكن حلّ المقاطع النشطة أثناء العرض المسبق، لذا يُحَلّ `useSelectedLayoutSegments` على الخادم ولا حاجة إلى حدّ `Suspense`.
+- **المسارات ذات المعاملات الديناميكية التي لا يغطيها `generateStaticParams`**: المعامل هنا [معامل احتياطي (fallback param)](/docs/app/api-reference/functions/generate-static-params#all-paths-at-build-time) غير معروف حتى وقت الطلب. ولا يمكن حلّ المقاطع النشطة أثناء العرض المسبق، لذا يعلّق `useSelectedLayoutSegments` التصيير (suspends). غلّف المكوّن (أو أحد آبائه) بحدّ `Suspense` ليُصيَّر محتواه البديل (fallback) أثناء العرض المسبق؛ وإلا فسيفشل البناء.
+
+ينطبق هذا حتى لو كان المكوّن الذي يستدعي `useSelectedLayoutSegments` ثابتًا بحد ذاته. فعلى سبيل المثال، مكوّن مسار التنقل التفصيلي المُصيَّر في تخطيط أب يُعلَّق في أي صفحة تحته فيها معامل ديناميكي غير معروف. وللإبقاء على بقية التخطيط معروضًا مسبقًا، غلّف المكوّن الذي يستدعي `useSelectedLayoutSegments` (أو أحد آبائه) بحدّ `Suspense` مع محتوى بديل.
+
+راجع [Next.js encountered URL data in a Client Component outside of Suspense](/docs/messages/blocking-prerender-client-hook) لمعرفة خيارات الإصلاح الكاملة وما بينها من مفاضلات.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                          |
+| --------- | ---------------------------------- |
+| `v13.0.0` | أُضيف `useSelectedLayoutSegments`. |

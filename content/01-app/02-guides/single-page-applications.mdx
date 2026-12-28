@@ -1,0 +1,626 @@
+---
+title: كيفية بناء تطبيقات الصفحة الواحدة باستخدام Next.js
+nav_title: تطبيقات الصفحة الواحدة
+description: يدعم Next.js بناء تطبيقات الصفحة الواحدة (SPAs) دعمًا كاملًا.
+related:
+  description: أدلة ومراجع ذات صلة.
+  links:
+    - app/guides/client-side-data-fetching
+    - app/guides/interactive-apps
+    - app/guides/server-actions
+    - app/guides/forms
+    - app/guides/streaming
+    - app/guides/static-exports
+---
+
+ابنِ تطبيقات الصفحة الواحدة (Single-Page Applications، واختصارها SPAs) بتنقل وجلب بيانات من جهة العميل. يدعم Next.js أنماط العميل والخادم في التطبيق نفسه، ويمكن ترحيل تطبيقات SPA الحالية دون إعادة كتابة كاملة.
+
+## ما هو تطبيق الصفحة الواحدة؟
+
+يختلف تعريف SPA. وسنعرّف "SPA الصارم" بأنه:
+
+- **التصيير من جهة العميل (CSR)**: يُقدَّم التطبيق بملف HTML واحد (مثل `index.html`). وتتولى JavaScript في المتصفح كل مسار (route) وكل انتقال بين الصفحات وكل عملية جلب بيانات.
+- **لا إعادة تحميل كاملة للصفحة**: فبدلًا من طلب مستند جديد لكل مسار، تعدّل JavaScript على جهة العميل DOM الخاص بالصفحة الحالية وتجلب البيانات عند الحاجة.
+
+غالبًا ما تتطلب تطبيقات SPA الصارمة تحميل كمية كبيرة من JavaScript قبل أن تصبح الصفحة تفاعلية. كما قد يصعب التعامل مع التسلسل المتتابع لطلبات البيانات (waterfall) على العميل. ويمكن لبناء تطبيقات SPA باستخدام Next.js معالجة هذه المشكلات.
+
+## لماذا تستخدم Next.js لتطبيقات SPA؟
+
+يستطيع Next.js تقسيم حزم JavaScript تلقائيًا (code splitting)، وتوليد عدة نقاط دخول HTML إلى مسارات مختلفة. وهذا يتجنب تحميل شيفرة JavaScript غير الضرورية على جهة العميل، فيقلل حجم الحزمة ويسرّع تحميل الصفحات.
+
+يجلب المكوّن [`next/link`](/docs/app/api-reference/components/link) المسارات [جلبًا مسبقًا (prefetching)](/docs/app/api-reference/components/link#prefetch) تلقائيًا، فتحصل على سرعة الانتقال بين الصفحات التي يوفرها SPA الصارم، مع ميزة حفظ حالة توجيه التطبيق في عنوان URL لإتاحة الربط والمشاركة.
+
+يمكن أن يبدأ Next.js موقعًا ثابتًا، أو حتى SPA صارمًا يُصيَّر كل شيء فيه على جهة العميل. وإذا نما مشروعك، فيمكنك إضافة المزيد من ميزات الخادم تدريجيًا عند الحاجة (مثل [مكوّنات خادم React](/docs/app/getting-started/server-and-client-components) و[إجراءات الخادم (Server Actions)](/docs/app/guides/server-actions) وغيرها).
+
+## ابنِ أنماط SPA الشائعة
+
+تغطي الأمثلة التالية أنماطًا شائعة لبناء SPA باستخدام Next.js. ويعرض [العرض التوضيحي](https://next-spa-patterns.labs.vercel.dev) المرافق ([المصدر](https://github.com/nextjs/next-spa-patterns)) كل نمط وهو يعمل.
+
+### استخدام `use` في React داخل مزوّد السياق
+
+يمكنك استخدام [واجهة `use`](https://react.dev/reference/react/use) في React لبثّ البيانات من الخادم إلى مكوّن عميل (Client Component). اجلب البيانات في مكوّن خادم (Server Component)، أي أب أو تخطيط (layout)، ومرّر الوعد (promise) إلى الأسفل. ويفك مكوّن العميل تغليفه باستخدام `use()`، لأنه لا يستطيع استخدام `await` أثناء التصيير.
+
+يتيح بدء الطلب على الخادم، قبل تصيير بقية التطبيق، بثّ الاستجابة فورًا وتجنب التسلسل المتتابع للطلبات على جهة العميل.
+
+يمكنك تمرير وعد واحد بوصفه خاصية وفك تغليفه بـ `use()`، أو إقرانه بمزوّد سياق (context provider) في React ليتمكن أي مكوّن عميل من قراءة القيمة عبر خطّاف مخصص (custom Hook).
+
+وعندما يحتاج مكوّن عميل إلى إعادة التحقق عند التركيز أو الاستطلاع (polling) أو تعديل البيانات أو إزالة تكرار الطلبات، فاستخدم مكتبة مثل SWR أو TanStack Query. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching) للجلب المباشر من المتصفح، وتوفير بيانات أولية من مكوّن خادم، وتنسيق ذاكرة المكتبة المؤقتة مع ذاكرتي Next.js المؤقتتين على الخادم والعميل.
+
+ابدأ الطلب في مكوّن خادم (هنا التخطيط الجذر) دون انتظاره بـ await، ومرّر الوعد إلى المزوّد:
+
+```tsx filename="app/layout.tsx" switcher
+import { UserProvider } from './user-provider'
+import { getUser } from './user' // some server-side function
+
+export default function RootLayout({ children }: LayoutProps<'/'>) {
+  let userPromise = getUser() // do NOT await
+
+  return (
+    <html lang="en">
+      <body>
+        <UserProvider userPromise={userPromise}>{children}</UserProvider>
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/layout.js" switcher
+import { UserProvider } from './user-provider'
+import { getUser } from './user' // some server-side function
+
+export default function RootLayout({ children }) {
+  let userPromise = getUser() // do NOT await
+
+  return (
+    <html lang="en">
+      <body>
+        <UserProvider userPromise={userPromise}>{children}</UserProvider>
+      </body>
+    </html>
+  )
+}
+```
+
+> **معلومة مفيدة**: إعادة جلب وعد عُيِّن في أعلى الشجرة تعيد تشغيل مكوّن الخادم الذي عيّنه، لذا إذا كانت البيانات لازمة لجزء واحد فقط من التطبيق، فضع المزوّد على تلك الشجرة الفرعية بدلًا من التخطيط الجذر. راجع [تحذير React بشأن قراءة وعد من السياق](https://react.dev/reference/react/use#reading-a-promise-from-context).
+
+وإذا قرأت عدة مكوّنات البيانات نفسها في طلب واحد، فغلّف `getUser` بالدالة [`cache`](https://react.dev/reference/react/cache) في React لتتشارك استدعاءً واحدًا. راجع [إعادة استخدام البيانات باستخدام `React.cache`](/docs/app/getting-started/fetching-data#reusing-data-with-reactcache) لمزيد من التفاصيل عن هذا النمط.
+
+يمرّر المزوّد الوعد عبر السياق:
+
+```tsx filename="app/user-provider.tsx" switcher
+'use client'
+
+import { createContext, useContext } from 'react'
+
+type User = { id: string; name: string }
+
+const UserContext = createContext<Promise<User> | null>(null)
+
+export function useUser() {
+  const userPromise = useContext(UserContext)
+  if (!userPromise) {
+    throw new Error('useUser must be used within a UserProvider')
+  }
+  return userPromise
+}
+
+export function UserProvider({
+  children,
+  userPromise,
+}: {
+  children: React.ReactNode
+  userPromise: Promise<User>
+}) {
+  return (
+    <UserContext.Provider value={userPromise}>{children}</UserContext.Provider>
+  )
+}
+```
+
+```jsx filename="app/user-provider.js" switcher
+'use client'
+
+import { createContext, useContext } from 'react'
+
+const UserContext = createContext(null)
+
+export function useUser() {
+  const userPromise = useContext(UserContext)
+  if (!userPromise) {
+    throw new Error('useUser must be used within a UserProvider')
+  }
+  return userPromise
+}
+
+export function UserProvider({ children, userPromise }) {
+  return (
+    <UserContext.Provider value={userPromise}>{children}</UserContext.Provider>
+  )
+}
+```
+
+وأخيرًا، استدعِ الخطّاف `useUser()` في أي مكوّن عميل وفك تغليف الوعد بـ `use()`، وهذا يعلّق المكوّن (suspend) حتى تصبح البيانات جاهزة:
+
+```tsx filename="app/profile.tsx" switcher
+'use client'
+
+import { use } from 'react'
+import { useUser } from './user-provider'
+
+export function Profile() {
+  const userPromise = useUser()
+  const user = use(userPromise)
+
+  return <p>{user.name}</p>
+}
+```
+
+```jsx filename="app/profile.js" switcher
+'use client'
+
+import { use } from 'react'
+import { useUser } from './user-provider'
+
+export function Profile() {
+  const userPromise = useUser()
+  const user = use(userPromise)
+
+  return <p>{user.name}</p>
+}
+```
+
+غلّف المستهلك بحدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) لعرض المحتوى البديل (fallback) إلى أن يُحَلّ الوعد:
+
+```tsx filename="app/page.tsx" switcher
+import { Suspense } from 'react'
+import { Profile } from './profile'
+
+export default function Page() {
+  return (
+    <Suspense fallback={<p>Loading…</p>}>
+      <Profile />
+    </Suspense>
+  )
+}
+```
+
+```jsx filename="app/page.js" switcher
+import { Suspense } from 'react'
+import { Profile } from './profile'
+
+export default function Page() {
+  return (
+    <Suspense fallback={<p>Loading…</p>}>
+      <Profile />
+    </Suspense>
+  )
+}
+```
+
+يُعلَّق المكوّن الذي يستهلك الوعد (مثل `Profile` أعلاه) إلى أن يُحَلّ الوعد، فترى HTML المبثوث والمعروض مسبقًا قبل أن تنتهي JavaScript من التحميل.
+
+راجع [العرض التوضيحي المباشر](https://next-spa-patterns.labs.vercel.dev/use-context) و[شيفرته المصدرية](https://github.com/nextjs/next-spa-patterns/tree/main/app/use-context).
+
+### تصيير المكوّنات في المتصفح فقط
+
+يمكن لمكوّنات العميل أن تُصيَّر على الخادم أثناء [العرض المسبق (prerendering)](/docs/app/glossary#prerendering) والتصيير وقت الطلب. وإذا أردت تعطيل العرض المسبق لمكوّن عميل وتصييره في المتصفح فقط، فاستدعِ `use(browser())` في المكوّن وغلّف المكوّن بحدّ `<Suspense>`.
+
+يعتمد اختيار الواجهة المناسبة على ما يحتاج إليه المكوّن أيضًا:
+
+| تريد تخطي العرض المسبق، و                                      | استخدم                               |
+| -------------------------------------------------------------- | ------------------------------------ |
+| يمكن تحميل شيفرة المكوّن مع بقية المسار                        | `use(browser())` داخل `<Suspense>` |
+| وحدة يستوردها تقرأ `window` أو `document` عند استيرادها        | `next/dynamic` مع `ssr: false`     |
+| ينبغي تحميل شيفرته منفصلةً، عند تصيير المكوّن                  | `next/dynamic` مع `ssr: false`     |
+
+المكوّن الذي يُصيَّر بعد تفاعل فقط يُستبعد أصلًا من العرض المسبق. استخدم هذه الواجهات عندما كان المكوّن سيُعرض مسبقًا لولاها، أو عندما يجب أن يُصيَّر في المتصفح فقط مهما كانت طريقة تقييده.
+
+وللبتّ فيما إذا كان ينبغي تحميل شيفرة المكوّن منفصلةً، راجع [اختيار ما يُحمَّل تحميلًا كسولًا](/docs/app/guides/lazy-loading#choosing-what-to-lazy-load).
+
+يتضمن React 19.3 واجهة [`browser`](https://react.dev/reference/react-dom/browser). استخدم `use(browser())` فقط عندما لا يمكن أن يطابق أول تصيير في المتصفح لمكوّن عميل HTML المصيَّر على الخادم. فحدّ `<Suspense>` وحده لا يعطّل التصيير على الخادم؛ أما `use(browser())` فيجعل المكوّن يُعلَّق على الخادم.
+
+وإذا كان على مكوّن عميل أن يقرأ واجهة متصفح مثل `window` أو `localStorage` أثناء التصيير، فاستدعِ `use(browser())` قبل تلك القراءة. وعلى الخادم يُعلَّق المكوّن عند ذلك الاستدعاء، ويصيّر أقرب حدّ `<Suspense>` محتواه البديل. وأثناء العرض المسبق يصبح المحتوى البديل هو HTML الأولي للمكوّن، فترى الزواحف التي لا تنفّذ JavaScript المحتوى البديل بدلًا من المكوّن. أبقِ المحتوى الذي ينبغي فهرسته خارج الحدّ الخاص بالمتصفح فقط. وإذا لزم أن تكون القيمة الخاصة بالعميل مرئية قبل تحميل React، فراجع [منع الوميض قبل الترطيب](/docs/app/guides/preventing-flash-before-hydration).
+
+على سبيل المثال، يقرأ هذا المحرر مسودة محفوظة من `localStorage`:
+
+```jsx filename="app/browser-only-editor.jsx"
+'use client'
+
+import { use, useState } from 'react'
+import { browser } from 'react-dom'
+
+export default function BrowserOnlyEditor() {
+  use(browser('The saved draft is stored in localStorage.'))
+
+  const [draft, setDraft] = useState(() => localStorage.getItem('draft') ?? '')
+
+  function handleChange(event) {
+    const nextDraft = event.target.value
+    setDraft(nextDraft)
+    localStorage.setItem('draft', nextDraft)
+  }
+
+  return <textarea value={draft} onChange={handleChange} />
+}
+```
+
+ثم غلّف المحرر بحدّ Suspense. وفي التخطيط، صيّر `{children}` خارج ذلك الحدّ حتى تظل المسارات الفرعية قادرة على التصيير على الخادم:
+
+```jsx filename="app/editor/layout.jsx"
+import { Suspense } from 'react'
+import BrowserOnlyEditor from '../browser-only-editor'
+
+export default function EditorLayout({ children }) {
+  return (
+    <>
+      <Suspense fallback={<p>Loading editor…</p>}>
+        <BrowserOnlyEditor />
+      </Suspense>
+      {children}
+    </>
+  )
+}
+```
+
+في المتصفح يُرجع `browser()` القيمة `undefined`، ويُصيَّر المحرر مع المسودة المحفوظة بدلًا من المحتوى البديل.
+
+يعمل [التحقق من التنقل الفوري](/docs/app/guides/instant-navigation) على الخادم. وإذا غلّف تخطيط مشترك `{children}` بمكوّن يستدعي `use(browser())`، فسيصيّر الخادم المحتوى البديل ولن يصل إلى المقاطع الفرعية. ويُبلغ Next.js عن [مقطع غير مصيَّر](/docs/messages/instant-unrendered-segment).
+
+وإذا كنت تصيّر الشجرة الفرعية كلها في المتصفح فقط عن قصد، فـ[استثنِ كل مقطع متأثر من التحقق](/docs/messages/instant-unrendered-segment#skip-validation-on-the-segment). فضبط `instant = false` على التخطيط وحده يظل يتيح لـ Next.js التحقق من التنقلات بين صفحاته الفرعية.
+
+استدعاء `use(browser())` يحمي تصيير المكوّن. أما وحدة المكوّن فتظل تُستورد أثناء العرض المسبق، لذا فإن الشيفرة التي تقرأ `window` أو `document` في المستوى الأعلى من الوحدة، كما تفعل بعض المكتبات الخارجية، ترمي خطأً قبل تصيير المكوّن.
+
+ولإبقاء وحدة خارج العرض المسبق، أو لتحميل JavaScript الخاصة بالمكوّن تحميلًا كسولًا، استخدم [`next/dynamic`](/docs/app/guides/lazy-loading#nextdynamic) مع `ssr: false`. فهو يستخدم `React.lazy` مع `import()` الديناميكي الذي تمرره، فلا يحمّل المتصفح JavaScript إلا عند تصيير المكوّن. ومع `ssr: false` يتخطى الخادم تصيير المكوّن واستيراد وحدته معًا:
+
+```jsx
+import dynamic from 'next/dynamic'
+
+const ClientOnlyComponent = dynamic(() => import('./component'), {
+  ssr: false,
+  loading: () => <p>Loading…</p>,
+})
+```
+
+يُضمَّن المكوّن `loading` في HTML الأولي بوصفه عنصرًا نائبًا. وبدونه لا يصيّر `next/dynamic` شيئًا إلى أن يُحمَّل المكوّن.
+
+يظهر المكوّن بعد أن ينزّل المتصفح شيفرة JavaScript الخاصة به. ويكشف React المحتوى المعلَّق على دفعات، فالمكوّنات التي تصبح جاهزة في وقت متقارب تظهر معًا لا واحدًا تلو الآخر. راجع [محاذير Suspense](https://react.dev/reference/react/Suspense#caveats).
+
+وإذا كان من المرجّح أن يكون المكوّن عنصر [Largest Contentful Paint](https://web.dev/articles/lcp) في الصفحة، فاعرضه مسبقًا متى أمكن. أزل الخيارين `ssr: false` و`loading` ليتضمن HTML الأولي المكوّن. وإذا ظللت تريد تصيير المكوّن في المتصفح فقط، فوفّر مكوّن `loading` يشبه المحتوى النهائي.
+
+شاهد النهجين كليهما في [العرض التوضيحي المباشر](https://next-spa-patterns.labs.vercel.dev/browser-only). وتحتوي [شيفرة العرض التوضيحي](https://github.com/nextjs/next-spa-patterns/tree/main/app/browser-only) على الأمثلة الكاملة.
+
+### التوجيه السطحي على العميل
+
+إذا كنت تنتقل من SPA صارم مثل [Create React App](/docs/app/guides/migrating/from-create-react-app) أو [Vite](/docs/app/guides/migrating/from-vite)، فقد تكون لديك شيفرة حالية تستخدم التوجيه السطحي (shallow routing) لتحديث حالة URL. وهذا مفيد للانتقالات اليدوية بين العروض في تطبيقك _دون_ استخدام التوجيه الافتراضي في Next.js القائم على نظام الملفات.
+
+يتيح لك Next.js استخدام الدالتين الأصليتين [`window.history.pushState`](https://developer.mozilla.org/en-US/docs/Web/API/History/pushState) و[`window.history.replaceState`](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState) لتحديث سجل المتصفح دون إعادة تحميل الصفحة.
+
+يدمج Next.js استدعاءات `pushState` و`replaceState` في الموجّه، فتتحدث المكوّنات التي تُصيَّر باستخدام [`usePathname`](/docs/app/api-reference/functions/use-pathname) أو [`useSearchParams`](/docs/app/api-reference/functions/use-search-params) عند تغيّر URL. وعندما يكون معالج الحدث هو الموضع الوحيد الذي يحتاج فيه المكوّن إلى URL، فاقرأ `window.location` في المعالج بدلًا من استدعاء `usePathname` أو `useSearchParams`. فكلا الخطّافين يؤثر في [العرض المسبق](/docs/app/api-reference/functions/use-search-params#prerendering).
+
+```tsx filename="app/ui/sort-products.tsx" switcher
+'use client'
+
+export default function SortProducts() {
+  function updateSorting(sortOrder: string) {
+    const urlSearchParams = new URLSearchParams(window.location.search)
+    urlSearchParams.set('sort', sortOrder)
+    window.history.pushState(null, '', `?${urlSearchParams.toString()}`)
+  }
+
+  return (
+    <>
+      <button onClick={() => updateSorting('asc')}>Sort Ascending</button>
+      <button onClick={() => updateSorting('desc')}>Sort Descending</button>
+    </>
+  )
+}
+```
+
+```jsx filename="app/ui/sort-products.js" switcher
+'use client'
+
+export default function SortProducts() {
+  function updateSorting(sortOrder) {
+    const urlSearchParams = new URLSearchParams(window.location.search)
+    urlSearchParams.set('sort', sortOrder)
+    window.history.pushState(null, '', `?${urlSearchParams.toString()}`)
+  }
+
+  return (
+    <>
+      <button onClick={() => updateSorting('asc')}>Sort Ascending</button>
+      <button onClick={() => updateSorting('desc')}>Sort Descending</button>
+    </>
+  )
+}
+```
+
+اعرف المزيد عن كيفية عمل [التوجيه والتنقل](/docs/app/getting-started/linking-and-navigating#how-navigation-works) في Next.js.
+
+راجع [العرض التوضيحي المباشر](https://next-spa-patterns.labs.vercel.dev/shallow-routing) و[شيفرته المصدرية](https://github.com/nextjs/next-spa-patterns/tree/main/app/shallow-routing).
+
+### تعديل البيانات باستخدام إجراءات الخادم
+
+كثيرًا ما تتطلب التفاعلية كتابة البيانات. ويستطيع مكوّن العميل استدعاء [إجراء خادم (Server Action)](/docs/app/guides/server-actions) لتنفيذ التعديل على الخادم. ويمكن لمكتبة جلب بيانات على العميل أن تنسّق تحديثًا متفائلًا في المتصفح حول إجراء الخادم نفسه، كما يظهر في [دليل جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching#coordinate-mutations). أما بقية هذا القسم فتنسّق إجراء الخادم مع واجهات الحالة المدمجة في React.
+
+يستغرق إجراء الخادم وقتًا وقد يفشل. ويوفر React أدوات مفيدة لإبقاء واجهة المستخدم متجاوبة أثناء تنفيذه، فيبدو التعديل فوريًا مثل SPA المصيَّر على العميل: [الانتقالات (transitions)](https://react.dev/reference/react/useTransition) و[`useOptimistic`](https://react.dev/reference/react/useOptimistic) و[`useActionState`](https://react.dev/reference/react/useActionState) و[`useFormStatus`](https://react.dev/reference/react-dom/hooks/useFormStatus).
+
+في أبسط صورة، يستدعي مكوّن العميل إجراء خادم داخل انتقال (transition) ويستخدم حالة الانتظار (pending) لإعطاء المستخدم استجابة بصرية:
+
+```tsx filename="app/delete-post.tsx" switcher
+'use client'
+
+import { useTransition } from 'react'
+import { deletePost } from './actions'
+
+export function DeletePost({ id }: { id: string }) {
+  const [isPending, startTransition] = useTransition()
+
+  return (
+    <button
+      disabled={isPending}
+      onClick={() => startTransition(() => deletePost(id))}
+    >
+      {isPending ? 'Deleting…' : 'Delete'}
+    </button>
+  )
+}
+```
+
+```jsx filename="app/delete-post.js" switcher
+'use client'
+
+import { useTransition } from 'react'
+import { deletePost } from './actions'
+
+export function DeletePost({ id }) {
+  const [isPending, startTransition] = useTransition()
+
+  return (
+    <button
+      disabled={isPending}
+      onClick={() => startTransition(() => deletePost(id))}
+    >
+      {isPending ? 'Deleting…' : 'Delete'}
+    </button>
+  )
+}
+```
+
+وللحالة الشبيهة بالقوائم، حيث ينبغي أن يظهر كل تغيير فورًا، يمكنك الجمع بين `useActionState` و`useOptimistic`. والمثال أدناه قائمة مهام: يحدد مختزِل (reducer) نقي كيف يغيّر كل إجراء القائمة، فيتشارك العميل والخادم نسخة واحدة من هذا المنطق:
+
+```ts filename="app/todos-reducer.ts" switcher
+export type Todo = { id: string; text: string; done: boolean }
+
+export type TodoAction =
+  | { type: 'add'; id: string; text: string }
+  | { type: 'toggle'; id: string }
+  | { type: 'edit'; id: string; text: string }
+  | { type: 'delete'; id: string }
+
+export function todosReducer(todos: Todo[], action: TodoAction): Todo[] {
+  switch (action.type) {
+    case 'add':
+      return [...todos, { id: action.id, text: action.text, done: false }]
+    case 'toggle':
+      return todos.map((todo) =>
+        todo.id === action.id ? { ...todo, done: !todo.done } : todo
+      )
+    case 'edit':
+      return todos.map((todo) =>
+        todo.id === action.id ? { ...todo, text: action.text } : todo
+      )
+    case 'delete':
+      return todos.filter((todo) => todo.id !== action.id)
+    default:
+      return todos
+  }
+}
+```
+
+```js filename="app/todos-reducer.js" switcher
+export function todosReducer(todos, action) {
+  switch (action.type) {
+    case 'add':
+      return [...todos, { id: action.id, text: action.text, done: false }]
+    case 'toggle':
+      return todos.map((todo) =>
+        todo.id === action.id ? { ...todo, done: !todo.done } : todo
+      )
+    case 'edit':
+      return todos.map((todo) =>
+        todo.id === action.id ? { ...todo, text: action.text } : todo
+      )
+    case 'delete':
+      return todos.filter((todo) => todo.id !== action.id)
+    default:
+      return todos
+  }
+}
+```
+
+يطبّق إجراء الخادم المختزِل، ويحفظ النتيجة، ويُرجع القائمة التالية:
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { db } from './db'
+import { todosReducer, type Todo, type TodoAction } from './todos-reducer'
+
+export async function saveTodos(
+  todos: Todo[],
+  action: TodoAction
+): Promise<Todo[]> {
+  const next = todosReducer(todos, action)
+  await db.saveTodos(next)
+  return next
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { db } from './db'
+import { todosReducer } from './todos-reducer'
+
+export async function saveTodos(todos, action) {
+  const next = todosReducer(todos, action)
+  await db.saveTodos(next)
+  return next
+}
+```
+
+يمرر العميل المختزِل نفسه إلى `useOptimistic`، فيحسب التحديث المتفائل والخادم الحالة التالية بالطريقة نفسها. وتطبّق الدالة المساعدة `runAction` التغيير المتفائل وتُرسل إجراء الخادم ضمن الانتقال نفسه، فيظهر كل تغيير فورًا:
+
+```tsx filename="app/todo-list.tsx" switcher
+'use client'
+
+import { useActionState, useOptimistic, startTransition } from 'react'
+import { saveTodos } from './actions'
+import { todosReducer, type Todo, type TodoAction } from './todos-reducer'
+
+export function TodoList({ initialTodos }: { initialTodos: Todo[] }) {
+  const [todos, dispatch, isPending] = useActionState(saveTodos, initialTodos)
+  const [optimisticTodos, addOptimistic] = useOptimistic(todos, todosReducer)
+
+  function runAction(action: TodoAction) {
+    startTransition(() => {
+      addOptimistic(action)
+      dispatch(action)
+    })
+  }
+
+  return (
+    <>
+      <form
+        action={(formData) =>
+          runAction({
+            type: 'add',
+            id: crypto.randomUUID(),
+            text: String(formData.get('text')),
+          })
+        }
+      >
+        <input name="text" />
+        <button>Add</button>
+      </form>
+      <ul>
+        {optimisticTodos.map((todo) => (
+          <li key={todo.id}>
+            <input
+              type="checkbox"
+              checked={todo.done}
+              onChange={() => runAction({ type: 'toggle', id: todo.id })}
+            />
+            <span
+              style={{ textDecoration: todo.done ? 'line-through' : 'none' }}
+            >
+              {todo.text}
+            </span>
+            <button onClick={() => runAction({ type: 'delete', id: todo.id })}>
+              Delete
+            </button>
+          </li>
+        ))}
+      </ul>
+      {isPending && <p>Syncing to server…</p>}
+    </>
+  )
+}
+```
+
+```jsx filename="app/todo-list.js" switcher
+'use client'
+
+import { useActionState, useOptimistic, startTransition } from 'react'
+import { saveTodos } from './actions'
+import { todosReducer } from './todos-reducer'
+
+export function TodoList({ initialTodos }) {
+  const [todos, dispatch, isPending] = useActionState(saveTodos, initialTodos)
+  const [optimisticTodos, addOptimistic] = useOptimistic(todos, todosReducer)
+
+  function runAction(action) {
+    startTransition(() => {
+      addOptimistic(action)
+      dispatch(action)
+    })
+  }
+
+  return (
+    <>
+      <form
+        action={(formData) =>
+          runAction({
+            type: 'add',
+            id: crypto.randomUUID(),
+            text: String(formData.get('text')),
+          })
+        }
+      >
+        <input name="text" />
+        <button>Add</button>
+      </form>
+      <ul>
+        {optimisticTodos.map((todo) => (
+          <li key={todo.id}>
+            <input
+              type="checkbox"
+              checked={todo.done}
+              onChange={() => runAction({ type: 'toggle', id: todo.id })}
+            />
+            <span
+              style={{ textDecoration: todo.done ? 'line-through' : 'none' }}
+            >
+              {todo.text}
+            </span>
+            <button onClick={() => runAction({ type: 'delete', id: todo.id })}>
+              Delete
+            </button>
+          </li>
+        ))}
+      </ul>
+      {isPending && <p>Syncing to server…</p>}
+    </>
+  )
+}
+```
+
+يظهر التحديث المتفائل فورًا، بينما تتيح لك راية (flag) الانتظار في `useActionState` عرض مؤشر خفيف (مثل `Syncing to server…`) إلى أن يكتمل إجراء الخادم.
+
+راجع [العرض التوضيحي المباشر](https://next-spa-patterns.labs.vercel.dev/mutations) و[شيفرته المصدرية](https://github.com/nextjs/next-spa-patterns/tree/main/app/mutations).
+
+ولمعرفة المزيد عن إضافة التفاعلية فوق التطبيقات المصيَّرة على الخادم لتبدو مثل تطبيقات SPA، راجع دليل [بناء تطبيقات تفاعلية](/docs/app/guides/interactive-apps) وعرضه التوضيحي القابل للتشغيل.
+
+## التصدير الثابت (اختياري)
+
+يدعم Next.js أيضًا توليد [موقع ثابت](/docs/app/guides/static-exports) بالكامل. ولهذا مزايا على تطبيقات SPA الصارمة:
+
+- **تقسيم تلقائي للشيفرة**: بدلًا من إرسال ملف `index.html` واحد، يولّد Next.js ملف HTML لكل مسار، فيصل المحتوى إلى زوارك أسرع دون انتظار حزمة JavaScript الخاصة بالعميل.
+- **تجربة مستخدم محسّنة:** بدلًا من هيكل مؤقت (skeleton) بسيط لكل المسارات، تحصل على صفحات مصيَّرة بالكامل لكل مسار. وعندما يتنقل المستخدمون من جهة العميل، تبقى الانتقالات فورية وشبيهة بـ SPA.
+
+لتفعيل التصدير الثابت، عدّل إعداداتك:
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  output: 'export',
+}
+
+export default nextConfig
+```
+
+بعد تشغيل `next build`، سينشئ Next.js مجلد `out` يحتوي على أصول HTML/CSS/JS الخاصة بتطبيقك.
+
+> **ملاحظة:** ميزات خادم Next.js غير مدعومة مع التصدير الثابت. [اعرف المزيد](/docs/app/guides/static-exports#unsupported-features).
+
+## ترحيل المشاريع الحالية إلى Next.js
+
+يمكنك الترحيل إلى Next.js تدريجيًا باتباع أدلتنا:
+
+- [الترحيل من Create React App](/docs/app/guides/migrating/from-create-react-app)
+- [الترحيل من Vite](/docs/app/guides/migrating/from-vite)
+
+وإذا كنت تستخدم SPA مع Pages Router بالفعل، فيمكنك أن تتعلم كيف [تتبنى App Router تدريجيًا](/docs/app/guides/migrating/app-router-migration).

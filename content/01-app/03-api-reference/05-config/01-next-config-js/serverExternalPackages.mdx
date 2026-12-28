@@ -1,0 +1,104 @@
+---
+title: serverExternalPackages
+description: استبعد تبعيات محددة من تحزيم مكوّنات الخادم، واستخدم `require` الأصلي في Node.js.
+---
+
+يحزّم Next.js تلقائيًا التبعيات المستخدمة داخل [مكوّنات الخادم (Server Components)](/docs/app/getting-started/server-and-client-components) و[معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route).
+
+إذا كانت إحدى التبعيات تستخدم ميزات خاصة بـ Node.js، فيمكنك استبعاد تبعيات محددة من تحزيم مكوّنات الخادم واستخدام `require` الأصلي في Node.js.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  serverExternalPackages: ['@acme/ui'],
+}
+
+module.exports = nextConfig
+```
+
+يتضمن Next.js [قائمة قصيرة من الحزم الشائعة](https://github.com/vercel/next.js/blob/canary/packages/next/src/lib/server-external-packages.jsonc) التي يجري حاليًا العمل على توافقها، وتُستبعد تلقائيًا:
+
+- `@alinea/generated`
+- `@appsignal/nodejs`
+- `@aws-sdk/client-s3`
+- `@aws-sdk/s3-presigned-post`
+- `@blockfrost/blockfrost-js`
+- `@highlight-run/node`
+- `@huggingface/transformers`
+- `@jpg-store/lucid-cardano`
+- `@libsql/client`
+- `@mikro-orm/core`
+- `@mikro-orm/knex`
+- `@next/safe-image-optimization`
+- `@node-rs/argon2`
+- `@node-rs/bcrypt`
+- `@prisma/client`
+- `@react-pdf/renderer`
+- `@sentry/profiling-node`
+- `@sparticuz/chromium`
+- `@sparticuz/chromium-min`
+- `@statsig/statsig-node-core`
+- `@swc/core`
+- `@xenova/transformers`
+- `@zenstackhq/runtime`
+- `argon2`
+- `autoprefixer`
+- `aws-crt`
+- `bcrypt`
+- `better-sqlite3`
+- `canvas`
+- `chromadb-default-embed`
+- `config`
+- `cpu-features`
+- `cypress`
+- `dd-trace`
+- `eslint`
+- `express`
+- `firebase-admin`
+- `htmlrewriter`
+- `import-in-the-middle`
+- `isolated-vm`
+- `jest`
+- `jsdom`
+- `keyv`
+- `libsql`
+- `mdx-bundler`
+- `mongodb`
+- `mongoose`
+- `newrelic`
+- `next-mdx-remote`
+- `next-seo`
+- `node-cron`
+- `node-pty`
+- `node-web-audio-api`
+- `onnxruntime-node`
+- `oslo`
+- `pg`
+- `pino`
+- `pino-pretty`
+- `pino-roll`
+- `playwright`
+- `playwright-core`
+- `postcss`
+- `prettier`
+- `prisma`
+- `puppeteer-core`
+- `puppeteer`
+- `ravendb`
+- `require-in-the-middle`
+- `rimraf`
+- `sharp`
+- `shiki`
+- `sqlite3`
+- `thread-stream`
+- `ts-morph`
+- `ts-node`
+- `typescript`
+- `vscode-oniguruma`
+- `webpack`
+- `websocket`
+- `zeromq`
+
+| الإصدار   | التغييرات                                                                                                        |
+| --------- | -------------------------------------------------------------------------------------------------------------- |
+| `v15.0.0` | نُقل من تجريبي إلى مستقر. وأُعيدت تسميته من `serverComponentsExternalPackages` إلى `serverExternalPackages` |

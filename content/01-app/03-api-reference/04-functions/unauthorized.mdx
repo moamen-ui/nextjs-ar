@@ -1,0 +1,343 @@
+---
+title: unauthorized
+description: مرجع API للدالة unauthorized.
+version: experimental
+related:
+  links:
+    - app/api-reference/file-conventions/unauthorized
+    - app/api-reference/functions/not-found
+    - app/api-reference/functions/forbidden
+    - app/api-reference/config/next-config-js/authInterrupts
+---
+
+تَرمي الدالة `unauthorized` خطأً يُصيِّر واجهة "غير مصرّح" (unauthorized UI). وهي مفيدة للتعامل مع أخطاء المصادقة عندما يأتي الطلب من مستخدم لم يسجّل الدخول. يمكنك تخصيص الواجهة باستخدام [الملف `unauthorized.js`](/docs/app/api-reference/file-conventions/unauthorized).
+
+يؤدي استدعاء `unauthorized()` إلى رمي الخطأ `NEXT_HTTP_ERROR_FALLBACK;401` وإنهاء تصيير مقطع المسار (route segment) الذي رُمي فيه. كما يضيف Next.js الوسم `<meta name="robots" content="noindex" />` حتى لا تُفهرَس الصفحة. ولأن الدالة تعمل بالرمي، استدعِها ضمن مسار التصيير: في مكوّن، أو في دالة ينتظرها (`await`) مكوّن. أما الاستدعاء المتروك داخل وعد (promise) غير منتظَر فيَرمي في موضع لا يلتقطه فيه شيء، فلا تُصيَّر واجهة "غير مصرّح".
+
+لبدء استخدام `unauthorized`، فعّل خيار الإعداد التجريبي [`authInterrupts`](/docs/app/api-reference/config/next-config-js/authInterrupts) في الملف `next.config.js`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    authInterrupts: true,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+module.exports = {
+  experimental: {
+    authInterrupts: true,
+  },
+}
+```
+
+يمكن استدعاء `unauthorized` في [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) و[دوال الخادم](/docs/app/getting-started/mutating-data) و[معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route).
+
+```tsx filename="app/dashboard/page.tsx" switcher
+import { verifySession } from '@/app/lib/dal'
+import { unauthorized } from 'next/navigation'
+
+export default async function DashboardPage() {
+  const session = await verifySession()
+
+  if (!session) {
+    unauthorized()
+  }
+
+  // Render the dashboard for authenticated users
+  return (
+    <main>
+      <h1>Welcome to the Dashboard</h1>
+      <p>Hi, {session.user.name}.</p>
+    </main>
+  )
+}
+```
+
+```jsx filename="app/dashboard/page.js" switcher
+import { verifySession } from '@/app/lib/dal'
+import { unauthorized } from 'next/navigation'
+
+export default async function DashboardPage() {
+  const session = await verifySession()
+
+  if (!session) {
+    unauthorized()
+  }
+
+  // Render the dashboard for authenticated users
+  return (
+    <main>
+      <h1>Welcome to the Dashboard</h1>
+      <p>Hi, {session.user.name}.</p>
+    </main>
+  )
+}
+```
+
+## معلومة مفيدة
+
+- لا يمكن استدعاء الدالة `unauthorized` في [التخطيط الجذر](/docs/app/api-reference/file-conventions/layout#root-layout).
+- لا تحتاج إلى كتابة `return unauthorized()`. فهي ترمي استثناءً (نوع قيمتها المُرجعة في TypeScript هو [`never`](https://www.typescriptlang.org/docs/handbook/2/functions.html#never))، فيتوقف التنفيذ. وإحاطة الاستدعاء بـ `try/catch` تكتم المقاطعة فلا تُصيَّر واجهة "غير مصرّح". استخدم [`unstable_rethrow`](/docs/app/api-reference/functions/unstable_rethrow) لتمريرها.
+- استدعاء `unauthorized()` المتروك داخل وعد غير منتظَر يَرمي في موضع لا يلتقطه فيه شيء، فلا تُصيَّر واجهة "غير مصرّح". وفي بيئة التطوير يسجل الخادم `⨯ unhandledRejection: NEXT_HTTP_ERROR_FALLBACK;401`. انتظر (`await`) دائمًا الدالة التي قد تستدعيها.
+
+## أمثلة
+
+### استدعاء `unauthorized()` بعد بدء البث
+
+للإبقاء على هيكل الصفحة (shell) وواجهة التحميل ظاهرين أثناء التحقق من الجلسة، ضع فحص المصادقة في دالة [طبقة الوصول إلى البيانات (Data Access Layer)](/docs/app/guides/authentication#creating-a-data-access-layer-dal) التي تحمّل البيانات، وصيّرها في مكوّن مغلَّف بـ [`<Suspense>`](https://react.dev/reference/react/Suspense). يُنفَّذ الفحص داخل الحدّ، فيُبَثّ الهيكل بينما تُحَلّ الجلسة:
+
+```tsx filename="app/account/page.tsx" switcher highlight={8}
+import { Suspense } from 'react'
+import { verifySession } from '@/app/lib/dal'
+import { unauthorized } from 'next/navigation'
+
+async function getAccount() {
+  const session = await verifySession()
+  if (!session) {
+    unauthorized()
+  }
+  return db.accounts.findByUserId(session.userId)
+}
+
+async function AccountDetails() {
+  const account = await getAccount()
+  return <p>Signed in as {account.email}</p>
+}
+
+export default function AccountPage() {
+  return (
+    <main>
+      <h1>Account</h1>
+      <Suspense fallback={<p>Loading...</p>}>
+        <AccountDetails />
+      </Suspense>
+    </main>
+  )
+}
+```
+
+```jsx filename="app/account/page.js" switcher highlight={8}
+import { Suspense } from 'react'
+import { verifySession } from '@/app/lib/dal'
+import { unauthorized } from 'next/navigation'
+
+async function getAccount() {
+  const session = await verifySession()
+  if (!session) {
+    unauthorized()
+  }
+  return db.accounts.findByUserId(session.userId)
+}
+
+async function AccountDetails() {
+  const account = await getAccount()
+  return <p>Signed in as {account.email}</p>
+}
+
+export default function AccountPage() {
+  return (
+    <main>
+      <h1>Account</h1>
+      <Suspense fallback={<p>Loading...</p>}>
+        <AccountDetails />
+      </Suspense>
+    </main>
+  )
+}
+```
+
+عندما يأتي الطلب من مستخدم لم يسجّل الدخول، تستدعي `getAccount` الدالة `unauthorized()` فترمي استثناءً. ولأن ذلك يحدث أثناء التصيير، ينتشر الاستثناء إلى أقرب حدّ [`unauthorized`](/docs/app/api-reference/file-conventions/unauthorized)، فيُصيَّر بدلًا من المحتوى المبثوث، رغم أن هيكل الصفحة أُرسل بالفعل.
+
+أضف الملف `unauthorized.tsx` بجوار المسار لتعريف تلك الواجهة:
+
+```tsx filename="app/account/unauthorized.tsx" switcher
+import Link from 'next/link'
+
+export default function Unauthorized() {
+  return (
+    <main>
+      <h1>401 - Unauthorized</h1>
+      <p>
+        Please <Link href="/login">sign in</Link> to view your account.
+      </p>
+    </main>
+  )
+}
+```
+
+```jsx filename="app/account/unauthorized.js" switcher
+import Link from 'next/link'
+
+export default function Unauthorized() {
+  return (
+    <main>
+      <h1>401 - Unauthorized</h1>
+      <p>
+        Please <Link href="/login">sign in</Link> to view your account.
+      </p>
+    </main>
+  )
+}
+```
+
+تبدأ الاستجابة بالبث من حدّ `<Suspense>` قبل تنفيذ `unauthorized()`، ولذلك تحتفظ برمز الحالة `200`. ويضيف Next.js الوسم `noindex`.
+
+يُرجع `unauthorized()` الرمز `401` عندما يُنفَّذ قبل بدء الاستجابة، بما في ذلك أثناء العرض المسبق (prerendering). راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes).
+
+### عرض واجهة تسجيل الدخول للمستخدمين غير المصادَق عليهم
+
+يمكنك استخدام الدالة `unauthorized` لعرض الملف `unauthorized.js` مع واجهة لتسجيل الدخول.
+
+```tsx filename="app/dashboard/page.tsx" switcher
+import { verifySession } from '@/app/lib/dal'
+import { unauthorized } from 'next/navigation'
+
+export default async function DashboardPage() {
+  const session = await verifySession()
+
+  if (!session) {
+    unauthorized()
+  }
+
+  return <div>Dashboard</div>
+}
+```
+
+```jsx filename="app/dashboard/page.js" switcher
+import { verifySession } from '@/app/lib/dal'
+import { unauthorized } from 'next/navigation'
+
+export default async function DashboardPage() {
+  const session = await verifySession()
+
+  if (!session) {
+    unauthorized()
+  }
+
+  return <div>Dashboard</div>
+}
+```
+
+```tsx filename="app/unauthorized.tsx" switcher
+import Login from '@/app/components/Login'
+
+export default function UnauthorizedPage() {
+  return (
+    <main>
+      <h1>401 - Unauthorized</h1>
+      <p>Please log in to access this page.</p>
+      <Login />
+    </main>
+  )
+}
+```
+
+```jsx filename="app/unauthorized.js" switcher
+import Login from '@/app/components/Login'
+
+export default function UnauthorizedPage() {
+  return (
+    <main>
+      <h1>401 - Unauthorized</h1>
+      <p>Please log in to access this page.</p>
+      <Login />
+    </main>
+  )
+}
+```
+
+### تعديل البيانات باستخدام إجراءات الخادم
+
+يمكنك استدعاء `unauthorized` في إجراءات الخادم (Server Actions) لضمان ألا ينفّذ تعديلات معينة إلا المستخدمون المصادَق عليهم.
+
+```ts filename="app/actions/update-profile.ts" switcher
+'use server'
+
+import { verifySession } from '@/app/lib/dal'
+import { unauthorized } from 'next/navigation'
+import db from '@/app/lib/db'
+
+export async function updateProfile(data: FormData) {
+  const session = await verifySession()
+
+  // If unauthenticated, render the nearest unauthorized boundary
+  if (!session) {
+    unauthorized()
+  }
+
+  // Proceed with mutation
+  // ...
+}
+```
+
+```js filename="app/actions/update-profile.js" switcher
+'use server'
+
+import { verifySession } from '@/app/lib/dal'
+import { unauthorized } from 'next/navigation'
+import db from '@/app/lib/db'
+
+export async function updateProfile(data) {
+  const session = await verifySession()
+
+  // If unauthenticated, render the nearest unauthorized boundary
+  if (!session) {
+    unauthorized()
+  }
+
+  // Proceed with mutation
+  // ...
+}
+```
+
+### جلب البيانات باستخدام معالجات المسار
+
+يمكنك استخدام `unauthorized` في معالجات المسار لضمان ألا يصل إلى نقطة النهاية (endpoint) إلا المستخدمون المصادَق عليهم.
+
+```tsx filename="app/api/profile/route.ts" switcher
+import { NextRequest, NextResponse } from 'next/server'
+import { verifySession } from '@/app/lib/dal'
+import { unauthorized } from 'next/navigation'
+
+export async function GET(req: NextRequest): Promise<NextResponse> {
+  // Verify the user's session
+  const session = await verifySession()
+
+  // If no session exists, return an empty 401 response
+  if (!session) {
+    unauthorized()
+  }
+
+  // Fetch data
+  // ...
+}
+```
+
+```jsx filename="app/api/profile/route.js" switcher
+import { verifySession } from '@/app/lib/dal'
+import { unauthorized } from 'next/navigation'
+
+export async function GET() {
+  const session = await verifySession()
+
+  // If the user is not authenticated, return an empty 401 response
+  if (!session) {
+    unauthorized()
+  }
+
+  // Fetch data
+  // ...
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                  |
+| --------- | -------------------------- |
+| `v15.1.0` | أُضيف `unauthorized`.     |

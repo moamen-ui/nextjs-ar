@@ -1,0 +1,63 @@
+---
+title: turbopackLocalPostcssConfig
+description: فعّل تحديد إعداد PostCSS لكل مجلد في Turbopack ليتقدم الإعداد الأقرب إلى كل ملف CSS على إعداد جذر المشروع.
+---
+
+يغيّر الخيار `turbopackLocalPostcssConfig` طريقة بحث Turbopack عن ملفات `postcss.config.js`. عند تفعيله، يبحث Turbopack عن الإعداد بدءًا من مجلد ملف CSS نفسه، ثم يعود إلى جذر المشروع. أما افتراضيًا فيفحص Turbopack جذر المشروع أولًا، أي أن ملف `postcss.config.js` في الجذر يتقدم دائمًا على الإعدادات الموجودة في المجلدات الفرعية.
+
+لا يفيد هذا الخيار إلا عند استخدام Turbopack (`next dev` أو `next build`).
+
+## الاستخدام
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    turbopackLocalPostcssConfig: true,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    turbopackLocalPostcssConfig: true,
+  },
+}
+
+module.exports = nextConfig
+```
+
+## السلوك
+
+| الإعداد             | ترتيب تحديد الإعداد                 |
+| ------------------- | ----------------------------------- |
+| `false` (الافتراضي) | جذر المشروع ← مجلد ملف CSS          |
+| `true`              | مجلد ملف CSS ← جذر المشروع          |
+
+مع السلوك الافتراضي، يُستخدم ملف `postcss.config.js` الموجود في جذر المشروع لكل ملفات CSS، ولا تُطبَّق الإعدادات الخاصة بالمجلدات إلا إذا لم يوجد إعداد في الجذر. وتفعيل `turbopackLocalPostcssConfig` يعكس ذلك: تتقدم الإعدادات الخاصة بالمجلدات، ويصبح إعداد الجذر هو البديل.
+
+## مثال
+
+هذا مفيد للمشاريع التي تحتاج إلى تحويلات PostCSS مختلفة في مجلدات مختلفة، مثل مستودع أحادي (monorepo) فيه عدة تطبيقات أو حزم لنظام التصميم:
+
+```
+my-app/
+├── postcss.config.js          ← fallback (applied if no local config is found)
+├── app/
+│   └── page.module.css        ← uses root config
+└── packages/
+    └── ui/
+        ├── postcss.config.js  ← takes precedence for files in this directory
+        └── button.module.css  ← uses packages/ui/postcss.config.js
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                 |
+| --------- | ----------------------------------------- |
+| `v16.3.0` | إضافة `turbopackLocalPostcssConfig`.      |

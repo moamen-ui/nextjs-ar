@@ -1,0 +1,391 @@
+---
+title: الجلب المسبق
+description: تعرّف على كيفية ضبط الجلب المسبق في Next.js
+---
+
+يجعل الجلب المسبق (Prefetching) التنقل بين المسارات (routes) يبدو فوريًا. وافتراضيًا يجلب Next.js المسارات مسبقًا بناءً على الروابط الموجودة في شيفرة تطبيقك.
+
+يشرح هذا الدليل كيف يعمل الجلب المسبق، وما الذي يجلبه Next.js مسبقًا نيابةً عنك، وكيف تتحكم فيه:
+
+- [كيف يعمل الجلب المسبق؟](#how-does-prefetching-work)
+- [ما الذي يجلبه Next.js مسبقًا تلقائيًا](#what-nextjs-prefetches-automatically)
+- [التحكم في الجلب المسبق](#controlling-prefetching)
+- [استكشاف الأخطاء وإصلاحها](#troubleshooting)
+
+> **هل تستخدم الجلب المسبق الجزئي (Partial Prefetching)؟** عند تفعيل [`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching) يجلب `<Link>` مسبقًا وبشكل افتراضي [App Shell](/docs/app/glossary#app-shell) خاصًا بكل مسار بدلًا من الصفحة كاملة. راجع [الجلب المسبق الجزئي](#partial-prefetching) أدناه و[اعتماد الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching) لمعرفة مسار الاعتماد.
+
+## كيف يعمل الجلب المسبق؟
+
+عند التنقل بين المسارات، يطلب المتصفح أصول الصفحة مثل ملفات HTML وJavaScript. والجلب المسبق هو عملية جلب هذه الموارد _قبل_ التنقل إلى مسار جديد.
+
+يقسّم Next.js تطبيقك تلقائيًا إلى أجزاء JavaScript أصغر بحسب المسارات. فبدلًا من تحميل كل الشيفرة مقدّمًا كما في تطبيقات الصفحة الواحدة (SPA) التقليدية، لا تُحمَّل إلا الشيفرة اللازمة للمسار الحالي. وهذا يقلّل زمن التحميل الأول بينما تُحمَّل بقية أجزاء التطبيق في الخلفية. وعندما تنقر الرابط تكون موارد المسار الجديد قد حُمِّلت بالفعل في ذاكرة التخزين المؤقت للمتصفح.
+
+وعند التنقل إلى الصفحة الجديدة، لا تحدث إعادة تحميل كاملة للصفحة ولا يظهر مؤشر تحميل المتصفح. وبدلًا من ذلك يجري Next.js [انتقالًا من جهة العميل](/docs/app/getting-started/linking-and-navigating#client-side-transitions)، فيبدو التنقل بين الصفحات فوريًا.
+
+## ما الذي يجلبه Next.js مسبقًا تلقائيًا
+
+يجلب Next.js مسبقًا تلقائيًا في الإنتاج. فعندما يدخل كل `<Link>` إلى منفذ العرض (viewport)، يجلب Next.js مسبقًا المسار الذي يشير إليه، ويجدول العمل كي لا تُثقل الصفحة المليئة بالروابط الشبكةَ بالطلبات. ويعتمد مقدار ما يجلبه من كل مسار على كون المسار ثابتًا أم ديناميكيًا، ويتغير عند تفعيل [الجلب المسبق الجزئي](#partial-prefetching).
+
+### الجلب المسبق للمسارات الثابتة والديناميكية
+
+من دون Cache Components، يُجلب المسار الثابت كاملًا، بينما يُتخطى المسار الديناميكي ما لم يكن له حدّ [`loading.js`](/docs/app/api-reference/file-conventions/loading).
+
+|                                                         | **صفحة ثابتة**  | **صفحة ديناميكية**                                                              |
+| ------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------- |
+| **يُجلب مسبقًا**                                        | نعم، المسار كاملًا | لا، إلا مع [`loading.js`](/docs/app/api-reference/file-conventions/loading)  |
+| [**مدة صلاحية ذاكرة العميل المؤقتة (Client Cache TTL)**](/docs/app/glossary#client-cache) | 5 دقائق (الافتراضي) | معطّلة، ما لم [تُفعَّل](/docs/app/api-reference/config/next-config-js/staleTimes) |
+| **رحلة إلى الخادم عند النقر**                           | لا              | نعم، ويُبثّ الرد بعد [الهيكل (shell)](/docs/app/getting-started/caching)              |
+
+> **معلومة مفيدة**: أثناء التنقل الأول، يجلب المتصفح HTML وJavaScript وحمولة مكوّنات خادم React (RSC Payload). وفي عمليات التنقل اللاحقة، يجلب المتصفح حمولة RSC لمكوّنات الخادم وحزمة JS لمكوّنات العميل.
+
+### الجلب المسبق التلقائي
+
+```tsx filename="app/ui/nav-link.tsx" switcher
+import Link from 'next/link'
+
+export default function NavLink() {
+  return <Link href="/about">About</Link>
+}
+```
+
+```jsx filename="app/ui/nav-link.js" switcher
+import Link from 'next/link'
+
+export default function NavLink() {
+  return <Link href="/about">About</Link>
+}
+```
+
+| **السياق**        | **الحمولة المجلوبة مسبقًا**      | **مدة صلاحية ذاكرة العميل المؤقتة (Client Cache TTL)**                                                    |
+| ----------------- | -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| بدون `loading.js` | الصفحة كاملة                     | 5 دقائق ([`staleTimes.static`](/docs/app/api-reference/config/next-config-js/staleTimes))        |
+| مع `loading.js`   | من التخطيط (layout) إلى أول حدّ تحميل | معطّلة افتراضيًا ([`staleTimes.dynamic`](/docs/app/api-reference/config/next-config-js/staleTimes)) |
+
+يعمل الجلب المسبق التلقائي في الإنتاج فقط. عطّله باستخدام `prefetch={false}` أو استخدم المغلِّف الموضّح في [تعطيل الجلب المسبق](#disabled-prefetch).
+
+### جدولة الجلب المسبق
+
+يحتفظ Next.js بقائمة انتظار صغيرة للمهام، تجلب مسبقًا بالترتيب التالي:
+
+1. الروابط الموجودة في منفذ العرض
+2. الروابط التي تُظهر نيّة المستخدم (التمرير فوقها بالمؤشر أو لمسها)
+3. الروابط الأحدث تحلّ محل الأقدم
+4. تُهمَل الروابط التي خرجت من الشاشة بالتمرير
+
+تعطي الجدولة الأولوية للتنقلات المرجَّحة مع تقليل التنزيلات غير المستخدمة.
+
+> **معلومة مفيدة**: عند تفعيل الإعداد **التجريبي** [`useOffline`](/docs/app/guides/offline-support)، تُستأنف عمليات الجلب المسبق المعلّقة عبر هذه القائمة عندما يتعافى التطبيق من انقطاع الاتصال.
+
+### ذاكرة العميل المؤقتة
+
+يخزّن Next.js حمولات مكوّنات خادم React المجلوبة مسبقًا في الذاكرة، مفهرسةً بمقاطع المسار (route segments). وعند التنقل بين مسارات شقيقة (مثل `/dashboard/settings` ← `/dashboard/analytics`)، يعيد Next.js استخدام التخطيط الأب ولا يجلب إلا الصفحة الأخيرة في الشجرة (leaf page) التي تغيّرت.
+
+### الجلب المسبق الجزئي
+
+مع تفعيل [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/glossary#partial-prefetching) عبر الإعداد [`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching) (الذي يتطلب [Cache Components](/docs/app/getting-started/caching))، ينتقل الجلب المسبق من نموذج «الكل أو لا شيء» أعلاه إلى [App Shell](/docs/app/glossary#app-shell) لكل مسار:
+
+- **هيكل واحد لكل مسار، يُشارَك بين الروابط.** يجلب `<Link>` مسبقًا الـ App Shell الخاص بالمسار، الذي يحتوي مخرجاته الثابتة ومخرجات الجلسة. وأي عدد من الروابط إلى المسار نفسه يعيد استخدام هذا الهيكل الواحد، الذي يُجلب مرة واحدة عند دخول أول رابط إلى منفذ العرض، فتولّد الصفحة ذات الروابط الكثيرة طلبات جلب مسبق أقل من جلب كل مسار كاملًا.
+- **يُبثّ الباقي لاحقًا.** تُبثّ البيانات غير المخزَّنة مؤقتًا بعد التنقل، خلف حدود `<Suspense>` الخاصة بالهيكل. ويمكن للرابط أيضًا حلّ بيانات URL الخاصة به (`searchParams` و`params`) وقت الجلب المسبق باستخدام [`prefetch={true}`](/docs/app/guides/optimizing-prefetching).
+- **عمليات الإبطال الفورية تمسح ما جُلب مسبقًا.** إبطال البيانات من إجراءات الخادم (Server Actions) (`updateTag` أو `revalidatePath` أو `revalidateTag` ذات الانتهاء الفوري) يمسح المسارات المجلوبة مسبقًا. راجع [سلوك ذاكرة العميل المؤقتة](/docs/app/api-reference/functions/cacheLife#client-cache-behavior) لمعرفة الفروق بين واجهات API لإعادة التحقق.
+
+راجع [اعتماد الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching) لمعرفة التغيير في السلوك ومسار الاعتماد الموصى به. وراجع [تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching) لحلّ المحتوى المخزَّن مؤقتًا الخاص بعنوان URL قبل التنقل باستخدام `prefetch={true}`.
+
+## التحكم في الجلب المسبق
+
+يجلب Next.js مسبقًا بإعدادات افتراضية يمكنك ضبطها لكل رابط عندما لا تناسب ميزانية مواردك أو أنماط التنقل لديك.
+
+### الجلب المسبق اليدوي
+
+للجلب المسبق يدويًا، استورد الخطّاف `useRouter` من `next/navigation`، ثم استدعِ `router.prefetch()` لتهيئة المسارات الواقعة خارج منفذ العرض أو استجابةً للتحليلات أو مرور المؤشر أو تمرير الصفحة.
+
+ومع [الجلب المسبق الجزئي](#partial-prefetching)، يطلب `router.prefetch(href)` الـ App Shell نفسه الذي يطلبه `<Link>` الافتراضي. مرّر `{ kind: 'full' }` لطلب مرحلة كل رابط أيضًا، بما يطابق `<Link prefetch={true}>`. ويمكن لمرحلة كل رابط أن تتضمن محتوى قابلًا للتخزين المؤقت يقع تحت [`await prefetch()`](/docs/app/api-reference/functions/prefetch). ومرّر `{ kind: 'navigation' }` لطلب المحتوى الواقع تحت [`await navigation()`](/docs/app/api-reference/functions/navigation) أيضًا، بما يطابق [`<Link prefetch="navigation">`](/docs/app/api-reference/components/link#prefetch).
+
+```tsx
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { CustomLink } from '@components/link'
+
+export function PricingCard() {
+  const router = useRouter()
+
+  return (
+    <div onMouseEnter={() => router.prefetch('/pricing', { kind: 'full' })}>
+      {/* other UI elements */}
+      <CustomLink href="/pricing">View Pricing</CustomLink>
+    </div>
+  )
+}
+```
+
+وللجلب المسبق لعنوان URL عند تحميل مكوّن، راجع [توسيع الرابط أو الاستغناء عنه](#extending-or-ejecting-link).
+
+### الجلب المسبق عند التمرير بالمؤشر
+
+> **تابع بحذر:** إن توسيع `Link` يجعلك مسؤولًا عن صيانة الجلب المسبق وإبطال ذاكرة التخزين المؤقت ومتطلبات إمكانية الوصول. افعل ذلك فقط عندما لا تكفي الإعدادات الافتراضية.
+
+افتراضيًا، يجلب `<Link>` مسبقًا عندما يدخل منفذ العرض. ولجلب الروابط التي يُرجَّح أن يزورها المستخدم فقط، أجّل الجلب المسبق حتى يمرّر المؤشر فوق الرابط:
+
+```tsx
+'use client'
+
+import Link from 'next/link'
+import { useState } from 'react'
+
+export function HoverPrefetchLink({
+  href,
+  children,
+}: {
+  href: string
+  children: React.ReactNode
+}) {
+  const [active, setActive] = useState(false)
+
+  return (
+    <Link
+      href={href}
+      prefetch={active ? null : false}
+      onMouseEnter={() => setActive(true)}
+    >
+      {children}
+    </Link>
+  )
+}
+```
+
+تعيد `prefetch={null}` الجلب المسبق الافتراضي بمجرد أن يُظهر المستخدم نيّته.
+
+ومع [الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching)، استخدم `prefetch={active ? true : 'auto'}` بدلًا من ذلك. فالقيمة `'auto'` تُبقي الـ App Shell المشترك مجلوبًا مسبقًا قبل أن يُظهر المستخدم نيّته، بينما تحلّ `true` المحتوى المخزَّن مؤقتًا الخاص بعنوان URL قبل التنقل بعد أن يُظهرها. واستخدام `false` قبل ظهور النية يعطّل الجلب المسبق للـ App Shell.
+
+وإذا كان المسار يؤجّل محتوى باستخدام [`navigation()`](/docs/app/api-reference/functions/navigation)، فاستخدم `'navigation'` بدلًا من `true` لتحميل ذلك المحتوى أيضًا بمجرد أن يُظهر المستخدم نيّته. وعندما يقرأ ذلك المحتوى بيانات الطلب، مثل ملفات تعريف الارتباط (cookies)، فإن كل عملية جلب مسبق من هذا النوع هي تصيير على الخادم لمستخدم واحد ورابط واحد.
+
+### توسيع الرابط أو الاستغناء عنه
+
+يمكنك توسيع المكوّن `<Link>` لإنشاء استراتيجية جلب مسبق مخصصة. على سبيل المثال، باستخدام مكتبة [ForesightJS](https://foresightjs.com/docs/integrations/nextjs) التي تجلب الروابط مسبقًا بالتنبؤ باتجاه مؤشر المستخدم.
+
+أو يمكنك استخدام [`useRouter`](/docs/app/api-reference/functions/use-router) لإعادة إنشاء بعض سلوك `<Link>` الأصلي. لكن انتبه إلى أن هذا يجعلك مسؤولًا عن صيانة الجلب المسبق وإبطال ذاكرة التخزين المؤقت.
+
+```tsx
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useEffect } from 'react'
+
+function ManualPrefetchLink({
+  href,
+  children,
+}: {
+  href: string
+  children: React.ReactNode
+}) {
+  const router = useRouter()
+
+  useEffect(() => {
+    let cancelled = false
+    const poll = () => {
+      if (!cancelled) router.prefetch(href, { onInvalidate: poll })
+    }
+    poll()
+    return () => {
+      cancelled = true
+    }
+  }, [href, router])
+
+  return (
+    <a
+      href={href}
+      onClick={(event) => {
+        event.preventDefault()
+        router.push(href)
+      }}
+    >
+      {children}
+    </a>
+  )
+}
+```
+
+يستدعي Next.js الدالة [`onInvalidate`](/docs/app/api-reference/functions/use-router#userouter) عندما يشتبه في أن البيانات المخزَّنة مؤقتًا قديمة، لتتمكن من تحديث الجلب المسبق.
+
+> **معلومة مفيدة**: يؤدي الوسم `a` إلى تنقل كامل للصفحة. استخدم `onClick` لمنع ذلك، ثم استدعِ `router.push` للتنقل من جهة العميل.
+
+### تعطيل الجلب المسبق
+
+يمكنك تعطيل الجلب المسبق كليًا لمسارات معينة لتحكم أدق في استهلاك الموارد.
+
+```tsx
+'use client'
+
+import Link, { LinkProps } from 'next/link'
+
+function NoPrefetchLink({
+  prefetch,
+  ...rest
+}: LinkProps & { children: React.ReactNode }) {
+  return <Link {...rest} prefetch={false} />
+}
+```
+
+على سبيل المثال، قد تريد الاستمرار في استخدام `<Link>` بشكل متسق في تطبيقك، لكن الروابط في تذييل الصفحة قد لا تحتاج إلى جلب مسبق عند دخولها منفذ العرض.
+
+## استكشاف الأخطاء وإصلاحها
+
+### تشغيل آثار جانبية غير مرغوبة أثناء الجلب المسبق
+
+إذا كانت تخطيطاتك أو صفحاتك غير [نقية](https://react.dev/learn/keeping-components-pure#purity-components-as-formulas) ولها آثار جانبية (مثل تتبّع التحليلات)، فقد يشغّلها Next.js عند الجلب المسبق للمسار، لا عندما يزور المستخدم الصفحة.
+
+ولتجنب ذلك، انقل الآثار الجانبية إلى خطّاف `useEffect` أو إلى إجراء خادم يُشغَّل من مكوّن عميل.
+
+**قبل**:
+
+```tsx filename="app/dashboard/layout.tsx" switcher
+import { trackPageView } from '@/lib/analytics'
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  // This runs during prefetch
+  trackPageView()
+
+  return <div>{children}</div>
+}
+```
+
+```jsx filename="app/dashboard/layout.js" switcher
+import { trackPageView } from '@/lib/analytics'
+
+export default function Layout({ children }) {
+  // This runs during prefetch
+  trackPageView()
+
+  return <div>{children}</div>
+}
+```
+
+**بعد**:
+
+```tsx filename="app/ui/analytics-tracker.tsx" switcher
+'use client'
+
+import { useEffect } from 'react'
+import { trackPageView } from '@/lib/analytics'
+
+export function AnalyticsTracker() {
+  useEffect(() => {
+    trackPageView()
+  }, [])
+
+  return null
+}
+```
+
+```jsx filename="app/ui/analytics-tracker.js" switcher
+'use client'
+
+import { useEffect } from 'react'
+import { trackPageView } from '@/lib/analytics'
+
+export function AnalyticsTracker() {
+  useEffect(() => {
+    trackPageView()
+  }, [])
+
+  return null
+}
+```
+
+```tsx filename="app/dashboard/layout.tsx" switcher
+import { AnalyticsTracker } from '@/app/ui/analytics-tracker'
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <div>
+      <AnalyticsTracker />
+      {children}
+    </div>
+  )
+}
+```
+
+```jsx filename="app/dashboard/layout.js" switcher
+import { AnalyticsTracker } from '@/app/ui/analytics-tracker'
+
+export default function Layout({ children }) {
+  return (
+    <div>
+      <AnalyticsTracker />
+      {children}
+    </div>
+  )
+}
+```
+
+### منع الجلب المسبق لمعالجات المسار
+
+يتعامل `<Link>` مع `href` على أنه صفحة. فإذا كان يشير إلى [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route)، فإن الجلب المسبق يطلب عنوان URL هذا ويشغّل المعالج، حتى لو لم ينقر المستخدم الرابط قط. وفي المعالجات ذات الآثار الجانبية، مثل معالج `GET` الذي يُسجّل خروج المستخدم، يؤدي ذلك إلى تشغيل الأثر الجانبي مبكرًا.
+
+استخدم العنصر `<a>` العادي للربط بمعالجات المسار وتنزيلات الملفات وغيرها من عناوين URL التي ليست صفحات، واستخدم طلبات `POST` للإجراءات مثل تسجيل الخروج. راجع [الربط بمعالجات المسار والتنزيلات](/docs/app/api-reference/components/link#linking-to-route-handlers-and-downloads).
+
+### منع الإفراط في الجلب المسبق
+
+يجلب Next.js تلقائيًا الروابط الموجودة في منفذ العرض مسبقًا عند استخدام المكوّن `<Link>`.
+
+وقد ترغب في منع ذلك لتجنب استهلاك موارد غير ضروري، كما عند تصيير قائمة كبيرة من الروابط (مثل جدول بتمرير لا نهائي).
+
+يمكنك تعطيل الجلب المسبق بضبط الخاصية `prefetch` للمكوّن `<Link>` على `false`.
+
+```tsx filename="app/ui/no-prefetch-link.tsx" switcher
+<Link prefetch={false} href={`/blog/${post.id}`}>
+  {post.title}
+</Link>
+```
+
+لكن هذا يعني أن المسارات الثابتة لن تُجلب إلا عند النقر، وأن المسارات الديناميكية ستنتظر تصيير الخادم قبل التنقل.
+
+ولتقليل استهلاك الموارد دون تعطيل الجلب المسبق كليًا، يمكنك تأجيله حتى يمرّر المستخدم المؤشر فوق الرابط. وهذا يستهدف الروابط التي يُرجَّح أن يزورها المستخدم فقط.
+
+```tsx filename="app/ui/hover-prefetch-link.tsx" switcher
+'use client'
+
+import Link from 'next/link'
+import { useState } from 'react'
+
+export function HoverPrefetchLink({
+  href,
+  children,
+}: {
+  href: string
+  children: React.ReactNode
+}) {
+  const [active, setActive] = useState(false)
+
+  return (
+    <Link
+      href={href}
+      prefetch={active ? null : false}
+      onMouseEnter={() => setActive(true)}
+    >
+      {children}
+    </Link>
+  )
+}
+```
+
+```jsx filename="app/ui/hover-prefetch-link.js" switcher
+'use client'
+
+import Link from 'next/link'
+import { useState } from 'react'
+
+export function HoverPrefetchLink({ href, children }) {
+  const [active, setActive] = useState(false)
+
+  return (
+    <Link
+      href={href}
+      prefetch={active ? null : false}
+      onMouseEnter={() => setActive(true)}
+    >
+      {children}
+    </Link>
+  )
+}
+```

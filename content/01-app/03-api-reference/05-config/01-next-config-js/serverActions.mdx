@@ -1,0 +1,100 @@
+---
+title: serverActions
+description: اضبط سلوك إجراءات الخادم (Server Actions) في تطبيق Next.js الخاص بك.
+related:
+  links:
+    - app/guides/server-actions
+---
+
+خيارات لضبط سلوك إجراءات الخادم (Server Actions) في تطبيق Next.js الخاص بك. لمعرفة كيف تعمل إجراءات الخادم، بما في ذلك الحدّ الأمني الذي تضبطه هذه الخيارات، راجع [دليل إجراءات الخادم](/docs/app/guides/server-actions).
+
+## `allowedOrigins`
+
+الخيار `experimental.serverActions.allowedOrigins` قائمة بمضيفين موثوقين إضافيين يمكن استدعاء إجراءات الخادم منهم.
+
+لمنع تزوير الطلبات عبر المواقع (CSRF)، يقارن Next.js المضيف في ترويسة `Origin` الخاصة بالطلب مع `x-forwarded-host`، أو مع `host` عند غياب `x-forwarded-host`. يُرفض أي عدم تطابق ما لم يطابق مضيف المصدر أحد عناصر `allowedOrigins`. أما الطلبات التي لا تحمل ترويسة `Origin` فتتجاوز هذه المقارنة.
+
+> **معلومة مفيدة**: إجراءات الخادم مستقرة ومفعّلة افتراضيًا في Next.js 14 وما بعده. أما الخياران `allowedOrigins` و`bodySizeLimit` فيبقيان تجريبيين ويجب ضبطهما تحت `experimental.serverActions`.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+
+module.exports = {
+  experimental: {
+    serverActions: {
+      allowedOrigins: ['my-proxy.com', '*.my-proxy.com'],
+    },
+  },
+}
+```
+
+### مطابقة المضيف
+
+لا يُطابَق مع عناصرك إلا [`host`](https://developer.mozilla.org/en-US/docs/Web/API/URL/host) الخاص بترويسة `Origin` في الطلب، وهو اسم المضيف (hostname) مضافًا إليه المنفذ إن كان عنوان URL يحمله. فبالنسبة إلى طلب قادم من `https://my-proxy.com/checkout` يكون `my-proxy.com`. وبالنسبة إلى طلب قادم من `https://my-proxy.com:8443/checkout` يكون `my-proxy.com:8443`. اكتب عناصرك بالطريقة نفسها.
+
+يمكن أيضًا أن تتوسع العناصر عبر محرفَي بدل (wildcard): يحل `*` محل مقطع (label) واحد بالضبط من المضيف، ويحل `**` محل مقطع واحد أو أكثر. ولهذا يسرد المثال أعلاه عنصرين، أحدهما للمضيف نفسه والآخر لنطاقاته الفرعية.
+
+| العنصر              | يطابق                                     | لا يطابق                                |
+| ------------------- | ----------------------------------------- | --------------------------------------- |
+| `my-proxy.com`      | `my-proxy.com`                            | `my-proxy.com:8443`, `app.my-proxy.com` |
+| `*.my-proxy.com`    | `app.my-proxy.com`                        | `my-proxy.com`, `app.my-proxy.com:8443` |
+| `**.my-proxy.com`   | `app.my-proxy.com`, `app.eu.my-proxy.com` | `my-proxy.com`                          |
+| `my-proxy.com:8443` | `my-proxy.com:8443`                       | `my-proxy.com`                          |
+
+الاستبدال الجزئي غير مدعوم. اكتب `*.my-proxy.com` وليس `app-*.my-proxy.com`. واستخدام `**` مدعوم في بداية النمط فقط. ولا يمكن استخدام محرف بدل مع المنفذ، لذا اكتبه كاملًا: `my-proxy.com:8443`، أو `*.my-proxy.com:8443` لنطاقاته الفرعية.
+
+### الوكلاء العكسيون وأنفاق التطوير
+
+خلف وكيل عكسي (reverse proxy) لا حاجة إلى أي عنصر ما دام الوكيل يمرّر المضيف العام في `x-forwarded-host`. أما عندما يمرّر مضيفه الخاص بدلًا من ذلك، فسيرسل المتصفح `my-proxy.com` بينما يبلّغ الخادم عن شيء مثل `localhost:3000`، وعدم التطابق هذا هو سبب وجود هذه القائمة: المضيف الذي تضيفه هو المضيف الظاهر في شريط عنوان المتصفح، وليس المضيف الداخلي الذي يبلّغ عنه الخادم.
+
+يعمل هذا الفحص في الإنتاج كما يعمل في التطوير، لذا تنطبق القائمة على تطبيقك المنشور وليس على العمل المحلي فقط.
+
+يتحكم الخيار [`allowedDevOrigins`](/docs/app/api-reference/config/next-config-js/allowedDevOrigins) على المستوى الأعلى في الوصول إلى أصول خادم التطوير ونقاط نهايته بصورة منفصلة. أضف اسم مضيف النفق (tunnel) هناك إذا كان الوصول إلى تلك الموارد محجوبًا. وأضفه إلى `experimental.serverActions.allowedOrigins` إذا فشلت إجراءات الخادم في مقارنة المضيف. وفي حالة النفق الذي يحتاج إلى الإعدادين معًا:
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+
+module.exports = {
+  allowedDevOrigins: ['*.tunnel.example.com'],
+  experimental: {
+    serverActions: {
+      allowedOrigins: ['*.tunnel.example.com'],
+    },
+  },
+}
+```
+
+## `bodySizeLimit`
+
+افتراضيًا يبلغ الحد الأقصى لحجم جسم الطلب المُرسَل إلى إجراء الخادم 1MB، وذلك لمنع الاستهلاك المفرط لموارد الخادم في تحليل كميات كبيرة من البيانات، ولمنع هجمات DDoS المحتملة.
+
+مع ذلك يمكنك ضبط هذا الحد باستخدام الخيار `experimental.serverActions.bodySizeLimit`. ويقبل عدد البايتات أو أي صيغة نصية يدعمها bytes، مثل `1000` أو `'500kb'` أو `'3mb'`.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+
+module.exports = {
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '2mb',
+    },
+  },
+}
+```
+
+ينطبق الحد على جسم طلب HTTP الخام، بما في ذلك البايتات التي يضيفها `multipart/form-data` للفواصل وترويسات الأجزاء والبيانات الوصفية للحقول. فإذا كنت تتوقع عمليات رفع قريبة من القيمة المضبوطة، فاترك هامشًا لهذه الزيادة. وفي عمليات الرفع المتعددة الأجزاء المعتادة، تُعدّ زيادة قدرها 10–20 KB قاعدة تقريبية معقولة.
+
+## تفعيل إجراءات الخادم (v13)
+
+أصبحت إجراءات الخادم ميزة مستقرة في Next.js 14، وهي مفعّلة افتراضيًا. لكن إذا كنت تستخدم إصدارًا أقدم من Next.js فيمكنك تفعيلها بضبط `experimental.serverActions` على `true`.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const config = {
+  experimental: {
+    serverActions: true,
+  },
+}
+
+module.exports = config
+```

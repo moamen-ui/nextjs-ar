@@ -1,0 +1,100 @@
+---
+title: الأخطاء المخصصة
+description: تجاوز صفحة الخطأ المدمجة ووسّعها للتعامل مع الأخطاء المخصصة.
+---
+
+## صفحة 404
+
+قد تُزار صفحة 404 كثيرًا جدًا. ويؤدي تصيير صفحة خطأ على الخادم عند كل زيارة إلى زيادة الحمل على خادم Next.js. وقد ينتج عن ذلك زيادة في التكاليف وتجارب بطيئة.
+
+ولتجنب هذه المآزق، يوفر Next.js صفحة 404 ثابتة افتراضيًا دون الحاجة إلى إضافة أي ملفات.
+
+> **معلومة مفيدة**: تتبع صفحتا 404 و500 الافتراضيتان مخطط ألوان نظام التشغيل عبر `prefers-color-scheme`، ولا تقرآن مظهرًا (theme) على مستوى التطبيق. ولأن `pages/404.js` و`pages/500.js` تُصيَّران داخل `App` المخصص لديك، فإن توفير ملفاتك الخاصة يتيح تطبيق أنماطك العامة ومظهرك عليهما.
+
+### تخصيص صفحة 404
+
+لإنشاء صفحة 404 مخصصة، يمكنك إنشاء الملف `pages/404.js`. يُولَّد هذا الملف توليدًا ثابتًا وقت البناء.
+
+```jsx filename="pages/404.js"
+export default function Custom404() {
+  return <h1>404 - Page Not Found</h1>
+}
+```
+
+> **معلومة مفيدة**: يمكنك استخدام [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) داخل هذه الصفحة إذا احتجت إلى جلب البيانات وقت البناء.
+
+## صفحة 500
+
+يضيف تصيير صفحة خطأ على الخادم عند كل زيارة تعقيدًا إلى الاستجابة للأخطاء. ولمساعدة المستخدمين على الحصول على استجابات للأخطاء بأسرع ما يمكن، يوفر Next.js صفحة 500 ثابتة افتراضيًا دون الحاجة إلى إضافة أي ملفات.
+
+### تخصيص صفحة 500
+
+لتخصيص صفحة 500، يمكنك إنشاء الملف `pages/500.js`. يُولَّد هذا الملف توليدًا ثابتًا وقت البناء.
+
+```jsx filename="pages/500.js"
+export default function Custom500() {
+  return <h1>500 - Server-side error occurred</h1>
+}
+```
+
+> **معلومة مفيدة**: يمكنك استخدام [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) داخل هذه الصفحة إذا احتجت إلى جلب البيانات وقت البناء.
+
+### تخصيص أكثر تقدمًا لصفحة الخطأ
+
+يعالج المكوّن `Error` أخطاء 500 في جهتي العميل والخادم معًا. وإذا أردت تجاوزه، فعرّف الملف `pages/_error.js` وأضف إليه الشيفرة التالية:
+
+```jsx
+function Error({ statusCode }) {
+  return (
+    <p>
+      {statusCode
+        ? `An error ${statusCode} occurred on server`
+        : 'An error occurred on client'}
+    </p>
+  )
+}
+
+Error.getInitialProps = ({ res, err }) => {
+  const statusCode = res ? res.statusCode : err ? err.statusCode : 404
+  return { statusCode }
+}
+
+export default Error
+```
+
+> لا يُستخدم `pages/_error.js` إلا في الإنتاج. أما في التطوير فستحصل على خطأ مع تسلسل الاستدعاءات (call stack) لتعرف مصدر الخطأ.
+
+### إعادة استخدام صفحة الخطأ المدمجة
+
+إذا أردت تصيير صفحة الخطأ المدمجة، فيمكنك ذلك باستيراد المكوّن `Error`:
+
+```jsx
+import Error from 'next/error'
+
+export async function getServerSideProps() {
+  const res = await fetch('https://api.github.com/repos/vercel/next.js')
+  const errorCode = res.ok ? false : res.status
+  const json = await res.json()
+
+  return {
+    props: { errorCode, stars: json.stargazers_count },
+  }
+}
+
+export default function Page({ errorCode, stars }) {
+  if (errorCode) {
+    return <Error statusCode={errorCode} />
+  }
+
+  return <div>Next stars: {stars}</div>
+}
+```
+
+يقبل المكوّن `Error` أيضًا الخاصية `title` إذا أردت تمرير رسالة نصية مع `statusCode`.
+
+وإذا كان لديك مكوّن `Error` مخصص، فتأكد من استيراده هو بدلًا من ذلك. إذ يصدّر `next/error` المكوّن الافتراضي الذي يستخدمه Next.js.
+
+### محاذير
+
+- لا يدعم `Error` حاليًا [دوال جلب البيانات](/docs/pages/building-your-application/data-fetching) في Next.js مثل [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) أو [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props).
+- `_error`، مثل `_app`، اسم مسار محجوز. يُستخدم `_error` لتعريف التخطيطات والسلوكيات المخصصة لصفحات الأخطاء. وسيصيّر `/_error` صفحة 404 عند الوصول إليه مباشرةً عبر [التوجيه](/docs/pages/building-your-application/routing) أو عند التصيير في [خادم مخصص](/docs/pages/guides/custom-server).

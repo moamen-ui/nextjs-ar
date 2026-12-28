@@ -1,0 +1,67 @@
+---
+title: Head
+description: أضف عناصر مخصصة إلى `head` في صفحتك باستخدام المكوّن Head المدمج.
+---
+
+نوفّر مكوّنًا مدمجًا لإضافة عناصر إلى `head` في الصفحة:
+
+```jsx
+import Head from 'next/head'
+
+function IndexPage() {
+  return (
+    <div>
+      <Head>
+        <title>My page title</title>
+      </Head>
+      <p>Hello world!</p>
+    </div>
+  )
+}
+
+export default IndexPage
+```
+
+## تجنّب الوسوم المكررة
+
+لتجنّب الوسوم المكررة في `head` يمكنك استخدام الخاصية `key`، التي تضمن تصيير الوسم مرة واحدة فقط، كما في المثال التالي:
+
+```jsx
+import Head from 'next/head'
+
+function IndexPage() {
+  return (
+    <div>
+      <Head>
+        <title>My page title</title>
+        <meta property="og:title" content="My page title" key="title" />
+      </Head>
+      <Head>
+        <meta property="og:title" content="My new title" key="title" />
+      </Head>
+      <p>Hello world!</p>
+    </div>
+  )
+}
+
+export default IndexPage
+```
+
+في هذه الحالة يُصيَّر فقط الوسم الثاني `<meta property="og:title" />`. وتُعالَج وسوم `meta` ذات سمات `key` المكررة تلقائيًا.
+
+> **معلومة مفيدة**: يتحقق Next.js تلقائيًا من تكرار الوسمين `<title>` و`<base>`، لذا فلا حاجة لاستخدام key مع هذين الوسمين.
+
+> يُمسح محتوى `head` عند إزالة (unmount) المكوّن، لذا تأكد من أن كل صفحة تعرّف بالكامل ما تحتاج إليه في `head`، دون افتراض ما أضافته الصفحات الأخرى.
+
+## استخدم أقل قدر من التداخل
+
+يجب أن تكون `title` و`meta` وأي عناصر أخرى (مثل `script`) **أبناءً مباشرين** للعنصر `Head`،
+أو ملفوفة في مستوى واحد على الأكثر من `<React.Fragment>` أو المصفوفات، وإلا فلن تُلتقط الوسوم بشكل صحيح عند التنقلات من جهة العميل.
+
+## استخدم `next/script` للسكربتات
+
+نوصي باستخدام [`next/script`](/docs/pages/guides/scripts) في مكوّنك بدلًا من إنشاء `<script>` يدويًا في `next/head`.
+
+## لا وسوم `html` أو `body`
+
+**لا يمكنك** استخدام `<Head>` لضبط السمات على الوسمين `<html>` أو `<body>`، فذلك يؤدي إلى الخطأ `next-head-count is missing`. لا يستطيع `next/head` معالجة إلا الوسوم الموجودة داخل وسم HTML `<head>`.

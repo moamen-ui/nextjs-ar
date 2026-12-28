@@ -1,0 +1,252 @@
+---
+title: كيفية معاينة المحتوى باستخدام Preview Mode في Next.js
+nav_title: Preview Mode
+description: يوفّر Next.js وضع المعاينة (preview mode) للصفحات المولَّدة توليدًا ثابتًا. يمكنك أن تتعلم هنا كيف يعمل.
+version: legacy
+---
+
+> **ملاحظة**: حلّ [Draft Mode](/docs/pages/guides/draft-mode) محل هذه الميزة.
+
+<details>
+  <summary>أمثلة</summary>
+
+- [مثال Agility CMS](https://github.com/vercel/next.js/tree/canary/examples/cms-agilitycms) ([عرض توضيحي](https://next-blog-agilitycms.vercel.app/))
+- [مثال Builder.io](https://github.com/vercel/next.js/tree/canary/examples/cms-builder-io) ([عرض توضيحي](https://cms-builder-io.vercel.app/))
+- [مثال ButterCMS](https://github.com/vercel/next.js/tree/canary/examples/cms-buttercms) ([عرض توضيحي](https://next-blog-buttercms.vercel.app/))
+- [مثال Contentful](https://github.com/vercel/next.js/tree/canary/examples/cms-contentful) ([عرض توضيحي](https://app-router-contentful.vercel.app/))
+- [مثال Cosmic](https://github.com/vercel/next.js/tree/canary/examples/cms-cosmic) ([عرض توضيحي](https://next-blog-cosmic.vercel.app/))
+- [مثال DatoCMS](https://github.com/vercel/next.js/tree/canary/examples/cms-datocms) ([عرض توضيحي](https://next-blog-datocms.vercel.app/))
+- [مثال DotCMS](https://github.com/vercel/next.js/tree/canary/examples/cms-dotcms) ([عرض توضيحي](https://nextjs-dotcms-blog.vercel.app/))
+- [مثال Drupal](https://github.com/vercel/next.js/tree/canary/examples/cms-drupal) ([عرض توضيحي](https://cms-drupal.vercel.app/))
+- [مثال Enterspeed](https://github.com/vercel/next.js/tree/canary/examples/cms-enterspeed) ([عرض توضيحي](https://next-blog-demo.enterspeed.com/))
+- [مثال GraphCMS](https://github.com/vercel/next.js/tree/canary/examples/cms-graphcms) ([عرض توضيحي](https://next-blog-graphcms.vercel.app/))
+- [مثال Keystone](https://github.com/vercel/next.js/tree/canary/examples/cms-keystonejs-embedded) ([عرض توضيحي](https://nextjs-keystone-demo.vercel.app/))
+- [مثال Kontent.ai](https://github.com/vercel/next.js/tree/canary/examples/cms-kontent-ai) ([عرض توضيحي](https://next-blog-kontent-ai.vercel.app/))
+- [مثال Makeswift](https://github.com/vercel/next.js/tree/canary/examples/cms-makeswift) ([عرض توضيحي](https://nextjs-makeswift-example.vercel.app/))
+- [مثال Plasmic](https://github.com/vercel/next.js/tree/canary/examples/cms-plasmic) ([عرض توضيحي](https://nextjs-plasmic-example.vercel.app/))
+- [مثال Prepr](https://github.com/vercel/next.js/tree/canary/examples/cms-prepr) ([عرض توضيحي](https://next-blog-prepr.vercel.app/))
+- [مثال Prismic](https://github.com/vercel/next.js/tree/canary/examples/cms-prismic) ([عرض توضيحي](https://next-blog-prismic.vercel.app/))
+- [مثال Sanity](https://github.com/vercel/next.js/tree/canary/examples/cms-sanity) ([عرض توضيحي](https://next-blog.sanity.build/))
+- [مثال Sitecore XM Cloud](https://github.com/vercel/next.js/tree/canary/examples/cms-sitecore-xmcloud) ([عرض توضيحي](https://vercel-sitecore-xmcloud-demo.vercel.app/))
+- [مثال Storyblok](https://github.com/vercel/next.js/tree/canary/examples/cms-storyblok) ([عرض توضيحي](https://next-blog-storyblok.vercel.app/))
+- [مثال Strapi](https://github.com/vercel/next.js/tree/canary/examples/cms-strapi) ([عرض توضيحي](https://next-blog-strapi.vercel.app/))
+- [مثال TakeShape](https://github.com/vercel/next.js/tree/canary/examples/cms-takeshape) ([عرض توضيحي](https://next-blog-takeshape.vercel.app/))
+- [مثال Tina](https://github.com/vercel/next.js/tree/canary/examples/cms-tina) ([عرض توضيحي](https://cms-tina-example.vercel.app/))
+- [مثال Umbraco](https://github.com/vercel/next.js/tree/canary/examples/cms-umbraco) ([عرض توضيحي](https://nextjs-umbraco-sample-blog.vercel.app/))
+- [مثال Umbraco Heartcore](https://github.com/vercel/next.js/tree/canary/examples/cms-umbraco-heartcore) ([عرض توضيحي](https://next-blog-umbraco-heartcore.vercel.app/))
+- [مثال Webiny](https://github.com/vercel/next.js/tree/canary/examples/cms-webiny) ([عرض توضيحي](https://webiny-headlesscms-nextjs-example.vercel.app/))
+- [مثال WordPress](https://github.com/vercel/next.js/tree/canary/examples/cms-wordpress) ([عرض توضيحي](https://next-blog-wordpress.vercel.app/))
+- [مثال Blog Starter](https://github.com/vercel/next.js/tree/canary/examples/blog-starter) ([عرض توضيحي](https://next-blog-starter.vercel.app/))
+
+</details>
+
+في [توثيق Pages](/docs/pages/building-your-application/routing/pages-and-layouts) و[توثيق جلب البيانات](/docs/pages/building-your-application/data-fetching)، تحدثنا عن كيفية عرض صفحة عرضًا مسبقًا (prerendering) وقت البناء (**التوليد الثابت**) باستخدام `getStaticProps` و`getStaticPaths`.
+
+يفيد التوليد الثابت عندما تجلب صفحاتك البيانات من نظام إدارة محتوى بلا واجهة (headless CMS). لكنه ليس مثاليًا عندما تكتب مسودة في نظام إدارة المحتوى وتريد **معاينتها** فورًا في صفحتك. في هذه الحالة تريد أن يصيّر Next.js هذه الصفحات **وقت الطلب** بدلًا من وقت البناء، وأن يجلب محتوى المسودة بدلًا من المحتوى المنشور. وتريد أن يتجاوز Next.js التوليد الثابت في هذه الحالة تحديدًا فقط.
+
+يوفّر Next.js ميزة تسمى **Preview Mode** تحل هذه المشكلة. وفيما يلي تعليمات استخدامها.
+
+## الخطوة 1: أنشئ مسار API للمعاينة وصِل إليه
+
+> اطّلع على [توثيق مسارات API (API Routes)](/docs/pages/building-your-application/routing/api-routes) أولًا إذا لم تكن معتادًا على مسارات API في Next.js.
+
+أولًا، أنشئ **مسار API للمعاينة**. يمكن أن يحمل أي اسم، مثل `pages/api/preview.js` (أو `.ts` إذا كنت تستخدم TypeScript).
+
+في مسار API هذا، عليك استدعاء `setPreviewData` على كائن الاستجابة. يجب أن يكون الوسيط الممرَّر إلى `setPreviewData` كائنًا، ويمكن أن يستخدمه `getStaticProps` (المزيد عن ذلك لاحقًا). وفي الوقت الحالي سنستخدم `{}`.
+
+```js
+export default function handler(req, res) {
+  // ...
+  res.setPreviewData({})
+  // ...
+}
+```
+
+تضبط `res.setPreviewData` بعض **ملفات تعريف الارتباط (cookies)** في المتصفح، فتفعّل وضع المعاينة. وأي طلب إلى Next.js يحتوي على ملفات تعريف الارتباط هذه سيُعدّ في **وضع المعاينة**، وسيتغير سلوك الصفحات المولَّدة توليدًا ثابتًا (المزيد عن ذلك لاحقًا).
+
+يمكنك اختبار ذلك يدويًا بإنشاء مسار API كالتالي والوصول إليه من متصفحك يدويًا:
+
+```js filename="pages/api/preview.js"
+// simple example for testing it manually from your browser.
+export default function handler(req, res) {
+  res.setPreviewData({})
+  res.end('Preview mode enabled')
+}
+```
+
+إذا فتحت أدوات المطوّر في متصفحك وزرت `/api/preview`، فستلاحظ أن ملفي تعريف الارتباط `__prerender_bypass` و`__next_preview_data` سيُضبطان في هذا الطلب.
+
+### الوصول إليه بأمان من نظام إدارة المحتوى
+
+عمليًا، ستريد استدعاء مسار API هذا _بأمان_ من نظام إدارة المحتوى. تختلف الخطوات المحددة بحسب نظام إدارة المحتوى الذي تستخدمه، لكن هذه بعض الخطوات الشائعة التي يمكنك اتباعها.
+
+تفترض هذه الخطوات أن نظام إدارة المحتوى الذي تستخدمه يدعم ضبط **عناوين URL مخصصة للمعاينة**. وإن لم يكن يدعم ذلك، فما زال بإمكانك استخدام هذه الطريقة لتأمين عناوين URL الخاصة بالمعاينة، لكن عليك بناء عنوان URL للمعاينة والوصول إليه يدويًا.
+
+**أولًا**، أنشئ **سلسلة رمز سري (secret token)** باستخدام أي مولّد رموز تختاره. لن يعرف هذا السر إلا تطبيق Next.js الخاص بك ونظام إدارة المحتوى. ويمنع هذا السر من لا يملكون صلاحية الوصول إلى نظام إدارة المحتوى من الوصول إلى عناوين URL الخاصة بالمعاينة.
+
+**ثانيًا**، إذا كان نظام إدارة المحتوى يدعم ضبط عناوين URL مخصصة للمعاينة، فحدّد التالي كعنوان URL للمعاينة. يفترض هذا أن مسار API الخاص بالمعاينة موجود في `pages/api/preview.js`.
+
+```bash filename="Terminal"
+https://<your-site>/api/preview?secret=<token>&slug=<path>
+```
+
+- يجب أن يكون `<your-site>` نطاق النشر الخاص بك.
+- يجب استبدال `<token>` بالرمز السري الذي أنشأته.
+- يجب أن يكون `<path>` مسار الصفحة التي تريد معاينتها. إذا أردت معاينة `/posts/foo`، فاستخدم `&slug=/posts/foo`.
+
+قد يتيح لك نظام إدارة المحتوى تضمين متغير في عنوان URL للمعاينة، بحيث يُضبط `<path>` ديناميكيًا بناءً على بيانات النظام، هكذا: `&slug=/posts/{entry.fields.slug}`
+
+**أخيرًا**، في مسار API الخاص بالمعاينة:
+
+- تحقق من أن السر مطابق وأن المعامل `slug` موجود (وإلا فيجب أن يفشل الطلب).
+-
+- استدعِ `res.setPreviewData`.
+- ثم أعد توجيه المتصفح إلى المسار المحدد في `slug`. (يستخدم المثال التالي [إعادة توجيه 307](https://developer.mozilla.org/docs/Web/HTTP/Status/307)).
+
+```js
+export default async (req, res) => {
+  // Check the secret and next parameters
+  // This secret should only be known to this API route and the CMS
+  if (req.query.secret !== 'MY_SECRET_TOKEN' || !req.query.slug) {
+    return res.status(401).json({ message: 'Invalid token' })
+  }
+
+  // Fetch the headless CMS to check if the provided `slug` exists
+  // getPostBySlug would implement the required fetching logic to the headless CMS
+  const post = await getPostBySlug(req.query.slug)
+
+  // If the slug doesn't exist prevent preview mode from being enabled
+  if (!post) {
+    return res.status(401).json({ message: 'Invalid slug' })
+  }
+
+  // Enable Preview Mode by setting the cookies
+  res.setPreviewData({})
+
+  // Redirect to the path from the fetched post
+  // We don't redirect to req.query.slug as that might lead to open redirect vulnerabilities
+  res.redirect(post.slug)
+}
+```
+
+إذا نجحت العملية، فسيُعاد توجيه المتصفح إلى المسار الذي تريد معاينته مع ضبط ملفات تعريف الارتباط الخاصة بوضع المعاينة.
+
+## الخطوة 2: حدّث `getStaticProps`
+
+الخطوة التالية هي تحديث `getStaticProps` لدعم وضع المعاينة.
+
+إذا طلبت صفحة تحتوي على `getStaticProps` وكانت ملفات تعريف الارتباط الخاصة بوضع المعاينة مضبوطة (عبر `res.setPreviewData`)، فسيُستدعى `getStaticProps` **وقت الطلب** (بدلًا من وقت البناء).
+
+علاوة على ذلك، سيُستدعى مع كائن `context` يتصف بما يلي:
+
+- ستكون قيمة `context.preview` هي `true`.
+- ستكون قيمة `context.previewData` هي الوسيط نفسه المستخدم في `setPreviewData`.
+
+```js
+export async function getStaticProps(context) {
+  // If you request this page with the preview mode cookies set:
+  //
+  // - context.preview will be true
+  // - context.previewData will be the same as
+  //   the argument used for `setPreviewData`.
+}
+```
+
+استخدمنا `res.setPreviewData({})` في مسار API الخاص بالمعاينة، لذلك ستكون قيمة `context.previewData` هي `{}`. يمكنك استخدام ذلك لتمرير معلومات الجلسة من مسار API الخاص بالمعاينة إلى `getStaticProps` عند الحاجة.
+
+وإذا كنت تستخدم `getStaticPaths` أيضًا، فسيكون `context.params` متاحًا كذلك.
+
+### اجلب بيانات المعاينة
+
+يمكنك تحديث `getStaticProps` ليجلب بيانات مختلفة بناءً على `context.preview` و/أو `context.previewData`.
+
+على سبيل المثال، قد يكون لنظام إدارة المحتوى نقطة نهاية API مختلفة لمنشورات المسودات. في هذه الحالة يمكنك استخدام `context.preview` لتعديل عنوان URL لنقطة النهاية كما يلي:
+
+```js
+export async function getStaticProps(context) {
+  // If context.preview is true, append "/preview" to the API endpoint
+  // to request draft data instead of published data. This will vary
+  // based on which headless CMS you're using.
+  const res = await fetch(`https://.../${context.preview ? 'preview' : ''}`)
+  // ...
+}
+```
+
+هذا كل شيء! إذا وصلت إلى مسار API الخاص بالمعاينة (مع `secret` و`slug`) من نظام إدارة المحتوى أو يدويًا، فسيمكنك الآن رؤية محتوى المعاينة. وإذا حدّثت مسودتك دون نشرها، فسيمكنك معاينتها.
+
+اضبط هذا كعنوان URL للمعاينة في نظام إدارة المحتوى أو صِل إليه يدويًا، وسيمكنك رؤية المعاينة.
+
+```bash filename="Terminal"
+https://<your-site>/api/preview?secret=<token>&slug=<path>
+```
+
+## مزيد من التفاصيل
+
+> **معلومة مفيدة**: أثناء التصيير يوفّر `next/router` الراية `isPreview`، راجع [توثيق كائن الموجّه (router)](/docs/pages/api-reference/functions/use-router#router-object) لمزيد من المعلومات.
+
+### حدّد مدة Preview Mode
+
+تقبل `setPreviewData` معاملًا ثانيًا اختياريًا يجب أن يكون كائن خيارات. وهو يقبل المفاتيح التالية:
+
+- `maxAge`: يحدد عدد الثواني التي تستمر فيها جلسة المعاينة.
+- `path`: يحدد المسار الذي يُطبَّق عليه ملف تعريف الارتباط. القيمة الافتراضية `/`، مما يفعّل وضع المعاينة لجميع المسارات.
+
+```js
+setPreviewData(data, {
+  maxAge: 60 * 60, // The preview mode cookies expire in 1 hour
+  path: '/about', // The preview mode cookies apply to paths with /about
+})
+```
+
+### امسح ملفات تعريف الارتباط الخاصة بـ Preview Mode
+
+افتراضيًا، لا يُحدَّد تاريخ انتهاء لملفات تعريف الارتباط الخاصة بـ Preview Mode، لذلك تنتهي جلسة المعاينة عند إغلاق المتصفح.
+
+لمسح ملفات تعريف الارتباط الخاصة بـ Preview Mode يدويًا، أنشئ مسار API يستدعي `clearPreviewData()`:
+
+```js filename="pages/api/clear-preview-mode-cookies.js"
+export default function handler(req, res) {
+  res.clearPreviewData({})
+}
+```
+
+ثم أرسل طلبًا إلى `/api/clear-preview-mode-cookies` لاستدعاء مسار API. وإذا استدعيت هذا المسار باستخدام [`next/link`](/docs/pages/api-reference/components/link)، فعليك تمرير `prefetch={false}` لتجنب استدعاء `clearPreviewData` أثناء الجلب المسبق (prefetching) للرابط.
+
+وإذا حُدِّد مسار في استدعاء `setPreviewData`، فعليك تمرير المسار نفسه إلى `clearPreviewData`:
+
+```js filename="pages/api/clear-preview-mode-cookies.js"
+export default function handler(req, res) {
+  const { path } = req.query
+
+  res.clearPreviewData({ path })
+}
+```
+
+### حدود حجم `previewData`
+
+يمكنك تمرير كائن إلى `setPreviewData` وجعله متاحًا في `getStaticProps`. لكن بما أن البيانات تُخزَّن في ملف تعريف ارتباط، فهناك حد للحجم. حاليًا، تقتصر بيانات المعاينة على 2KB.
+
+### يعمل مع `getServerSideProps`
+
+يعمل وضع المعاينة مع `getServerSideProps` أيضًا. وستكون `preview` و`previewData` متاحتين كذلك في كائن `context`.
+
+> **معلومة مفيدة**: لا ينبغي أن تضبط ترويسة `Cache-Control` عند استخدام Preview Mode لأنه لا يمكن تجاوزها. بدلًا من ذلك، نوصي باستخدام [ISR](/docs/pages/guides/incremental-static-regeneration).
+
+### يعمل مع مسارات API
+
+يمكن لمسارات API الوصول إلى `preview` و`previewData` في كائن الطلب. على سبيل المثال:
+
+```js
+export default function myApiRoute(req, res) {
+  const isPreview = req.preview
+  const previewData = req.previewData
+  // ...
+}
+```
+
+### فريد لكل `next build`
+
+تتغير قيمة ملف تعريف الارتباط الخاص بالتجاوز والمفتاح الخاص المستخدم لتشفير `previewData` عند اكتمال `next build`.
+وهذا يضمن عدم إمكانية تخمين ملف تعريف الارتباط الخاص بالتجاوز.
+
+> **معلومة مفيدة**: لاختبار Preview Mode محليًا عبر HTTP، يجب أن يسمح متصفحك بملفات تعريف الارتباط الخاصة بأطراف ثالثة وبالوصول إلى التخزين المحلي.

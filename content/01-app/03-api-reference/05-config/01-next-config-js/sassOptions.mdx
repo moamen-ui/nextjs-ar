@@ -1,0 +1,49 @@
+---
+title: sassOptions
+description: اضبط خيارات Sass.
+---
+
+تتيح لك `sassOptions` ضبط مصرِّف Sass.
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const sassOptions = {
+  additionalData: `
+    $var: red;
+  `,
+}
+
+const nextConfig: NextConfig = {
+  sassOptions: {
+    ...sassOptions,
+    implementation: 'sass-embedded',
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+
+const sassOptions = {
+  additionalData: `
+    $var: red;
+  `,
+}
+
+const nextConfig = {
+  sassOptions: {
+    ...sassOptions,
+    implementation: 'sass-embedded',
+  },
+}
+
+module.exports = nextConfig
+```
+
+> **معلومة مفيدة**:
+>
+> - خصائص `sassOptions` بلا أنواع محددة (untyped) خارج `implementation` لأن Next.js لا يتولى صيانة الخصائص الأخرى الممكنة.
+> - الخاصية `functions` المستخدمة لتعريف دوال Sass مخصصة مدعومة مع webpack فقط. وعند استخدام Turbopack لا تتوفر دوال Sass المخصصة، لأن بنية Turbopack المبنية على Rust لا تستطيع أن تنفّذ مباشرةً دوال JavaScript الممرَّرة عبر هذا الخيار.

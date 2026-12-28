@@ -1,0 +1,122 @@
+---
+title: useServerInsertedHTML
+description: مرجع API للخطّاف useServerInsertedHTML.
+related:
+  title: الخطوات التالية
+  description: اعرف المزيد عن الميزات المذكورة في هذه الصفحة بقراءة مرجع API.
+  links:
+    - app/guides/css-in-js
+    - app/getting-started/server-and-client-components
+    - app/guides/server-and-client-boundary
+---
+
+يتيح الخطّاف (Hook) `useServerInsertedHTML` لـ **مكوّن عميل (Client Component)** حقن ترميز (markup) في مستند HTML الذي يولّده Next.js، من أي موضع في الشجرة. ويعمل في App Router فقط، ولا يفعل شيئًا إذا استُدعي في Pages Router.
+
+تُصيَّر العقد التي تُرجعها بشكل منفصل عن صفحتك، وتُدرج في HTML أثناء توليد Next.js له. وقد وُجد هذا الخطّاف لسجلات الأنماط في مكتبات CSS-in-JS، وهي تجمع القواعد الناتجة أثناء التصيير وتضخّها في المستند قبل الترميز الذي يستخدمها.
+
+```tsx filename="app/registry.tsx" switcher
+'use client'
+
+import { useState } from 'react'
+import { useServerInsertedHTML } from 'next/navigation'
+import { StyleRegistry, createStyleRegistry } from 'styled-jsx'
+
+export default function StyledJsxRegistry({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const [registry] = useState(() => createStyleRegistry())
+
+  useServerInsertedHTML(() => {
+    const styles = registry.styles()
+    registry.flush()
+    return <>{styles}</>
+  })
+
+  return <StyleRegistry registry={registry}>{children}</StyleRegistry>
+}
+```
+
+```jsx filename="app/registry.js" switcher
+'use client'
+
+import { useState } from 'react'
+import { useServerInsertedHTML } from 'next/navigation'
+import { StyleRegistry, createStyleRegistry } from 'styled-jsx'
+
+export default function StyledJsxRegistry({ children }) {
+  const [registry] = useState(() => createStyleRegistry())
+
+  useServerInsertedHTML(() => {
+    const styles = registry.styles()
+    registry.flush()
+    return <>{styles}</>
+  })
+
+  return <StyleRegistry registry={registry}>{children}</StyleRegistry>
+}
+```
+
+راجع [كيفية استخدام مكتبات CSS-in-JS](/docs/app/guides/css-in-js) لمعرفة الإعداد الكامل، بما في ذلك `styled-components`.
+
+## المعاملات
+
+```tsx
+useServerInsertedHTML(callback: () => React.ReactNode)
+```
+
+| المعامل    | النوع                   | الوصف                                                         |
+| ---------- | ----------------------- | ------------------------------------------------------------- |
+| `callback` | `() => React.ReactNode` | تُرجع العقد المراد إدراجها في مستند HTML المولَّد. |
+
+## القيمة المُرجعة
+
+لا يُرجع الخطّاف أي قيمة.
+
+## السلوك
+
+### تُنفَّذ دالة رد النداء مرة واحدة لكل دفعة إرسال
+
+يرسل Next.js المستند على دفعات (flush) كلما عُلِّقت شجرتك (suspend) وحُلّت، وتُنفَّذ كل دالة رد نداء مسجّلة في كل دفعة، لا مرة واحدة لكل تصيير. لذلك قد تُستدعى دالة رد النداء الخاصة بمكوّن واحد عدة مرات، فاحرص على أن تكون خالية من الآثار الجانبية.
+
+وتُنفَّذ دالة رد النداء كلما أنتج Next.js مستند HTML، سواء عند التنقل المباشر أو أثناء أي عرض مسبق (prerender).
+
+يدخل المحتوى المُدرج قبل إرسال `<head>` في `<head>`. وأي شيء يُدرج بعد ذلك يدخل في `<body>`. في هذا المثال، يُنسَّق `Header` و`Feed` بمكتبة CSS-in-JS، لذا يجمع السجل قواعد CSS الخاصة بهما أثناء تصييرهما.
+
+```tsx filename="app/page.tsx"
+import { Suspense } from 'react'
+import { Header } from './header'
+import { Feed } from './feed'
+
+export default function Page() {
+  return (
+    <>
+      {/* Renders before the head closes, so its CSS rules go into <head>. */}
+      <Header />
+      <Suspense fallback={<p>Loading feed</p>}>
+        {/* Resolves after the head is closed, so its CSS rules go into <body>. */}
+        <Feed />
+      </Suspense>
+    </>
+  )
+}
+```
+
+يفترض هذا أن لا شيء فوق `Header` يُعلَّق. فإن حدث ذلك، فسيُصيَّر `Header` بعد إغلاق الرأس (head)، وتدخل قواعد CSS الخاصة به في `<body>` أيضًا.
+
+في نمط سجل الأنماط أعلاه، يجمع `styled-jsx` قواعد CSS التي يعثر عليها أثناء تصيير شجرتك. وفي كل دفعة، تُرجع دالة رد النداء القواعد المجموعة حتى الآن وتفرّغ السجل، فتحمل الدفعة التالية ما عُثر عليه منذ ذلك الحين فقط. أما إذا أرجعت العقد نفسها في كل مرة، فسينتهي المستند بنسخة منها لكل دفعة.
+
+تعمل سجلات الأنماط لأن وسم `<style>` يسري على المستند كله أينما انتهى به المطاف.
+
+وعند التنقل من جهة العميل، لا يفعل هذا الخطّاف شيئًا. فمكتبة CSS-in-JS لديك تحقن القواعد في المتصفح بنفسها، لذا تظل الأنماط تُطبَّق على المكوّنات المُصيَّرة بعد الانتقال (transition).
+
+### فضّل خيارات أخرى للنصوص البرمجية المضمّنة
+
+فضّل التصريح بالنصوص البرمجية المضمّنة (inline scripts) في مكوّنات خادم React (React Server Components)، كما هو موضّح في [منع الوميض قبل الترطيب (hydration)](/docs/app/guides/preventing-flash-before-hydration). فالخطّاف مخصص للعقد التي تدعم الشجرة التي يجري تصييرها، مثل وسوم `<style>` التي يجمعها سجل CSS-in-JS أثناء التصيير.
+
+لا يُضمَّن النص البرمجي في `<head>` إلا ما دام لا شيء فوقه قد عُلِّق، لذا فإن أي تغيير في الشجرة قد ينقله إلى `<body>` دون أي خطأ.
+
+وإذا استخدمت الخطّاف، فاحمِ دالة رد النداء براية (flag) من `useRef` ليُدرج النص البرمجي مرة واحدة لا في كل دفعة. ولا يُنفَّذ النص البرمجي المُرجَع من الخطّاف ولا النص البرمجي المضمّن المكتوب في JSX عند التنقل من جهة العميل، لذا فهما لا يناسبان إلا منع وميض المحتوى غير المنسَّق أو الآثار الجانبية التي تحدث مرة واحدة. ويسجّل React تحذيرًا في بيئة التطوير للنص البرمجي المكتوب في JSX، بينما يتجاهله الخطّاف بصمت.
+
+ولا يضيف Next.js [nonce](/docs/app/guides/content-security-policy) إلى النص البرمجي الذي تُرجعه. وفي ظل سياسة `script-src` تتطلب واحدًا، سيحجبه المتصفح.

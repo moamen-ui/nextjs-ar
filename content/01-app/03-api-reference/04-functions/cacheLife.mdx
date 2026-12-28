@@ -1,0 +1,614 @@
+---
+title: cacheLife
+description: تعرّف على كيفية استخدام الدالة cacheLife لتحديد وقت انتهاء صلاحية التخزين المؤقت لدالة أو مكوّن مخزَّن مؤقتًا.
+related:
+  title: ذو صلة
+  description: اطّلع على مراجع API ذات الصلة.
+  links:
+    - app/api-reference/config/next-config-js/cacheComponents
+    - app/api-reference/directives/use-cache
+    - app/api-reference/functions/revalidateTag
+    - app/api-reference/functions/cacheTag
+---
+
+تُستخدم الدالة `cacheLife` لتحديد مدة بقاء دالة أو مكوّن في ذاكرة التخزين المؤقت. ويجب استخدامها مع التوجيه (directive) [`use cache`](/docs/app/api-reference/directives/use-cache)، وضمن نطاق الدالة أو المكوّن.
+
+## الاستخدام
+
+### الإعداد الأساسي
+
+لاستخدام `cacheLife`، فعّل أولًا [الراية (flag) `cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في الملف `next.config.js`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+const nextConfig = {
+  cacheComponents: true,
+}
+
+module.exports = nextConfig
+```
+
+لا يمكن استخدام `cacheLife` إلا ضمن نطاق توجيه تخزين مؤقت.
+
+أضف توجيه تخزين مؤقت (مثل `use cache`) على مستوى الملف أو في أعلى دالة غير متزامنة أو مكوّن.
+
+لا يمكن استخدام `cacheLife` في نطاق الوحدة (module scope). وسيؤدي استدعاؤه في المستوى الأعلى من الملف إلى رمي خطأ.
+
+> **معلومة مفيدة**:
+>
+> - نوصي بتحديد `cacheLife` في كل نطاق `use cache` حتى يكون سلوكه واضحًا عند موضع الاستدعاء. فإغفالها يترك مدة البقاء ضمنية (إذ يُطبَّق ملف الإعداد `default`)، مما يجعل فهم السلوك أصعب، كما في [نطاقات التخزين المؤقت المتداخلة](#nested-caching-behavior) مثلًا.
+> - استدعِ `cacheLife` في الدالة أو المكوّن نفسه الذي يُعرَّف فيه التخزين المؤقت. وتجنب نقلها إلى دوال مساعدة مشتركة حتى يبقى سلوك التخزين المؤقت صريحًا وسهل الفهم.
+> - إذا استدعيت `cacheLife`، فتأكد من تنفيذ استدعاء واحد فقط لكل استدعاء للدالة. يمكنك استدعاؤه في فروع تحكم مختلفة، لكن يجب أن يعمل فرع واحد فقط لكل طلب. راجع مثال [مدد التخزين المؤقت الشرطية](#conditional-cache-lifetimes).
+
+### استخدام ملفات الإعداد الجاهزة
+
+يوفر Next.js ملفات إعداد جاهزة للتخزين المؤقت (profiles) تغطي احتياجات التخزين المؤقت الشائعة. ويوازن كل ملف إعداد بين ثلاثة عوامل:
+
+- المدة التي يرى فيها المستخدمون المحتوى المخزَّن مؤقتًا دون التحقق من وجود تحديثات (من جهة العميل)
+- وتيرة توليد محتوى جديد على الخادم
+- متى تنتهي صلاحية المحتوى القديم تمامًا
+
+اختر ملف إعداد بحسب مدى تكرار تغيّر محتواك:
+
+- **`seconds`** - بيانات فورية (أسعار الأسهم، نتائج المباريات المباشرة)
+- **`minutes`** - تحديثات متكررة (خلاصات التواصل الاجتماعي، الأخبار)
+- **`hours`** - تحديثات متعددة في اليوم (مخزون المنتجات، الطقس)
+- **`days`** - تحديثات يومية (مقالات المدونات، المقالات)
+- **`weeks`** - تحديثات أسبوعية (البودكاست، النشرات البريدية)
+- **`max`** - نادرًا ما يتغير (الصفحات القانونية، المحتوى المؤرشف)
+
+استورد `cacheLife` ومرّر اسم ملف إعداد:
+
+```tsx filename="app/blog/page.tsx" highlight={1,5}
+'use cache'
+import { cacheLife } from 'next/cache'
+
+export default async function BlogPage() {
+  cacheLife('days') // Blog content updated daily
+
+  const posts = await getBlogPosts()
+  return <div>{/* render posts */}</div>
+}
+```
+
+يخبر اسم ملف الإعداد Next.js بكيفية تخزين ناتج الدالة بأكملها مؤقتًا. وإذا لم تستدعِ `cacheLife`، فسيُستخدم ملف الإعداد `default`. راجع [ملفات إعداد التخزين المؤقت الجاهزة](#preset-cache-profiles) لمعرفة تفاصيل التوقيت.
+
+## المرجع
+
+### خصائص ملف إعداد التخزين المؤقت
+
+تتحكم ملفات إعداد التخزين المؤقت في سلوك التخزين المؤقت عبر ثلاث خصائص توقيت:
+
+- **[`stale`](#stale)**: المدة التي يمكن للعميل خلالها استخدام البيانات المخزَّنة مؤقتًا دون التحقق من الخادم
+- **[`revalidate`](#revalidate)**: بعد انقضاء هذه المدة، سيؤدي الطلب التالي إلى تحديث في الخلفية
+- **[`expire`](#expire)**: بعد انقضاء هذه المدة دون أي طلبات، سينتظر الطلب التالي محتوى جديدًا
+
+#### `stale`
+
+**من جهة العميل:** المدة التي يمكن للعميل خلالها استخدام البيانات المخزَّنة مؤقتًا دون التحقق من الخادم.
+
+خلال هذه المدة، يعرض الموجّه (router) في جهة العميل المحتوى المخزَّن مؤقتًا فورًا دون أي طلب شبكة. وبعد انقضاء هذه المدة، يجب على الموجّه التحقق من الخادم عند التنقل أو الطلب التالي. يتيح ذلك تحميلًا فوريًا للصفحات من ذاكرة العميل المؤقتة، لكن قد تكون البيانات قديمة.
+
+- إذا حُذفت، فإنها تأخذ القيمة الافتراضية `stale` من ملف الإعداد `default` (5 دقائق، راجع [`staleTimes`](/docs/app/api-reference/config/next-config-js/staleTimes))
+- وتحدد أيضًا ما إذا كان يمكن أن يكون المحتوى جزءًا من [App Shell](/docs/app/glossary#app-shell) الخاص بالمسار. راجع [سلوك العرض المسبق](#prerendering-behavior).
+
+```tsx
+cacheLife({ stale: 300 }) // 5 minutes
+```
+
+#### `revalidate`
+
+الوتيرة التي يعيد بها الخادم توليد المحتوى المخزَّن مؤقتًا في الخلفية.
+
+- عندما يصل طلب بعد انقضاء هذه المدة، فإن الخادم:
+  1. يقدّم النسخة المخزَّنة مؤقتًا فورًا (إن وُجدت)
+  2. يعيد توليد المحتوى في الخلفية
+  3. يحدّث ذاكرة التخزين المؤقت بالمحتوى الجديد
+- يشبه [إعادة التوليد الثابت التدريجي (ISR)](/docs/app/guides/incremental-static-regeneration)
+- إذا حُذفت، فإنها تأخذ القيمة الافتراضية `revalidate` من ملف الإعداد `default` (15 دقيقة)
+
+```tsx
+cacheLife({ revalidate: 900 }) // 15 minutes
+```
+
+#### `expire`
+
+أقصى مدة قبل أن يضطر الخادم إلى إعادة توليد المحتوى المخزَّن مؤقتًا.
+
+- بعد انقضاء هذه المدة دون أي طلبات، يعيد الخادم توليد المحتوى بشكل متزامن عند الطلب التالي
+- عند تعيين `revalidate` و`expire` معًا، يجب أن تكون `expire` أطول من `revalidate`. يتحقق Next.js من ذلك ويُظهر خطأ للإعدادات غير الصالحة.
+- إذا حُذفت، فإنها تأخذ القيمة الافتراضية `expire` من ملف الإعداد `default` (لا تنتهي صلاحيتها أبدًا)
+
+```tsx
+cacheLife({ expire: 3600 }) // 1 hour
+```
+
+> **معلومة مفيدة**: في وضع التطوير، يُحتفظ بأي إدخال تقل `expire` فيه عن 5 دقائق لمدة 5 دقائق. وتقدّم إعادة التحميل خلال تلك المدة القيمة السابقة وتعيد توليد الإدخال في الخلفية.
+
+### ملفات إعداد التخزين المؤقت الجاهزة
+
+إذا لم تحدد ملف إعداد، فسيستخدم Next.js ملف الإعداد `default`. ونوصي بتحديد ملف إعداد صراحةً لتوضيح سلوك التخزين المؤقت.
+
+| **ملف الإعداد** | **حالة الاستخدام**                     | `stale`    | `revalidate` | `expire` |
+| ----------- | -------------------------------------- | ---------- | ------------ | -------- |
+| `default`   | محتوى قياسي                            | 5 دقائق    | 15 دقيقة     | أبدًا    |
+| `seconds`   | بيانات فورية                           | 30 ثانية   | ثانية واحدة  | دقيقة واحدة |
+| `minutes`   | محتوى يُحدَّث بشكل متكرر                 | 5 دقائق    | دقيقة واحدة  | ساعة واحدة |
+| `hours`     | محتوى يُحدَّث عدة مرات في اليوم          | 5 دقائق    | ساعة واحدة   | يوم واحد |
+| `days`      | محتوى يُحدَّث يوميًا                     | 5 دقائق    | يوم واحد     | أسبوع واحد |
+| `weeks`     | محتوى يُحدَّث أسبوعيًا                   | 5 دقائق    | أسبوع واحد   | 30 يومًا |
+| `max`       | محتوى مستقر نادرًا ما يتغير            | 5 دقائق    | 30 يومًا     | سنة واحدة |
+
+### تجاوز ملفات إعداد التخزين المؤقت الافتراضية
+
+تقابل ملفات الإعداد الجاهزة فترات زمنية مألوفة (`seconds` و`minutes` و`hours` و`days` و`weeks`)، إلى جانب `default` و`max`. يمكنك استخدامها كما هي، أو إعادة تعريف أي منها، بما في ذلك `default` و`max`، في `next.config.ts`. وتبقى الأسماء المدمجة تعمل مع الإكمال التلقائي في المحرر.
+
+إعادة تعريف ملف مدمج نمط مدعوم، لكن وثّقه في مشروعك حتى يعكس استدعاء مثل `cacheLife('hours')` القيم التي عيّنتَها لا القيم الجاهزة. فملفات الإعداد المسماة بالزمن تحمل توقعًا بديهيًا (إذ يُفهم من `days` أنها نحو 24 ساعة)، لذا فإن إعادة تعريفها أكثر احتمالًا أن تفاجئ القارئ من إعادة تعريف `default` أو `max` اللذين لا يوحيان بمدة محددة. ومن الأساليب الصالحة بالقدر نفسه أن تعرّف [ملف إعداد مخصصًا](#custom-cache-profiles) بدلًا من تحميل اسم مدمج معنى مختلفًا.
+
+كما أن إعادة تعريف `default` تغيّر المدة المطبَّقة عندما لا يستدعي نطاق `use cache` أي `cacheLife`. يضبط المثال أدناه `default` على إعادة تحقق بعد ساعة واحدة:
+
+```ts filename="next.config.ts"
+const nextConfig = {
+  cacheComponents: true,
+  cacheLife: {
+    // Redefine the 'default' profile
+    default: {
+      stale: 300, // 5 minutes
+      revalidate: 3600, // 1 hour
+      expire: 86400, // 1 day
+    },
+  },
+}
+
+export default nextConfig
+```
+
+> **معلومة مفيدة**: يُولَّد توقيع نوع الدالة `cacheLife` من `next.config.ts` أثناء `next dev` أو `next build` أو [`next typegen`](/docs/app/api-reference/cli/next#next-typegen-options)، لذا فإن الإكمال التلقائي في المحرر وتلميح JSDoc لملف الإعداد المتجاوَز يعكسان القيم التي عيّنتَها لا القيم الجاهزة.
+
+### ملفات إعداد مخصصة للتخزين المؤقت
+
+عرّف ملفات إعداد قابلة لإعادة الاستخدام للتخزين المؤقت بأسمائك الخاصة في `next.config.ts`:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  cacheLife: {
+    biweekly: {
+      stale: 60 * 60 * 24 * 14, // 14 days
+      revalidate: 60 * 60 * 24, // 1 day
+      expire: 60 * 60 * 24 * 14, // 14 days
+    },
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+const nextConfig = {
+  cacheComponents: true,
+  cacheLife: {
+    biweekly: {
+      stale: 60 * 60 * 24 * 14, // 14 days
+      revalidate: 60 * 60 * 24, // 1 day
+      expire: 60 * 60 * 24 * 14, // 14 days
+    },
+  },
+}
+
+module.exports = nextConfig
+```
+
+يخزّن المثال أعلاه مؤقتًا لمدة 14 يومًا، ويتحقق من التحديثات يوميًا، وتنتهي صلاحية الذاكرة المؤقتة بعد 14 يومًا. ويمكنك بعد ذلك الإشارة إلى ملف الإعداد هذا في أنحاء تطبيقك باسمه:
+
+> **معلومة مفيدة**: أي خصائص محذوفة في ملف إعداد مخصص تأخذ قيمها من ملف الإعداد `default`. وينطبق ذلك أيضًا على كائنات ملفات الإعداد المضمَّنة (inline) الممرَّرة مباشرةً إلى `cacheLife()`.
+
+```tsx filename="app/page.tsx" highlight={5}
+'use cache'
+import { cacheLife } from 'next/cache'
+
+export default async function Page() {
+  cacheLife('biweekly')
+  return <div>Page</div>
+}
+```
+
+### ملفات إعداد مضمَّنة للتخزين المؤقت
+
+للحالات الفردية، مرّر كائن ملف إعداد مباشرةً إلى `cacheLife`:
+
+```tsx filename="app/page.tsx"
+'use cache'
+import { cacheLife } from 'next/cache'
+
+export default async function Page() {
+  cacheLife({
+    stale: 3600,
+    revalidate: 900,
+    expire: 86400,
+  })
+
+  return <div>Page</div>
+}
+```
+
+تنطبق ملفات الإعداد المضمَّنة على الدالة أو المكوّن المحدد فقط. وللإعدادات القابلة لإعادة الاستخدام، عرّف ملفات إعداد مخصصة في `next.config.ts`.
+
+يؤدي استخدام `cacheLife({})` بكائن فارغ إلى تطبيق قيم ملف الإعداد `default`.
+
+### سلوك ذاكرة العميل المؤقتة
+
+تتحكم الخاصية `stale` في [ذاكرة العميل المؤقتة (Client Cache)](/docs/app/glossary#client-cache)، لا في الترويسة `Cache-Control`:
+
+- يرسل الخادم مدة الصلاحية `stale` (stale time) عبر ترويسة الاستجابة `x-nextjs-stale-time`
+- يستخدم موجّه العميل هذه القيمة لتحديد وقت إعادة التحقق
+- **يُفرض حد أدنى قدره 30 ثانية** لضمان بقاء الروابط المجلوبة مسبقًا قابلة للاستخدام
+
+يمنع هذا الحد الأدنى البالغ 30 ثانية انتهاء صلاحية البيانات المجلوبة مسبقًا قبل أن يتمكن المستخدمون من النقر على الروابط. وهو ينطبق فقط على انتهاء الصلاحية المبني على الزمن.
+
+يمكن لاستدعاء دالة إعادة تحقق من إجراء خادم (Server Action) أن يمسح إدخالات ذاكرة العميل المؤقتة قبل بلوغ مدة `stale`:
+
+- تمسح كلٌّ من [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath) و[`updateTag`](/docs/app/api-reference/functions/updateTag) و[`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) مع ملف إعداد للتخزين المؤقت يُحَلّ إلى `expire: 0`، بما في ذلك `{ expire: 0 }` المضمَّن، المسارات المجلوبة مسبقًا والصفحات المحفوظة للتنقل للخلف/للأمام.
+- يمسح [`refresh`](/docs/app/api-reference/functions/refresh) الصفحات المحفوظة للتنقل للخلف/للأمام، وتُبقي المسارات الأخرى المجلوبة مسبقًا.
+- لا يغيّر `revalidateTag` مع ملف إعداد للتخزين المؤقت يُحَلّ إلى قيمة `expire` غير صفرية، مثل `'max'`، ذاكرة العميل المؤقتة.
+
+> **معلومة مفيدة**: تختلف الخاصية `stale` في `cacheLife` عن [`staleTimes`](/docs/app/api-reference/config/next-config-js/staleTimes). فبينما `staleTimes` إعداد عام يؤثر في جميع المسارات، يتيح `cacheLife` الإعداد لكل دالة أو لكل مسار. كما أن تحديث `staleTimes.static` يحدّث أيضًا قيمة `stale` في ملف الإعداد `default` للتخزين المؤقت.
+
+### سلوك العرض المسبق
+
+تغيّر مدة التخزين المؤقت القصيرة المكان الذي يمكن تسليم المحتوى المخزَّن مؤقتًا منه:
+
+- **`revalidate` تساوي `0`، أو `expire` أقل من 5 دقائق**: تُستبعد من العروض المسبقة، وتصبح «فجوة ديناميكية» تُحَلّ وقت الطلب.
+- **`stale` أقل من 30 ثانية**: تُستبعد من العروض المسبقة، لأن صلاحية الجلب المسبق (prefetch) ستنتهي قبل أن يتمكن المستخدم من النقر.
+- **`stale` لا تقل عن 30 ثانية لكن أقل من 5 دقائق**: تُضمَّن في العروض المسبقة، لكنها تُستبعد من [App Shell](/docs/app/glossary#app-shell) الخاص بالمسار.
+
+ومن بين الملفات الجاهزة، لا يقع تحت أي من هذه العتبات إلا `seconds`: فمدة `expire` فيه، وهي دقيقة واحدة، تستبعده من العروض المسبقة.
+
+يتيح لك هذا السلوك المزج بين المحتوى الثابت والديناميكي في الصفحة نفسها. تُعرض الأجزاء الثابتة مسبقًا، بينما تنشئ الذاكرات المؤقتة قصيرة العمر حدودًا تُجلب عندها البيانات وقت الطلب لا وقت البناء. استخدم حدّ `<Suspense>` حول الذاكرات المؤقتة الديناميكية لتوفير محتوى بديل (fallback) أثناء تحميل المحتوى.
+
+## أمثلة
+
+### استخدام ملفات الإعداد الجاهزة
+
+أبسط طريقة لإعداد التخزين المؤقت هي استخدام ملفات الإعداد الجاهزة. اختر ما يطابق نمط تحديث محتواك:
+
+```tsx filename="app/blog/[slug]/page.tsx"
+import { cacheLife } from 'next/cache'
+
+export default async function BlogPost() {
+  'use cache'
+  cacheLife('days') // Blog posts updated daily
+
+  const post = await fetchBlogPost()
+  return <article>{post.content}</article>
+}
+```
+
+```tsx filename="app/products/[id]/page.tsx"
+import { cacheLife } from 'next/cache'
+
+export default async function ProductPage() {
+  'use cache'
+  cacheLife('hours') // Product data updated multiple times per day
+
+  const product = await fetchProduct()
+  return <div>{product.name}</div>
+}
+```
+
+### ملفات إعداد مخصصة لاحتياجات محددة
+
+عرّف ملفات إعداد مخصصة عندما لا تطابق الخيارات الجاهزة متطلباتك:
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  cacheLife: {
+    editorial: {
+      stale: 600, // 10 minutes
+      revalidate: 3600, // 1 hour
+      expire: 86400, // 1 day
+    },
+    marketing: {
+      stale: 300, // 5 minutes
+      revalidate: 1800, // 30 minutes
+      expire: 43200, // 12 hours
+    },
+  },
+}
+
+export default nextConfig
+```
+
+ثم استخدم ملفات الإعداد هذه في أنحاء تطبيقك:
+
+```tsx filename="app/editorial/page.tsx"
+import { cacheLife } from 'next/cache'
+
+export default async function EditorialPage() {
+  'use cache'
+  cacheLife('editorial')
+  // ...
+}
+```
+
+### ملفات إعداد مضمَّنة للحالات الفريدة
+
+استخدم ملفات الإعداد المضمَّنة عندما تحتاج دالة معينة إلى سلوك تخزين مؤقت خاص بها وحدها:
+
+```tsx filename="app/api/limited-offer/route.ts"
+import { cacheLife } from 'next/cache'
+import { getDb } from '@lib/db'
+
+async function getLimitedOffer() {
+  'use cache'
+
+  cacheLife({
+    stale: 60, // 1 minute
+    revalidate: 300, // 5 minutes
+    expire: 3600, // 1 hour
+  })
+
+  const offer = await getDb().offer.findFirst({
+    where: { type: 'limited' },
+    orderBy: { created_at: 'desc' },
+  })
+
+  return offer
+}
+
+export async function GET() {
+  const offer = await getLimitedOffer()
+
+  return Response.json(offer)
+}
+```
+
+### تخزين دوال فردية مؤقتًا
+
+طبّق التخزين المؤقت على الدوال المساعدة لتحكم أدق:
+
+```tsx filename="lib/api.ts"
+import { cacheLife } from 'next/cache'
+
+export async function getSettings() {
+  'use cache'
+  cacheLife('max') // Settings rarely change
+
+  return await fetchSettings()
+}
+```
+
+```tsx filename="lib/stats.ts"
+import { cacheLife } from 'next/cache'
+
+export async function getRealtimeStats() {
+  'use cache'
+  cacheLife('seconds') // Stats update constantly
+
+  return await fetchStats()
+}
+```
+
+### سلوك التخزين المؤقت المتداخل
+
+عندما تُدخِل توجيهات `use cache` بعضها في بعض (دالة أو مكوّن مخزَّن مؤقتًا يستخدم دالة أو مكوّنًا آخر مخزَّنًا مؤقتًا)، يعتمد سلوك التخزين المؤقت الخارجي على ما إذا كان له `cacheLife` صريح.
+
+#### مع cacheLife خارجي صريح
+
+يستخدم التخزين المؤقت الخارجي مدته الخاصة، بغض النظر عن مدد التخزين المؤقت الداخلية. وعند العثور على النتيجة في ذاكرة التخزين المؤقت الخارجية (hit)، يُرجع الناتج الكامل بما في ذلك جميع البيانات المتداخلة. ويكون لـ `cacheLife` الصريح الأسبقية دائمًا، سواء كان أطول أم أقصر من المدد الداخلية.
+
+```tsx filename="app/dashboard/page.tsx"
+import { cacheLife } from 'next/cache'
+import { Widget } from './widget'
+
+export default async function Dashboard() {
+  'use cache'
+  cacheLife('hours') // Outer scope sets its own lifetime
+
+  return (
+    <div>
+      <h1>Dashboard</h1>
+      <Widget /> {/* Inner scope has 'minutes' lifetime */}
+    </div>
+  )
+}
+```
+
+#### بدون cacheLife خارجي صريح
+
+إذا لم تستدعِ `cacheLife` في التخزين المؤقت الخارجي، فسيستخدم ملف الإعداد `default` (إعادة تحقق كل 15 دقيقة). ويمكن للذاكرات المؤقتة الداخلية ذات المدد الأقصر أن تقلّل مدة `default` للذاكرة الخارجية. أما الذاكرات الداخلية ذات المدد الأطول فلا يمكنها تمديدها إلى ما بعد الافتراضي. ويقارن Next.js بين `stale` و`revalidate` و`expire` كلًّا على حدة، لذا يمكن لذاكرة داخلية أن تقصّر `expire` بينما تبقى `revalidate` عند القيمة الافتراضية.
+
+```tsx filename="app/dashboard/page.tsx"
+import { Widget } from './widget'
+
+export default async function Dashboard() {
+  'use cache'
+  // No cacheLife call - uses default (15 min revalidate, never expires)
+  // If Widget uses 'minutes' → revalidate becomes 1 min, expire becomes 1 hour
+  // If Widget uses 'hours' → revalidate stays 15 min, expire becomes 1 day
+
+  return (
+    <div>
+      <h1>Dashboard</h1>
+      <Widget />
+    </div>
+  )
+}
+```
+
+**يُوصى بتحديد `cacheLife` صريح.** فمع قيم مدة صريحة، يمكنك فحص دالة أو مكوّن مخزَّن مؤقتًا ومعرفة سلوكه فورًا دون تتبع الذاكرات المؤقتة المتداخلة. وبدون قيم مدة صريحة، يصبح السلوك معتمدًا على مدد الذاكرات الداخلية، مما يجعل فهمه أصعب.
+
+#### الذاكرات المؤقتة المتداخلة قصيرة العمر
+
+كما هو موضح في [سلوك العرض المسبق](#prerendering-behavior)، تصبح الذاكرات المؤقتة قصيرة العمر (`revalidate` صفرية أو `expire` أقل من 5 دقائق) فجوات ديناميكية تُستبعد من العروض المسبقة.
+
+عندما تتداخل ذاكرة مؤقتة قصيرة العمر داخل `use cache` آخر بلا `cacheLife` صريح، فإن مدة الذاكرة الخارجية ستصبح قصيرة بصمت هي الأخرى عبر الانتشار. ولمنع هذا الإعداد الخاطئ غير المقصود، يرمي Next.js خطأً أثناء العرض المسبق.
+
+لاحظ أن الذاكرة المؤقتة المتداخلة قد لا تكون واضحة — فقد تكون في وحدة مستوردة أو حتى في تبعية من طرف ثالث:
+
+```tsx filename="components/short-lived-widget.tsx" highlight={5}
+import { cacheLife } from 'next/cache'
+
+export async function ShortLivedWidget() {
+  'use cache'
+  cacheLife('seconds')
+  const data = await fetchRealtimeData()
+  return <div>{data}</div>
+}
+```
+
+سيؤدي استخدام هذا المكوّن من `use cache` آخر بلا `cacheLife` صريح إلى خطأ أثناء العرض المسبق:
+
+```tsx filename="app/page.tsx"
+import { ShortLivedWidget } from '@/components/short-lived-widget'
+
+export default async function Page() {
+  'use cache'
+  // Error: no explicit cacheLife on outer cache
+  return (
+    <div>
+      <h1>Dashboard</h1>
+      <p>Last updated: {new Date().toISOString()}</p>
+      <ShortLivedWidget />
+    </div>
+  )
+}
+```
+
+لإصلاح الخطأ، أضف `cacheLife()` صريحًا إلى `use cache` الخارجي:
+
+**إذا أردت أن تبقى الذاكرة الخارجية ثابتة (معروضة مسبقًا)**، فعيّن مدة تخزين مؤقت أطول:
+
+```tsx filename="app/page.tsx" highlight={6}
+import { cacheLife } from 'next/cache'
+import { ShortLivedWidget } from '@/components/short-lived-widget'
+
+export default async function Page() {
+  'use cache'
+  cacheLife('default') // Explicit cacheLife prevents the error
+  return (
+    <div>
+      <h1>Dashboard</h1>
+      <p>Last updated: {new Date().toISOString()}</p>
+      <ShortLivedWidget />
+    </div>
+  )
+}
+```
+
+**إذا أردت أن تكون الذاكرة الخارجية قصيرة العمر أيضًا**، فعيّن صراحةً مدة تخزين مؤقت قصيرة لتأكيد أن ذلك مقصود. وغلّف المكوّن بحدّ `<Suspense>` لتوفير محتوى بديل (fallback) أثناء تحميل المحتوى:
+
+```tsx filename="app/page.tsx" highlight={7,17-19}
+import { Suspense } from 'react'
+import { cacheLife } from 'next/cache'
+import { ShortLivedWidget } from '@/components/short-lived-widget'
+
+async function Content() {
+  'use cache: remote'
+  cacheLife('seconds') // Explicit cacheLife confirms this is intentionally short-lived
+  return (
+    <>
+      <p>Last updated: {new Date().toISOString()}</p>
+      <ShortLivedWidget />
+    </>
+  )
+}
+
+export default function Page() {
+  return (
+    <div>
+      <h1>Dashboard</h1>
+      <Suspense fallback={<p>Loading...</p>}>
+        <Content />
+      </Suspense>
+    </div>
+  )
+}
+```
+
+> **ملاحظة:** يستخدم هذا المثال `"use cache: remote"` لأن التخزين المؤقت وقت التشغيل في عمليات النشر بلا خادم (serverless) لا يستمر عبر الطلبات مع الذاكرة المؤقتة الافتراضية في الذاكرة (in-memory). أما في بيئات الاستضافة الذاتية، فقد يكفي `"use cache"`. راجع [اعتبارات التخزين المؤقت وقت التشغيل](/docs/app/api-reference/directives/use-cache#runtime-caching-considerations) لمزيد من التفاصيل.
+
+### مدد تخزين مؤقت شرطية
+
+يمكنك استدعاء `cacheLife` بشكل شرطي في مسارات شيفرة مختلفة لتعيين مدد تخزين مؤقت مختلفة بحسب منطق تطبيقك:
+
+```tsx filename="lib/posts.ts" highlight={14,19}
+import { cacheLife, cacheTag } from 'next/cache'
+
+async function getPostContent(slug: string) {
+  'use cache'
+
+  const post = await fetchPost(slug)
+
+  // Tag the cache entry for targeted revalidation
+  cacheTag(`post-${slug}`)
+
+  if (!post) {
+    // Content may not be published yet or could be in draft
+    // Cache briefly to reduce database load
+    cacheLife('minutes')
+    return null
+  }
+
+  // Published content can be cached longer
+  cacheLife('days')
+
+  // Return only the necessary data to keep cache size minimal
+  return post.data
+}
+```
+
+هذا النمط مفيد عندما تحتاج النتائج المختلفة إلى مدد تخزين مؤقت مختلفة، على سبيل المثال عندما يكون عنصر مفقودًا لكن من المرجح أن يتوفر لاحقًا.
+
+لا يعمل في هذا المثال إلا استدعاء `cacheLife` واحد لكل استدعاء للدالة. وإذا عمل أكثر من استدعاء، فسيستخدم Next.js أقصر قيم `stale` و`revalidate` و`expire` عبر تلك الاستدعاءات، بغض النظر عن ترتيبها.
+
+#### استخدام مدد تخزين مؤقت ديناميكية مأخوذة من البيانات
+
+إذا أردت حساب مدة التخزين المؤقت وقت التشغيل، على سبيل المثال بقراءتها من البيانات المجلوبة، فاستخدم كائن [ملف إعداد مضمَّن](#inline-cache-profiles):
+
+```tsx filename="lib/posts.ts" highlight={15,16,17,18}
+import { cacheLife, cacheTag } from 'next/cache'
+
+async function getPostContent(slug: string) {
+  'use cache'
+
+  const post = await fetchPost(slug)
+  cacheTag(`post-${slug}`)
+
+  if (!post) {
+    cacheLife('minutes')
+    return null
+  }
+
+  // Use cache timing from CMS data directly as an object
+  cacheLife({
+    // Ensure post.revalidateSeconds is a number in seconds
+    // stale and expire inherit from 'default' profile
+    revalidate: post.revalidateSeconds ?? 3600,
+  })
+
+  return post.data
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                |
+| --------- | -------------------------------------------------------- |
+| `v16.0.0` | أصبح `cacheLife` مستقرًا. وأصبح `unstable_cacheLife` مهملًا. |
+
+راجع [دليل الترقية إلى Next.js 16](/docs/app/guides/upgrading/version-16#cachelife-and-cachetag) لتحديث الاستيرادات من `unstable_cacheLife` إلى `cacheLife`.

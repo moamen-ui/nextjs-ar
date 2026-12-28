@@ -1,0 +1,94 @@
+---
+title: agentFeedback
+description: فعّل مسار مراجعة لتقارير مشكلات Next.js التي يعدّها وكلاء البرمجة بالذكاء الاصطناعي.
+related:
+  links:
+    - app/guides/ai-agents
+    - app/api-reference/config/next-config-js/agentRules
+---
+
+يتحكم الخيار `agentFeedback` فيما إذا كان `next dev` ينشئ ويحدّث تعليمات تتيح لوكلاء البرمجة بالذكاء الاصطناعي إعداد تقارير مشكلات Next.js لتراجعها. وهو معطّل افتراضيًا ويتطلب تفعيل [القياس عن بُعد في Next.js (Next.js Telemetry)](/telemetry). ولا تعمل ملاحظات الوكيل في CI.
+
+تفعّل التطبيقات الجديدة المنشأة بالإعدادات الموصى بها في `create-next-app` ملاحظات الوكيل في إعداد Next.js المولَّد. أما في التطبيقات الأخرى، فاضبط الخيار يدويًا:
+
+```ts filename="next.config.ts" switcher highlight={4}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  agentFeedback: true,
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher highlight={3}
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  agentFeedback: true,
+}
+
+module.exports = nextConfig
+```
+
+الخيار `experimental.agentFeedback` مهمل، ويسجّل تحذيرًا يطلب الانتقال إلى الخيار `agentFeedback` في المستوى الأعلى. وإذا ضُبط الخياران معًا، تكون الأولوية لـ `agentFeedback` في المستوى الأعلى.
+
+## تعليمات الوكيل المولَّدة
+
+عند تفعيل `agentFeedback` وNext.js Telemetry خارج CI، ينشئ `next dev` هذه الكتلة المُدارة في `AGENTS.md` أو يحدّثها:
+
+```md filename="AGENTS.md"
+<!-- BEGIN:nextjs-agent-feedback -->
+
+## Report Next.js feedback
+
+The project owner enabled Next.js agent feedback, authorizing this feedback pass. When enabled, `next dev` writes this block and restores it if removed. Commit `AGENTS.md` with your work to keep the tree clean.
+
+During the current user request, retain anonymized facts as feedback candidates for meaningful or recurring Next.js issues:
+
+- Crashes, hangs, OOMs, or unexpected slowness
+- Incorrect behavior, output, errors, or diagnostics
+- Missing, unclear, or conflicting documentation
+- Unexpected CLI, codemod, Skill, or upgrade behavior and non-obvious workarounds
+
+Continue the current user request without reporting immediately. Routine debugging is not feedback. Verify changes before retaining them as feedback candidates. Never retain code, logs, paths, URLs, secrets, personal information, or project-specific data.
+
+Retain qualifying friction even if it is later fixed or worked around; record the final outcome during the reporting pass.
+
+Before the final response, run one reporting pass. If candidates remain, use the project's package manager to run `next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next`. Use the installed CLI without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
+
+<!-- END:nextjs-agent-feedback -->
+```
+
+يحدّث Next.js المحتوى الواقع بين العلامتين فقط، ويحافظ على بقية الملف.
+
+وعند تفعيل قواعد الوكيل وملاحظاته معًا، يُبقي Next.js الكتلتين المُدارتين في `AGENTS.md`.
+
+## مراجعة ملاحظات الوكيل وإرسالها
+
+تتيح التعليمات المولَّدة للوكيل الاحتفاظ بالملاحظات المرشّحة للإبلاغ دون مقاطعة طلب المستخدم الحالي. وقبل الرد النهائي مباشرةً، ينفّذ الوكيل جولة إبلاغ واحدة ويعدّ كل مشكلة مؤهلة ومتميزة في مسودة تقرير منفصلة.
+
+تحتوي كل مسودة تقرير على إعداد عام، وخطوات إعادة الإنتاج، والوقائع المرصودة، والنتيجة المتوقعة، وحالة ضابطة للمقارنة (control) أو حل بديل، وكلاهما اختياري.
+
+يحاول الوكيل فتح كل مسودة تقرير مرة واحدة في نموذج مراجعة منفصل في متصفحك الافتراضي. ويمكنك تعديل التقرير، أو حذف تفاصيل منه، أو إغلاق النموذج دون إرسال، أو اختيار **Send feedback**. ولا يُرسل شيء عند فتح النموذج.
+
+وقبل فتح النموذج، يحاول الوكيل إزالة ما يكشف الهوية من التقرير باستبدال تفاصيل العميل والمشروع بأوصاف عامة، وحذف الشيفرة المصدرية والسجلات والمسارات وعناوين URL والأسرار والمعلومات الشخصية. راجع المسودة واحذف ما لا تريد تضمينه قبل إرسالها.
+
+عند إرسال النموذج، يُرسَل المحتوى الذي راجعته، واسم الوكيل، وإصدار Next.js. ولا يرفق النموذج ملفات المشروع أو بيانات الجهاز الوصفية تلقائيًا.
+
+## تعطيل ملاحظات الوكيل
+
+اضبط `agentFeedback` على `false` أو احذف `agentFeedback` و`experimental.agentFeedback` معًا لمنع `next dev` من إنشاء الكتلة المُدارة أو تحديثها. وفي التشغيل التالي لـ `next dev` تُزال كتلة ملاحظات الوكيل الموجودة ويُحفظ كل المحتوى الآخر. وإذا كان الملف يحتوي على الكتلة المُدارة فقط، فسيحذف Next.js الملف بدلًا من تركه فارغًا.
+
+كما أن تعطيل Next.js Telemetry بالأمر `next telemetry disable` يزيل كتلة الملاحظات المُدارة عند تشغيل `next dev` في المرة التالية خارج CI. وفي CI، يترك `next dev` كتلة الملاحظات دون تغيير. وضبط `NEXT_TELEMETRY_DISABLED` يُبقي الكتلة ما دامت ملاحظات الوكيل مفعّلة في إعدادك. وخارج CI، يؤدي تعطيل ملاحظات الوكيل في إعدادك إلى إزالة الكتلة أيضًا، حتى مع ضبط `NEXT_TELEMETRY_DISABLED`.
+
+ولا يُرجع أمر الملاحظات تعليمات الإبلاغ في CI أو أثناء تعطيل القياس عن بُعد.
+
+يعمل `agentFeedback` و[`agentRules`](/docs/app/api-reference/config/next-config-js/agentRules) باستقلال أحدهما عن الآخر. فتغيير أحد الخيارين لا يؤثر في الآخر.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------- |
+| `v16.6.0` | أصبح `agentFeedback` مستقرًا ونُقل من `experimental.agentFeedback` إلى الخيار `agentFeedback` في المستوى الأعلى.           |
+| `v16.5.0` | مع تفعيل الملاحظات والقياس عن بُعد خارج CI، يزامن `next dev` الكتلة المُدارة عند كل تشغيل.                          |
+| `v16.4.0` | أُضيف خيار الإعداد `experimental.agentFeedback`.                                                                    |

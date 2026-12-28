@@ -1,0 +1,226 @@
+---
+title: كيفية الترقية إلى الإصدار 9
+nav_title: الإصدار 9
+description: رقِّ تطبيق Next.js الخاص بك من الإصدار 8 إلى الإصدار 9.
+---
+
+للترقية إلى الإصدار 9، شغّل الأمر التالي:
+
+```bash filename="Terminal"
+npm i next@9
+```
+
+```bash filename="Terminal"
+yarn add next@9
+```
+
+```bash filename="Terminal"
+pnpm up next@9
+```
+
+```bash filename="Terminal"
+bun add next@9
+```
+
+> **معلومة مفيدة**: إذا كنت تستخدم TypeScript، فتأكد من ترقية `@types/react` و`@types/react-dom` أيضًا إلى الإصدارات المقابلة لهما.
+
+## افحص ملف التطبيق المخصص (`pages/_app.js`)
+
+إذا كنت قد نسخت سابقًا مثال [`<App>` المخصص](/docs/pages/building-your-application/routing/custom-app)، فقد يمكنك إزالة `getInitialProps` الخاص بك.
+
+إزالة `getInitialProps` من `pages/_app.js` (متى أمكن) أمر مهم للاستفادة من ميزات Next.js الجديدة!
+
+الدالة `getInitialProps` التالية لا تفعل شيئًا ويمكن إزالتها:
+
+```js
+class MyApp extends App {
+  // Remove me, I do nothing!
+  static async getInitialProps({ Component, ctx }) {
+    let pageProps = {}
+
+    if (Component.getInitialProps) {
+      pageProps = await Component.getInitialProps(ctx)
+    }
+
+    return { pageProps }
+  }
+
+  render() {
+    // ... etc
+  }
+}
+```
+
+## التغييرات الكاسرة للتوافق
+
+### لم تعد `@zeit/next-typescript` ضرورية
+
+سيتجاهل Next.js الآن استخدام `@zeit/next-typescript` ويعرض لك تحذيرًا لإزالتها. يُرجى إزالة هذه الإضافة (plugin) من `next.config.js`.
+
+أزل الإشارات إلى `@zeit/next-typescript/babel` من ملف `.babelrc` المخصص لديك (إن وُجد).
+
+كما ينبغي إزالة استخدام [`fork-ts-checker-webpack-plugin`](https://github.com/Realytics/fork-ts-checker-webpack-plugin/issues) من `next.config.js`.
+
+تُنشر تعريفات TypeScript مع الحزمة `next`، لذا عليك إلغاء تثبيت `@types/next` لأنها ستتعارض معها.
+
+الأنواع التالية مختلفة:
+
+> أنشأ المجتمع هذه القائمة لمساعدتك على الترقية. إذا وجدت فروقًا أخرى، فأرسل طلب سحب (pull request) إلى هذه القائمة لمساعدة المستخدمين الآخرين.
+
+من:
+
+```tsx
+import { NextContext } from 'next'
+import { NextAppContext, DefaultAppIProps } from 'next/app'
+import { NextDocumentContext, DefaultDocumentIProps } from 'next/document'
+```
+
+إلى
+
+```tsx
+import { NextPageContext } from 'next'
+import { AppContext, AppInitialProps } from 'next/app'
+import { DocumentContext, DocumentInitialProps } from 'next/document'
+```
+
+### أصبح المفتاح `config` تصديرًا في الصفحة
+
+لم يعد بإمكانك تصدير متغير مخصص باسم `config` من صفحة (أي `export { config }` / `export const config ...`).
+يُستخدم هذا المتغير المُصدَّر الآن لتحديد إعدادات Next.js على مستوى الصفحة، مثل تفعيل AMP اختياريًا وميزات مسارات API (API Routes).
+
+يجب أن تعيد تسمية أي تصدير باسم `config` لا علاقة له بـ Next.js إلى اسم آخر.
+
+### لم يعد `next/dynamic` يصيّر "loading..." افتراضيًا أثناء التحميل
+
+لن تصيّر المكوّنات الديناميكية أي شيء افتراضيًا أثناء التحميل. ما زال بإمكانك تخصيص هذا السلوك بضبط الخاصية `loading`:
+
+```jsx
+import dynamic from 'next/dynamic'
+
+const DynamicComponentWithCustomLoading = dynamic(
+  () => import('../components/hello2'),
+  {
+    loading: () => <p>Loading</p>,
+  }
+)
+```
+
+### أُزيلت `withAmp` لصالح كائن إعدادات مُصدَّر
+
+أصبح لدى Next.js الآن مفهوم الإعدادات على مستوى الصفحة، لذا أُزيل المكوّن عالي الرتبة (higher-order component) `withAmp` للحفاظ على الاتساق.
+
+**يمكن ترحيل هذا التغيير تلقائيًا بتشغيل الأوامر التالية في جذر مشروع Next.js الخاص بك:**
+
+```bash filename="Terminal"
+curl -L https://github.com/vercel/next-codemod/archive/master.tar.gz | tar -xz --strip=2 next-codemod-master/transforms/withamp-to-config.js npx jscodeshift -t ./withamp-to-config.js pages/**/*.js
+```
+
+لإجراء هذا الترحيل يدويًا، أو لمعرفة ما ستنتجه أداة codemod، انظر أدناه:
+
+**قبل**
+
+```jsx
+import { withAmp } from 'next/amp'
+
+function Home() {
+  return <h1>My AMP Page</h1>
+}
+
+export default withAmp(Home)
+// or
+export default withAmp(Home, { hybrid: true })
+```
+
+**بعد**
+
+```jsx
+export default function Home() {
+  return <h1>My AMP Page</h1>
+}
+
+export const config = {
+  amp: true,
+  // or
+  amp: 'hybrid',
+}
+```
+
+### لم يعد `next export` يصدّر الصفحات بوصفها `index.html`
+
+كان تصدير `pages/about.js` سابقًا ينتج `out/about/index.html`. تغيّر هذا السلوك ليصبح الناتج `out/about.html`.
+
+يمكنك العودة إلى السلوك السابق بإنشاء ملف `next.config.js` بالمحتوى التالي:
+
+```js filename="next.config.js"
+module.exports = {
+  trailingSlash: true,
+}
+```
+
+### يُعامَل `pages/api/` معاملة مختلفة
+
+تُعدّ الصفحات الموجودة في `pages/api/` الآن [مسارات API (API Routes)](https://nextjs.org/blog/next-9#api-routes).
+ولن تحتوي الصفحات في هذا المجلد بعد الآن على حزمة (bundle) من جهة العميل.
+
+## الميزات المهملة
+
+### أُهمل تحميل وحدات متعددة دفعة واحدة في `next/dynamic`
+
+أُهملت القدرة على تحميل وحدات متعددة دفعة واحدة في `next/dynamic` ليقترب من تنفيذ React (`React.lazy` و`Suspense`).
+
+تحديث الشيفرة التي تعتمد على هذا السلوك أمر سهل نسبيًا! قدّمنا مثالًا قبل/بعد لمساعدتك على ترحيل تطبيقك:
+
+**قبل**
+
+```jsx
+import dynamic from 'next/dynamic'
+
+const HelloBundle = dynamic({
+  modules: () => {
+    const components = {
+      Hello1: () => import('../components/hello1').then((m) => m.default),
+      Hello2: () => import('../components/hello2').then((m) => m.default),
+    }
+
+    return components
+  },
+  render: (props, { Hello1, Hello2 }) => (
+    <div>
+      <h1>{props.title}</h1>
+      <Hello1 />
+      <Hello2 />
+    </div>
+  ),
+})
+
+function DynamicBundle() {
+  return <HelloBundle title="Dynamic Bundle" />
+}
+
+export default DynamicBundle
+```
+
+**بعد**
+
+```jsx
+import dynamic from 'next/dynamic'
+
+const Hello1 = dynamic(() => import('../components/hello1'))
+const Hello2 = dynamic(() => import('../components/hello2'))
+
+function HelloBundle({ title }) {
+  return (
+    <div>
+      <h1>{title}</h1>
+      <Hello1 />
+      <Hello2 />
+    </div>
+  )
+}
+
+function DynamicBundle() {
+  return <HelloBundle title="Dynamic Bundle" />
+}
+
+export default DynamicBundle
+```

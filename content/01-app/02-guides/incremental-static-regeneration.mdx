@@ -1,0 +1,615 @@
+---
+title: كيف تنفّذ إعادة التوليد الثابت التدريجي (ISR)
+nav_title: ISR
+description: تعلّم كيف تنشئ الصفحات الثابتة أو تحدّثها وقت التشغيل باستخدام إعادة التوليد الثابت التدريجي.
+---
+
+<details>
+  <summary>أمثلة</summary>
+
+- [Next.js Commerce](https://vercel.com/templates/next.js/nextjs-commerce)
+- [On-Demand ISR](https://on-demand-isr.vercel.app)
+- [Next.js Forms](https://github.com/vercel/next.js/tree/canary/examples/next-forms)
+
+</details>
+
+> **معلومة مفيدة**: يغطي هذا الدليل ISR من دون Cache Components. إذا كنت تستخدم [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents)، فراجع بدلًا منه [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components).
+
+تتيح لك إعادة التوليد الثابت التدريجي (ISR) ما يلي:
+
+- تحديث المحتوى الثابت دون إعادة بناء الموقع بأكمله
+- تقليل الحمل على الخادم بتقديم صفحات ثابتة معروضة مسبقًا لمعظم الطلبات
+- ضمان إضافة ترويسات `cache-control` المناسبة إلى الصفحات تلقائيًا
+- التعامل مع أعداد كبيرة من صفحات المحتوى دون إطالة زمن `next build`
+
+إليك مثالًا بسيطًا:
+
+<AppOnly>
+
+```tsx filename="app/blog/[id]/page.tsx" switcher
+interface Post {
+  id: string
+  title: string
+  content: string
+}
+
+// Next.js will invalidate the cache when a
+// request comes in, at most once every 60 seconds.
+export const revalidate = 60
+
+export async function generateStaticParams() {
+  const posts: Post[] = await fetch('https://api.vercel.app/blog').then((res) =>
+    res.json()
+  )
+  return posts.map((post) => ({
+    id: String(post.id),
+  }))
+}
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  const post: Post = await fetch(`https://api.vercel.app/blog/${id}`).then(
+    (res) => res.json()
+  )
+  return (
+    <main>
+      <h1>{post.title}</h1>
+      <p>{post.content}</p>
+    </main>
+  )
+}
+```
+
+```jsx filename="app/blog/[id]/page.jsx" switcher
+// Next.js will invalidate the cache when a
+// request comes in, at most once every 60 seconds.
+export const revalidate = 60
+
+export async function generateStaticParams() {
+  const posts = await fetch('https://api.vercel.app/blog').then((res) =>
+    res.json()
+  )
+  return posts.map((post) => ({
+    id: String(post.id),
+  }))
+}
+
+export default async function Page({ params }) {
+  const { id } = await params
+  const post = await fetch(`https://api.vercel.app/blog/${id}`).then((res) =>
+    res.json()
+  )
+  return (
+    <main>
+      <h1>{post.title}</h1>
+      <p>{post.content}</p>
+    </main>
+  )
+}
+```
+
+إليك كيف يعمل هذا المثال:
+
+1. يفعّل [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) ISR للمسار الديناميكي بإرجاعه قائمة المقالات التي ستُعرض مسبقًا
+2. أثناء `next build`، تُعرض مسبقًا صفحة لكل مقال
+3. تُخزَّن جميع الطلبات الموجهة إلى هذه الصفحات (مثل `/blog/1`) مؤقتًا وتُلبّى فورًا
+4. بعد مرور 60 ثانية، سيظل الطلب التالي يُرجع الصفحة المخزَّنة مؤقتًا (التي صارت قديمة الآن)
+5. تُبطَل ذاكرة التخزين المؤقت وتبدأ نسخة جديدة من الصفحة بالتولّد في الخلفية
+6. بعد نجاح التوليد، سيُرجع الطلب التالي الصفحة المحدَّثة ويخزّنها مؤقتًا للطلبات اللاحقة
+7. إذا طُلب `/blog/26` وكان موجودًا، فستُولَّد الصفحة عند الطلب. ويمكن تغيير هذا السلوك باستخدام قيمة مختلفة للخيار [dynamicParams](/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams). لكن إذا لم يكن المقال موجودًا، فستُرجَع الاستجابة 404.
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="pages/blog/[id].tsx" switcher
+import type { GetStaticPaths, GetStaticProps } from 'next'
+
+interface Post {
+  id: string
+  title: string
+  content: string
+}
+
+interface Props {
+  post: Post
+}
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const posts = await fetch('https://api.vercel.app/blog').then((res) =>
+    res.json()
+  )
+  const paths = posts.map((post: Post) => ({
+    params: { id: String(post.id) },
+  }))
+
+  return { paths, fallback: 'blocking' }
+}
+
+export const getStaticProps: GetStaticProps<Props> = async ({
+  params,
+}: {
+  params: { id: string }
+}) => {
+  const post = await fetch(`https://api.vercel.app/blog/${params.id}`).then(
+    (res) => res.json()
+  )
+
+  return {
+    props: { post },
+    // Next.js will invalidate the cache when a
+    // request comes in, at most once every 60 seconds.
+    revalidate: 60,
+  }
+}
+
+export default function Page({ post }: Props) {
+  return (
+    <main>
+      <h1>{post.title}</h1>
+      <p>{post.content}</p>
+    </main>
+  )
+}
+```
+
+```jsx filename="pages/blog/[id].jsx" switcher
+export async function getStaticPaths() {
+  const posts = await fetch('https://api.vercel.app/blog').then((res) =>
+    res.json()
+  )
+  const paths = posts.map((post) => ({
+    params: { id: post.id },
+  }))
+
+  return { paths, fallback: 'blocking' }
+}
+
+export async function getStaticProps({ params }) {
+  const post = await fetch(`https://api.vercel.app/blog/${params.id}`).then(
+    (res) => res.json()
+  )
+
+  return {
+    props: { post },
+    // Next.js will invalidate the cache when a
+    // request comes in, at most once every 60 seconds.
+    revalidate: 60,
+  }
+}
+
+export default function Page({ post }) {
+  return (
+    <main>
+      <h1>{post.title}</h1>
+      <p>{post.content}</p>
+    </main>
+  )
+}
+```
+
+إليك كيف يعمل هذا المثال:
+
+1. أثناء `next build`، تُولَّد جميع مقالات المدونة المعروفة
+2. تُخزَّن جميع الطلبات الموجهة إلى هذه الصفحات (مثل `/blog/1`) مؤقتًا وتُلبّى فورًا
+3. بعد مرور 60 ثانية، سيظل الطلب التالي يُرجع الصفحة المخزَّنة مؤقتًا (التي صارت قديمة الآن)
+4. تُبطَل ذاكرة التخزين المؤقت وتبدأ نسخة جديدة من الصفحة بالتولّد في الخلفية
+5. بعد نجاح التوليد، سيُرجع الطلب التالي الصفحة المحدَّثة ويخزّنها مؤقتًا للطلبات اللاحقة
+6. إذا طُلب `/blog/26` وكان موجودًا، فستُولَّد الصفحة عند الطلب. ويمكن تغيير هذا السلوك باستخدام قيمة مختلفة للخيار [fallback](/docs/pages/api-reference/functions/get-static-paths#fallback-false). لكن إذا لم يكن المقال موجودًا، فستُرجَع الاستجابة 404.
+
+</PagesOnly>
+
+## المرجع
+
+<AppOnly>
+
+### إعدادات مقطع المسار
+
+- [`revalidate`](/docs/app/guides/caching-without-cache-components#route-segment-config-revalidate)
+- [`dynamicParams`](/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams)
+
+### الدوال
+
+- [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params)
+- [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath)
+- [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag)
+
+</AppOnly>
+
+<PagesOnly>
+
+### الدوال
+
+- [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props)
+- [`res.revalidate`](/docs/pages/building-your-application/routing/api-routes#response-helpers)
+
+</PagesOnly>
+
+## أمثلة
+
+<AppOnly>
+
+### إعادة التحقق المبنية على الوقت
+
+يجلب هذا المثال قائمة بمقالات المدونة ويعرضها في /blog. بعد مرور ساعة، سيظل الزائر التالي يتلقى فورًا النسخة المخزَّنة مؤقتًا (القديمة) من الصفحة للحصول على استجابة سريعة. وفي الوقت نفسه، يشغّل Next.js إعادة توليد نسخة جديدة في الخلفية. وبعد نجاح توليد النسخة الجديدة، تحل محل النسخة المخزَّنة مؤقتًا، ويتلقى الزوار اللاحقون المحتوى المحدَّث.
+
+```tsx filename="app/blog/page.tsx" switcher
+interface Post {
+  id: string
+  title: string
+  content: string
+}
+
+export const revalidate = 3600 // invalidate every hour
+
+export default async function Page() {
+  const data = await fetch('https://api.vercel.app/blog')
+  const posts: Post[] = await data.json()
+  return (
+    <main>
+      <h1>Blog Posts</h1>
+      <ul>
+        {posts.map((post) => (
+          <li key={post.id}>{post.title}</li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+```
+
+```jsx filename="app/blog/page.js" switcher
+export const revalidate = 3600 // invalidate every hour
+
+export default async function Page() {
+  const data = await fetch('https://api.vercel.app/blog')
+  const posts = await data.json()
+  return (
+    <main>
+      <h1>Blog Posts</h1>
+      <ul>
+        {posts.map((post) => (
+          <li key={post.id}>{post.title}</li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+```
+
+نوصي بضبط مدة طويلة لإعادة التحقق، مثل ساعة واحدة بدلًا من ثانية واحدة. وإذا احتجت إلى دقة أكبر، ففكّر في استخدام إعادة التحقق عند الطلب. وإذا احتجت إلى بيانات آنية، ففكّر في التحول إلى [التصيير الديناميكي](/docs/app/glossary#dynamic-rendering).
+
+### إعادة التحقق عند الطلب باستخدام `revalidatePath`
+
+للحصول على طريقة أدق في إعادة التحقق، أبطل الصفحات المخزَّنة مؤقتًا عند الطلب باستخدام الدالة `revalidatePath`.
+
+على سبيل المثال، سيُستدعى إجراء الخادم (Server Action) هذا بعد إضافة مقال جديد. وبغض النظر عن الطريقة التي تجلب بها بياناتك في مكوّن الخادم، سواء باستخدام `fetch` أو بالاتصال بقاعدة بيانات، سيُبطل هذا ذاكرة التخزين المؤقت للمسار بأكمله. وسيؤدي الطلب التالي إلى ذلك المسار إلى إعادة التوليد وتقديم بيانات جديدة، تُخزَّن بعد ذلك مؤقتًا للطلبات اللاحقة.
+
+> **ملاحظة:** يُبطل `revalidatePath` إدخالات ذاكرة التخزين المؤقت، لكن إعادة التوليد تحدث عند الطلب التالي. وإذا أردت إعادة توليد إدخال ذاكرة التخزين المؤقت فورًا بدلًا من انتظار الطلب التالي، فيمكنك استخدام الدالة [`res.revalidate`](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate) في Pages Router. ونعمل على إضافة دوال جديدة توفّر إمكانية إعادة التوليد الاستباقي في App Router.
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { revalidatePath } from 'next/cache'
+
+export async function createPost() {
+  // Invalidate the cache for the /posts route
+  revalidatePath('/posts')
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { revalidatePath } from 'next/cache'
+
+export async function createPost() {
+  // Invalidate the cache for the /posts route
+  revalidatePath('/posts')
+}
+```
+
+[شاهد عرضًا تجريبيًا](https://on-demand-isr.vercel.app) و[استكشف الشيفرة المصدرية](https://github.com/nextjs/on-demand-isr).
+
+### إعادة التحقق عند الطلب باستخدام `revalidateTag`
+
+في معظم حالات الاستخدام، يُفضَّل إعادة التحقق من مسارات كاملة. وإذا احتجت إلى تحكم أدق، فيمكنك استخدام الدالة `revalidateTag`. على سبيل المثال، يمكنك وسم كل استدعاء `fetch` على حدة:
+
+```tsx filename="app/blog/page.tsx" switcher
+export default async function Page() {
+  const data = await fetch('https://api.vercel.app/blog', {
+    next: { tags: ['posts'] },
+  })
+  const posts = await data.json()
+  // ...
+}
+```
+
+```jsx filename="app/blog/page.js" switcher
+export default async function Page() {
+  const data = await fetch('https://api.vercel.app/blog', {
+    next: { tags: ['posts'] },
+  })
+  const posts = await data.json()
+  // ...
+}
+```
+
+وإذا كنت تستخدم ORM أو تتصل بقاعدة بيانات، فيمكنك استخدام `unstable_cache`:
+
+```tsx filename="app/blog/page.tsx" switcher
+import { unstable_cache } from 'next/cache'
+import { db, posts } from '@/lib/db'
+
+const getCachedPosts = unstable_cache(
+  async () => {
+    return await db.select().from(posts)
+  },
+  ['posts'],
+  { revalidate: 3600, tags: ['posts'] }
+)
+
+export default async function Page() {
+  const posts = getCachedPosts()
+  // ...
+}
+```
+
+```jsx filename="app/blog/page.js" switcher
+import { unstable_cache } from 'next/cache'
+import { db, posts } from '@/lib/db'
+
+const getCachedPosts = unstable_cache(
+  async () => {
+    return await db.select().from(posts)
+  },
+  ['posts'],
+  { revalidate: 3600, tags: ['posts'] }
+)
+
+export default async function Page() {
+  const posts = getCachedPosts()
+  // ...
+}
+```
+
+بعد ذلك يمكنك استخدام `revalidateTag` في [إجراء خادم](/docs/app/getting-started/mutating-data) أو [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route):
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { revalidateTag } from 'next/cache'
+
+export async function createPost() {
+  // Invalidate all data tagged with 'posts'
+  revalidateTag('posts', 'max')
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { revalidateTag } from 'next/cache'
+
+export async function createPost() {
+  // Invalidate all data tagged with 'posts'
+  revalidateTag('posts', 'max')
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+### التحقق عند الطلب باستخدام `res.revalidate()`
+
+للحصول على طريقة أدق في إعادة التحقق، استخدم `res.revalidate` لتوليد صفحة جديدة عند الطلب من مسار API.
+
+على سبيل المثال، يمكن استدعاء مسار API هذا على `/api/revalidate?secret=<token>` لإعادة التحقق من مقال معيّن في المدونة. أنشئ رمزًا سريًا لا يعرفه سوى تطبيق Next.js الخاص بك. سيُستخدم هذا السر لمنع الوصول غير المصرّح به إلى مسار API الخاص بإعادة التحقق.
+
+```ts filename="pages/api/revalidate.ts" switcher
+import type { NextApiRequest, NextApiResponse } from 'next'
+
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  // Check for secret to confirm this is a valid request
+  if (req.query.secret !== process.env.MY_SECRET_TOKEN) {
+    return res.status(401).json({ message: 'Invalid token' })
+  }
+
+  try {
+    // This should be the actual path not a rewritten path
+    // e.g. for "/posts/[id]" this should be "/posts/1"
+    await res.revalidate('/posts/1')
+    return res.json({ revalidated: true })
+  } catch (err) {
+    // If there was an error, Next.js will continue
+    // to show the last successfully generated page
+    return res.status(500).send('Error revalidating')
+  }
+}
+```
+
+```js filename="pages/api/revalidate.js" switcher
+export default async function handler(req, res) {
+  // Check for secret to confirm this is a valid request
+  if (req.query.secret !== process.env.MY_SECRET_TOKEN) {
+    return res.status(401).json({ message: 'Invalid token' })
+  }
+
+  try {
+    // This should be the actual path not a rewritten path
+    // e.g. for "/posts/[id]" this should be "/posts/1"
+    await res.revalidate('/posts/1')
+    return res.json({ revalidated: true })
+  } catch (err) {
+    // If there was an error, Next.js will continue
+    // to show the last successfully generated page
+    return res.status(500).send('Error revalidating')
+  }
+}
+```
+
+إذا كنت تستخدم إعادة التحقق عند الطلب، فلا حاجة إلى تحديد مدة `revalidate` داخل `getStaticProps`. سيستخدم Next.js القيمة الافتراضية `false` (دون إعادة تحقق) ولن يعيد التحقق من الصفحة إلا عند الطلب، أي عند استدعاء `res.revalidate()`.
+
+</PagesOnly>
+
+### معالجة الاستثناءات غير الملتقطة
+
+<AppOnly>
+
+إذا رُمي خطأ أثناء محاولة إعادة التحقق من البيانات، فسيستمر تقديم آخر بيانات وُلّدت بنجاح من ذاكرة التخزين المؤقت. وفي الطلب التالي، سيعيد Next.js محاولة إعادة التحقق من البيانات. [اعرف المزيد عن معالجة الأخطاء](/docs/app/getting-started/error-handling).
+
+</AppOnly>
+
+<PagesOnly>
+
+إذا حدث خطأ داخل `getStaticProps` أثناء إعادة التوليد في الخلفية، أو رميت خطأً يدويًا، فستستمر آخر صفحة وُلّدت بنجاح في الظهور. وفي الطلب التالي، سيعيد Next.js محاولة استدعاء `getStaticProps`.
+
+```tsx filename="pages/blog/[id].tsx" switcher
+import type { GetStaticProps } from 'next'
+
+interface Post {
+  id: string
+  title: string
+  content: string
+}
+
+interface Props {
+  post: Post
+}
+
+export const getStaticProps: GetStaticProps<Props> = async ({
+  params,
+}: {
+  params: { id: string }
+}) => {
+  // If this request throws an uncaught error, Next.js will
+  // not invalidate the currently shown page and
+  // retry getStaticProps on the next request.
+  const res = await fetch(`https://api.vercel.app/blog/${params.id}`)
+  const post: Post = await res.json()
+
+  if (!res.ok) {
+    // If there is a server error, you might want to
+    // throw an error instead of returning so that the cache is not updated
+    // until the next successful request.
+    throw new Error(`Failed to fetch posts, received status ${res.status}`)
+  }
+
+  return {
+    props: { post },
+    // Next.js will invalidate the cache when a
+    // request comes in, at most once every 60 seconds.
+    revalidate: 60,
+  }
+}
+```
+
+```jsx filename="pages/blog/[id].jsx" switcher
+export async function getStaticProps({ params }) {
+  // If this request throws an uncaught error, Next.js will
+  // not invalidate the currently shown page and
+  // retry getStaticProps on the next request.
+  const res = await fetch(`https://api.vercel.app/blog/${params.id}`)
+  const post = await res.json()
+
+  if (!res.ok) {
+    // If there is a server error, you might want to
+    // throw an error instead of returning so that the cache is not updated
+    // until the next successful request.
+    throw new Error(`Failed to fetch posts, received status ${res.status}`)
+  }
+
+  return {
+    props: { post },
+    // Next.js will invalidate the cache when a
+    // request comes in, at most once every 60 seconds.
+    revalidate: 60,
+  }
+}
+```
+
+</PagesOnly>
+
+### تخصيص موقع ذاكرة التخزين المؤقت
+
+يمكنك ضبط موقع ذاكرة التخزين المؤقت في Next.js إذا أردت حفظ الصفحات والبيانات المخزَّنة مؤقتًا في تخزين دائم، أو مشاركة ذاكرة التخزين المؤقت بين عدة حاويات أو نسخ من تطبيق Next.js الخاص بك. [اعرف المزيد](/docs/app/guides/self-hosting#caching-and-isr).
+
+## استكشاف الأخطاء وإصلاحها
+
+### تصحيح أخطاء البيانات المخزَّنة مؤقتًا في بيئة التطوير المحلية
+
+إذا كنت تستخدم واجهة `fetch`، فيمكنك إضافة تسجيل إضافي لمعرفة أي الطلبات مخزَّنة مؤقتًا وأيها غير مخزَّنة. [اعرف المزيد عن الخيار `logging`](/docs/app/api-reference/config/next-config-js/logging).
+
+```jsx filename="next.config.js"
+module.exports = {
+  logging: {
+    fetches: {
+      fullUrl: true,
+    },
+  },
+}
+```
+
+### التحقق من السلوك الصحيح في الإنتاج
+
+للتحقق من أن صفحاتك تُخزَّن مؤقتًا ويُعاد التحقق منها بشكل صحيح في الإنتاج، يمكنك الاختبار محليًا بتشغيل `next build` ثم `next start` لتشغيل خادم Next.js الخاص بالإنتاج.
+
+سيتيح لك هذا اختبار سلوك ISR كما سيعمل في بيئة الإنتاج. وللمزيد من تصحيح الأخطاء، أضف متغير البيئة التالي إلى ملف `.env`:
+
+```bash filename=".env"
+NEXT_PRIVATE_DEBUG_CACHE=1
+```
+
+سيجعل هذا خادم Next.js يسجّل في وحدة التحكم حالات العثور في ذاكرة ISR المؤقتة (hit) وحالات عدم العثور (miss). ويمكنك فحص المخرجات لمعرفة الصفحات التي تُولَّد أثناء `next build`، وكيف تُحدَّث الصفحات عند الوصول إلى المسارات عند الطلب.
+
+## محاذير
+
+<AppOnly>
+
+- يُدعم ISR فقط عند استخدام بيئة تشغيل Node.js (الافتراضية).
+- لا يُدعم ISR عند إنشاء [تصدير ثابت (Static Export)](/docs/app/guides/static-exports).
+- إذا كان لديك عدة طلبات `fetch` في مسار معروض مسبقًا، ولكلٍّ منها تكرار `revalidate` مختلف، فسيُستخدم أقصر وقت في ISR. ومع ذلك ستظل [ذاكرة التخزين المؤقت](/docs/app/getting-started/caching) تحترم تكرارات إعادة التحقق هذه.
+- إذا كان لأي من طلبات `fetch` المستخدمة في مسار ما مدة `revalidate` تساوي `0`، أو `no-store` صريحًا، فسيُصيَّر المسار تصييرًا ديناميكيًا.
+- لن يُنفَّذ الوكيل (Proxy) مع طلبات ISR عند الطلب، أي أن أي إعادة كتابة للمسارات أو أي منطق في Proxy لن يُطبَّق. تأكد من أنك تعيد التحقق من المسار الدقيق. على سبيل المثال، `/post/1` بدلًا من `/post-1` المُعاد كتابته.
+- عند تشغيل عدة نسخ، تكون ذاكرة التخزين المؤقت الافتراضية في نظام الملفات خاصة بكل نسخة. تُبطل إعادة التحقق عند الطلب النسخة التي تستقبل الاستدعاء فقط. استخدم [معالج تخزين مؤقت مخصصًا](/docs/app/api-reference/config/next-config-js/incrementalCacheHandlerPath) مشتركًا للتنسيق بين النسخ. راجع [كيف تعمل إعادة التحقق](/docs/app/guides/how-revalidation-works) للاطلاع على البنية الكاملة.
+- تعمل إعادة التوليد في الخلفية (stale-while-revalidate) على النسخة التي تستقبل الطلب المحفّز. وعلى المنصات التي تحتسب الفوترة لكل طلب، يُحتسب هذا العمل في الخلفية حوسبةً إضافية.
+- يمكنك استخدام ترويسة الاستجابة `x-nextjs-cache` لمراقبة سلوك ذاكرة التخزين المؤقت. قيمها هي `HIT` (قُدّمت من ذاكرة التخزين المؤقت)، و`STALE` (قُدّمت من ذاكرة التخزين المؤقت مع إعادة التحقق في الخلفية)، و`MISS` (غير موجودة في ذاكرة التخزين المؤقت وصُيّرت من جديد)، و`REVALIDATED` (أُعيد توليدها عبر إعادة التحقق عند الطلب).
+
+</AppOnly>
+
+<PagesOnly>
+
+- يُدعم ISR فقط عند استخدام بيئة تشغيل Node.js (الافتراضية).
+- لا يُدعم ISR عند إنشاء [تصدير ثابت (Static Export)](/docs/app/guides/static-exports).
+- لن يُنفَّذ الوكيل (Proxy) مع طلبات ISR عند الطلب، أي أن أي إعادة كتابة للمسارات أو أي منطق في Proxy لن يُطبَّق. تأكد من أنك تعيد التحقق من المسار الدقيق. على سبيل المثال، `/post/1` بدلًا من `/post-1` المُعاد كتابته.
+
+</PagesOnly>
+
+## دعم المنصات
+
+| خيار النشر                                                          | مدعوم             |
+| ------------------------------------------------------------------- | ----------------- |
+| [خادم Node.js](/docs/app/getting-started/deploying#nodejs-server)   | نعم               |
+| [حاوية Docker](/docs/app/getting-started/deploying#docker)          | نعم               |
+| [التصدير الثابت](/docs/app/getting-started/deploying#static-export) | لا                |
+| [المحوّلات (Adapters)](/docs/app/getting-started/deploying#adapters) | بحسب المنصة       |
+
+تعلّم كيف [تضبط ISR](/docs/app/guides/self-hosting#caching-and-isr) عند استضافة Next.js ذاتيًا.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                           |
+| --------- | ----------------------------------------------------------------------------------- |
+| `v14.1.0` | أصبح `cacheHandler` المخصص مستقرًا.                                                 |
+| `v13.0.0` | أُطلق App Router.                                                                   |
+| `v12.2.0` | Pages Router: أصبح ISR عند الطلب مستقرًا                                            |
+| `v12.0.0` | Pages Router: أُضيف [بديل ISR الواعي بالروبوتات](/blog/next-12#bot-aware-isr-fallback). |
+| `v9.5.0`  | Pages Router: [أُطلق ISR المستقر](/blog/next-9-5).                                  |

@@ -1,0 +1,335 @@
+---
+title: error.js
+description: مرجع API للملف الخاص error.js.
+related:
+  title: اعرف المزيد عن معالجة الأخطاء
+  links:
+    - app/getting-started/error-handling
+---
+
+يتيح لك ملف **error** معالجة أخطاء وقت التشغيل غير المتوقعة وعرض واجهة بديلة (fallback UI).
+
+<Image
+  alt="الملف الخاص error.js"
+  srcLight="/docs/light/error-special-file.png"
+  srcDark="/docs/dark/error-special-file.png"
+  width="1600"
+  height="606"
+/>
+
+```tsx filename="app/dashboard/error.tsx" switcher
+'use client' // Error boundaries must be Client Components
+
+import { useEffect } from 'react'
+
+export default function Error({
+  error,
+  retry,
+}: {
+  error: unknown
+  retry: () => void
+}) {
+  useEffect(() => {
+    // Log the error to an error reporting service
+    console.error(error)
+  }, [error])
+
+  return (
+    <div>
+      <h2>Something went wrong!</h2>
+      <button
+        onClick={
+          // Attempt to recover by re-fetching and re-rendering the segment
+          () => retry()
+        }
+      >
+        Try again
+      </button>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/dashboard/error.js" switcher
+'use client' // Error boundaries must be Client Components
+
+import { useEffect } from 'react'
+
+export default function Error({ error, retry }) {
+  useEffect(() => {
+    // Log the error to an error reporting service
+    console.error(error)
+  }, [error])
+
+  return (
+    <div>
+      <h2>Something went wrong!</h2>
+      <button
+        onClick={
+          // Attempt to recover by re-fetching and re-rendering the segment
+          () => retry()
+        }
+      >
+        Try again
+      </button>
+    </div>
+  )
+}
+```
+
+يلفّ `error.js` مقطع مسار وأبناءه المتداخلين في [حدّ خطأ (Error Boundary) من React](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary). وعندما يُرمى خطأ داخل هذا الحدّ، يظهر المكوّن `error` بوصفه الواجهة البديلة.
+
+<Image
+  alt="كيف يعمل error.js"
+  srcLight="/docs/light/error-overview.png"
+  srcDark="/docs/dark/error-overview.png"
+  width="1600"
+  height="903"
+/>
+
+> **معلومة مفيدة**:
+>
+> - تتيح لك [React DevTools](https://react.dev/learn/react-developer-tools) تفعيل حدود الخطأ وتعطيلها لاختبار حالات الخطأ.
+> - إذا أردت أن تنتقل الأخطاء إلى حدّ الخطأ الأب، فيمكنك استخدام `throw` عند تصيير المكوّن `error`.
+> - للتعافي من الأخطاء على مستوى المكوّن دون ربطه بمقاطع المسار كما في [`error.js`](/docs/app/api-reference/file-conventions/error)، استخدم الدالة [`catchError`](/docs/app/api-reference/functions/catchError).
+
+في [التسلسل الهرمي للمكوّنات](/docs/app/getting-started/project-structure#component-hierarchy)، يلفّ `error.js` الملفات `loading.js` و`not-found.js` و`page.js` وملفات `layout.js` المتداخلة في حدّ خطأ من React. لكنه **لا** يلفّ الملف `layout.js` أو `template.js` الواقع فوقه في المقطع نفسه. ولمعالجة الأخطاء في التخطيط الجذر، استخدم [`global-error.js`](/docs/app/api-reference/file-conventions/error#global-error).
+
+## المرجع
+
+### الخصائص
+
+#### `error`
+
+القيمة التي رُميت، وتُمرَّر إلى مكوّن العميل `error.js`. تصل الأخطاء القادمة من مكوّنات الخادم على هيئة كائن [`Error`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Error)، بينما تُمرَّر القيمة المرميّة في مكوّن عميل كما هي وقد لا تكون `Error`. ضيّق نوعها، مثلًا باستخدام `instanceof Error`، قبل قراءة خصائص مثل `message` أو `digest`.
+
+> **معلومة مفيدة**: أثناء التطوير، يُسلسَل الكائن `Error` المُمرَّر إلى العميل ويتضمن `message` الخاصة بالخطأ الأصلي لتسهيل تصحيح الأخطاء. لكن **هذا السلوك يختلف في الإنتاج** لتجنب تسريب تفاصيل قد تكون حساسة موجودة في الخطأ إلى العميل.
+
+#### `error.message`
+
+- الأخطاء المُمرَّرة من مكوّنات العميل تعرض رسالة `Error` الأصلية.
+- الأخطاء المُمرَّرة من مكوّنات الخادم تعرض رسالة عامة مع معرّف. وذلك لمنع تسريب التفاصيل الحساسة. ويمكنك استخدام المعرّف، الموجود في `error.digest`، لمطابقة سجلات جهة الخادم المقابلة.
+
+#### `error.digest`
+
+تجزئة (hash) تُولَّد تلقائيًا للخطأ المرميّ. ويمكن استخدامها لمطابقة الخطأ المقابل في سجلات جهة الخادم.
+
+#### `retry`
+
+قد يكون سبب الخطأ مؤقتًا أحيانًا. وفي هذه الحالات، قد تحل إعادة المحاولة المشكلة.
+
+يمكن لمكوّن الخطأ استخدام الدالة `retry()` ليدعو المستخدم إلى محاولة التعافي من الخطأ. وعند تنفيذها، ستحاول الدالة إعادة جلب أبناء حدّ الخطأ وإعادة تصييرهم. وإذا نجحت، يُستبدل مكوّن الخطأ البديل بنتيجة إعادة التصيير.
+
+```tsx filename="app/dashboard/error.tsx" switcher
+'use client' // Error boundaries must be Client Components
+
+export default function Error({
+  error,
+  retry,
+}: {
+  error: unknown
+  retry: () => void
+}) {
+  return (
+    <div>
+      <h2>Something went wrong!</h2>
+      <button onClick={() => retry()}>Try again</button>
+    </div>
+  )
+}
+```
+
+```jsx filename="app/dashboard/error.js" switcher
+'use client' // Error boundaries must be Client Components
+
+export default function Error({ error, retry }) {
+  return (
+    <div>
+      <h2>Something went wrong!</h2>
+      <button onClick={() => retry()}>Try again</button>
+    </div>
+  )
+}
+```
+
+#### `reset`
+
+ينبغي في معظم الحالات استخدام [`retry()`](#retry) بدلًا منها. لكن إذا كان لديك سبب محدد لمسح حالة الخطأ وإعادة تصيير أبناء حدّ الخطأ دون إعادة جلب المحتوى، فيمكنك استخدام الدالة `reset()`.
+
+## أمثلة
+
+### الخطأ العام (Global Error)
+
+على الرغم من أنه أقل شيوعًا، يمكنك معالجة الأخطاء في التخطيط الجذر أو القالب الجذر باستخدام `global-error.jsx`، الموجود في المجلد الجذر `app`، حتى عند استخدام [التدويل](/docs/app/guides/internationalization). يجب أن تعرّف واجهة الخطأ العام الوسمين `<html>` و`<body>` الخاصين بها، والأنماط العامة والخطوط أو أي تبعيات أخرى تتطلبها صفحة الخطأ لديك. يحل هذا الملف محل التخطيط الجذر أو القالب الجذر عندما يكون نشطًا.
+
+> **معلومة مفيدة**: يصيّر كل من `global-error` وصفحة 500 المدمجة مستنده الخاص و**لا** يتضمن أنماطك العامة، لذا فإن مبدّل المظهر (theme) على مستوى التطبيق (صنف class أو السمة `data-theme`) لن يصل إليهما. تتبع الواجهة الافتراضية نظام ألوان نظام التشغيل؛ ولمطابقة مظهر تطبيقك، طبّقه داخل مكوّن `global-error` الخاص بك.
+
+> **معلومة مفيدة**: يجب أن تكون حدود الخطأ [مكوّنات عميل](/docs/app/getting-started/server-and-client-components#using-client-components)، مما يعني أن تصديري [`metadata` و`generateMetadata`](/docs/app/getting-started/metadata-and-og-images) غير مدعومين في `global-error.jsx`. وبدلًا من ذلك، يمكنك استخدام المكوّن [`<title>`](https://react.dev/reference/react-dom/components/title) من React.
+
+```tsx filename="app/global-error.tsx" switcher
+'use client' // Error boundaries must be Client Components
+
+export default function GlobalError({
+  error,
+  retry,
+}: {
+  error: unknown
+  retry: () => void
+}) {
+  return (
+    // global-error must include html and body tags
+    <html>
+      <body>
+        <h2>Something went wrong!</h2>
+        <button onClick={() => retry()}>Try again</button>
+      </body>
+    </html>
+  )
+}
+```
+
+```jsx filename="app/global-error.js" switcher
+'use client' // Error boundaries must be Client Components
+
+export default function GlobalError({ error, retry }) {
+  return (
+    // global-error must include html and body tags
+    <html>
+      <body>
+        <h2>Something went wrong!</h2>
+        <button onClick={() => retry()}>Try again</button>
+      </body>
+    </html>
+  )
+}
+```
+
+### التعافي السلس من الأخطاء باستخدام حدّ خطأ مخصص
+
+عندما يفشل التصيير على العميل، قد يكون من المفيد عرض آخر واجهة معروفة صُيّرت على الخادم لتجربة مستخدم أفضل.
+
+`GracefullyDegradingErrorBoundary` مثال على حدّ خطأ مخصص يلتقط HTML الحالي ويحفظه قبل حدوث الخطأ. وإذا حدث خطأ في التصيير، فإنه يعيد تصيير HTML الملتقَط ويعرض شريط إشعار دائمًا لإبلاغ المستخدم.
+
+```tsx filename="app/dashboard/error.tsx" switcher
+'use client'
+
+import React, { Component, ErrorInfo, ReactNode } from 'react'
+
+interface ErrorBoundaryProps {
+  children: ReactNode
+  onError?: (error: Error, errorInfo: ErrorInfo) => void
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean
+}
+
+export class GracefullyDegradingErrorBoundary extends Component<
+  ErrorBoundaryProps,
+  ErrorBoundaryState
+> {
+  private contentRef: React.RefObject<HTMLDivElement | null>
+
+  constructor(props: ErrorBoundaryProps) {
+    super(props)
+    this.state = { hasError: false }
+    this.contentRef = React.createRef()
+  }
+
+  static getDerivedStateFromError(_: Error): ErrorBoundaryState {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    if (this.props.onError) {
+      this.props.onError(error, errorInfo)
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      // Render the current HTML content without hydration
+      return (
+        <>
+          <div
+            ref={this.contentRef}
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{
+              __html: this.contentRef.current?.innerHTML || '',
+            }}
+          />
+          <div className="fixed bottom-0 left-0 right-0 bg-red-600 text-white py-4 px-6 text-center">
+            <p className="font-semibold">
+              An error occurred during page rendering
+            </p>
+          </div>
+        </>
+      )
+    }
+
+    return <div ref={this.contentRef}>{this.props.children}</div>
+  }
+}
+
+export default GracefullyDegradingErrorBoundary
+```
+
+```jsx filename="app/dashboard/error.js" switcher
+'use client'
+
+import React, { Component, createRef } from 'react'
+
+class GracefullyDegradingErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { hasError: false }
+    this.contentRef = createRef()
+  }
+
+  static getDerivedStateFromError(_) {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error, errorInfo) {
+    if (this.props.onError) {
+      this.props.onError(error, errorInfo)
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      // Render the current HTML content without hydration
+      return (
+        <>
+          <div
+            ref={this.contentRef}
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{
+              __html: this.contentRef.current?.innerHTML || '',
+            }}
+          />
+          <div className="fixed bottom-0 left-0 right-0 bg-red-600 text-white py-4 px-6 text-center">
+            <p className="font-semibold">
+              An error occurred during page rendering
+            </p>
+          </div>
+        </>
+      )
+    }
+
+    return <div ref={this.contentRef}>{this.props.children}</div>
+  }
+}
+
+export default GracefullyDegradingErrorBoundary
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                     |
+| --------- | ------------------------------------------- |
+| `v16.3.0` | أصبحت الخاصية `retry` مستقرة.                 |
+| `v16.2.0` | أُضيفت الخاصية `unstable_retry`.                |
+| `v15.2.0` | عرض `global-error` أيضًا في التطوير. |
+| `v13.1.0` | أُضيف `global-error`. |
+| `v13.0.0` | أُضيف `error`.                         |

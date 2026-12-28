@@ -1,0 +1,48 @@
+---
+title: enablePrerenderSourceMaps
+description: فعّل خرائط المصدر للأخطاء أثناء العرض المسبق في next build.
+related:
+  links:
+    - app/guides/memory-usage
+    - app/api-reference/config/next-config-js/productionBrowserSourceMaps
+---
+
+يتيح الخيار `enablePrerenderSourceMaps` لـ Node.js استخدام خرائط المصدر الموجودة أثناء مرحلة العرض المسبق (prerender) في `next build`. وعندما تتوفر خرائط المصدر، تشير تتبّعات المكدس (stack traces) للأخطاء إلى الشيفرة المصدرية الأصلية. وقيمته الافتراضية `true`.
+
+لا يولّد هذا الخيار خرائط مصدر. كما أن webpack لا يولّد خرائط مصدر للخادم افتراضيًا. ولتوليدها عند التحقيق في أخطاء العرض المسبق، استخدم [`next build --debug-prerender`](/docs/app/api-reference/cli/next#debugging-prerender-errors).
+
+ولتعطيله، عيّن `enablePrerenderSourceMaps` إلى `false`:
+
+```ts filename="next.config.ts" switcher highlight={4}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  enablePrerenderSourceMaps: false,
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher highlight={3}
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  enablePrerenderSourceMaps: false,
+}
+
+module.exports = nextConfig
+```
+
+## المرجع
+
+| الخيار                      | النوع     | الافتراضي |
+| --------------------------- | --------- | --------- |
+| `enablePrerenderSourceMaps` | `boolean` | `true`    |
+
+قد يقلل تعطيل خرائط المصدر أثناء العرض المسبق من [استهلاك الذاكرة أثناء البناء](/docs/app/guides/memory-usage#disable-source-maps)، لكنه يجعل تصحيح أخطاء العرض المسبق أصعب.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `v16.3.0` | صارت القيمة الافتراضية `true`، سواء كان `cacheComponents` مفعّلًا أم لا.                                                          |
+| `v16.0.0` | نُقل `enablePrerenderSourceMaps` من `experimental.enablePrerenderSourceMaps` إلى الخيار `enablePrerenderSourceMaps` في المستوى الأعلى. |

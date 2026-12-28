@@ -1,0 +1,605 @@
+---
+title: TypeScript
+description: يوفّر Next.js تجربة تطوير تضع TypeScript أولًا لبناء تطبيق React الخاص بك.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يأتي Next.js بدعم مدمج لـ TypeScript، فيثبّت الحزم اللازمة تلقائيًا ويضبط الإعدادات المناسبة عند إنشاء مشروع جديد بالأمر `create-next-app`.
+
+لإضافة TypeScript إلى مشروع قائم، أعد تسمية ملف إلى `.ts` / `.tsx`. ثم شغّل `next dev` و`next build` لتثبيت التبعيات اللازمة تلقائيًا وإضافة ملف `tsconfig.json` بخيارات الإعداد الموصى بها.
+
+> **معلومة مفيدة**: إذا كان لديك ملف `jsconfig.json` بالفعل، فانسخ خيار المصرِّف `paths` من `jsconfig.json` القديم إلى ملف `tsconfig.json` الجديد، ثم احذف `jsconfig.json` القديم.
+
+## استخدام TypeScript 7
+
+لا يوفّر [TypeScript 7](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) حاليًا واجهة برمجة المصرِّف بلغة JavaScript. لاستخدام TypeScript 7 أثناء `next build`، ثبّته في مشروعك:
+
+```bash package="pnpm"
+pnpm add -D typescript@^7
+```
+
+```bash package="npm"
+npm install -D typescript@^7
+```
+
+```bash package="yarn"
+yarn add -D typescript@^7
+```
+
+```bash package="bun"
+bun add -D typescript@^7
+```
+
+يستخدم Next.js افتراضيًا واجهة سطر الأوامر `tsc` المحلية في المشروع، لذا لا يلزم أي إعداد إضافي. لاستخدام واجهة برمجة المصرِّف بلغة JavaScript بدلًا منها، اضبط [`experimental.useTypeScriptCli`](/docs/app/api-reference/config/next-config-js/useTypeScriptCli) على `false`.
+
+> **معلومة مفيدة**:
+>
+> - يطبع فحص الأنواع عبر سطر الأوامر تشخيصات `tsc` الأصلية. ولا يطبّق مقاطع الشيفرة الخاصة بـ Next.js ولا يعيد كتابة الأخطاء الخاصة بالمسارات أو الصفحات أو التخطيطات (layouts) أو معالجات المسار (Route Handlers).
+> - تفحص الأداة المشروع كاملًا كما يحدده ملف `tsconfig` لديك. ويشمل ذلك ملفات الاختبار و`.next/dev/types` عندما يتضمنها ذلك الإعداد. ولا يحدّ [`next build --debug-build-paths`](/docs/app/api-reference/cli/next#next-build-options) من الملفات التي تُفحص أنواعها، ويُصدر تحذيرًا عند استخدامه مع هذا الخيار.
+> - يواصل [`typescript.tsconfigPath`](#custom-tsconfig-path) تحديد الإعداد الذي يُمرَّر إلى `tsc`. ويتخطى [`typescript.ignoreBuildErrors`](#disabling-typescript-errors-in-production) خطوة فحص الأنواع، بما في ذلك أداة الفحص عبر سطر الأوامر.
+> - الخيار `experimental.useTypeScriptCli` تجريبي وقد يتغير سلوكه.
+
+<AppOnly>
+
+## الإضافة (plugin) الخاصة ببيئة التطوير (IDE)
+
+يتضمن Next.js إضافة TypeScript مخصصة ومدقق أنواع مخصصًا، يمكن لـ VSCode وغيره من محررات الشيفرة استخدامهما لفحص الأنواع المتقدم والإكمال التلقائي.
+
+يمكنك تفعيل الإضافة في VS Code بالخطوات التالية:
+
+1. افتح لوحة الأوامر (`Ctrl/⌘` + `Shift` + `P`)
+2. ابحث عن "TypeScript: Select TypeScript Version"
+3. اختر "Use Workspace Version"
+
+<Image
+  alt="لوحة أوامر TypeScript"
+  srcLight="/docs/light/typescript-command-palette.png"
+  srcDark="/docs/dark/typescript-command-palette.png"
+  width="1600"
+  height="637"
+/>
+
+الآن، عند تحرير الملفات، ستكون الإضافة المخصصة مفعّلة. افتراضيًا تُستخدم واجهة سطر الأوامر `tsc` المحلية في المشروع عند تشغيل `next build`. اضبط [`experimental.useTypeScriptCli`](#using-typescript-7) على `false` لاستخدام مدقق الأنواع المخصص بدلًا منها.
+
+يمكن لإضافة TypeScript أن تساعد في:
+
+- التحذير إذا مُرِّرت قيم غير صالحة إلى [خيارات إعداد المقطع (segment config options)](/docs/app/api-reference/file-conventions/route-segment-config).
+- عرض الخيارات المتاحة والتوثيق ضمن السياق.
+- التأكد من استخدام التوجيه (directive) `'use client'` بصورة صحيحة.
+- التأكد من أن خطّافات العميل (مثل `useState`) تُستخدم في مكوّنات العميل فقط.
+
+> **🎥 شاهد:** تعرّف على إضافة TypeScript المدمجة → [YouTube (3 دقائق)](https://www.youtube.com/watch?v=pqMqn9fKEf8)
+
+## أمان الأنواع من البداية إلى النهاية
+
+يتمتع App Router في Next.js بـ**أمان أنواع محسّن**. ويشمل ذلك:
+
+1. **لا تسلسل للبيانات بين دالة الجلب والصفحة**: يمكنك استخدام `fetch` مباشرةً في المكوّنات والتخطيطات والصفحات على الخادم. ولا تحتاج هذه البيانات إلى أن تُسلسَل (تُحوَّل إلى سلسلة نصية) لتُمرَّر إلى جهة العميل لاستهلاكها في React. وبدلًا من ذلك، ولأن `app` يستخدم مكوّنات الخادم افتراضيًا، يمكننا استخدام قيم مثل `Date` و`Map` و`Set` وغيرها دون أي خطوات إضافية. وكان عليك سابقًا أن تكتب أنواع الحدّ بين الخادم والعميل يدويًا بأنواع خاصة بـ Next.js.
+2. **تدفق بيانات مبسّط بين المكوّنات**: مع إزالة `_app` لصالح التخطيطات الجذر، أصبح من الأسهل تصوّر تدفق البيانات بين المكوّنات والصفحات. وكان سابقًا من الصعب كتابة أنواع البيانات المتدفقة بين الصفحات `pages` المنفردة و`_app`، وقد يسبب ذلك أخطاء محيّرة. ومع [جلب البيانات في موضع استخدامها (colocated)](/docs/app/getting-started/fetching-data) في App Router، لم تعد هذه مشكلة.
+
+يوفّر [جلب البيانات في Next.js](/docs/app/getting-started/fetching-data) الآن أمان أنواع قريبًا قدر الإمكان من البداية إلى النهاية، دون فرض اختيار معيّن لقاعدة بياناتك أو مزوّد المحتوى.
+
+يمكننا كتابة نوع بيانات الاستجابة كما تتوقع مع TypeScript العادي. على سبيل المثال:
+
+```tsx filename="app/page.tsx" switcher
+async function getData() {
+  const res = await fetch('https://api.example.com/...')
+  // The return value is *not* serialized
+  // You can return Date, Map, Set, etc.
+  return res.json()
+}
+
+export default async function Page() {
+  const name = await getData()
+
+  return '...'
+}
+```
+
+ولأمان أنواع _كامل_ من البداية إلى النهاية، يتطلب ذلك أيضًا أن تدعم قاعدة بياناتك أو مزوّد المحتوى TypeScript. ويمكن تحقيق ذلك باستخدام [ORM](https://en.wikipedia.org/wiki/Object%E2%80%93relational_mapping) أو أداة بناء استعلامات آمنة الأنواع.
+
+## مساعدات الأنواع الواعية بالمسارات
+
+يولّد Next.js مساعدات عامة (global) لأنواع مسارات App Router. وهي متاحة دون استيراد، وتُولَّد أثناء `next dev` أو `next build` أو عبر [`next typegen`](/docs/app/api-reference/cli/next#next-typegen-options):
+
+- [`PageProps`](/docs/app/api-reference/file-conventions/page#page-props-helper)
+- [`LayoutProps`](/docs/app/api-reference/file-conventions/layout#layout-props-helper)
+- [`RouteContext`](/docs/app/api-reference/file-conventions/route#route-context-helper)
+
+تستبعد القيم الحرفية للمسارات مجلدات [مجموعات المسارات](/docs/app/api-reference/file-conventions/route-groups) وتحافظ على المقاطع الديناميكية:
+
+| الملف                                  | مساعد النوع                   |
+| -------------------------------------- | ----------------------------- |
+| `app/(marketing)/blog/[slug]/page.tsx` | `PageProps<'/blog/[slug]'>`   |
+| `app/(marketing)/layout.tsx`           | `LayoutProps<'/'>`            |
+| `app/(api)/users/[id]/route.ts`        | `RouteContext<'/users/[id]'>` |
+
+</AppOnly>
+
+## `next-env.d.ts`
+
+يولّد Next.js ملفًا باسم `next-env.d.ts` في جذر مشروعك. يشير هذا الملف إلى تعريفات أنواع Next.js، مما يتيح لـ TypeScript التعرف على الاستيرادات غير البرمجية (الصور وأوراق الأنماط وغيرها) وعلى الأنواع الخاصة بـ Next.js.
+
+يؤدي تشغيل `next dev` أو `next build` أو [`next typegen`](/docs/app/api-reference/cli/next#next-typegen-options) إلى إعادة توليد هذا الملف.
+
+> **معلومة مفيدة**:
+>
+> - الملف `next-env.d.ts` يديره Next.js. ومحتوياته تفصيل تنفيذي وقد تتغير مع الوقت. أضفه إلى `.gitignore`. وإذا كان مشروعك يتتبع الملف بالفعل، فأزله من Git. ولا تعدّل هذا الملف يدويًا.
+> - يجب أن يكون الملف ضمن المصفوفة `include` في `tsconfig.json` (ويفعل `create-next-app` ذلك تلقائيًا).
+
+## أمثلة
+
+### فحص أنواع ملفات إعداد Next.js
+
+يمكنك استخدام TypeScript واستيراد الأنواع في إعداد Next.js باستخدام `next.config.ts`.
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {/* config options here */}
+
+export default nextConfig
+```
+
+تقتصر عملية حل الوحدات (module resolution) في `next.config.ts` حاليًا على CommonJS. لكن صياغة وحدات ECMAScript (ESM) متاحة عند [استخدام مُحلِّل TypeScript الأصلي في Node.js](#using-nodejs-native-typescript-resolver-for-nextconfigts) مع Node.js v22.10.0 وما بعده.
+
+وعند استخدام الملف `next.config.js`، يمكنك إضافة بعض فحص الأنواع في بيئة التطوير باستخدام JSDoc كما يلي:
+
+```js filename="next.config.js"
+// @ts-check
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {/* config options here */}
+
+module.exports = nextConfig
+```
+
+### استخدام مُحلِّل TypeScript الأصلي في Node.js مع `next.config.ts`
+
+> **ملاحظة**: متاح في Node.js v22.10.0 وما بعده، وفقط عند تفعيل الميزة. لا يفعّلها Next.js.
+
+يكتشف Next.js [مُحلِّل TypeScript الأصلي في Node.js](https://nodejs.org/api/typescript.html) عبر [`process.features.typescript`](https://nodejs.org/api/process.html#processfeaturestypescript) الذي أُضيف في **v22.10.0**. وعند وجوده، يمكن لـ `next.config.ts` استخدام ESM الأصلي، بما في ذلك `await` على المستوى الأعلى و`import()` الديناميكي. وترث هذه الآلية إمكانات مُحلِّل Node وقيوده.
+
+في إصدارات Node.js **v22.18.0 وما بعده**، تكون `process.features.typescript` مفعّلة افتراضيًا. أما في الإصدارات بين **v22.10.0** و**22.17.x**، ففعّلها عبر `NODE_OPTIONS=--experimental-transform-types`:
+
+```bash filename="Terminal"
+NODE_OPTIONS=--experimental-transform-types next <command>
+```
+
+#### لمشاريع CommonJS (الافتراضي)
+
+مع أن `next.config.ts` يدعم صياغة ESM الأصلية في مشاريع CommonJS، سيظل Node.js يفترض افتراضيًا أن `next.config.ts` ملف CommonJS، فيعيد تحليل الملف بوصفه ESM عند اكتشاف صياغة الوحدات. لذلك نوصي باستخدام الملف `next.config.mts` في مشاريع CommonJS للإشارة صراحةً إلى أنه وحدة ESM:
+
+```ts filename="next.config.mts"
+import type { NextConfig } from 'next'
+
+// Top-level await and dynamic import are supported
+const flags = await import('./flags.js').then((m) => m.default ?? m)
+
+const nextConfig: NextConfig = {
+  /* config options here */
+  typedRoutes: Boolean(flags?.typedRoutes),
+}
+
+export default nextConfig
+```
+
+#### لمشاريع ESM
+
+عندما يكون `"type"` مضبوطًا على `"module"` في `package.json`، يستخدم مشروعك ESM. اعرف المزيد عن هذا الإعداد [في توثيق Node.js](https://nodejs.org/api/packages.html#type). وفي هذه الحالة يمكنك كتابة `next.config.ts` مباشرةً بصياغة ESM.
+
+> **معلومة مفيدة**: عند استخدام `"type": "module"` في `package.json`، تُعامَل كل ملفات `.js` و`.ts` في مشروعك افتراضيًا على أنها وحدات ESM. وقد تحتاج إلى إعادة تسمية الملفات التي تستخدم صياغة CommonJS إلى الامتدادين `.cjs` أو `.cts` عند الحاجة.
+
+### الروابط ذات الأنواع الثابتة (Statically Typed Links)
+
+يمكن لـ Next.js أن يحدد أنواع الروابط تحديدًا ثابتًا لمنع الأخطاء الإملائية وغيرها من الأخطاء عند استخدام `next/link`، مما يحسّن أمان الأنواع عند التنقل بين الصفحات.
+
+يعمل في Pages Router وApp Router كليهما مع الخاصية `href` في `next/link`. وفي App Router يحدد أيضًا أنواع دوال `next/navigation` مثل `push` و`replace` و`prefetch`. ولا يحدد أنواع دوال `next/router` في Pages Router.
+
+يُتحقق من صحة سلاسل `href` الحرفية، أما قيم `href` غير الحرفية فقد تتطلب تحويل النوع (cast) بـ `as Route`.
+
+لاستخدام هذه الميزة، يجب تفعيل `typedRoutes` وأن يستخدم المشروع TypeScript.
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  typedRoutes: true,
+}
+
+export default nextConfig
+```
+
+سيولّد Next.js تعريف روابط في `.next/types` يحتوي على معلومات عن كل المسارات الموجودة في تطبيقك، ويمكن لـ TypeScript بعدها استخدامه لتقديم ملاحظات في محررك عن الروابط غير الصالحة.
+
+> **معلومة مفيدة**: إذا أعددت مشروعك دون `create-next-app`، فتأكد من تضمين أنواع Next.js المولَّدة بإضافة `.next/types/**/*.ts` إلى المصفوفة `include` في `tsconfig.json`:
+
+{/* prettier-ignore */}
+```json filename="tsconfig.json" highlight={4}
+{
+  "include": [
+    "next-env.d.ts",
+    ".next/types/**/*.ts",
+    "**/*.ts",
+    "**/*.tsx"
+  ],
+  "exclude": ["node_modules"]
+}
+```
+
+يتحقق Next.js من القيم الحرفية للمسارات، بما فيها القوالب الحرفية (template literals) ذات المقاطع الديناميكية. وإذا كانت TypeScript تعرف `href` على أنه `string` فقط، فيمكنك تأكيد نوعه بـ `as Route`.
+
+```tsx filename="app/example-client.tsx"
+'use client'
+
+import type { Route } from 'next'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+
+export default function Example() {
+  const router = useRouter()
+  const slug = 'nextjs'
+
+  return (
+    <>
+      {/* Link: literal and dynamic */}
+      <Link href="/about" />
+      <Link href={`/blog/${slug}`} />
+      <Link href={('/blog/' + slug) as Route} />
+      {/* TypeScript error if href is not a valid route */}
+      <Link href="/aboot" />
+
+      {/* Router: literal and dynamic strings are validated */}
+      <button onClick={() => router.push('/about')}>Push About</button>
+      <button onClick={() => router.replace(`/blog/${slug}`)}>
+        Replace Blog
+      </button>
+      <button onClick={() => router.prefetch('/contact')}>
+        Prefetch Contact
+      </button>
+
+      {/* For non-literal strings, cast to Route */}
+      <button onClick={() => router.push(('/blog/' + slug) as Route)}>
+        Push Non-literal Blog
+      </button>
+    </>
+  )
+}
+```
+
+وينطبق الأمر نفسه على المسارات المعاد توجيهها التي يعرّفها الوكيل (proxy):
+
+```ts filename="proxy.ts"
+import { NextRequest, NextResponse } from 'next/server'
+
+export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === '/proxy-redirect') {
+    return NextResponse.redirect(new URL('/', request.url))
+  }
+
+  return NextResponse.next()
+}
+```
+
+```tsx filename="app/some/page.tsx"
+import type { Route } from 'next'
+import Link from 'next/link'
+
+export default function Page() {
+  return <Link href={'/proxy-redirect' as Route}>Link Text</Link>
+}
+```
+
+لقبول `href` في مكوّن مخصص يغلّف `next/link`، استخدم نوعًا عامًا (generic):
+
+```tsx
+import type { Route } from 'next'
+import Link from 'next/link'
+
+function Card<T extends string>({ href }: { href: Route<T> | URL }) {
+  return (
+    <Link href={href}>
+      <div>My Card</div>
+    </Link>
+  )
+}
+```
+
+ويمكنك أيضًا كتابة نوع بنية بيانات بسيطة ثم المرور عليها لتصيير الروابط:
+
+```ts filename="components/nav-items.ts"
+import type { Route } from 'next'
+
+type NavItem<T extends string = string> = {
+  href: T
+  label: string
+}
+
+export const navItems: NavItem<Route>[] = [
+  { href: '/', label: 'Home' },
+  { href: '/about', label: 'About' },
+  { href: '/blog', label: 'Blog' },
+]
+```
+
+ثم مرّ على العناصر لتصيير `Link`:
+
+```tsx filename="components/nav.tsx"
+import Link from 'next/link'
+import { navItems } from './nav-items'
+
+export function Nav() {
+  return (
+    <nav>
+      {navItems.map((item) => (
+        <Link key={item.href} href={item.href}>
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+```
+
+#### سلاسل الاستعلام مع `typedRoutes`
+
+تدعم المسارات ذات الأنواع (typed routes) سلاسل الاستعلام وأجزاء الـ hash. فإذا كان `/foo` مسارًا صالحًا، فإن القيمة الحرفية `/foo?q=hi#there` صالحة أيضًا. أما ربط السلاسل النصية فيوسّع النتيجة إلى `string`، وقد توسّع TypeScript أيضًا قالبًا حرفيًا تُرجعه دالة مساعدة. استخدم `as const` على القالب الحرفي المُرجَع كي يظل `typedRoutes` قادرًا على فحص اسم المسار (pathname).
+
+```tsx filename="app/products/page.tsx"
+import Link from 'next/link'
+
+function pageHref(page: number) {
+  const params = new URLSearchParams({ page: String(page) })
+  return `/products?${params.toString()}` as const
+}
+
+export default function ProductsPage() {
+  return <Link href={pageHref(2)}>Next page</Link>
+}
+```
+
+ويمكنك أيضًا تحديد نوع القيمة المُرجعة للدالة المساعدة صراحةً، مثلًا بالنوع `` `/products?${string}` ``.
+
+وفي حالة مسار ثابت (static pathname)، يمكنك أيضًا وسم المتغير بالنوع `Route`. واستخدم `satisfies Route` للتحقق من عنوان URL مع الإبقاء على النوع الذي استنتجته TypeScript للقالب الحرفي.
+
+```ts
+import type { Route } from 'next'
+
+const params = new URLSearchParams({ page: '2' })
+const href: Route = `/products?${params.toString()}`
+const checkedHref = `/products?${params.toString()}` satisfies Route
+```
+
+<AppOnly>
+
+في App Router، يمكنك تحديث معاملات البحث (search params) للمسار الحالي بعنوان URL يتضمن الاستعلام فقط مثل `` `?${params.toString()}` ``. راجع [تحديث `searchParams`](/docs/app/api-reference/functions/use-search-params#updating-searchparams) لأمثلة باستخدام `Link` و`router.push`.
+
+</AppOnly>
+
+ويقبل `Link` أيضًا [كائن URL](/docs/app/api-reference/components/link#href-required). ونوع الخاصية `pathname` فيه هو `string` العادي، لذا يتخطى `typedRoutes` التحقق من المسار في هذا الشكل.
+
+> **كيف يعمل؟**
+>
+> عند تشغيل `next typegen` أو `next dev` أو `next build`، يولّد Next.js ملف `.d.ts` مخفيًا داخل `.next` يحتوي على معلومات عن كل المسارات الموجودة في تطبيقك (كل المسارات الصالحة بوصفها نوع `href` في `Link`). ويُضمَّن ملف `.d.ts` هذا في `tsconfig.json`، ويفحصه مصرِّف TypeScript ويقدّم ملاحظات في محررك عن الروابط غير الصالحة.
+
+### IntelliSense للأنواع الخاصة بمتغيرات البيئة
+
+أثناء التطوير، يولّد Next.js ملف `.d.ts` في `.next/types` يحتوي على معلومات عن متغيرات البيئة المحمَّلة لاستخدامها في IntelliSense بمحررك. وإذا عُرِّف مفتاح متغير البيئة نفسه في عدة ملفات، فإنه يُزال تكراره وفق [ترتيب تحميل متغيرات البيئة](/docs/app/guides/environment-variables#environment-variable-load-order).
+
+لاستخدام هذه الميزة، يجب تفعيل `experimental.typedEnv` وأن يستخدم المشروع TypeScript.
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    typedEnv: true,
+  },
+}
+
+export default nextConfig
+```
+
+> **معلومة مفيدة**: تُولَّد الأنواع بناءً على متغيرات البيئة المحمَّلة وقت تشغيل التطوير، وهذا يستبعد افتراضيًا متغيرات ملفات `.env.production*`. ولتضمين المتغيرات الخاصة بالإنتاج، شغّل `next dev` مع `NODE_ENV=production`.
+
+<AppOnly>
+
+### مع مكوّنات الخادم غير المتزامنة
+
+لاستخدام مكوّن خادم `async` مع TypeScript، تأكد من استخدام TypeScript بالإصدار `5.1.3` أو أحدث و`@types/react` بالإصدار `18.2.8` أو أحدث.
+
+وإذا كنت تستخدم إصدارًا أقدم من TypeScript، فقد يظهر لك خطأ النوع `'Promise<Element>' is not a valid JSX element`. ومن المفترض أن يحل التحديث إلى أحدث إصدار من TypeScript و`@types/react` هذه المشكلة.
+
+</AppOnly>
+
+<PagesOnly>
+
+### التوليد الثابت والتصيير من جهة الخادم
+
+مع [`getStaticProps`](/docs/pages/api-reference/functions/get-static-props) و[`getStaticPaths`](/docs/pages/api-reference/functions/get-static-paths) و[`getServerSideProps`](/docs/pages/api-reference/functions/get-server-side-props)، يمكنك استخدام الأنواع `GetStaticProps` و`GetStaticPaths` و`GetServerSideProps` على التوالي:
+
+```tsx filename="pages/blog/[slug].tsx"
+import type { GetStaticProps, GetStaticPaths, GetServerSideProps } from 'next'
+
+export const getStaticProps = (async (context) => {
+  // ...
+}) satisfies GetStaticProps
+
+export const getStaticPaths = (async () => {
+  // ...
+}) satisfies GetStaticPaths
+
+export const getServerSideProps = (async (context) => {
+  // ...
+}) satisfies GetServerSideProps
+```
+
+> **معلومة مفيدة**: أُضيف `satisfies` إلى TypeScript في [الإصدار 4.9](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html). ونوصي بالترقية إلى أحدث إصدار من TypeScript.
+
+### مع مسارات API
+
+فيما يلي مثال على كيفية استخدام الأنواع المدمجة لمسارات API:
+
+```ts filename="pages/api/hello.ts"
+import type { NextApiRequest, NextApiResponse } from 'next'
+
+export default function handler(req: NextApiRequest, res: NextApiResponse) {
+  res.status(200).json({ name: 'John Doe' })
+}
+```
+
+ويمكنك أيضًا كتابة نوع بيانات الاستجابة:
+
+```ts filename="pages/api/hello.ts"
+import type { NextApiRequest, NextApiResponse } from 'next'
+
+type Data = {
+  name: string
+}
+
+export default function handler(
+  req: NextApiRequest,
+  res: NextApiResponse<Data>
+) {
+  res.status(200).json({ name: 'John Doe' })
+}
+```
+
+### مع `App` مخصص
+
+إذا كان لديك [`App` مخصص](/docs/pages/building-your-application/routing/custom-app)، فيمكنك استخدام النوع المدمج `AppProps` وتغيير اسم الملف إلى `./pages/_app.tsx` كما يلي:
+
+```ts
+import type { AppProps } from 'next/app'
+
+export default function MyApp({ Component, pageProps }: AppProps) {
+  return <Component {...pageProps} />
+}
+```
+
+</PagesOnly>
+
+### فحص الأنواع التزايدي
+
+منذ `v10.2.1` يدعم Next.js [فحص الأنواع التزايدي (incremental)](https://www.typescriptlang.org/tsconfig#incremental) عند تفعيله في `tsconfig.json`، وقد يساعد ذلك في تسريع فحص الأنواع في التطبيقات الكبيرة.
+
+### مسار `tsconfig` مخصص
+
+في بعض الحالات قد ترغب في استخدام إعداد TypeScript مختلف للبناء أو للأدوات. ولفعل ذلك، اضبط `typescript.tsconfigPath` في `next.config.ts` ليشير Next.js إلى ملف `tsconfig` آخر.
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  typescript: {
+    tsconfigPath: 'tsconfig.build.json',
+  },
+}
+
+export default nextConfig
+```
+
+على سبيل المثال، للتبديل إلى إعداد مختلف لعمليات البناء للإنتاج:
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const isProd = process.env.NODE_ENV === 'production'
+
+const nextConfig: NextConfig = {
+  typescript: {
+    tsconfigPath: isProd ? 'tsconfig.build.json' : 'tsconfig.json',
+  },
+}
+
+export default nextConfig
+```
+
+<details>
+<summary>لماذا قد تستخدم `tsconfig` منفصلًا للبناء</summary>
+
+قد تحتاج إلى تخفيف الفحوص في حالات مثل المستودعات الأحادية (monorepos)، حيث يتحقق البناء أيضًا من تبعيات مشتركة لا تطابق معايير مشروعك، أو عند تخفيف الفحوص في CI لمواصلة التسليم أثناء الترحيل محليًا إلى إعدادات TypeScript أكثر صرامة (مع بقاء رغبتك في أن تبرز بيئة التطوير أي استخدام خاطئ).
+
+فمثلًا، إذا كان مشروعك يستخدم `useUnknownInCatchVariables` لكن بعض تبعيات المستودع الأحادي ما زالت تفترض `any`:
+
+```json filename="tsconfig.build.json"
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "useUnknownInCatchVariables": false
+  }
+}
+```
+
+وهذا يُبقي محررك صارمًا عبر `tsconfig.json` مع السماح لبناء الإنتاج باستخدام إعدادات مخففة.
+
+</details>
+
+> **معلومة مفيدة**:
+>
+> - تقرأ بيئات التطوير عادةً `tsconfig.json` للتشخيصات وIntelliSense، لذا ستظل ترى تحذيرات بيئة التطوير بينما تستخدم عمليات البناء للإنتاج الإعداد البديل. انسخ الخيارات الحرجة إن أردت التطابق في المحرر.
+> - في التطوير، يُراقَب `tsconfig.json` وحده لرصد التغييرات. وإذا عدّلت ملفًا باسم مختلف عبر `typescript.tsconfigPath`، فأعد تشغيل خادم التطوير لتطبيق التغييرات.
+> - يُستخدم الملف المضبوط في `next dev` و`next build` و`next typegen`.
+
+### `distDir` مخصص
+
+يحدّث Next.js ملف `tsconfig.json` ليتضمن الأنواع المولَّدة في [`distDir`](/docs/app/api-reference/config/next-config-js/distDir) الخاص بك. وإذا غيّرت `distDir`، فقد تحتاج إلى إزالة المسارات القديمة من `include` يدويًا.
+
+### تعطيل أخطاء TypeScript في الإنتاج
+
+يُفشل Next.js **بناء الإنتاج** (`next build`) عند وجود أخطاء TypeScript في مشروعك.
+
+إذا أردت أن ينتج Next.js شيفرة للإنتاج حتى عندما يحتوي تطبيقك على أخطاء، رغم خطورة ذلك، فيمكنك تعطيل خطوة فحص الأنواع المدمجة.
+
+إذا عطّلتها، فتأكد من تشغيل فحوص الأنواع ضمن عملية البناء أو النشر لديك، وإلا فقد يكون ذلك خطيرًا جدًا.
+
+افتح `next.config.ts` وفعّل الخيار `ignoreBuildErrors` في إعداد [`typescript`](/docs/app/api-reference/config/next-config-js/typescript):
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  typescript: {
+    // !! WARN !!
+    // Dangerously allow production builds to successfully complete even if
+    // your project has type errors.
+    // !! WARN !!
+    ignoreBuildErrors: true,
+  },
+}
+
+export default nextConfig
+```
+
+> **معلومة مفيدة**: يمكنك تشغيل `tsc --noEmit` للتحقق من أخطاء TypeScript بنفسك قبل البناء. وهذا مفيد في خطوط CI/CD التي تريد فيها التحقق من أخطاء TypeScript قبل النشر.
+
+### تعريفات أنواع مخصصة
+
+عندما تحتاج إلى تعريف أنواع مخصصة، قد تميل إلى تعديل `next-env.d.ts`. لكن هذا الملف يُولَّد تلقائيًا، لذا ستُستبدل أي تغييرات تجريها عليه. بدلًا من ذلك، أنشئ ملفًا جديدًا، ولنسمِّه `new-types.d.ts`، وأشِر إليه في `tsconfig.json`:
+
+```json filename="tsconfig.json"
+{
+  "compilerOptions": {
+    "skipLibCheck": true
+    //...truncated...
+  },
+  "include": [
+    "new-types.d.ts",
+    "next-env.d.ts",
+    ".next/types/**/*.ts",
+    "**/*.ts",
+    "**/*.tsx"
+  ],
+  "exclude": ["node_modules"]
+}
+```
+
+## تغييرات الإصدارات
+
+| الإصدار   | التغييرات                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `v15.0.0` | إضافة دعم [`next.config.ts`](#type-checking-nextjs-configuration-files) لمشاريع TypeScript.                                           |
+| `v13.2.0` | الروابط ذات الأنواع الثابتة متاحة بصفة تجريبية (beta).                                                                         |
+| `v12.0.0` | يُستخدم [SWC](/docs/architecture/nextjs-compiler) الآن افتراضيًا لتصريف TypeScript وTSX لبناء أسرع.                                  |
+| `v10.2.1` | إضافة دعم [فحص الأنواع التزايدي](https://www.typescriptlang.org/tsconfig#incremental) عند تفعيله في `tsconfig.json`.                  |

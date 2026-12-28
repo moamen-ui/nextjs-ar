@@ -1,0 +1,635 @@
+---
+title: كيف يحفظ Next.js حالة الواجهة باستخدام Activity
+nav_title: حفظ حالة الواجهة
+description: تعرّف على كيفية حفظ المكوّن Activity في React لحالة الواجهة عبر التنقلات في Next.js، وكيف تتحكم في ما يُعاد ضبطه.
+related:
+  title: ذو صلة
+  description: اعرف المزيد عن Cache Components وحفظ حالة الواجهة.
+  links:
+    - app/getting-started/caching
+    - app/guides/migrating-to-cache-components
+---
+
+> **معلومة مفيدة**: يفترض هذا الدليل أن [Cache Components](/docs/app/getting-started/caching) مفعَّلة. فعّلها بضبط [`cacheComponents: true`](/docs/app/api-reference/config/next-config-js/cacheComponents) في ملف إعدادات Next.
+
+قبل Cache Components، كان حفظ الحالة على مستوى الصفحة عبر التنقلات يتطلب حلولًا التفافية، مثل رفع الحالة إلى [تخطيط مشترك (layout)](/docs/app/getting-started/layouts-and-pages#nesting-layouts) أو استخدام مخزن خارجي. ومع Cache Components، يحفظ Next.js الحالة وDOM تلقائيًا دون أي عمل إضافي.
+
+فبدلًا من إزالة الصفحات (unmount) عند التنقل، يُخفيها Next.js باستخدام المكوّن [`<Activity>`](https://react.dev/reference/react/Activity) من React. يُبقي Activity شجرة DOM في المستند (مخفية بـ `display: none`)، فتُحفظ حالة React وحالة DOM معًا: مسودات النماذج ومواضع التمرير وعناصر `<details>` الموسَّعة وتقدّم تشغيل الفيديو وغيرها.
+
+يستخدم Next.js قواعد استدلالية (heuristics) للإبقاء على عدد قليل من المسارات المزارة حديثًا في حالة `"hidden"`، بينما تُزال المسارات الأقدم من DOM لمنع نموّه المفرط، وتُصيَّر من جديد عند الزيارات المقبلة. اكتب مكوّناتك بحيث تتعامل مع الإخفاء والإظهار والإزالة، بدلًا من الاعتماد على عدد معيّن من المسارات المحفوظة.
+
+> **معلومة مفيدة**: استخدم [`useRouter().bfcacheId`](/docs/app/api-reference/functions/use-router#bfcacheid) بوصفه [مفتاحًا (`key`) في React](https://react.dev/learn/preserving-and-resetting-state#option-2-resetting-state-with-a-key): يعيد `<Fragment key={bfcacheId}>` واحد ضبط شجرة فرعية كاملة عند التنقل بالدفع (push) أو الاستبدال (replace) (بما في ذلك النقر على `<Link>` واستدعاء `router.push` / `router.replace`)، مع استعادة الحالة عند الرجوع والتقدّم في المتصفح. ويُعدّ `bfcacheId` أداة ترحيل في المقام الأول. أما في الشيفرة الجديدة فيُفضَّل استخدام عمليات إعادة الضبط الخاصة بكل نمط أدناه.
+
+## اختيار ما يُحفظ
+
+يحفظ Activity كل حالة المكوّنات وحالة DOM افتراضيًا. ويعتمد قرار حفظ جزء من الحالة أو إعادة ضبطه على طريقة استخدام الناس للواجهة. توضّح الأمثلة أدناه أنماطًا يمكنك تطبيقها على مكوّنات أخرى لها احتياجات الحالة أو التنظيف نفسها.
+
+### الواجهة القابلة للتوسيع (القوائم المنسدلة والأكورديون واللوحات)
+
+عندما يغادر المستخدم الصفحة ثم يعود، يحفظ Activity حالة الفتح والإغلاق للعناصر القابلة للتوسيع.
+
+**متى تُبقيها:** شريط جانبي بأقسام موسَّعة، أو أكورديون للأسئلة الشائعة، أو لوحة تصفية. فقد أعدّ المستخدم عرضه عن قصد، واستعادته تجنّبه إعادة ذلك العمل.
+
+**متى تعيد ضبطها:** قائمة منسدلة أو نافذة منبثقة (popover) تُفتح بنقرة زر. فهذه تفاعلات عابرة وليست حالة عرض دائمة. والعودة إلى صفحة قائمتها المنسدلة مفتوحة بالفعل ليست مريحة للمستخدم.
+
+وعندما ينبغي إعادة ضبط حالة React عند الإخفاء، حدّثها في دالة تنظيف داخل `useLayoutEffect`. على سبيل المثال، تُغلق هذه القائمة المنسدلة عندما يخفي Activity المكوّن:
+
+```tsx highlight={8-10}
+'use client'
+
+import { useLayoutEffect, useState } from 'react'
+
+function SettingsDropdown() {
+  const [isOpen, setIsOpen] = useState(false)
+
+  useLayoutEffect(() => {
+    return () => setIsOpen(false)
+  }, [])
+
+  return (
+    <div>
+      <button onClick={() => setIsOpen((open) => !open)}>Options</button>
+      {isOpen && (
+        <ul>
+          <li>
+            <button>Edit Profile</button>
+          </li>
+          <li>
+            <button>Change Password</button>
+          </li>
+        </ul>
+      )}
+    </div>
+  )
+}
+```
+
+تعيد دالة التنظيف ضبط `isOpen` قبل أن يخفي Activity المكوّن، فتكون القائمة مغلقة عندما يعود المستخدم.
+
+ويمكنك أيضًا استخدام دالة رد النداء (callback) [`onNavigate`](/docs/app/api-reference/components/link#onnavigate) في `Link` لإغلاق القوائم المنسدلة فور النقر على رابط تنقل.
+
+#### النوافذ المنبثقة الأصلية
+
+تحتفظ النوافذ المنبثقة الأصلية بحالة فتحها في DOM. في هذا المثال، تستدعي دالة تنظيف في `useLayoutEffect` الدالة [`hidePopover()`](https://developer.mozilla.org/docs/Web/API/HTMLElement/hidePopover) لإغلاق النافذة المنبثقة عندما يخفي Activity المكوّن.
+
+```tsx highlight={9-12}
+'use client'
+
+import { useId, useLayoutEffect, useRef } from 'react'
+
+function SettingsPopover() {
+  const popoverId = useId()
+  const popoverRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const popover = popoverRef.current
+    return () => popover?.hidePopover()
+  }, [])
+
+  return (
+    <>
+      <button popoverTarget={popoverId}>Options</button>
+      <div id={popoverId} ref={popoverRef} popover="auto">
+        <button>Edit Profile</button>
+        <button>Change Password</button>
+      </div>
+    </>
+  )
+}
+```
+
+ولأن الصفحات المخفية تبقى في DOM، فإن إعادة استخدام معرّف (ID) مكتوب مباشرةً في الشيفرة عبر الصفحات قد تربط زرًّا بنافذة منبثقة خاطئة. يمنح [`useId`](https://react.dev/reference/react/useId) كل نسخة من المكوّن معرّفًا فريدًا، فيبقى الزر مرتبطًا بنافذته المنبثقة الخاصة. وينطبق الأمر نفسه على المعرّفات المستخدمة في التسميات (labels) وفي `aria-describedby` وفي السمة `form`. وفي مجموعات أزرار الاختيار (radio) التي لا تقع في نماذج منفصلة، امنح كل نسخة اسم مجموعة خاصًا بها.
+
+### منطق مربعات الحوار والتهيئة
+
+يحفظ Activity حالة فتح مربع الحوار وإغلاقه. وعندما يُظهر Activity المكوّن مجددًا، يعيد React تشغيل تأثيراته (Effects)، بما فيها منطق التهيئة مثل نقل التركيز إلى حقل إدخال.
+
+**متى تُبقيها:** نموذج إرشادي متعدد الخطوات (wizard) أو لوحة إعدادات كان المستخدم يعمل فيها بنشاط. فحفظ الخطوة وحالة الحقول يجنّب فقدان التقدّم.
+
+**متى تعيد ضبطها:** مربع حوار تعديل مؤقت ينبغي أن يكون مغلقًا عندما يعود المستخدم.
+
+ولإعادة ضبط حالة الفتح والإغلاق عند الإخفاء، استخدم دالة تنظيف في `useLayoutEffect` كما في [مثال القائمة المنسدلة](#expandable-ui-dropdowns-accordions-panels).
+
+وبالنسبة إلى مربعات الحوار المتحكَّم بها (controlled) والمصيَّرة عبر بوابة (portal)، أعد ضبط حالة الفتح في المكوّن الذي يملكها، كما في مثال القائمة المنسدلة.
+
+وبالنسبة إلى مربعات الحوار الأصلية المفتوحة بـ `showModal()`، استخدم مرجعًا (ref) إلى العنصر `<dialog>` واستدعِ [`close()`](https://developer.mozilla.org/docs/Web/API/HTMLDialogElement/close) أثناء التنظيف. وهذا يغلق مربع الحوار عندما يخفي Activity المكوّن.
+
+```tsx highlight={3}
+useLayoutEffect(() => {
+  const dialog = dialogRef.current
+  return () => dialog?.close()
+}, [])
+```
+
+#### التحكم في مربع حوار عبر عنوان URL
+
+إذا كان ينبغي أن يُفتح مربع حوار عند زيارة عنوان URL معين، فاشتق حالته من معامل بحث (search parameter). على سبيل المثال، يُفتح مربع الحوار هذا عندما يتضمن عنوان URL `?edit=true`:
+
+```tsx highlight={11,20-22,26-29,31,36}
+'use client'
+
+import { useSearchParams, useRouter } from 'next/navigation'
+import { Suspense, useEffect, useRef } from 'react'
+
+function ProductTab() {
+  const router = useRouter()
+
+  return (
+    <>
+      <button onClick={() => router.push('?edit=true')}>Edit Product</button>
+      <Suspense fallback={null}>
+        <ProductDialog />
+      </Suspense>
+    </>
+  )
+}
+
+function ProductDialog() {
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const isDialogOpen = searchParams.get('edit') === 'true'
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (isDialogOpen) {
+      inputRef.current?.focus()
+    }
+  }, [isDialogOpen])
+
+  if (!isDialogOpen) return null
+
+  return (
+    <dialog open>
+      <input ref={inputRef} placeholder="Product name" />
+      <button onClick={() => router.replace('?', { scroll: false })}>
+        Close
+      </button>
+    </dialog>
+  )
+}
+```
+
+إبقاء الزر خارج [حدّ `Suspense`](/docs/app/api-reference/functions/use-search-params#prerendering) يتيح عرضه مسبقًا بينما يقرأ مربع الحوار معاملات البحث. ويتجنب [المحتوى البديل الفارغ](/docs/app/guides/streaming#choosing-a-fallback) إظهار واجهة تحميل المحرر في عناوين URL التي لا تفتح مربع الحوار. وإذا كان أحد الآباء يوفّر حدًّا مناسبًا بالفعل، فاحذف الحدّ في هذا المثال.
+
+وتؤدي العودة عبر رابط بدون `?edit=true` إلى إغلاق مربع الحوار. أما التنقل بالرجوع والتقدّم في المتصفح فيستعيد عنوان URL الخاص بمدخل السجل ذاك، فتؤدي العودة إلى عنوان URL فيه `?edit=true` إلى فتحه مرة أخرى.
+
+### النماذج وحقول الإدخال والحالة
+
+يحفظ Activity قيم حقول النماذج (الحقول النصية والخيارات المحددة وحالات مربعات الاختيار) ونتائج الإرسال ورسائل الحالة عبر التنقلات.
+
+**متى تُبقيها:** صفحة بحث بخيارات تصفية، أو مسودة كان المستخدم يكتبها، أو نموذج إعدادات فيه تغييرات غير محفوظة. فحفظ حالة الإدخال من أكبر المكاسب في تجربة المستخدم لأنه لا يفقد ما عمله.
+
+**متى تعيد ضبطها:** تدفق «معاملة جديدة» ينبغي أن تبدأ كل زيارة له من جديد، أو نموذج قد تربك فيه رسائل النجاح أو الخطأ القديمة في سياق جديد.
+
+#### إعادة ضبط حالة النموذج عند الإرسال
+
+لنفترض صفحة ينشئ فيها المستخدم عنصرًا جديدًا. بعد الإرسال، ينقله `router.push` إلى السجل الجديد. ولأن Activity يحفظ الصفحة، فإن الرجوع يُظهر الاسم السابق ما زال في النموذج. أعد ضبط الحالة في معالج الحدث لإبقاء النموذج جديدًا:
+
+```tsx filename="app/new/page.tsx" highlight={13}
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+
+export default function NewItemPage() {
+  const [name, setName] = useState('')
+  const router = useRouter()
+
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const item = await createItem({ name })
+    setName('')
+    router.push(`/items/${item.id}`)
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input value={name} onChange={(e) => setName(e.target.value)} />
+      <button type="submit">Create</button>
+    </form>
+  )
+}
+```
+
+#### إعادة ضبط رسائل الحالة القديمة
+
+إذا كنت بعد الإرسال تخزّن نتيجة الإرسال في الحالة (state) لعرض رسالة للمستخدم، فغالبًا لا يوجد حدث موثوق يبدؤه المستخدم لمسحها.
+
+فقد يتنقل المستخدم عبر عناصر `next/link` خارجة عن سيطرتك، أو عبر أدوات التحكم في المتصفح.
+
+والعودة إلى النموذج تُظهر رسالة قديمة. في هذه الحالة يمكنك استخدام دالة تنظيف في `useLayoutEffect` لإعادة ضبط النموذج والحالة:
+
+```tsx highlight={17-26}
+'use client'
+
+import { useState, useRef, useLayoutEffect } from 'react'
+
+function ContactForm() {
+  const [name, setName] = useState('')
+  const [status, setStatus] = useState<'idle' | 'success'>('idle')
+  const shouldReset = useRef(false)
+
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+    e.preventDefault()
+    await sendMessage({ name })
+    setStatus('success')
+    shouldReset.current = true
+  }
+
+  // Reset stale success message when Activity hides this component
+  useLayoutEffect(() => {
+    return () => {
+      if (shouldReset.current) {
+        shouldReset.current = false
+        setStatus('idle')
+        setName('')
+      }
+    }
+  }, [])
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input value={name} onChange={(e) => setName(e.target.value)} />
+      <button type="submit">Send</button>
+      {status === 'success' && <p>Message sent!</p>}
+    </form>
+  )
+}
+```
+
+يضمن المرجع `shouldReset` ألا تعمل دالة التنظيف إلا بعد إرسال ناجح. أما إذا غادر المستخدم أثناء كتابة مسودة دون إرسال، فتُحفظ مدخلاته.
+
+وإذا كنت تستخدم [`useActionState`](https://react.dev/reference/react/useActionState)، فينطبق النهج نفسه. راجع [إعادة ضبط الحالة (Reset state)](https://react.dev/reference/react/useActionState#reset-state) في وثائق React لمعرفة كيفية إضافة إجراء `RESET` إلى المختزِل (reducer). ولمزيد من التفاصيل حول بناء تفاعلات سريعة الاستجابة بهذه الخطّافات، راجع دليل [بناء تطبيقات تفاعلية](/docs/app/guides/interactive-apps).
+
+<details>
+<summary>إعادة ضبط حقول النموذج غير المتحكَّم بها باستخدام مرجع دالة رد نداء</summary>
+
+في حقول الإدخال غير المتحكَّم بها، يمكن لمرجع دالة رد نداء (callback ref) أن يستدعي [`form.reset()`](https://developer.mozilla.org/docs/Web/API/HTMLFormElement/reset) عندما يخفي Activity المكوّن. وهذا يعيد الحقول إلى قيمها الافتراضية:
+
+```tsx highlight={3-5}
+'use client'
+
+function resetOnHide(form: HTMLFormElement | null) {
+  return () => form?.reset()
+}
+
+function ContactForm() {
+  return (
+    <form ref={resetOnHide}>
+      <input name="email" />
+      <input name="message" />
+      <button type="submit">Send</button>
+    </form>
+  )
+}
+```
+
+يشغّل React [تنظيف مرجع دالة رد النداء](https://react.dev/reference/react-dom/components/common#ref-callback) السابقة عندما تتغير الدالة. وتعريف `resetOnHide` خارج المكوّن يبقيها ثابتة، فلا تؤدي إعادة التصيير إلى إعادة ضبط النموذج على نحو غير متوقع.
+
+ولا يعيد `form.reset()` ضبط حالة React. وفي حقول الإدخال المتحكَّم بها، أعد ضبط الحالة الممرَّرة إلى `value` أو `checked`، كما في الأمثلة أعلاه.
+
+</details>
+
+### الحالة المحدَّثة أثناء الإخفاء
+
+قد تتغير الحالة بينما يُبقي Activity الصفحة مخفية. وفي التطوير، يمكن لـ Strict Mode أن يعيد تشغيل تنظيف التأثير (Effect) عندما تصبح صفحة مخفية مرئية. وقد تؤدي إعادة ضبط غير مشروطة في هذا التنظيف إلى فقدان التحديثات التي وصلت أثناء الإخفاء. راجع [تتبّع ما إذا كان التأثير قد عمل من قبل](#tracking-whether-an-effect-has-run-before) لمزيد من التفاصيل عن دورة حياة التأثير.
+
+على سبيل المثال، يستخدم صندوق الوارد تنظيف التأثير لمسح إشعاره عندما يغادر المستخدم. ويصل إشعار جديد بينما صندوق الوارد مخفي. وإذا عمل التنظيف مرة أخرى عند العودة، فإنه يمسح الإشعار الجديد قبل أن يراه المستخدم.
+
+بدلًا من ذلك، امسح الإشعار السابق من معالج التنقل:
+
+```tsx filename="app/inbox/navigation.tsx" highlight={11}
+'use client'
+
+import Link from 'next/link'
+
+export function InboxNavigation({
+  clearNotification,
+}: {
+  clearNotification: () => void
+}) {
+  return (
+    <Link href="/settings" onNavigate={clearNotification}>
+      Settings
+    </Link>
+  )
+}
+```
+
+يمسح هذا الإشعار عند التنقل عبر هذا الرابط. ولتغطية أدوات التحكم في المتصفح والروابط الأخرى، [راقب تغيّرات المسار من تخطيط مشترك](/docs/app/api-reference/functions/use-pathname#do-something-in-response-to-a-route-change) وامسح إشعار الصفحة التي جرت مغادرتها.
+
+## الحالة والمصادقة
+
+يحفظ Activity حالة المكوّن المحلية (`useState` وقيم حقول الإدخال في DOM) عبر التنقلات، بما في ذلك تغيّرات المصادقة. وهذا سلوك React القياسي: فتغيّر الخصائص (props)، مثل استلام مستخدم جديد، يؤدي إلى إعادة تصيير لكنه لا يعيد ضبط الحالة القائمة. وينبغي ألا تكون المسودة التي كتبها مستخدم مرئية لمستخدم آخر.
+
+وفي تدفقات تسجيل الخروج، يؤدي استخدام `window.location.href` بدلًا من `router.push` إلى إعادة تحميل كاملة للصفحة تمسح كل الحالة من جهة العميل.
+
+ولإعادة ضبط نموذج عند تغيّر المستخدم دون إعادة تحميل كاملة، اجعل مفتاحه (key) معرّف المستخدم. ينشئ React نموذجًا جديدًا لكل هوية، بما في ذلك عند تسجيل الدخول أو الخروج.
+
+```tsx
+'use client'
+
+import { useState } from 'react'
+
+function UserScopedForm({ userId }: { userId: string | null }) {
+  return <DraftForm key={userId} />
+}
+
+function DraftForm() {
+  const [draft, setDraft] = useState('')
+
+  return <textarea value={draft} onChange={(e) => setDraft(e.target.value)} />
+}
+```
+
+## الأنماط العامة (Global styles)
+
+يمكن لأنماط مستوى الصفحة (متغيرات CSS وz-index والأصناف العامة) أن تؤثر في الصفحات المرئية عندما يخفي Activity المكوّن الذي نشأت منه. وغالبًا تريد تعطيلها عند الإخفاء: فلا ينبغي أن تتسرب تجاوزات لون التمييز أو z-index الخاصة بصفحة مخفية إلى الصفحة المرئية.
+
+استخدم مرجع دالة رد نداء لتبديل السمة `media` في ورقة الأنماط:
+
+```tsx
+<style
+  ref={(style) => {
+    if (style) style.media = '' // Enable when visible
+    return () => {
+      if (style) style.media = 'not all' // Disable when hidden
+    }
+  }}
+>
+  {`:root { --page-accent: blue; }`}
+</style>
+```
+
+أو استخدم `useLayoutEffect` عند إدارة عدة عناصر أنماط أو تنظيف أكثر تعقيدًا:
+
+```tsx
+'use client'
+
+import { useLayoutEffect, useRef } from 'react'
+
+function PageWithStyles() {
+  const styleRef = useRef<HTMLStyleElement>(null)
+
+  useLayoutEffect(() => {
+    const style = styleRef.current
+    if (!style) return
+
+    style.media = ''
+    return () => {
+      style.media = 'not all'
+    }
+  }, [])
+
+  return <style ref={styleRef}>{`:root { --page-accent: blue; }`}</style>
+}
+```
+
+عندما يخفي Activity المكوّن، تضبط دالة التنظيف `media="not all"`، فتُعطَّل ورقة الأنماط. وعندما يصبح مرئيًا مجددًا، يعمل التأثير (Effect) من جديد ويعيد ضبط `media` لتفعيلها.
+
+### المحدِّد `:has`
+
+تطبّق القاعدة [`:root:has(...)`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:has) الأنماط بناءً على محدِّدها. فلا العنصر المحدَّد ولا العنصر المطابق يعرف بهذه العلاقة. وهي CSS صالحة، لكنها تتجاوز تدفق البيانات في React وتربط بين مكوّنات لا علاقة بينها.
+
+وللحالة العامة، يُفضَّل استخدام سمة `data-*` يملكها React:
+
+```tsx
+<html data-modal-open={modalOpen ? "true" : undefined}>
+```
+
+```css
+html[data-modal-open='true'] {
+  overflow: hidden;
+}
+```
+
+واحتفظ بـ `:has()` للتنسيق المحلي بين الأب والابن داخل مكوّن:
+
+```css
+.card:has(img) {
+  padding-top: 0;
+}
+```
+
+وهذا ليس مسألة تدفق بيانات في React أو شأنًا يخص Next.js فقط. فمحدّدات `:has()` الواسعة تمثّل عنق زجاجة حقيقيًا في الأداء. راجع [اعتبارات الأداء](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:has#performance_considerations) في MDN.
+
+> **معلومة مفيدة**: إذا كان المكوّن المخفي نفسه هو من يعرّف قاعدة `:has` العامة، فإن التبديل الموضّح في القسم السابق يعطّلها مع بقية أنماط المكوّن.
+
+## الاختبار
+
+يأخذ المحتوى المخفي بواسطة Activity القيمة `display: none` لكنه يبقى في المستند. وينطبق هذا على المسارات التي تحفظها Cache Components وعلى المحتوى الذي تخفيه بـ `<Activity>` مباشرةً. ويؤثر ذلك في اختبار الطرف إلى الطرف (end-to-end) بأدوات مثل Playwright وCypress وPuppeteer:
+
+- **قد تجد استعلامات DOM عناصر مخفية.** قد تطابق المحدِّدات عناصر بغض النظر عن ظهورها.
+- **تفشل التفاعلات مع العناصر المخفية أو تنتهي مهلتها.** تنتظر معظم الأدوات حتى يصبح العنصر مرئيًا قبل التفاعل معه، لكن الانتظار لا يضيّق استعلامًا يطابق عنصرًا مرئيًا وآخر مخفيًا. ويبلّغ Playwright عن هذا بوصفه انتهاكًا للوضع الصارم (strict mode violation).
+- **قد تطابق التحققات محتوى مخفيًا.** كن صريحًا بشأن الظهور عند التحقق من وجود عنصر.
+
+### استخدم محدِّدات تراعي الظهور
+
+فضّل المحدِّدات التي تستعلم عن شجرة إمكانية الوصول (accessibility tree)، التي تستبعد العناصر المخفية، أو صفِّ المطابقات بحسب الظهور قبل التعامل معها. في Playwright، تستبعد استعلامات `getByRole` العناصر المخفية افتراضيًا:
+
+```ts
+// Good - getByRole excludes hidden elements by default
+await page.getByRole('button', { name: 'Submit' }).click()
+await page.getByRole('textbox', { name: 'Email' }).fill('test@example.com')
+```
+
+أما المحدِّدات الأخرى، ومنها `getByLabel` و`getByPlaceholder` و`.locator()`، فيمكن أن تطابق عناصر مخفية. صفِّها بحسب الظهور صراحةً:
+
+```ts
+// Filter by visibility explicitly
+await page
+  .getByLabel('Email')
+  .filter({ visible: true })
+  .fill('test@example.com')
+await page.getByPlaceholder('Search...').filter({ visible: true }).fill('query')
+await page.locator('.product-card').filter({ visible: true }).first().click()
+await page
+  .locator('[data-testid="timer"]')
+  .filter({ visible: true })
+  .textContent()
+
+// Avoid - may match hidden elements in Activity boundaries
+await page.getByLabel('Email').fill('test@example.com')
+await page.locator('.product-card').first().click()
+```
+
+يعمل `getByRole` بثبات مع Activity والتنقل بعلامات التبويب والأكورديون وأي نمط آخر يُبقي المحتوى المخفي في DOM. فهو يستعلم عن شجرة إمكانية الوصول التي تستبعد العناصر المخفية. وتختلف المحدِّدات التي تطابق العناصر المخفية بين أدوات الاختبار وإصداراتها، فراجع وثائق أداتك لمعرفة محدِّداتها ودوال الاختبار المساعدة فيها وتأكد من ذلك.
+
+## استخدام Activity في مكوّناتك
+
+تستخدم Cache Components المكوّن Activity تلقائيًا على مستوى المسار، لكن يمكنك أيضًا استخدام `<Activity>` مباشرةً في مكوّناتك. وهذا مفيد لعلامات التبويب أو اللوحات القابلة للتوسيع أو أي واجهة تريد فيها إخفاء المحتوى دون إزالته (unmount).
+
+### العرض المسبق للمحتوى المخفي
+
+يمكن لـ Activity أن يعرض مسبقًا محتوى لم يره المستخدم بعد. إذ تُصيَّر الحدود المخفية بأولوية أقل. ومع Suspense، يتيح لك ذلك أن تجلب مسبقًا بيانات المحتوى الذي يُرجَّح أن يشاهده المستخدم بعد ذلك.
+
+يمكن لمكوّن خادم أن يبدأ جلب البيانات فورًا ويمرّر الوعد (promise) إلى مكوّن عميل. يستخدم مكوّن العميل Activity لإخفاء المحتوى حتى يطلبه المستخدم، ويستخدم `use()` لحلّ الوعد عند التصيير:
+
+```tsx filename="app/page.tsx"
+import { Suspense } from 'react'
+import { ExpandableComments } from './expandable-comments'
+
+async function getCommentsData() {
+  return db.comments.findMany()
+}
+
+export default function Page() {
+  const commentsPromise = getCommentsData()
+
+  return (
+    <article>
+      <h1>Post Title</h1>
+      <p>Main content visible immediately...</p>
+
+      <ExpandableComments commentsPromise={commentsPromise} />
+    </article>
+  )
+}
+```
+
+```tsx filename="app/expandable-comments.tsx"
+'use client'
+
+import { Activity, Suspense, useState, use } from 'react'
+
+type Comment = { id: string; text: string; author: string }
+
+export function ExpandableComments({
+  commentsPromise,
+}: {
+  commentsPromise: Promise<Comment[]>
+}) {
+  const [expanded, setExpanded] = useState(false)
+
+  return (
+    <>
+      <button onClick={() => setExpanded((e) => !e)}>
+        {expanded ? 'Hide Comments' : 'Show Comments'}
+      </button>
+
+      <Activity mode={expanded ? 'visible' : 'hidden'}>
+        <Suspense fallback={<CommentsSkeleton />}>
+          <Comments commentsPromise={commentsPromise} />
+        </Suspense>
+      </Activity>
+    </>
+  )
+}
+
+function Comments({
+  commentsPromise,
+}: {
+  commentsPromise: Promise<Comment[]>
+}) {
+  const comments = use(commentsPromise)
+  return (
+    <ul>
+      {comments.map((c) => (
+        <li key={c.id}>{c.text}</li>
+      ))}
+    </ul>
+  )
+}
+
+function CommentsSkeleton() {
+  return <div>Loading comments...</div>
+}
+```
+
+يبدأ مكوّن الخادم جلب التعليقات فورًا ويمرّر الوعد إلى `ExpandableComments`. ويصيّر Activity المحتوى المخفي بأولوية أقل. وعندما ينقر المستخدم «Show Comments»، تظهر التعليقات فورًا إذا كانت البيانات جاهزة. وإلا يعرض Suspense المكوّن `CommentsSkeleton` حتى يكتمل الطلب.
+
+### تنظيف التأثيرات والوسائط
+
+عندما يخفي Activity المحتوى، يشغّل React دوال تنظيف التأثيرات (Effects) كما يفعل عند الإزالة (unmount). وهذا يعني أن المؤقّتات والاشتراكات وتشغيل الوسائط تتوقف تلقائيًا إذا كان لديك تنظيف سليم:
+
+```tsx
+'use client'
+
+import { useEffect, useState } from 'react'
+
+function LiveTimer() {
+  const [count, setCount] = useState(0)
+
+  useEffect(() => {
+    const id = setInterval(() => setCount((c) => c + 1), 1000)
+    return () => clearInterval(id) // Pauses when hidden
+  }, [])
+
+  return <p>Count: {count}</p>
+}
+```
+
+وفي عناصر الوسائط مثل `<video>` و`<audio>`، لا يوقف `display: none` التشغيل. أضف تنظيفًا صريحًا باستخدام `useLayoutEffect`:
+
+```tsx
+'use client'
+
+import { useLayoutEffect, useRef } from 'react'
+
+function VideoPlayer({ src }: { src: string }) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+
+  useLayoutEffect(() => {
+    const video = videoRef.current
+    return () => {
+      video?.pause() // Pauses when hidden, preserves playback position
+    }
+  }, [])
+
+  return <video ref={videoRef} src={src} controls />
+}
+```
+
+وعندما يصبح المكوّن مرئيًا مجددًا، تعمل التأثيرات من جديد ويُحفظ موضع التشغيل لأن عقدة DOM لم تُزَل قط.
+
+وإذا كان التنظيف يزيل خاصية في DOM أو يغيّرها، فاستعدها في إعداد التأثير. على سبيل المثال، يحرّر التأثير التالي مورد الوسائط الخاص بالفيديو أثناء الإخفاء ويستعيد مصدره عند الإظهار. وهو يحلّ محل التأثير في `VideoPlayer` أعلاه.
+
+```tsx highlight={4,7-8}
+useLayoutEffect(() => {
+  const video = videoRef.current
+  if (!video) return
+  video.src = src
+  return () => {
+    video.pause()
+    video.removeAttribute('src')
+    video.load()
+  }
+}, [src])
+```
+
+وتحرير المصدر يعيد أيضًا ضبط موضع التشغيل. وإذا كنت تحتاج فقط إلى إيقاف التشغيل، فاستخدم مثال `pause()` السابق للحفاظ عليه.
+
+### تتبّع ما إذا كان التأثير قد عمل من قبل
+
+تعمل التأثيرات عند كل انتقال من الإخفاء إلى الظهور، لا عند التركيب الأول فقط. ويمكن لمرجع (ref) أن يسجّل ما إذا كان التأثير قد عمل من قبل:
+
+```tsx
+'use client'
+
+import { useEffect, useRef } from 'react'
+
+function TrackedComponent() {
+  const hasRunRef = useRef(false)
+
+  useEffect(() => {
+    if (!hasRunRef.current) {
+      hasRunRef.current = true
+      console.log('Effect ran for the first time')
+    } else {
+      console.log('Effect ran again')
+    }
+  }, [])
+
+  return <div>...</div>
+}
+```
+
+يبقى المرجع قائمًا عبر دورات الإخفاء والإظهار. وفي التطوير، [يشغّل Strict Mode دورة إعداد وتنظيف إضافية](https://react.dev/reference/react/StrictMode#fixing-bugs-found-by-re-running-effects-in-development)، لذا قد يعمل الفرع `else` أيضًا عند التركيب الأول. وهذا يسجّل ما إذا كان التأثير قد عمل من قبل، لا ما إذا كان تنقّل قد حدث. اجعل الإعداد والتنظيف آمنين عند تكرارهما.
+
+## أمثلة
+
+[Activity Patterns Demo](https://react-activity-patterns.labs.vercel.dev) ([المصدر](https://github.com/nextjs/react-activity-patterns)) تطبيق Next.js مفعَّلة فيه Cache Components وله ثلاثة مسارات. تنقّل بينها لترى حفظ الحالة عمليًا:
+
+- **Data** — جدول قابل للفرز وقائمة قابلة للتحديد يحتفظان بحالتهما عبر التنقلات، إضافةً إلى قسم مراجعات يُعرض مسبقًا في الخلفية
+- **Forms** — لوحة تصفية بحالة DOM (`<details>` ومربعات الاختيار وحقول النص) تبقى محفوظة، ونموذج نشرة بريدية يُعاد ضبطه بعد الإرسال باستخدام تنظيف `useLayoutEffect`
+- **Side Effects** — مؤقّت حي يتوقف عند مغادرتك ويستأنف عند عودتك، ومشغّل فيديو يتوقف تلقائيًا مع حفظ موضع التشغيل

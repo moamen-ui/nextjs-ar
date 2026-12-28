@@ -1,0 +1,534 @@
+---
+title: Turbopack
+description: Turbopack أداة تحزيم تزايدية محسّنة لـ JavaScript وTypeScript، مكتوبة بلغة Rust، ومدمجة في Next.js.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+Turbopack **أداة تحزيم تزايدية** (incremental bundler) محسّنة لـ JavaScript وTypeScript، مكتوبة بلغة Rust، ومدمجة في **Next.js**. يمكنك استخدام Turbopack مع Pages Router وApp Router معًا للحصول على تجربة تطوير محلية **أسرع بكثير**.
+
+## لماذا Turbopack؟
+
+بنينا Turbopack للارتقاء بأداء Next.js، ومن ذلك:
+
+- **رسم بياني موحّد:** يدعم Next.js عدة بيئات إخراج (مثل العميل والخادم). وقد تكون إدارة عدة مصرِّفات وربط الحزم بعضها ببعض مرهقة. يستخدم Turbopack **رسمًا بيانيًا واحدًا موحّدًا** لجميع البيئات.
+- **التحزيم مقابل ESM الأصلي:** تتخطى بعض الأدوات التحزيم أثناء التطوير وتعتمد على ESM الأصلي في المتصفح. ينجح هذا مع التطبيقات الصغيرة، لكنه قد يبطّئ التطبيقات الكبيرة بسبب كثرة الطلبات عبر الشبكة. أما Turbopack فهو **يحزّم** أثناء التطوير، لكن بطريقة محسّنة تُبقي التطبيقات الكبيرة سريعة.
+- **الحوسبة التزايدية:** يوزّع Turbopack العمل على الأنوية بالتوازي و**يخزّن نتائجه مؤقتًا** حتى مستوى الدالة الواحدة. وبمجرد إنجاز جزء من العمل لا يكرره Turbopack. وتبقى النتائج محفوظة على القرص بين عمليات التشغيل.
+- **التحزيم الكسول:** لا يحزّم Turbopack إلا ما يطلبه خادم التطوير فعلًا. ويمكن أن يقلل هذا النهج الكسول أوقات التصريف الأولى واستهلاك الذاكرة.
+
+## المنصات المدعومة
+
+يتطلب Turbopack ارتباطات أصلية (native bindings) خاصة بكل منصة. المنصات التالية مدعومة حاليًا:
+
+| المنصة | المعمارية |
+| --- | --- |
+| macOS (Darwin) | x64, ARM64 |
+| Windows | x64, ARM64 |
+| Linux (glibc) | x64, ARM64 |
+| Linux (musl) | x64, ARM64 |
+
+على المنصات التي لا تتوفر لها ارتباطات أصلية (مثل FreeBSD وOpenBSD)، يعود Next.js إلى ارتباطات WebAssembly (WASM). تدعم ارتباطات WASM ميزات SWC الأساسية مثل التصريف والتصغير (minification)، لكنها **لا تدعم Turbopack**. على هذه المنصات، استخدم الراية `--webpack`:
+
+```bash
+next dev --webpack
+next build --webpack
+```
+
+## البدء
+
+أصبح Turbopack الآن **أداة التحزيم الافتراضية** في Next.js. لا حاجة إلى أي إعداد لاستخدام Turbopack:
+
+```json filename="package.json" highlight={3}
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  }
+}
+```
+
+### استخدام Webpack بدلًا منه
+
+إذا احتجت إلى استخدام Webpack بدلًا من Turbopack، يمكنك اختياره بالراية `--webpack`:
+
+```json filename="package.json"
+{
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start"
+  }
+}
+```
+
+## الميزات المدعومة
+
+لا يحتاج Turbopack في Next.js إلى **أي إعداد** في الحالات الشائعة. فيما يلي ملخص لما هو مدعوم دون إعداد، مع إشارات إلى كيفية ضبط Turbopack أكثر عند الحاجة.
+
+### ميزات اللغة
+
+| الميزة | الحالة | ملاحظات |
+| --- | --- | --- |
+| **JavaScript وTypeScript** | **مدعوم** | يستخدم SWC في الخلفية. لا يجري Turbopack فحص الأنواع (شغّل `tsc --watch` أو اعتمد على بيئة التطوير (IDE) لفحص الأنواع). |
+| **ECMAScript (ESNext)** | **مدعوم** | يدعم Turbopack أحدث ميزات ECMAScript، بما يطابق تغطية SWC. |
+| **CommonJS** | **مدعوم** | تُعالَج صياغة `require()` دون إعداد. |
+| **ESM** | **مدعوم** | يُدعم `import` الثابت والديناميكي دعمًا كاملًا. |
+| **Babel** | **مدعوم** | بدءًا من Next.js 16، يستخدم Turbopack أداة Babel تلقائيًا إذا اكتشف [ملف إعداد][babel-config]. وعلى خلاف webpack، يُستخدم SWC دائمًا للتحويلات الداخلية في Next.js وللتحويل إلى إصدارات أقدم من ECMAScript. أما Next.js مع webpack فيعطّل SWC إذا وُجد ملف إعداد Babel. وتُستثنى الملفات في `node_modules`، ما لم [تضبط `babel-loader` يدويًا][manual-loader]. |
+
+[babel-config]: https://babeljs.io/docs/config-files
+[manual-loader]: /docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders
+
+### ميزات إطار العمل وReact
+
+| الميزة | الحالة | ملاحظات |
+| --- | --- | --- |
+| **JSX / TSX** | **مدعوم** | يتولى SWC تصريف JSX/TSX. |
+| **Fast Refresh** | **مدعوم** | لا حاجة إلى إعداد. |
+| **مكوّنات خادم React (RSC)** | **مدعوم** | لـ App Router في Next.js. يضمن Turbopack تحزيم الخادم والعميل بشكل صحيح. |
+| **إنشاء التخطيط الجذر** | غير مدعوم | الإنشاء التلقائي للتخطيط الجذر (root layout) في App Router غير مدعوم. سيطلب منك Turbopack إنشاءه يدويًا. |
+
+### CSS والتنسيق
+
+| الميزة | الحالة | ملاحظات |
+| --- | --- | --- |
+| **CSS العام** | **مدعوم** | استورد ملفات `.css` مباشرةً في تطبيقك. |
+| **CSS Modules** | **مدعوم** | تعمل ملفات `.module.css` بشكل أصلي (Lightning CSS). |
+| **تداخل CSS** | **مدعوم** | يدعم Lightning CSS [التداخل الحديث في CSS](https://lightningcss.dev/). |
+| **صياغة @import** | **مدعوم** | يمكنك دمج عدة ملفات CSS. |
+| **PostCSS** | **مدعوم** | يعالج تلقائيًا ملفات إعداد PostCSS (`postcss.config.js` و`.mjs` و`.cjs` و`.ts` و`.mts` و`.cts`) في مجموعة عمّال (worker pool) تعمل على Node.js. مفيد لـ Tailwind وAutoprefixer وغيرهما. |
+| **Sass / SCSS** | **مدعوم** (Next.js) | في Next.js، يُدعم Sass دون إعداد. لا تُدعم دوال Sass المخصصة (`sassOptions.functions`) لأن بنية Turbopack المبنية على Rust لا تستطيع تنفيذ دوال JavaScript مباشرةً، بخلاف بيئة Node.js في webpack. استخدم webpack إذا كنت بحاجة إلى هذه الميزة. وفي المستقبل، سيتطلب الاستخدام المستقل لـ Turbopack على الأرجح إعداد محمّل (loader). |
+| **Less** | مخطط له عبر الإضافات | غير مدعوم افتراضيًا بعد. سيتطلب على الأرجح إعداد محمّل (loader) متى استقرت المحمّلات المخصصة. |
+| **Lightning CSS** | **قيد الاستخدام** | يتولى تحويلات CSS. بعض ميزات CSS Modules قليلة الاستخدام (مثل `:local/:global` كأصناف زائفة (pseudo-classes) مستقلة) غير مدعومة بعد. [راجع التفاصيل أدناه.](#unsupported-and-unplanned-features) |
+
+### الأصول
+
+| الميزة | الحالة | ملاحظات |
+| --- | --- | --- |
+| **الأصول الثابتة** (الصور والخطوط) | **مدعوم** | يعمل استيراد `import img from './img.png'` دون إعداد. وفي Next.js يُرجع كائنًا للمكوّن `<Image />`. |
+| **استيراد JSON** | **مدعوم** | تُدعم الاستيرادات المسمّاة أو الافتراضية من ملفات `.json`. |
+
+### حل الوحدات
+
+| الميزة | الحالة | ملاحظات |
+| --- | --- | --- |
+| **الأسماء المستعارة للمسارات (Path Aliases)** | **مدعوم** | يقرأ `paths` و`baseUrl` من `tsconfig.json`، بما يطابق سلوك Next.js. |
+| **الأسماء المستعارة اليدوية** | **مدعوم** | [اضبط `resolveAlias` في `next.config.js`](/docs/app/api-reference/config/next-config-js/turbopack#resolving-aliases) (مشابه لـ `webpack.resolve.alias`). |
+| **الامتدادات المخصصة** | **مدعوم** | [اضبط `resolveExtensions` في `next.config.js`](/docs/app/api-reference/config/next-config-js/turbopack#resolving-custom-extensions). |
+| **AMD** | مدعوم جزئيًا | تعمل التحويلات الأساسية؛ أما الاستخدام المتقدم لـ AMD فمحدود. |
+
+### الأداء وFast Refresh
+
+| الميزة | الحالة | ملاحظات |
+| --- | --- | --- |
+| **Fast Refresh** | **مدعوم** | يحدّث JavaScript وTypeScript وCSS دون تحديث كامل للصفحة. |
+| **التحزيم التزايدي** | **مدعوم** | يبني Turbopack ما يطلبه خادم التطوير فقط وعند الحاجة إليه (lazily)، مما يسرّع التطبيقات الكبيرة. |
+| **ذاكرة نظام الملفات المؤقتة** | **مدعوم** | يحفظ نواتج المصرِّف على القرص بين عمليات التشغيل. راجع [`turbopackFileSystemCache`](/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache). |
+
+### التعليقات السحرية
+
+يدعم Turbopack التعليقات السحرية (magic comments) المتوافقة مع webpack للتحكم في سلوك الاستيراد. تعمل هذه التعليقات مع التعبيرات `import()` الديناميكية و`require()` و`require.resolve()` و`new Worker()` و`new URL()` (وليس مع عبارات `import` الثابتة).
+
+| التعليق | Webpack | Turbopack | الوصف |
+| --- | --- | --- | --- |
+| `webpackIgnore: true` | ✓ | ✓ | تخطّي التحزيم مع الإبقاء على الاستيراد |
+| `turbopackIgnore: true` | ✗ | ✓ | تخطّي التحزيم (خاص بـ Turbopack فقط) |
+| `turbopackOptional: true` | ✗ | ✓ | إخفاء أخطاء حل الوحدات (resolve) |
+| `webpackOptional: true` | ✗ | ✗ | غير مدعوم |
+
+راجع [التحميل الكسول](/docs/app/guides/lazy-loading#magic-comments) لأمثلة الاستخدام.
+
+## import.meta.env
+
+يدعم Turbopack بيانات وصفية مدمجة عن البيئة عبر `import.meta.env`:
+
+| الخاصية | النوع | القيمة |
+| --- | --- | --- |
+| `DEV` | `boolean` | هل `MODE` ليست `"production"` |
+| `PROD` | `boolean` | هل `MODE` هي `"production"` |
+| `MODE` | `string` | قيمة `NODE_ENV` وقت التصريف، والقيمة الافتراضية `"development"` |
+| `BASE_URL` | `string` | قيمة `basePath` في Next.js، مع شرطة مائلة في النهاية (`"/"` افتراضيًا) |
+| `SSR` | `boolean` | `true` في حزم الخادم و`false` في حزم المتصفح والعميل |
+
+تُحلَّل هذه القيم تحليلًا ثابتًا، ولذلك يستطيع Turbopack إزالة الفروع التي لا يمكن الوصول إليها:
+
+```ts filename="app/example.ts"
+if (import.meta.env.DEV) {
+  console.log('development mode')
+}
+```
+
+يمكنك أيضًا قراءة الكائن كاملًا، أو تفكيكه (destructuring)، أو استخدام الوصول الثابت بالأقواس المربعة:
+
+```ts filename="app/example.ts"
+const { MODE, SSR } = import.meta.env
+const baseUrl = import.meta.env['BASE_URL']
+```
+
+> **معلومة مفيدة**: يتطلب `import.meta.env` استخدام Turbopack. المتغيرات المخصصة `VITE_*` وأوضاع Vite المخصصة و`envPrefix` و`envDir` غير مدعومة. تعكس `BASE_URL` إعداد [`basePath`](/docs/app/api-reference/config/next-config-js/basePath) في Next.js وتتضمن شرطة مائلة في النهاية لتطابق صيغة Vite.
+
+## import.meta.glob
+
+يدعم Turbopack الدالة `import.meta.glob()`، وهي واجهة متوافقة مع Vite لاستيراد عدة وحدات دفعة واحدة باستخدام أنماط glob. والنتيجة كائن مفاتيحه مسار الملف نسبةً إلى الملف المستدعي.
+
+```js
+const modules = import.meta.glob('./dir/*.js')
+// {
+//   './dir/foo.js': () => import('./dir/foo.js'),
+//   './dir/bar.js': () => import('./dir/bar.js'),
+// }
+```
+
+> **معلومة مفيدة**: يتطلب `import.meta.glob` استخدام Turbopack. وهو غير متاح عند استخدام webpack.
+
+### الأنماط
+
+النمط إما نسبي إلى الملف المستورِد (`./` و`../`) أو مطلق انطلاقًا من جذر المشروع (`/`):
+
+```js
+// Relative to the importing file
+const siblings = import.meta.glob('./dir/*.js')
+const parent = import.meta.glob('../docs/*.js')
+
+// Absolute from the project root
+const content = import.meta.glob('/content/*.md')
+```
+
+تتبع مفاتيح النتيجة النمط: تنتج الأنماط النسبية مفاتيح نسبية (`'./dir/foo.js'` و`'../docs/intro.js'`)، وتنتج الأنماط المطلقة من جذر المشروع مفاتيح مطلقة من جذر المشروع (`'/content/alpha.md'`).
+
+يُطابَق `node_modules` مثل أي مجلد آخر، ولذلك فإن نمطًا واسعًا مثل `import.meta.glob('/**/*.js')` يجتاز تبعياتك أيضًا وقد يستغرق عدة ثوانٍ. ضيّق النمط، أو استبعد ما لا تحتاج إليه بنمط نفي (negative pattern). أما مجلد مخرجات البناء (`.next`) فلا يُجتاز أبدًا.
+
+المفاتيح مرتبة دائمًا، ترتيبًا حتميًا ومتطابقًا في التطوير والإنتاج. الترتيب مقارنة بايت ببايت للمفتاح، ولذلك فهو ليس ترتيبًا طبيعيًا ولا ترتيب عرض — فـ `'10-ten.js'` يأتي قبل `'2-two.js'`، والأحرف الكبيرة قبل `_` وهذه قبل الأحرف الصغيرة، وتتداخل الملفات في المجلدات الفرعية مع الملفات المجاورة لها بدل أن تُجمَّع معًا. وتُدمج الأنماط المتعددة في كائن واحد مرتب، ولا تُلحَق بحسب ترتيب الأنماط.
+
+### التحميل الكسول (الافتراضي)
+
+افتراضيًا، تكون كل قيمة في كائن النتيجة thunk — أي دالة تُرجع `Promise` للوحدة. ويتيح هذا التحميل الكسول:
+
+```js
+const modules = import.meta.glob('./dir/*.js')
+
+for (const path in modules) {
+  const module = await modules[path]()
+  console.log(path, module)
+}
+```
+
+### التحميل المبكر
+
+مرّر `{ eager: true }` لاستيراد جميع الوحدات المطابقة مقدمًا. وتكون كل قيمة هي كائن الوحدة مباشرةً بدل thunk:
+
+```js
+const modules = import.meta.glob('./dir/*.js', { eager: true })
+
+for (const path in modules) {
+  console.log(path, modules[path].default)
+}
+```
+
+### الاستيرادات المسمّاة
+
+استخدم الخيار `import` لاختيار تصدير مسمّى محدد من كل وحدة مطابقة. ويعمل هذا في الوضعين الكسول والمبكر:
+
+```js
+// Lazy: each value is () => Promise<exportValue>
+const defaults = import.meta.glob('./dir/*.js', { import: 'default' })
+
+// Eager: each value is the export value directly
+const setups = import.meta.glob('./dir/*.js', { import: 'setup', eager: true })
+```
+
+### سلاسل الاستعلام
+
+استخدم الخيار `query` لإلحاق سلسلة استعلام بكل طلب استيراد:
+
+```js
+const rawFiles = import.meta.glob('./dir/*.txt', { query: '?raw' })
+```
+
+يقبل الخيار `query` كائنًا أيضًا. تُرمَّز المفاتيح والقيم بترميز URL وتُضَمّ في سلسلة استعلام:
+
+```js
+const modules = import.meta.glob('./*.ts', {
+  query: { bar: 'foo', raw: true },
+})
+// equivalent to: { query: '?bar=foo&raw=true' }
+```
+
+تُمرَّر سلسلة الاستعلام إلى قواعد الوحدات، وليس لها معنى بمفردها. وعلى خلاف Vite، ليس في Turbopack معالجة مدمجة لـ `?raw` أو `?url`، ولذلك طابِق الاستعلام بـ [قاعدة](/docs/app/api-reference/config/next-config-js/turbopack#module-types) لتحديد كيفية تحميل تلك الملفات:
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  turbopack: {
+    rules: {
+      // `import.meta.glob('./dir/*.txt', { query: '?raw' })` returns the file contents as strings
+      '*.txt': { condition: { query: '?raw' }, type: 'text' },
+    },
+  },
+}
+
+export default nextConfig
+```
+
+### أنماط متعددة والاستبعاد
+
+مرّر مصفوفة من أنماط glob وسيطًا أولًا. وضع `!` قبل النمط لاستبعاد الملفات المطابقة:
+
+```js
+// Combine multiple directories
+const modules = import.meta.glob(['./dir/*.js', './other/*.js'])
+
+// Exclude specific files
+const withoutTests = import.meta.glob(['./src/**/*.js', '!**/*.test.js'])
+```
+
+### المسار الأساسي
+
+استخدم الخيار `base` لتحليل الأنماط نسبةً إلى مجلد مختلف. وتصبح مفاتيح النتيجة حينئذٍ نسبية إلى `base` بدل الملف المستورِد:
+
+```js
+const modules = import.meta.glob('**/*.md', { base: '../../content' })
+// {
+//   './alpha.md': () => import('../../content/alpha.md'),
+//   './nested/deep.md': () => import('../../content/nested/deep.md'),
+// }
+```
+
+### TypeScript
+
+تأتي أنواع TypeScript الخاصة بـ `import.meta.glob` مع Next.js. وهي متاحة تلقائيًا عند ضبط `"moduleResolution": "bundler"` (أو `"node16"` / `"nodenext"`) في `tsconfig.json`، وهو الإعداد الافتراضي للمشاريع الجديدة في Next.js.
+
+يختلف نوع القيمة المُرجعة بحسب الخيار `eager`:
+
+```ts
+// Lazy (default) — Record<string, () => Promise<unknown>>
+const lazy = import.meta.glob('./dir/*.ts')
+
+// Eager — Record<string, unknown>
+const eager = import.meta.glob('./dir/*.ts', { eager: true })
+```
+
+مرّر نوع الوحدة لوصف ما تصدّره الملفات المطابقة:
+
+```ts
+interface Mod {
+  name: string
+  default: () => string
+}
+
+// Record<string, () => Promise<Mod>>
+const lazy = import.meta.glob<Mod>('./dir/*.ts')
+
+// Record<string, Mod>
+const eager = import.meta.glob<Mod>('./dir/*.ts', { eager: true })
+```
+
+### مرجع الخيارات
+
+| الخيار | النوع | الافتراضي | الوصف |
+| --- | --- | --- | --- |
+| `eager` | `boolean` | `false` | استيراد الوحدات بشكل متزامن بدل إرجاع thunks. |
+| `import` | `string` | `undefined` | التصدير المسمّى المراد اختياره من كل وحدة مطابقة (مثل `'default'`). |
+| `query` | `string \| Record<string, string \| boolean>` | `undefined` | سلسلة استعلام (أو كائن) تُلحق بكل استيراد. |
+| `base` | `string` | `undefined` | المجلد الذي تُحَلّ الأنماط نسبةً إليه، وهو نسبي إلى الملف المستورِد. وتصبح مفاتيح النتيجة نسبية إليه. |
+| `caseSensitive` | `boolean` | `true` | مطابقة أنماط glob مع مراعاة حالة الأحرف. اضبطه على `false` لتجاهل حالة أحرف ASCII. |
+
+> **ملاحظة:** الخيار `as` (الذي أُهمل في Vite 5) غير مدعوم. استخدم `query` مع قاعدة مطابقة بدلًا منه، كما في [سلاسل الاستعلام](#query-strings). كما أن واجهة `import.meta.globEager()` القديمة غير مدعومة أيضًا — استخدم `import.meta.glob('...', { eager: true })` بدلًا منها.
+
+## الفجوات المعروفة مع webpack
+
+هناك عدد من الفروق الجوهرية في السلوك بين webpack وTurbopack من المهم الانتباه إليها عند ترحيل تطبيق. وهي في العموم أقل أهمية للتطبيقات الجديدة.
+
+### جذر نظام الملفات
+
+يستخدم Turbopack المجلد الجذر لحل الوحدات. ولا تُحَلّ الملفات الواقعة خارج جذر المشروع.
+
+فمثلًا، لا تُحَلّ افتراضيًا التبعيات المرتبطة الواقعة خارج جذر المشروع (عبر `npm link` أو `yarn link` أو `pnpm link` وغيرها). اضبط [`experimental.turbopackAdditionalRoots`](/docs/app/api-reference/config/next-config-js/turbopack#additional-roots-experimental) للتبعيات المرتبطة بروابط رمزية (symlinks).
+
+استخدم [`turbopack.root`](/docs/app/api-reference/config/next-config-js/turbopack#root-directory) عندما يستورد تطبيقك مباشرةً ملفات خارج الجذر المكتشف بدل الوصول إليها عبر الروابط الرمزية.
+
+### ترتيب CSS Modules
+
+يتبع Turbopack ترتيب استيراد JS لترتيب [CSS Modules](/docs/app/getting-started/css#css-modules) التي لا يُحدَّد ترتيبها بطريقة أخرى. على سبيل المثال:
+
+```jsx filename="components/BlogPost.jsx"
+import utilStyles from './utils.module.css'
+import buttonStyles from './button.module.css'
+export default function BlogPost() {
+  return (
+    <div className={utilStyles.container}>
+      <button className={buttonStyles.primary}>Click me</button>
+    </div>
+  )
+}
+```
+
+في هذا المثال، سيضمن Turbopack ظهور `utils.module.css` قبل `button.module.css` في جزء CSS (chunk) الناتج، تبعًا لترتيب الاستيراد
+
+يفعل webpack ذلك عمومًا أيضًا، لكن هناك حالات يتجاهل فيها الترتيب المستنتج من JS، مثل أن يستنتج أن ملف JS خالٍ من الآثار الجانبية.
+
+وقد يؤدي هذا إلى تغيّرات طفيفة في العرض عند اعتماد Turbopack إذا كانت التطبيقات قد صارت تعتمد على ترتيب اعتباطي. والحل في العموم سهل، مثل أن يجعل `button.module.css` يستورد `utils.module.css` بـ `@import` لفرض الترتيب، أو أن تحدد القواعد المتعارضة وتغيّرها بحيث لا تستهدف الخصائص نفسها.
+
+### استيرادات Sass من node_modules
+
+يدعم Turbopack استيراد ملفات Sass من `node_modules` دون إعداد. ويدعم webpack صياغة قديمة بالرمز `~` لهذا الغرض، وهي غير مدعومة في Turbopack.
+
+من:
+
+```scss filename="styles/globals.scss"
+@import '~bootstrap/dist/css/bootstrap.min.css';
+```
+
+إلى:
+
+```scss filename="styles/globals.scss"
+@import 'bootstrap/dist/css/bootstrap.min.css';
+```
+
+إذا لم تتمكن من تحديث الاستيرادات، يمكنك إضافة إعداد `turbopack.resolveAlias` لربط الصياغة `~` بالمسار الفعلي:
+
+```js filename="next.config.js"
+module.exports = {
+  turbopack: {
+    resolveAlias: {
+      '~*': '*',
+    },
+  },
+}
+```
+
+### دقة الأعداد العشرية في CSS / Sass / SCSS
+
+يستخدم Turbopack [Lightning CSS](https://lightningcss.dev/) لتصريف CSS. ويستخدم Lightning CSS دقة عشرية من 5 خانات للقيم العددية في CSS، بينما يستخدم webpack 10 خانات. ينطبق هذا على مخرجات CSS العادية وSass/SCSS معًا. فمثلًا، قيمة تساوي `25/17` تنتج:
+
+- **Webpack:** `line-height: 1.4705882353` (10 خانات)
+- **Turbopack:** `line-height: 1.47059` (5 خانات)
+
+وقد يؤدي هذا إلى فروق طفيفة في العرض عند الترحيل من webpack إلى Turbopack، خاصة في خصائص مثل `line-height` أو `letter-spacing` أو القيم المحسوبة الأخرى التي تهم فيها الدقة العالية.
+
+### إضافات webpack
+
+لا يدعم Turbopack إضافات webpack (plugins). ويؤثر هذا في الأدوات الخارجية التي تعتمد على نظام إضافات webpack للتكامل. نحن ندعم [محمّلات webpack](/docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders). وإذا كنت تعتمد على إضافات webpack، فعليك إيجاد بدائل متوافقة مع Turbopack أو مواصلة استخدام webpack حتى تتوفر وظائف مكافئة.
+
+## الميزات غير المدعومة وغير المخطط لها
+
+بعض الميزات لم تُنفَّذ بعد أو غير مخطط لها:
+
+- **ميزات CSS Modules القديمة**
+  - الأصناف الزائفة `:local` و`:global` المستقلة (لا يُدعم إلا شكل الدالة `:global(...)`).
+  - القاعدة `@value` (حلّت محلها متغيرات CSS).
+  - قواعد ICSS من نوع `:import` و`:export`.
+  - استخدام `composes` في `.module.css` لتركيب ملف `.css`. في webpack كان هذا يعامل ملف `.css` على أنه CSS Module، أما مع Turbopack فسيكون ملف `.css` عامًا (global) دائمًا. وهذا يعني أنك إن أردت استخدام `composes` في CSS Module، فعليك تغيير ملف `.css` إلى ملف `.module.css`.
+  - استخدام `@import` في CSS Modules لاستيراد `.css` على أنه CSS Module. في webpack كان هذا يعامل ملف `.css` على أنه CSS Module، أما مع Turbopack فسيكون ملف `.css` عامًا (global) دائمًا. وهذا يعني أنك إن أردت استخدام `@import` في CSS Module، فعليك تغيير ملف `.css` إلى ملف `.module.css`.
+- **`sassOptions.functions`**
+  دوال Sass المخصصة المعرّفة في `sassOptions.functions` غير مدعومة. تتيح هذه الميزة تعريف دوال JavaScript يمكن استدعاؤها من شيفرة Sass أثناء التصريف. ولا تستطيع بنية Turbopack المبنية على Rust تنفيذ دوال JavaScript المُمرَّرة عبر `sassOptions.functions` مباشرةً، بخلاف sass-loader في webpack المبني على Node.js والذي يعمل بالكامل بلغة JavaScript. وإذا كنت تستخدم دوال Sass مخصصة، فعليك استخدام webpack بدلًا من Turbopack.
+- **إعداد `webpack()`** في `next.config.js`
+  يحلّ Turbopack محل webpack، ولذلك لا يتعرّف على إعدادات `webpack()`. استخدم [إعداد `turbopack`](/docs/app/api-reference/config/next-config-js/turbopack) بدلًا منها.
+- **Yarn PnP**
+  لا يُخطَّط لدعمه في Turbopack ضمن Next.js.
+- **`experimental.urlImports`**
+  لا يُخطَّط لدعمه في Turbopack.
+- **`experimental.esmExternals`**
+  لا يُخطَّط لدعمه. لا يدعم Turbopack إعداد `esmExternals` القديم في Next.js.
+- **بعض الرايات التجريبية في Next.js**
+  - `experimental.nextScriptWorkers`
+  - `experimental.fallbackNodePolyfills`
+    نخطط لتنفيذ هذين الخيارين في المستقبل.
+
+للاطلاع على شرح كامل ومفصّل لكل راية ميزة (feature flag) وحالتها، راجع [مرجع API لـ Turbopack](/docs/app/api-reference/config/next-config-js/turbopack).
+
+## الإعداد
+
+يمكن ضبط Turbopack عبر `next.config.js` (أو `next.config.ts`) تحت المفتاح `turbopack`. وتشمل خيارات الإعداد:
+
+- **`rules`**
+  تعريف [محمّلات webpack](/docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders) إضافية لتحويلات الملفات.
+- **`resolveAlias`**
+  إنشاء أسماء مستعارة يدوية (مثل `resolve.alias` في webpack).
+- **`resolveExtensions`**
+  تغيير امتدادات الملفات المستخدمة في حل الوحدات أو توسيعها.
+- **[`ignoreIssue`](/docs/app/api-reference/config/next-config-js/turbopackIgnoreIssue)**
+  منع ظهور أخطاء وتحذيرات محددة من Turbopack في مخرجات سطر الأوامر وطبقة الأخطاء (error overlay).
+
+بالإضافة إلى ذلك، الخيارات التجريبية التالية متاحة تحت `experimental` في `next.config.js`:
+
+| الخيار | الوصف | الافتراضي (التطوير) | الافتراضي (البناء) |
+| --- | --- | --- | --- |
+| [`turbopackFileSystemCacheForDev`](/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache) | تفعيل ذاكرة نظام الملفات المؤقتة لخادم التطوير. | `true` | لا ينطبق |
+| [`turbopackFileSystemCacheForBuild`](/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache) | تفعيل ذاكرة نظام الملفات المؤقتة لعمليات البناء. | لا ينطبق | `true`<sup>1</sup> |
+| [`turbopackGc`](/docs/app/api-reference/config/next-config-js/turbopackGc) | إزالة العمل الذي لا يمكن الوصول إليه من الذاكرة ومن ذاكرة التخزين المؤقت الدائمة. | `true` | `true` |
+| [`turbopackLazyDynamicImports`](/docs/app/api-reference/config/next-config-js/turbopackLazyDynamicImports) | تصريف أهداف الاستيراد الديناميكي في جهة العميل عند طلب المتصفح لها أول مرة. | `true` | لا ينطبق |
+| [`turbopackLazyDynamicImportsSSR`](/docs/app/api-reference/config/next-config-js/turbopackLazyDynamicImportsSSR) | تصريف أهداف الاستيراد الديناميكي عندما يصل إليها التصيير من جهة الخادم أول مرة. | `true` | لا ينطبق |
+| [`turbopackPluginRuntimeStrategy`](/docs/app/api-reference/config/next-config-js/turbopackPluginRuntimeStrategy) | اختيار ما إذا كان تقييم Node.js يعمل في عمليات فرعية (child processes) أو في خيوط عمل (worker threads). | `'childProcesses'` | `'childProcesses'` |
+| `turbopackMinify` | تفعيل التصغير (minification). يقبل قيمة منطقية، أو `{ server, client, edge }` لضبط كل بيئة على حدة. | `false` | `true` |
+| `turbopackSourceMaps` | تفعيل خرائط المصدر. | `true` | `productionBrowserSourceMaps` |
+| `turbopackInputSourceMaps` | تفعيل استخراج خرائط المصدر من ملفات الإدخال. | `true` | `true` |
+| `turbopackModuleFragments` | قيد التطوير النشط حاليًا. يقسّم الوحدات إلى شظايا (fragments) ولا تضم الأجزاء (chunks) إلا الشظايا المستخدمة من الوحدات. | `false` | `false` |
+| `turbopackRemoveUnusedImports` | تفعيل إزالة الاستيرادات غير المستخدمة. يتطلب `turbopackRemoveUnusedExports`. | `false` | `true` |
+| `turbopackRemoveUnusedExports` | تفعيل إزالة التصديرات غير المستخدمة. | `false` | `true` |
+| `turbopackMangleExportNames` | تقصير أسماء التصديرات التي تعرضها الوحدات بعضها لبعض، لتقليل حجم الحزمة. وتحتفظ الوحدة بأسمائها الأصلية إذا كان بالإمكان ملاحظة أسماء تصديراتها (كائن مساحة أسماء مُسرَّب، أو `import()` ديناميكي، أو `require()` من CommonJS). | `false` | `true` |
+| `turbopackMangleViaMaterializedNamespaceObject` | السماح بتقصير أسماء التصديرات عبر واجهة مساحة أسماء مجسَّدة (materialized namespace facade). وتكون قيمته الافتراضية `true` عندما تُضبط `turbopackMangleExportNames` صراحةً على `true`. | `false` | `false` |
+| `turbopackInferModuleSideEffects` | تفعيل تحليل محلي لاستنتاج الوحدات الخالية من الآثار الجانبية لتحسين إزالة الشيفرة غير المستخدمة (tree shaking). | `true` | `true` |
+| [`turbopackScopeHoisting`](/docs/app/api-reference/config/next-config-js/turbopackScopeHoisting) | تفعيل رفع النطاق (scope hoisting). معطّل دائمًا في وضع التطوير. | `false` | `true` |
+| `turbopackSharedRuntime` | مشاركة بيئة تشغيل المتصفح بين المسارات في أصل واحد باسم `runtime.js`. ينطبق على عمليات البناء للإنتاج فقط. | لا ينطبق | `true` |
+| `turbopackClientSideNestedAsyncChunking` | تفعيل التقسيم غير المتزامن المتداخل إلى أجزاء (nested async chunking) لأصول جهة العميل. | `false` | `true` |
+| `turbopackServerSideNestedAsyncChunking` | تفعيل التقسيم غير المتزامن المتداخل إلى أجزاء لأصول جهة الخادم. | `false` | `false` |
+| `turbopackImportTypeBytes` | تفعيل دعم `with {type: "bytes"}` في استيرادات ESM. | `false` | `false` |
+| `turbopackUseBuiltinBabel` | تفعيل الإعداد التلقائي لمحمّل Babel عند وجود ملف إعداد Babel. | `true` | `true` |
+| `turbopackUseBuiltinSass` | تفعيل الإعداد التلقائي لمحمّل Sass. | `true` | `true` |
+| `turbopackModuleIds` | استراتيجية معرّفات الوحدات: `'named'` أو `'deterministic'`. | `'named'` | `'deterministic'` |
+| [`turbopackLocalPostcssConfig`](/docs/app/api-reference/config/next-config-js/turbopackLocalPostcssConfig) | حل `postcss.config.js` من مجلد ملف CSS أولًا، ثم من جذر المشروع. | `false` | `false` |
+| `turbopackWorkerAssetPrefix` | بادئة أصول مخصصة لعناوين URL الخاصة بـ Web Worker (نقطة الدخول وأجزاء الوحدات)، وتتجاوز `assetPrefix`. وتطابق `output.workerPublicPath` في webpack. | `undefined` | `undefined` |
+
+**ملاحظات الجدول:**
+
+1. مفعّل افتراضيًا. اضبط الخيار على `false` عندما لا تحفظ بيئة البناء المجلد `.next/cache` بين عمليات البناء.
+
+فمثلًا، لضبط اسم مستعار وامتداد ملف مخصص تحت المفتاح `turbopack`:
+
+```js filename="next.config.js"
+module.exports = {
+  turbopack: {
+    resolveAlias: {
+      underscore: 'lodash',
+    },
+    resolveExtensions: [
+      '.mdx',
+      '.tsx',
+      '.ts',
+      '.jsx',
+      '.js',
+      '.mjs',
+      '.node',
+      '.json',
+    ],
+  },
+}
+```
+
+لمزيد من أمثلة الإعداد المعمّقة، راجع [توثيق إعداد Turbopack](/docs/app/api-reference/config/next-config-js/turbopack).
+
+## توليد ملفات التتبع لتصحيح مشكلات الأداء
+
+إذا واجهت مشكلات في الأداء أو الذاكرة وأردت مساعدة فريق Next.js في تشخيصها، يمكنك توليد ملف تتبع بإضافة الراية `--internal-trace` إلى أمر التطوير:
+
+```bash
+next dev --internal-trace
+```
+
+سينتج هذا الملف `.next-profiles/trace-turbopack.bin`. أرفق هذا الملف عند إنشاء issue على GitHub في [مستودع Next.js](https://github.com/vercel/next.js) لمساعدتنا في التحقيق.
+
+## الخلاصة
+
+Turbopack أداة تحزيم **مبنية على Rust** و**تزايدية** صُمّمت لجعل التطوير المحلي وعمليات البناء سريعة، خاصة للتطبيقات الكبيرة. وهو مدمج في Next.js، ويوفّر دعمًا لـ CSS وReact وTypeScript دون أي إعداد.
+
+## تغييرات الإصدارات
+
+| الإصدار | التغييرات |
+| --- | --- |
+| `v16.4.0` | مع الخيار [`base`](#base-path)، تكون مفاتيح `import.meta.glob` نسبية إلى `base` (`'./alpha.md'`) بدل الملف المستورِد (`'../../content/alpha.md'`). |
+| `v16.0.0` | أصبح دعم Turbopack لـ `build` مستقرًا، وصار Turbopack أداة التحزيم الافتراضية في Next.js. وأُضيف دعم تلقائي لـ Babel عند العثور على ملف إعداد. |
+| `v15.5.0` | دعم Turbopack لـ `build` بصيغة تجريبية (beta) |
+| `v15.3.0` | دعم تجريبي لـ `build` |
+| `v15.0.0` | استقرار Turbopack لـ `dev` |

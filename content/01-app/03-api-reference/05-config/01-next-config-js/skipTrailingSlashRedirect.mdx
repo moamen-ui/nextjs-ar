@@ -1,0 +1,125 @@
+---
+title: skipTrailingSlashRedirect
+description: عطّل عمليات إعادة التوجيه التلقائية للشرطة المائلة اللاحقة لتتعامل معها بنفسك في Proxy.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يوقف تفعيل `skipTrailingSlashRedirect` عمليات إعادة التوجيه التلقائية التي تضيف الشرطة المائلة اللاحقة أو تزيلها. وتتولى بنفسك في [Proxy](/docs/app/api-reference/file-conventions/proxy) أي إعادة توجيه ما زلت تريدها.
+
+**لا تحتاج معظم المشاريع إلى هذا الخيار.** فهو من [رايات Proxy المتقدمة](/docs/app/api-reference/file-conventions/proxy#advanced-proxy-flags)، المخصصة لحالات توجيه معينة ولتصحيح الأخطاء.
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  skipTrailingSlashRedirect: true,
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  skipTrailingSlashRedirect: true,
+}
+
+module.exports = nextConfig
+```
+
+## المرجع
+
+افتراضيًا يعيد Next.js توجيه كل طلب بحيث تطابق الشرطة المائلة اللاحقة إعداد [`trailingSlash`](/docs/app/api-reference/config/next-config-js/trailingSlash) لديك.
+
+| `trailingSlash` | الطلب   | الاستجابة الافتراضية            |
+| --------------- | --------- | --------------------------- |
+| `false`         | `/about`  | `200`                       |
+| `false`         | `/about/` | إعادة توجيه `308` إلى `/about`  |
+| `true`          | `/about`  | إعادة توجيه `308` إلى `/about/` |
+| `true`          | `/about/` | `200`                       |
+
+يؤثر تفعيل `skipTrailingSlashRedirect` في استجابات الخادم وفي التنقل من جهة العميل معًا:
+
+- يُرجع كلٌّ من `/about` و`/about/` الاستجابة `200`. ولا يُعاد توجيه أيٍّ منهما إلى الآخر.
+- يتوقف Next.js عن تغيير الشرطة المائلة اللاحقة أثناء التنقل من جهة العميل. ويُبقي [`<Link>`](/docs/app/api-reference/components/link) وعناوين الموجّه المسار كما كُتب تمامًا.
+
+وتظل `redirects` و`rewrites` الخاصة بك في `next.config.js` سارية.
+
+### المسارات التي تحتوي على نقطة
+
+إذا احتوى آخر مقطع في المسار على نقطة، يعامل Next.js المسار على أنه ملف ويزيل الشرطة المائلة اللاحقة، بصرف النظر عن إعداد `trailingSlash`. أما النقطة في مقطع سابق فلا أثر لها، إلا تحت `.well-known/` الذي يُستثنى من عمليات إعادة التوجيه الافتراضية عندما تكون قيمة `trailingSlash` هي `true`.
+
+| الطلب                   | `trailingSlash: true`              | `trailingSlash: false`                     | `skipTrailingSlashRedirect: true` |
+| ------------------------- | ---------------------------------- | ------------------------------------------ | --------------------------------- |
+| `/about`                  | إعادة توجيه `308` إلى `/about/`        | `200`                                      | `200`                             |
+| `/about/`                 | `200`                              | إعادة توجيه `308` إلى `/about`                 | `200`                             |
+| `/gcc.git/`               | إعادة توجيه `308` إلى `/gcc.git`       | إعادة توجيه `308` إلى `/gcc.git`               | `200`                             |
+| `/version/1.2.3/`         | إعادة توجيه `308` إلى `/version/1.2.3` | إعادة توجيه `308` إلى `/version/1.2.3`         | `200`                             |
+| `/version/1.2.3/my-page/` | `200`                              | إعادة توجيه `308` إلى `/version/1.2.3/my-page` | `200`                             |
+| `/.well-known/x/`         | `200`                              | إعادة توجيه `308` إلى `/.well-known/x`         | `200`                             |
+
+مع تفعيل `skipTrailingSlashRedirect` لا تُولَّد أي من عمليات إعادة التوجيه هذه، ويُقدَّم كل مسار بالصيغة التي طُلب بها.
+
+## معلومة مفيدة
+
+- واصل ضبط [`trailingSlash`](/docs/app/api-reference/config/next-config-js/trailingSlash) كما كنت تفعل من قبل. فما زال يتحكم في عناوين URL التي يولّدها Next.js وفي أسماء ملفات الناتج في [`output: 'export'`](/docs/app/guides/static-exports).
+- مع `output: 'export'` يحفظ هذا قيمة `href` بدلًا من تحويل `/me` إلى `/me/`. راجع [التصدير الثابت (Static Exports)](/docs/app/guides/static-exports).
+- تقديم صفحة واحدة على `/about` و`/about/` معًا يعطي محركات البحث عنوانين لها. اضبط [عنوانًا قانونيًا (canonical URL)](/docs/app/api-reference/functions/generate-metadata#alternates) في بياناتك الوصفية، أو أعد التوجيه في [Proxy](/docs/app/api-reference/file-conventions/proxy).
+
+## أمثلة
+
+### التعامل مع الشرطة المائلة اللاحقة في Proxy
+
+مع تفعيل `skipTrailingSlashRedirect` لم يعد Next.js يضيف الشرطة المائلة اللاحقة، لكن Proxy ما زال يستطيع إضافتها انتقائيًا. يضيف هذا المثال شرطة مائلة لاحقة إلى مساراتك الخاصة ويترك مجموعة من البادئات القديمة (legacy) دون مساس، مما يسهّل الترحيل التدريجي.
+
+```ts filename="proxy.ts" switcher
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+const legacyPrefixes = ['/docs', '/blog']
+
+export default function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl
+
+  if (legacyPrefixes.some((prefix) => pathname.startsWith(prefix))) {
+    return NextResponse.next()
+  }
+
+  // Apply trailing slash handling, skipping files and `.well-known` paths
+  if (
+    !pathname.endsWith('/') &&
+    !pathname.match(/((?!\.well-known(?:\/.*)?)(?:[^/]+\/)*[^/]+\.\w+)/)
+  ) {
+    return NextResponse.redirect(new URL(`${pathname}/`, request.nextUrl))
+  }
+}
+```
+
+```js filename="proxy.js" switcher
+import { NextResponse } from 'next/server'
+
+const legacyPrefixes = ['/docs', '/blog']
+
+export default function proxy(request) {
+  const { pathname } = request.nextUrl
+
+  if (legacyPrefixes.some((prefix) => pathname.startsWith(prefix))) {
+    return NextResponse.next()
+  }
+
+  // Apply trailing slash handling, skipping files and `.well-known` paths
+  if (
+    !pathname.endsWith('/') &&
+    !pathname.match(/((?!\.well-known(?:\/.*)?)(?:[^/]+\/)*[^/]+\.\w+)/)
+  ) {
+    return NextResponse.redirect(new URL(`${pathname}/`, request.nextUrl))
+  }
+}
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                            |
+| --------- | ---------------------------------- |
+| `v13.1.0` | أُضيف `skipTrailingSlashRedirect`. |

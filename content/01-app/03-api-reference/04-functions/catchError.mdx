@@ -1,0 +1,374 @@
+---
+title: catchError
+description: مرجع API للدالة catchError.
+related:
+  title: اعرف المزيد عن معالجة الأخطاء
+  links:
+    - app/getting-started/error-handling
+    - app/api-reference/file-conventions/error
+---
+
+<AppOnly>
+
+تنشئ الدالة `catchError` مكوّنًا يلفّ مكوّناته الأبناء داخل حدّ خطأ (Error Boundary). وهي بديل برمجي لاصطلاح الملف [`error.js`](/docs/app/api-reference/file-conventions/error)، وتتيح لك التعافي من الأخطاء على مستوى المكوّن في أي موضع من شجرة المكوّنات.
+
+مقارنةً بحدّ الخطأ المخصص في React، صُمّمت `catchError` لتعمل مع Next.js مباشرةً دون إعداد إضافي:
+
+- **تعافٍ مدمج من الأخطاء** — يعيد [`retry()`](/docs/app/api-reference/file-conventions/error#retry) تصيير الصفحة داخل [انتقال (Transition)](https://react.dev/reference/react/startTransition)، مع الحفاظ على حالة مكوّنات العميل الواقعة خارج حدّ الخطأ.
+- **تكامل يراعي إطار العمل** — تعمل واجهات مثل `redirect()` و`notFound()` برمي أخطاء خاصة داخليًا. ويتعامل `catchError` مع هذه الأخطاء بسلاسة، فلا يلتقطها حدّ الخطأ لديك عن غير قصد.
+- **معالجة التنقل من جهة العميل** — تُمسح حالة الخطأ تلقائيًا عند التنقل من جهة العميل إلى مسار آخر.
+
+يمكن استدعاء `catchError` من [مكوّنات العميل](/docs/app/getting-started/server-and-client-components).
+
+```tsx filename="app/custom-error-boundary.tsx" switcher
+'use client'
+
+import { catchError, type ErrorInfo } from 'next/error'
+
+function ErrorFallback(props: { title: string }, { error, retry }: ErrorInfo) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  return (
+    <div>
+      <h2>{props.title}</h2>
+      <p>{message}</p>
+      <button onClick={() => retry()}>Try again</button>
+    </div>
+  )
+}
+
+export default catchError(ErrorFallback)
+```
+
+```jsx filename="app/custom-error-boundary.js" switcher
+'use client'
+
+import { catchError } from 'next/error'
+
+function ErrorFallback(props, { error, retry }) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  return (
+    <div>
+      <h2>{props.title}</h2>
+      <p>{message}</p>
+      <button onClick={() => retry()}>Try again</button>
+    </div>
+  )
+}
+
+export default catchError(ErrorFallback)
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+تنشئ الدالة `catchError` مكوّنًا يلفّ مكوّناته الأبناء داخل حدّ خطأ. وهي بديل برمجي لكتابة [صنف حدّ خطأ مخصص في React](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary)، وتتيح لك التعافي من الأخطاء على مستوى المكوّن في أي موضع من شجرة المكوّنات.
+
+مقارنةً بحدّ الخطأ المخصص في React، صُمّمت `catchError` لتعمل مع Next.js مباشرةً دون إعداد إضافي:
+
+- **تعافٍ مدمج من الأخطاء** — يعيد `reset()` تصيير المكوّنات الأبناء لحدّ الخطأ، فيتمكن المستخدمون من التعافي من الأخطاء دون إعادة تحميل الصفحة بالكامل.
+- **معالجة التنقل من جهة العميل** — تُمسح حالة الخطأ تلقائيًا عند التنقل من جهة العميل إلى مسار آخر.
+
+```tsx filename="components/custom-error-boundary.tsx" switcher
+import { catchError, type ErrorInfo } from 'next/error'
+
+function ErrorFallback(props: { title: string }, { error, reset }: ErrorInfo) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  return (
+    <div>
+      <h2>{props.title}</h2>
+      <p>{message}</p>
+      <button onClick={() => reset()}>Try again</button>
+    </div>
+  )
+}
+
+export default catchError(ErrorFallback)
+```
+
+```jsx filename="components/custom-error-boundary.js" switcher
+import { catchError } from 'next/error'
+
+function ErrorFallback(props, { error, reset }) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  return (
+    <div>
+      <h2>{props.title}</h2>
+      <p>{message}</p>
+      <button onClick={() => reset()}>Try again</button>
+    </div>
+  )
+}
+
+export default catchError(ErrorFallback)
+```
+
+</PagesOnly>
+
+## المرجع
+
+### المعاملات
+
+يقبل `catchError` وسيطًا واحدًا:
+
+```ts
+const ErrorWrapper = catchError(fallback)
+```
+
+#### `fallback`
+
+دالة تصيّر واجهة الخطأ عند التقاط خطأ. تتلقى وسيطين:
+
+- `props` — الخصائص الممرَّرة إلى المكوّن الغلاف (باستثناء `children`).
+- `errorInfo` — كائن يحتوي على معلومات عن الخطأ:
+
+<AppOnly>
+
+| الخاصية | النوع        | الوصف                                                                                                                                           |
+| -------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `error`  | `unknown`    | القيمة التي رُميت. قلّص نوعها (narrow)، مثلًا باستخدام `instanceof Error`، قبل قراءة خصائص مثل `message`.                                        |
+| `retry`  | `() => void` | تعيد جلب المكوّنات الأبناء لحدّ الخطأ وتصييرها. وإذا نجحت، يُستبدل المحتوى البديل (fallback) بالنتيجة المُعاد تصييرها.                           |
+| `reset`  | `() => void` | تعيد ضبط حالة الخطأ وتعيد التصيير دون إعادة الجلب. استخدم [`retry()`](/docs/app/api-reference/file-conventions/error#retry) في معظم الحالات.   |
+
+يجب أن تكون الدالة `fallback` مكوّن عميل (أو معرَّفة في وحدة تحتوي على `'use client'`).
+
+</AppOnly>
+
+<PagesOnly>
+
+| الخاصية | النوع        | الوصف                                                                                                         |
+| -------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
+| `error`  | `unknown`    | القيمة التي رُميت. قلّص نوعها (narrow)، مثلًا باستخدام `instanceof Error`، قبل قراءة خصائص مثل `message`.      |
+| `reset`  | `() => void` | تعيد ضبط حالة الخطأ وتعيد تصيير المكوّنات الأبناء لحدّ الخطأ.                                                 |
+
+</PagesOnly>
+
+### القيمة المُرجعة
+
+يُرجع `catchError` مكوّن React يقوم بما يلي:
+
+- يقبل الخصائص نفسها الموجودة في الوسيط الأول للدالة `fallback`، إضافةً إلى `children`.
+- يلفّ `children` داخل حدّ خطأ.
+- يصيّر `fallback` عند التقاط خطأ في `children`.
+
+## أمثلة
+
+### الاستخدام الأساسي
+
+عرّف دالة `fallback` واستخدم المكوّن المُرجَع لتغليف أجزاء من واجهتك:
+
+<AppOnly>
+
+```tsx filename="app/some-component.tsx" switcher
+import ErrorWrapper from '../custom-error-boundary'
+
+export default function Component({ children }: { children: React.ReactNode }) {
+  return <ErrorWrapper title="Dashboard Error">{children}</ErrorWrapper>
+}
+```
+
+```jsx filename="app/some-component.js" switcher
+import ErrorWrapper from '../custom-error-boundary'
+
+export default function Component({ children }) {
+  return <ErrorWrapper title="Dashboard Error">{children}</ErrorWrapper>
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="components/some-component.tsx" switcher
+import ErrorWrapper from './custom-error-boundary'
+
+export default function Component({ children }: { children: React.ReactNode }) {
+  return <ErrorWrapper title="Dashboard Error">{children}</ErrorWrapper>
+}
+```
+
+```jsx filename="components/some-component.js" switcher
+import ErrorWrapper from './custom-error-boundary'
+
+export default function Component({ children }) {
+  return <ErrorWrapper title="Dashboard Error">{children}</ErrorWrapper>
+}
+```
+
+</PagesOnly>
+
+### التعافي من الأخطاء
+
+<AppOnly>
+
+استخدم `retry()` لتتيح للمستخدم التعافي من الخطأ. وعند استدعائه، تعيد الدالة جلب المكوّنات الأبناء لحدّ الخطأ وتصييرها. وإذا نجحت، يُستبدل المحتوى البديل بالنتيجة المُعاد تصييرها.
+
+استخدم `retry()` بدلًا من `reset()` في معظم الحالات. فالدالة `reset()` تكتفي بمسح حالة الخطأ وإعادة التصيير دون إعادة الجلب، أي أنها لن تتعافى من أخطاء مكوّنات الخادم.
+
+```tsx filename="app/custom-error-boundary.tsx" switcher
+'use client'
+
+import { catchError, type ErrorInfo } from 'next/error'
+
+function ErrorFallback(props: {}, { error, retry, reset }: ErrorInfo) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  return (
+    <div>
+      <p>{message}</p>
+      <button onClick={() => retry()}>Try again</button>
+      <button onClick={() => reset()}>Reset</button>
+    </div>
+  )
+}
+
+export default catchError(ErrorFallback)
+```
+
+```jsx filename="app/custom-error-boundary.js" switcher
+'use client'
+
+import { catchError } from 'next/error'
+
+function ErrorFallback(props, { error, retry, reset }) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  return (
+    <div>
+      <p>{message}</p>
+      <button onClick={() => retry()}>Try again</button>
+      <button onClick={() => reset()}>Reset</button>
+    </div>
+  )
+}
+
+export default catchError(ErrorFallback)
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+استخدم `reset()` لتتيح للمستخدم التعافي من الخطأ. وعند استدعائه، تمسح الدالة حالة الخطأ وتعيد تصيير المكوّنات الأبناء لحدّ الخطأ.
+
+```tsx filename="components/custom-error-boundary.tsx" switcher
+import { catchError, type ErrorInfo } from 'next/error'
+
+function ErrorFallback(props: {}, { error, reset }: ErrorInfo) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  return (
+    <div>
+      <p>{message}</p>
+      <button onClick={() => reset()}>Try again</button>
+    </div>
+  )
+}
+
+export default catchError(ErrorFallback)
+```
+
+```jsx filename="components/custom-error-boundary.js" switcher
+import { catchError } from 'next/error'
+
+function ErrorFallback(props, { error, reset }) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  return (
+    <div>
+      <p>{message}</p>
+      <button onClick={() => reset()}>Try again</button>
+    </div>
+  )
+}
+
+export default catchError(ErrorFallback)
+```
+
+</PagesOnly>
+
+<AppOnly>
+
+### محتوى بديل للخطأ مُصيَّر على الخادم
+
+يمكنك تمرير محتوى مُصيَّر على الخادم بوصفه خاصية لعرض واجهة بديلة قائمة على البيانات. ويعمل ذلك بتصيير مكوّن خادم على شكل خاصية من النوع `React.ReactNode` تعرضها الدالة `fallback` عند التقاط خطأ.
+
+> **معلومة مفيدة**: يصيّر هذا النمط المحتوى البديل سلفًا (eagerly) مع كل تصيير للصفحة، حتى عندما لا يحدث خطأ. وفي معظم الحالات يكفي محتوى بديل أبسط من جهة العميل.
+
+```tsx filename="app/error-boundary.tsx" switcher
+'use client'
+
+import { catchError, type ErrorInfo } from 'next/error'
+
+function ErrorFallback(
+  props: { fallback: React.ReactNode },
+  errorInfo: ErrorInfo
+) {
+  return props.fallback
+}
+
+export default catchError(ErrorFallback)
+```
+
+```jsx filename="app/error-boundary.js" switcher
+'use client'
+
+import { catchError } from 'next/error'
+
+function ErrorFallback(props, errorInfo) {
+  return props.fallback
+}
+
+export default catchError(ErrorFallback)
+```
+
+```tsx filename="app/some-component.tsx" switcher
+import ErrorBoundary from '../error-boundary'
+
+async function ErrorFallback() {
+  const data = await getData()
+  return <div>{data.message}</div>
+}
+
+export default function Component({ children }: { children: React.ReactNode }) {
+  return <ErrorBoundary fallback={<ErrorFallback />}>{children}</ErrorBoundary>
+}
+```
+
+```jsx filename="app/some-component.js" switcher
+import ErrorBoundary from '../error-boundary'
+
+async function ErrorFallback() {
+  const data = await getData()
+  return <div>{data.message}</div>
+}
+
+export default function Component({ children }) {
+  return <ErrorBoundary fallback={<ErrorFallback />}>{children}</ErrorBoundary>
+}
+```
+
+> **معلومة مفيدة**:
+>
+> - على خلاف اصطلاح الملف `error.js` المحصور في مقاطع المسار (route segments)، يمكن استخدام `catchError` لتغليف أي جزء من شجرة المكوّنات من أجل التعافي من الأخطاء على مستوى المكوّن.
+> - تتلقى الدالة `fallback` الخصائص الممرَّرة إلى المكوّن الغلاف، مما يسهّل إنشاء واجهات أخطاء قابلة لإعادة الاستخدام بإعدادات مختلفة.
+> - لا حاجة إلى تغليف التصدير الافتراضي في `error.js` بالدالة `catchError`. فاصطلاح الملف [`error.js`](/docs/app/api-reference/file-conventions/error) يصيّر محتواه أصلًا داخل حدّ خطأ مدمج يوفره Next.js.
+
+</AppOnly>
+
+<PagesOnly>
+
+> **معلومة مفيدة**: تتلقى الدالة `fallback` الخصائص الممرَّرة إلى المكوّن الغلاف، مما يسهّل إنشاء واجهات أخطاء قابلة لإعادة الاستخدام بإعدادات مختلفة.
+
+</PagesOnly>
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                         |
+| --------- | --------------------------------- |
+| `v16.3.0` | أصبح `catchError` مستقرًا.        |
+| `v16.2.0` | أُضيفت `unstable_catchError`.     |

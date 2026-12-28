@@ -1,0 +1,274 @@
+---
+title: اختبار المحوّلات
+description: تحقق من المحوّلات (adapters) باستخدام حزمة اختبار التوافق في Next.js وسكربتات دورة الحياة المخصصة.
+---
+
+يوفّر Next.js حزمة اختبار (test harness) للتحقق من المحوّلات (adapters)، وهي تشغّل الاختبارات الشاملة (end-to-end) الخاصة بالنشر.
+
+مثال على سير عمل GitHub Actions:
+
+```yaml filename=".github/workflows/test-e2e-deploy.yml"
+name: test-e2e-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      nextjsRef:
+        description: 'Next.js repo ref (branch/tag/SHA)'
+        default: 'canary'
+        type: string
+  # schedule:
+  #   - cron: '0 2 * * *'
+
+jobs:
+  build:
+    name: Build Next.js + adapter
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: adapter
+
+      - uses: actions/checkout@v4
+        with:
+          repository: vercel/next.js
+          ref: ${{ inputs.nextjsRef || 'canary' }}
+          path: nextjs
+          fetch-depth: 25
+
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+
+      - name: Setup pnpm
+        run: npm i -g corepack@0.31 && corepack enable
+
+      - name: Install & build Next.js
+        working-directory: nextjs
+        run: pnpm install && pnpm build && pnpm install
+
+      - name: Install Playwright
+        working-directory: nextjs
+        run: pnpm playwright install --with-deps chromium
+
+      - name: Build adapter
+        working-directory: adapter
+        run: pnpm install && pnpm build
+
+      - uses: actions/cache/save@v4
+        with:
+          path: |
+            nextjs
+            adapter
+            ~/.cache/ms-playwright
+          key: build-${{ github.sha }}-${{ github.run_id }}
+
+  test:
+    name: Tests (${{ matrix.group }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          [
+            1/16,
+            2/16,
+            3/16,
+            4/16,
+            5/16,
+            6/16,
+            7/16,
+            8/16,
+            9/16,
+            10/16,
+            11/16,
+            12/16,
+            13/16,
+            14/16,
+            15/16,
+            16/16,
+          ]
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            nextjs
+            adapter
+            ~/.cache/ms-playwright
+          key: build-${{ github.sha }}-${{ github.run_id }}
+
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+
+      - name: Setup pnpm
+        run: npm i -g corepack@0.31 && corepack enable
+
+      - name: Ensure Playwright browser
+        working-directory: nextjs
+        run: pnpm playwright install chromium
+
+      - name: Make scripts executable
+        run: chmod +x adapter/scripts/e2e-deploy.sh
+          adapter/scripts/e2e-logs.sh
+          adapter/scripts/e2e-cleanup.sh
+
+      - name: Run deploy tests
+        working-directory: nextjs
+        env:
+          NEXT_TEST_MODE: deploy
+          NEXT_E2E_TEST_TIMEOUT: 240000
+          NEXT_EXTERNAL_TESTS_FILTERS: test/deploy-tests-manifest.json
+          ADAPTER_DIR: ${{ github.workspace }}/adapter
+          IS_TURBOPACK_TEST: 1
+          NEXT_TEST_JOB: 1
+          NEXT_TELEMETRY_DISABLED: 1
+
+          # Change these to your adapter's scripts
+          # Keep as-is if the scripts are in the adapter repository `scripts` directory
+          NEXT_TEST_DEPLOY_SCRIPT_PATH: ${{ github.workspace }}/adapter/scripts/e2e-deploy.sh
+          NEXT_TEST_DEPLOY_LOGS_SCRIPT_PATH: ${{ github.workspace }}/adapter/scripts/e2e-logs.sh
+          NEXT_TEST_CLEANUP_SCRIPT_PATH: ${{ github.workspace }}/adapter/scripts/e2e-cleanup.sh
+        run: node run-tests.js --timings -g ${{ matrix.group }} -c 2 --type e2e
+
+      - name: Save test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adapter-test-results-${{ strategy.job-index }}
+          path: '**/*.results.json'
+          retention-days: 1
+
+  upload-results:
+    name: Report results to nextjs.org
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Minting a GitHub OIDC token to authenticate the results upload.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vercel/next.js
+          ref: ${{ inputs.nextjsRef || 'canary' }}
+          path: nextjs
+
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: adapter-test-results-*
+          path: adapter-test-results
+          merge-multiple: true
+
+      - name: Upload adapter test results
+        working-directory: nextjs
+        run: node scripts/upload-adapter-test-results.mjs --results-root ../adapter-test-results
+```
+
+## الإبلاغ عن النتائج إلى nextjs.org
+
+تُرسل المهمة `upload-results` أعلاه نتائجك إلى نقطة نهاية نتائج اختبار المحوّلات، وهي التي تغذّي مصفوفة [دعم المحوّلات حسب المزوّد](https://nextjs.org/docs/app/api-reference/adapters/supported-providers).
+
+يعتمد الرفع على رمز OIDC من GitHub Actions للمصادقة، لذا يحتاج إلى الإذن `id-token: write` الموضّح أعلاه. لا يُصدَر أي سر ولا يُخزَّن: يُستخلص اسم المزوّد وقيمة SHA للإيداع (commit) من مطالبات الرمز، وهذا يعني أن النتائج لا تُنسب إلا إلى المستودع وسير العمل اللذين أنتجاها.
+
+**الإدراج في القائمة:** المصفوفة مفتوحة للمحوّلات المنتمية إلى [مجموعة عمل المنظومة (Ecosystem Working Group)](https://nextjs.org/ecosystem-working-group). راجع [النشر على المنصات](/docs/app/guides/deploying-to-platforms) لمعرفة كيف تعمل المحوّلات الموثَّقة ومجموعة العمل. يُسجَّل مستودعك وسير عملك ضمن هذه العملية. وتظهر نتائجك في المصفوفة بعد تشغيل سير العمل التالي. وإلى ذلك الحين يُرجع الرفع الخطأ `403 Forbidden`.
+
+تبحث حزمة الاختبار عن متغيرات البيئة التالية:
+
+- `NEXT_TEST_DEPLOY_SCRIPT_PATH`: مسار الملف التنفيذي الذي يبني تطبيق الاختبار المعزول وينشره
+- `NEXT_TEST_DEPLOY_LOGS_SCRIPT_PATH`: مسار الملف التنفيذي الذي يُرجع سجلات البناء والتشغيل لذلك النشر
+- `NEXT_TEST_CLEANUP_SCRIPT_PATH`: مسار الملف التنفيذي الاختياري الذي يزيل النشر بعد انتهاء تشغيل الاختبارات
+
+## عقد سكربت النشر المخصص
+
+يُنفَّذ سكربت النشر `NEXT_TEST_DEPLOY_SCRIPT_PATH` مع ضبط `cwd` على التطبيق المؤقت المعزول الذي أنشأته حزمة اختبار Next.js.
+
+يجب أن يلتزم سكربت النشر بهذا العقد:
+
+- الخروج برمز غير صفري عند الفشل.
+- طباعة عنوان URL للنشر إلى `stdout`. سيُستخدم للتحقق من النشر. تجنّب كتابة أي شيء آخر إلى `stdout`.
+- كتابة مخرجات التشخيص إلى `stderr` أو إلى ملفات داخل مجلد العمل.
+
+ولأن سكربت النشر وسكربت السجلات يعملان كعمليتين منفصلتين، فإن أي بيانات تريد استخدامها لاحقًا، مثل معرّفات البناء أو سجلات الخادم، يجب حفظها في ملفات داخل مجلد العمل.
+
+مثال على سكربت النشر:
+
+```bash filename="scripts/e2e-deploy.sh"
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Install the adapter, build the app, and deploy or start it.
+node -e "
+const pkg=JSON.parse(require('fs').readFileSync('package.json','utf8'));
+pkg.dependencies=pkg.dependencies||{};
+pkg.dependencies['adapter']='file:${ADAPTER_DIR}';
+require('fs').writeFileSync('package.json',JSON.stringify(pkg,null,2));
+" >&2
+
+# Set the adapter path so that the app uses it.
+export NEXT_ADAPTER_PATH="${ADAPTER_DIR}/dist/index.js"
+
+# Build the app
+pnpm build
+
+# Write any metadata needed later to files in the working directory.
+BUILD_ID="$(cat .next/BUILD_ID)"
+DEPLOYMENT_ID="my-adapter-local"
+# If your adapter enables immutable static assets, set this to "1".
+NEXT_SUPPORTS_IMMUTABLE_ASSETS="0"
+
+{
+  echo "BUILD_ID: $BUILD_ID"
+  echo "DEPLOYMENT_ID: $DEPLOYMENT_ID"
+  echo "NEXT_SUPPORTS_IMMUTABLE_ASSETS: $NEXT_SUPPORTS_IMMUTABLE_ASSETS"
+} >> .adapter-build.log
+
+# Start or deploy the app. Capture the URL at this point or make the script output the URL to stdout.
+provider-cli-to-deploy
+
+# Example URL output:
+# echo "http://127.0.0.1:3000"
+```
+
+## عقد سكربت السجلات المخصص
+
+يُنفَّذ سكربت السجلات `NEXT_TEST_DEPLOY_LOGS_SCRIPT_PATH` مع ضبط `cwd` على التطبيق المؤقت المعزول الذي أنشأته حزمة اختبار Next.js.
+
+كما يتلقى `NEXT_TEST_DIR` و`NEXT_TEST_DEPLOY_URL` كمتغيرات بيئة.
+
+يجب أن تتضمن مخرجاته أسطرًا تبدأ بما يلي:
+
+- `BUILD_ID:`
+- `DEPLOYMENT_ID:`
+- `NEXT_SUPPORTS_IMMUTABLE_ASSETS:`
+
+بعد هذه العلامات، يمكن لسكربت السجلات طباعة أي سجلات إضافية للبناء أو الخادم تساعد في تصحيح الأخطاء عند الفشل.
+
+```bash filename="scripts/e2e-logs.sh"
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ -f ".adapter-build.log" ]; then
+  cat ".adapter-build.log"
+fi
+
+if [ -f ".adapter-server.log" ]; then
+  echo "=== .adapter-server.log ==="
+  cat ".adapter-server.log"
+fi
+```
+
+من الأنماط الممكنة أن يكتب سكربت النشر الملفين `.adapter-build.log` و`.adapter-server.log`، ثم يعيد سكربت السجلات عرض محتوى هذين الملفين لتتمكن حزمة الاختبار من استخراج العلامات المطلوبة. وهذا أحد الخيارات، فلكل منصة طرقها الخاصة للحصول على السجلات.
+
+## عقد سكربت التنظيف المخصص
+
+يُنفَّذ سكربت التنظيف `NEXT_TEST_CLEANUP_SCRIPT_PATH` مع ضبط `cwd` على التطبيق المؤقت المعزول الذي أنشأته حزمة اختبار Next.js.
+
+كما يتلقى `NEXT_TEST_DIR` و`NEXT_TEST_DEPLOY_URL` كمتغيرات بيئة.
+
+يمكن استخدام سكربت التنظيف لإزالة أي موارد أنشأها سكربت النشر. ويعمل بعد اكتمال الاختبارات.

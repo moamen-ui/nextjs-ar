@@ -1,0 +1,21 @@
+---
+title: generateBuildId
+description: اضبط معرّف البناء (build id) الذي يُستخدم لتحديد البناء الحالي الذي يُقدَّم تطبيقك منه.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يولّد Next.js معرّفًا أثناء `next build` لتحديد أي إصدار من تطبيقك يُقدَّم. ويجب استخدام البناء نفسه لتشغيل عدة حاويات.
+
+إذا كنت تعيد البناء لكل مرحلة من مراحل بيئتك، فستحتاج إلى توليد معرّف بناء متسق لاستخدامه بين الحاويات. استخدم الأمر `generateBuildId` في `next.config.js`:
+
+```jsx filename="next.config.js"
+module.exports = {
+  generateBuildId: async () => {
+    // This could be anything, using the latest git hash
+    return process.env.GIT_HASH
+  },
+}
+```
+
+> **معلومة مفيدة**: عند ضبط [`deploymentId`](/docs/app/api-reference/config/next-config-js/deploymentId)، يستخدم Next.js معرّف بناء ثابتًا ما لم تضبط `generateBuildId` صراحةً. ويُكتشف [تباين الإصدارات (version skew)](/docs/app/guides/self-hosting#version-skew) من معرّف النشر بدلًا من ذلك.

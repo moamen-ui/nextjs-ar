@@ -1,0 +1,287 @@
+---
+title: navigation
+nav_title: navigation
+description: استخدم الدالة navigation لتأجيل عمل وقت التشغيل إلى أن يتنقل المستخدم.
+related:
+  links:
+    - app/guides/optimizing-prefetching
+    - app/guides/keeping-pages-static
+    - app/api-reference/functions/prefetch
+    - app/api-reference/functions/connection
+    - app/api-reference/config/next-config-js/partialPrefetching
+---
+
+يُبقي استدعاء `await navigation()` عملَ وقت التشغيل الذي يليه خارج [App Shell](/docs/app/glossary#app-shell) وخارج الجلب المسبق لكل رابط (per-link prefetching). ويُنفَّذ هذا العمل عندما يتنقل المستخدم، بينما يُصيَّر المحتوى البديل (fallback) لأقرب حدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) في المخرجات المجلوبة مسبقًا.
+
+استخدم `navigation()` للمحتوى القابل لإعادة الاستخدام الذي يكلّف توليده كثيرًا ويجب أن ينتظر حتى التنقل. أما عمليات العرض المسبق (prerendering) الثابتة فتظل تضمّن المحتوى في مخرجاتها، لذا قد يظهر في جلب مسبق ثابت.
+
+## الاستخدام
+
+تتطلب الدالة [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، وترمي خطأً بدونها. وهي مخصصة للمسارات التي تستخدم [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/api-reference/config/next-config-js/partialPrefetching)، الذي يمكنك تفعيله على مستوى التطبيق كله أو مسارًا بمسار عبر [اعتماد الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching).
+
+```ts filename="next.config.ts" highlight={4,5}
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+}
+
+export default nextConfig
+```
+
+عند تفعيل الجلب المسبق الجزئي، يحمّل Next.js المخرجات المصيَّرة على الخادم على مراحل، قبل تنقل العميل وأثناءه. هذه هي [مراحل التنقل](/docs/app/glossary#navigation-stages) للمسار:
+
+1. يحمّل `<Link>` الافتراضي [App Shell](/docs/app/glossary#app-shell)، وهو الجزء من المسار الذي لا يعتمد على عنوان URL.
+2. يمكن لـ [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch) الاختياري أن يحمّل أيضًا المحتوى الذي يعتمد على عنوان URL الخاص بالرابط.
+3. عندما يتبع المستخدم الرابط، يصيّر التنقل بقية المسار.
+
+أثناء التصيير في وقت التشغيل، يُبقي انتظار `navigation()` المحتوى خارج App Shell وخارج الجلب المسبق لكل رابط، فيُصيَّر أثناء التنقل. ويمكن لعمليات العرض المسبق الثابتة أن تضمّن المحتوى مع ذلك. ولتحميله قبل النقر لرابط معيّن، راجع [الجلب المسبق للمحتوى المؤجَّل لتنقل محتمل](#prefetching-deferred-content-for-a-likely-navigation).
+
+بدون الجلب المسبق الجزئي، يظل `navigation()` يؤجّل المحتوى بالنسبة إلى `<Link>` الافتراضي، لكن [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch) يجلب المسار كله، بما فيه المحتوى المؤجَّل، تمامًا مثل التنقل.
+
+لإبقاء المحتوى خارج App Shell مع تضمينه في الجلب المسبق لكل رابط، استخدم [`prefetch()`](/docs/app/api-reference/functions/prefetch).
+
+> **معلومة مفيدة**: يؤجّل `navigation()` شجرة فرعية واحدة. ولاشتراط App Shell ثابت وعمليات جلب مسبق ثابتة لكل رابط عبر المسار بأكمله، استخدم [`ensureStatic = 'prefetch'`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic#prefetch). راجع [إبقاء الصفحات ثابتة](/docs/app/guides/keeping-pages-static) للاطلاع على مثال تطبيقي.
+
+كل ما يقع فوق `navigation()` يمكن تصييره في App Shell أو في الجلب المسبق لكل رابط، بينما ينتظر كل ما تحتها حتى التنقل. ويقتصر التأجيل على المكوّن الذي ينتظرها والشجرة الواقعة تحته: أما الفروع الشقيقة فتحتفظ بسلوكها الحالي. ضعها فوق الشيفرة المراد تأجيلها، وغلّف المكوّن بـ [`<Suspense>`](https://react.dev/reference/react/Suspense):
+
+```tsx filename="app/post/[slug]/page.tsx" highlight={20} switcher
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+import { cacheLife, navigation } from 'next/cache'
+
+export default function Page({ params }: PageProps<'/post/[slug]'>) {
+  return (
+    <>
+      <Suspense fallback={<p>Loading post...</p>}>
+        <PostBody params={params} /> {/* in a per-link prefetch */}
+      </Suspense>
+      <Suspense fallback={<p>Loading comments...</p>}>
+        {/* the fallback is in the prefetch, the comments are not */}
+        <Comments params={params} />
+      </Suspense>
+    </>
+  )
+}
+
+async function Comments({ params }: { params: Promise<{ slug: string }> }) {
+  await navigation() // runtime work below renders on navigation
+  const { slug } = await params
+  const sort = (await cookies()).get('comment-sort')?.value ?? 'newest'
+  const items = await getComments(slug, sort)
+  return <CommentList items={items} />
+}
+
+async function getComments(slug: string, sort: string) {
+  'use cache'
+  cacheLife('hours')
+  return db.comments.list({ slug, sort })
+}
+```
+
+```jsx filename="app/post/[slug]/page.js" highlight={20} switcher
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+import { cacheLife, navigation } from 'next/cache'
+
+export default function Page({ params }) {
+  return (
+    <>
+      <Suspense fallback={<p>Loading post...</p>}>
+        <PostBody params={params} /> {/* in a per-link prefetch */}
+      </Suspense>
+      <Suspense fallback={<p>Loading comments...</p>}>
+        {/* the fallback is in the prefetch, the comments are not */}
+        <Comments params={params} />
+      </Suspense>
+    </>
+  )
+}
+
+async function Comments({ params }) {
+  await navigation() // runtime work below renders on navigation
+  const { slug } = await params
+  const sort = (await cookies()).get('comment-sort')?.value ?? 'newest'
+  const items = await getComments(slug, sort)
+  return <CommentList items={items} />
+}
+
+async function getComments(slug, sort) {
+  'use cache'
+  cacheLife('hours')
+  return db.comments.list({ slug, sort })
+}
+```
+
+تُجلب التعليقات بحسب slug، لذا يتطلب جلبها مسبقًا استخدام الجلب المسبق لكل رابط. وانتظار `navigation()` قبل الوصول إلى تلك البيانات يُبقيها خارج الجلب المسبق، فتُصيَّر عندما يتنقل المستخدم.
+
+يُقرأ كل من slug وملف تعريف الارتباط (cookie) تحت `navigation()` ويُمرَّران وسيطين، لذا يخزّن `getComments` نتائجها مؤقتًا لكل مقالة ولكل ترتيب فرز، لا لكل زائر. ويكون عنوان URL قد أصبح معروفًا عند تصيير المحتوى المؤجَّل، لذا فإن `params` متاح تحت `navigation()`.
+
+ضع التوجيه (directive) على دالة تُستدعى تحتها، كما تفعل `getComments` هنا. ولا يُسمح بانتظار `navigation()` داخل نطاق مخزَّن مؤقتًا، مثل [`use cache`](/docs/app/api-reference/directives/use-cache) أو [`use cache: private`](/docs/app/api-reference/directives/use-cache-private).
+
+## كيف يختلف `navigation()` عن `connection()`
+
+تنتظر الدالة [`connection()`](/docs/app/api-reference/functions/connection) طلبًا حقيقيًا. وتُستبعد الشيفرة التي تليها من العرض المسبق ومن كل جلب مسبق، فلا تظهر أبدًا في المخرجات الثابتة.
+
+أما انتظار `navigation()` فيغيّر فقط وقت تحميل الشيفرة التي تليه. فعمليات العرض المسبق الثابتة تظل تضمّنها، ويمكن لرابط [`prefetch="navigation"`](#prefetching-deferred-content-for-a-likely-navigation) أن يحمّلها قبل النقر.
+
+استخدم `connection()` عندما يجب أن يُنفَّذ العمل من أجل طلب حقيقي. واستخدم `navigation()` عندما يكون العمل قابلًا لإعادة الاستخدام لكن يجب أن ينتظر حتى يتنقل المستخدم.
+
+## متى تستخدمها
+
+استخدم `navigation()` عندما يكون المحتوى الذي تحتها مكلفًا في إنتاجه، ولا ينبغي لـ App Shell ولا للجلب المسبق لكل رابط أن يولّده.
+
+لا تُنفَّذ تلك الشيفرة في App Shell المولَّد وقت التشغيل ولا في الجلب المسبق لكل رابط وقت التشغيل، لذا لا تُرسَل طلباتها إلى المصادر الأعلى (upstream) إلى أن يتنقل المستخدم.
+
+كما أن ترك المحتوى بلا تخزين مؤقت يُبقيه خارج عمليات الجلب المسبق، لكنه يُفقده مدة بقائه في الذاكرة المؤقتة.
+
+مع `navigation()` يمكن تخزين المحتوى مؤقتًا باستخدام [`use cache`](/docs/app/api-reference/directives/use-cache)، وإعطاؤه مدة بقاء، وتأجيله حتى التنقل. امنحه وقت [`stale`](/docs/app/api-reference/functions/cacheLife#stale) قدره خمس دقائق أو أكثر، فيعيد الموجّه من جهة العميل استخدامه بعد أول مرة يتنقل فيها المستخدم إلى المسار. وما دون ذلك، فإن [مدة البقاء القصيرة تُبقيه خارج App Shell](/docs/app/api-reference/functions/cacheLife#prerendering-behavior)، فيجلبه كل تنقل من جديد.
+
+### الإبقاء على الجلب المسبق للمسار ثابتًا
+
+عندما تقع كل قراءات [`cookies()`](/docs/app/api-reference/functions/cookies) و[`headers()`](/docs/app/api-reference/functions/headers) و`params` و`searchParams` تحت `navigation()`، فإن العرض المسبق الذي قد يطلقه الجلب المسبق لا يمكن أن ينتج أكثر من المخرجات الثابتة التي ولّدها البناء بالفعل، فيُلبَّى الجلب المسبق من تلك المخرجات بدلًا من ذلك. وتشكيل المسار بهذه الطريقة تحسين اختياري: إذ يمكن تخزين الاستجابة الثابتة مؤقتًا في CDN، فلا يكلّف الرابط المؤدي إلى المسار أي وقت معالج على الخادم إطلاقًا.
+
+```tsx filename="app/feed/page.tsx" highlight={17}
+import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+import { navigation } from 'next/cache'
+
+export default function Page() {
+  return (
+    <>
+      <FeedHeader /> {/* static, and so is the whole prefetch */}
+      <Suspense fallback={<p>Loading stories...</p>}>
+        <Stories />
+      </Suspense>
+    </>
+  )
+}
+
+async function Stories() {
+  await navigation()
+  const topic = (await cookies()).get('topic')?.value ?? 'all'
+  return <StoryList items={await getStories(topic)} />
+}
+```
+
+### الجلب المسبق للمحتوى المؤجَّل لتنقل محتمل
+
+يُعد App Shell والجلب المسبق لكل رابط نقطة البداية الصحيحة لمعظم الروابط. أما ضبط `prefetch="navigation"` على `<Link>` فهو تحسين خاص بكل رابط لمسار يؤجّل العمل أصلًا باستخدام `navigation()`. استخدمه لرابط يرجَّح أن يتبعه المستخدم، مثل المقالة التالية في سلسلة، لتحميل المحتوى المؤجَّل قبل النقر:
+
+```tsx filename="app/post/[slug]/next-post.tsx" switcher
+import Link from 'next/link'
+
+export function NextPost({ slug }: { slug: string }) {
+  return (
+    <Link href={`/post/${slug}`} prefetch="navigation">
+      Next post
+    </Link>
+  )
+}
+```
+
+```jsx filename="app/post/[slug]/next-post.js" switcher
+import Link from 'next/link'
+
+export function NextPost({ slug }) {
+  return (
+    <Link href={`/post/${slug}`} prefetch="navigation">
+      Next post
+    </Link>
+  )
+}
+```
+
+في صفحة المقالة، يتجاوز الجلب المسبق `navigation()`، لكنه لا يتجاوز البيانات غير المخزَّنة مؤقتًا:
+
+```tsx filename="app/post/[slug]/page.tsx" highlight={7,10} switcher
+import { Suspense } from 'react'
+
+export default function Page({ params }: PageProps<'/post/[slug]'>) {
+  return (
+    <>
+      <Suspense fallback={<p>Loading comments...</p>}>
+        <Comments params={params} /> {/* in the prefetch */}
+      </Suspense>
+      <Suspense fallback={<p>Loading views...</p>}>
+        <ViewCount params={params} /> {/* renders on navigation */}
+      </Suspense>
+    </>
+  )
+}
+
+async function ViewCount({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const views = await getViewCount(slug)
+  return <p>{views} views</p>
+}
+
+async function getViewCount(slug: string) {
+  return db.views.count({ slug }) // uncached, read on every request
+}
+```
+
+```jsx filename="app/post/[slug]/page.js" highlight={7,10} switcher
+import { Suspense } from 'react'
+
+export default function Page({ params }) {
+  return (
+    <>
+      <Suspense fallback={<p>Loading comments...</p>}>
+        <Comments params={params} /> {/* in the prefetch */}
+      </Suspense>
+      <Suspense fallback={<p>Loading views...</p>}>
+        <ViewCount params={params} /> {/* renders on navigation */}
+      </Suspense>
+    </>
+  )
+}
+
+async function ViewCount({ params }) {
+  const { slug } = await params
+  const views = await getViewCount(slug)
+  return <p>{views} views</p>
+}
+
+async function getViewCount(slug) {
+  return db.views.count({ slug }) // uncached, read on every request
+}
+```
+
+تأتي التعليقات من المكوّن `Comments` في [المثال أعلاه](#usage)، الذي ينتظر `navigation()` قبل قراءة بياناته، فتظهر بمجرد أن يتنقل المستخدم. أما عدد المشاهدات فغير مخزَّن مؤقتًا، لذا يظل يُصيَّر عند التنقل.
+
+وعندما يقرأ المحتوى المؤجَّل بيانات الطلب، مثل ملفات تعريف الارتباط أو معامل لم يُعرض مسبقًا، تكون كل عملية من عمليات الجلب المسبق هذه تصييرًا على الخادم لمستخدم واحد ولرابط واحد، فوازن ذلك بمدى تكرار اتباع المستخدمين للرابط.
+
+أما المحتوى المؤجَّل الذي لا يقرأ أي بيانات طلب فهو موجود أصلًا في المخرجات الثابتة للبناء، لذا يحمّله أي رابط دون الحاجة إلى هذا الخيار. ولاشتراط ذلك للمسار كله، اضبط [`ensureStatic = 'navigation'`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic#navigation).
+
+بدون الجلب المسبق الجزئي، يتصرف `prefetch="navigation"` مثل `prefetch={true}`. ولبدء الجلب المسبق نفسه من الشيفرة، استدعِ [`router.prefetch(href, { kind: 'navigation' })`](/docs/app/api-reference/functions/use-router#routerprefetch).
+
+## معلومة مفيدة
+
+- لا أثر للدالة على التحميل الأولي للصفحة.
+- لا تؤدي قراءة `cookies()` أو `headers()` تحت `navigation()` إلى تصيير App Shell أو الجلب المسبق لكل رابط عند كل طلب، لذا يظل من الممكن تقديمهما من المخرجات الثابتة. وتُتجاهل هذه القراءات لأنها ما كانت لتُحَلّ في الجلب المسبق أيضًا.
+- يُظهر الاستدعاء خارج حدّ `<Suspense>` [Instant Insight](/docs/messages/instant-navigation-stage) أثناء التطوير. ولا يتأثر المسار المعروض مسبقًا بالكامل، لكن الملاحظة (insight) تنبّه إلى أن الاستدعاء سيؤجّل المحتوى بلا محتوى بديل (fallback) إذا احتاج المسار لاحقًا إلى التصيير في وقت التشغيل.
+- يرمي الاستدعاء خطأً إذا جرى داخل `use cache` أو `use cache: private` أو [`unstable_cache()`](/docs/app/api-reference/functions/unstable_cache) أو [`after()`](/docs/app/api-reference/functions/after) أو [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) أو مكوّن عميل.
+
+## المرجع
+
+### النوع
+
+```ts
+function navigation(): Promise<void>
+```
+
+### المعاملات
+
+- لا تقبل الدالة أي معاملات.
+
+### القيمة المُرجعة
+
+يُرجع `Promise<void>`. وهذا الوعد (promise) غير مخصص للاستهلاك.
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                          |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| `v16.4.0` | أُضيف `navigation`، ليحل محل الاسم `unstable_navigation` المستخدم في إصدارات Canary السابقة.   |

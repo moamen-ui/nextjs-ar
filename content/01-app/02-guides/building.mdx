@@ -1,0 +1,441 @@
+---
+title: بناء تطبيقك
+description: تعرّف على ما يحدث عند تشغيل next build وكيفية قراءة مخرجات البناء.
+nav_title: البناء
+related:
+  title: الخطوات التالية
+  description: اعرف المزيد عن النشر والتخزين المؤقت وإعداد بناءات الإنتاج.
+  links:
+    - app/getting-started/deploying
+    - app/getting-started/caching
+    - app/guides/incremental-static-regeneration-cache-components
+    - app/guides/ci-build-caching
+---
+
+يصرِّف تشغيل `next build` تطبيقك للإنتاج، و[يعرض مسبقًا (prerendering)](/docs/app/glossary#prerendering) المسارات المؤهلة لذلك، ثم يطبع جدول مسارات يوضح كيف يُقدَّم كل مسار.
+
+## ماذا يفعل `next build`
+
+عند تشغيل `next build`، يمر البناء بالمراحل التالية:
+
+1. **الإعداد.** يحمّل [متغيرات البيئة](/docs/app/guides/environment-variables) (ملفات `.env`)، ويتحقق من صحة [`next.config`](/docs/app/api-reference/config/next-config-js)، وينشئ [معرّف البناء (build ID)](/docs/app/api-reference/config/next-config-js/generateBuildId).
+2. **اكتشاف المسارات.** يفحص المجلدين `app/` و`pages/` بحثًا عن المسارات، ويكتشف ملفات الاصطلاحات في المستوى الجذر مثل [`proxy`](/docs/app/api-reference/file-conventions/proxy) و[`instrumentation`](/docs/app/api-reference/file-conventions/instrumentation). وينشئ تعريفات المسارات بصيغة TypeScript.
+3. **التصريف.** يحزّم شيفرة العميل والخادم وEdge باستخدام [Turbopack](/docs/app/api-reference/turbopack) (أو webpack). ويحوّل TypeScript وJSX، ويزيل الشيفرة غير المستخدمة (tree shaking)، ويحسّن CSS والخطوط.
+4. **التحليل الثابت.** يحدد لكل مسار هل يُعرض مسبقًا أم يُصيَّر عند الطلب. ويجمع مخرجات [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params). ومع Cache Components، يتحقق من وجود [أخطاء تحجب العرض المسبق](/docs/messages/blocking-prerender-dynamic).
+5. **العرض المسبق.** يعرض مسبقًا الصفحات الثابتة وهياكل PPR بصيغة HTML. وينشئ [حمولات RSC](/docs/app/getting-started/server-and-client-components#on-the-server) للتنقل من جهة العميل.
+6. **المخرجات.** يكتب البناء في `.next/`. وعند استخدام [`output: 'standalone'`](/docs/app/guides/self-hosting)، يحزّم الملفات اللازمة وقت التشغيل فقط. وعند استخدام [`output: 'export'`](/docs/app/guides/static-exports)، ينشئ موقعًا ثابتًا كاملًا. ثم يطبع جدول المسارات.
+
+يفحص البناء شيفرة TypeScript ما لم يكن [`typescript.ignoreBuildErrors`](/docs/app/api-reference/config/next-config-js/typescript) مفعّلًا.
+
+يمكنك تشغيل `next build` أثناء تشغيل `next dev`. افتراضيًا، يكتب `next build` في `.next` ويحافظ على مخرجات التطوير وذاكرات التخزين المؤقت في `.next/dev`.
+
+> **معلومة مفيدة**: قد يؤدي حذف `.next` أو نقله إلى مقاطعة خادم التطوير لأن `.next/dev` موجود بداخله. لحذف مجلد مخرجات الإنتاج بالكامل دون التأثير على التطوير، اضبط [`distDir`](/docs/app/api-reference/config/next-config-js/distDir) بشكل منفصل لـ[التطوير والإنتاج](/docs/app/api-reference/config/next-config-js#phase). استخدم مسارين منفصلين، مثل `build-dev` و`build-prod`، بحيث لا يكون أي من المجلدين داخل الآخر.
+
+## قراءة مخرجات البناء
+
+يعتمد أمر البناء على مدير الحزم لديك:
+
+```bash package="pnpm"
+pnpm build
+```
+
+```bash package="npm"
+npm run build
+```
+
+```bash package="yarn"
+yarn build
+```
+
+```bash package="bun"
+bun run build
+```
+
+بعد نجاح البناء، يطبع Next.js جدول مسارات يظهر فيه رمز بجانب كل مسار.
+
+تختلف الرموز بحسب ما إذا كان Cache Components مفعّلًا أم لا.
+
+### بدون Cache Components
+
+بدون Cache Components، تستخدم صفحات App Router ومسارات Pages Router تصنيفات التصيير التالية:
+
+| الرمز | الاسم  | السلوك                                                                            |
+| ------ | ------- | --------------------------------------------------------------------------------- |
+| `○`    | ثابت (Static)  | يعرض Next.js المسار بأكمله مسبقًا بصيغة HTML.                                      |
+| `●`    | SSG     | يعرض Next.js مسبقًا المسارات الصادرة من `generateStaticParams` أو `getStaticProps` بصيغة HTML. |
+| `ƒ`    | ديناميكي (Dynamic) | يصيّر Next.js المسار عند الطلب.                                              |
+
+### مع Cache Components
+
+مع [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، يكون [العرض المسبق الجزئي (Partial Prerendering)](/docs/app/getting-started/caching#static-cached-and-streaming) نموذج التصيير الوحيد لصفحات App Router. وفي هذه الصفحات، تصف الرموز مقدار HTML الذي أنتجه البناء:
+
+| الرمز | الاسم              | السلوك                                                                            |
+| ------ | ----------------- | ----------------------------------------------------------------------------------- |
+| `○`    | ثابت (Static)            | يعرض Next.js المسار بأكمله مسبقًا بصيغة HTML.                                        |
+| `◐`    | عرض مسبق جزئي (Partial Prerender) | يعرض Next.js مسبقًا هيكل HTML ثابتًا ويصيّر المحتوى المتبقي عند الطلب. |
+| `ƒ`    | ديناميكي (Dynamic)           | يصيّر Next.js المسار عند الطلب.                                                |
+
+في صفحة تستخدم Cache Components، يعني الرمز `ƒ` أن البناء قبِل ناتج HTML فارغًا من العرض المسبق. ويصيّر Next.js المسار عند الطلب. ويمكن أن يتضمن المسار الديناميكي أيضًا محتوى بديلًا (fallback) لأسماء المسارات التي لا يُرجعها `generateStaticParams`.
+
+### إدخالات المسارات الأخرى
+
+تستخدم [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) المعتمدة على الطلب (نقاط نهاية API)، والوكيل (Proxy)، أي البرمجية الوسيطة (Middleware)، ومسارات البيانات الوصفية الديناميكية مثل `icon` و`opengraph-image` و`twitter-image` الرمز `ƒ`. تُصيَّر هذه الإدخالات عند الطلب ولا تستخدم PPR.
+
+### التحقق من العرض المسبق
+
+مع Cache Components، يتحقق `next build` من أن كل صفحة في App Router تستطيع إنتاج هيكل ثابت. القيم التي لا تتوفر إلا وقت الطلب، مثل `params` و`cookies()` و`headers()`، تنتج [خطأ بيانات وقت التشغيل](/docs/messages/blocking-prerender-runtime) إذا استُخدمت خارج `<Suspense>`. أما البيانات غير المخزَّنة مؤقتًا فتنتج [خطأ بيانات غير مخزَّنة](/docs/messages/blocking-prerender-dynamic). ويتضمن كل خطأ روابط إلى الحلول المناسبة لمصدر البيانات المعني.
+
+### تصحيح أخطاء العرض المسبق
+
+تقلّص بناءات الإنتاج شيفرة الخادم (minify) وتحذف خرائط المصدر الخاصة بالخادم افتراضيًا. استخدم [`--debug-prerender`](/docs/app/api-reference/cli/next#debugging-prerender-errors) للحصول على تتبّعات مكدّس وإطارات شيفرة أكثر تفصيلًا:
+
+```bash filename="Terminal"
+next build --debug-prerender
+```
+
+يعطّل هذا الخيار تقليص شيفرة الخادم، ويفعّل خرائط المصدر الخاصة بالخادم، ويمنع فشل مسار واحد من إيقاف بقية البناء.
+
+> **تحذير**: لا تنشر البناءات المنتجة باستخدام `--debug-prerender`. تتضمن هذه البناءات خيارات تصحيح الأخطاء وليست محسّنة للإنتاج.
+
+### بناء مسارات محددة
+
+استخدم [`--debug-build-paths`](/docs/app/api-reference/cli/next#building-specific-routes) لتصريف مسارات مختارة وعرضها مسبقًا أثناء تصحيح أخطاء تطبيق كبير. يقبل الخيار مسارات ملفات مفصولة بفواصل ونسبية إلى جذر المشروع، مثل `app/dashboard/page.tsx`، وأنماط glob. أما مسارات URL مثل `/dashboard` فلا تطابق أي ملفات. ضع `!` في بداية النمط لاستبعاده. ويمكنك أيضًا الجمع بينه وبين `--debug-prerender`.
+
+لا تظهر في جدول المسارات إلا المسارات المطابقة. وعند اختيار مسار من App Router، يضمّن Next.js أيضًا المسار المدمج `/_not-found`.
+
+## مثال
+
+> **معلومة مفيدة**: يستخدم المثال التالي [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents) مع [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/api-reference/config/next-config-js/partialPrefetching)، وذلك بضبط `cacheComponents: true` و`partialPrefetching: true` في `next.config.ts`. تختلف رموز المسارات وأخطاء العرض المسبق عندما يكون Cache Components معطّلًا. راجع [تفعيل Cache Components](/docs/app/getting-started/caching#enabling-cache-components) للإعداد.
+
+### العثور على العمل الحاجب
+
+في هذا المثال، لدى تطبيق متجر صفحة منتج تحتوي على مقطع ديناميكي `[id]`:
+
+```txt
+app/
+├── layout.tsx
+├── page.tsx
+└── products/
+    └── [id]/
+        └── page.tsx
+```
+
+تقرأ الصفحة المعامل `id` لجلب المنتج:
+
+```tsx filename="app/products/[id]/page.tsx" switcher
+export default async function Page(props: PageProps<'/products/[id]'>) {
+  const { id } = await props.params
+  const res = await fetch(`https://api.example.com/products/${id}`)
+  const product = await res.json()
+  return <div>{product.name}</div>
+}
+```
+
+```jsx filename="app/products/[id]/page.js" switcher
+export default async function Page({ params }) {
+  const { id } = await params
+  const res = await fetch(`https://api.example.com/products/${id}`)
+  const product = await res.json()
+  return <div>{product.name}</div>
+}
+```
+
+شغّل `next build`. يعرض Next.js مسبقًا أكبر قدر ممكن من كل مسار قبل طباعة مخرجات البناء. وفي هذه الحالة، يفشل البناء:
+
+```bash filename="Terminal"
+Error: Route "/products/[id]": Next.js encountered uncached or runtime data during prerendering.
+
+`fetch(...)`, `cookies()`, `headers()`, `params`, `searchParams`, or `connection()` accessed outside of `<Suspense>` prevents the route from being prerendered, blocking the page load and leading to a slower user experience.
+
+Ways to fix this:
+  - [stream] Provide a placeholder with `<Suspense fallback={...}>` around the data access
+  - [cache] For uncached data (`fetch`, database calls): cache the access with `"use cache"` (does not apply to `connection()`)
+  - [block] Set `export const instant = false` to allow a blocking route
+
+Learn more: https://nextjs.org/docs/messages/blocking-prerender-dynamic
+    at body (<anonymous>)
+    at html (<anonymous>)
+To get a more detailed stack trace and pinpoint the issue, try one of the following:
+  - Start the app in development mode by running `next dev`, then open "/products/[id]" in your browser to investigate the error.
+  - Rerun the production build with `next build --debug-prerender` to generate better stack traces.
+Error occurred prerendering page "/products/[id]".
+```
+
+يوضح الخطأ أن عملًا لا يُنفَّذ إلا وقت الطلب يحجب العرض المسبق، لكن المكدّس يشير فقط إلى `body` و`html`، ولا يحدد سطر المصدر. يؤدي الجمع بين خياري تصحيح الأخطاء إلى تتبّع مكدّس مفصّل لمسار المنتج:
+
+```bash filename="Terminal"
+next build --debug-prerender --debug-build-paths="app/products/[id]/page.tsx"
+```
+
+يشير المكدّس الآن إلى أول وصول محجوب في الصفحة، وهو قراءة `params`:
+
+```bash filename="Terminal"
+Error: Route "/products/[id]": Next.js encountered uncached or runtime data during prerendering.
+  ...
+    at Page (app/products/[id]/page.tsx:2:30)
+  1 | export default async function Page(props: PageProps<'/products/[id]'>) {
+> 2 |   const { id } = await props.params
+    |                              ^
+  3 |   const res = await fetch(`https://api.example.com/products/${id}`)
+  4 |   const product = await res.json()
+```
+
+يحدد المكدّس المفصّل قراءة [`params`](/docs/app/api-reference/file-conventions/page#params-optional) بوصفها أول وصول محجوب.
+
+أثناء التطوير، يعرض `next dev` جميع أخطاء التحقق في طبقة التطوير (dev overlay) وفي الطرفية، مع إطارات مكدّس تشير إلى شيفرتك المصدرية. ويعيد التحقق أثناء تعديلك للشيفرة. راجع [ضمان التنقلات الفورية](/docs/app/guides/instant-navigation) لمعرفة سير العمل أثناء التطوير.
+
+يستخدم هذا الدليل بناءات الإنتاج في بقية الشرح لتتمكن من مقارنة أثر كل تغيير على جدول المسارات.
+
+يقدّم الخطأ ثلاثة خيارات بحسب ما إذا كان العمل المعتمد على وقت الطلب يمكن بثّه، أو تخزينه مؤقتًا، أو يجب أن يحجب المسار. أول هذه الأساليب هو بثّ واجهة بديلة.
+
+### صفحة منتج تُبثّ
+
+اختر الخيار `[stream]` من الخطأ عندما يكون لدى المسار واجهة مفيدة يمكن عرضها أثناء تحميل البيانات المرتبطة بوقت الطلب. يعرض Next.js هذا المحتوى البديل مسبقًا، ثم يستبدله بصفحة المنتج بعد أن تُحلّ `params` وبيانات المنتج. وفي هذا المسار، يوفر ملف [`loading.js`](/docs/app/api-reference/file-conventions/loading) المحتوى البديل:
+
+```tsx filename="app/products/[id]/loading.tsx" switcher
+export default function Loading() {
+  return <div>Loading...</div>
+}
+```
+
+```jsx filename="app/products/[id]/loading.js" switcher
+export default function Loading() {
+  return <div>Loading...</div>
+}
+```
+
+يلفّ `loading.js` الصفحة داخل حدّ `<Suspense>` ويستخدم مكوّن التحميل بوصفه المحتوى البديل (fallback). يعرض Next.js هذا المحتوى البديل مسبقًا ليكون الهيكل الثابت لمسار المنتج. تقرأ الصفحة `params` وتجلب المنتج وقت الطلب، ثم تستبدل المحتوى البديل بالمحتوى المكتمل.
+
+لبثّ أدقّ، أضف حدّ `<Suspense>` صريحًا لا يحيط إلا بالمكوّن الذي يحتاج إلى بيانات وقت الطلب. عندها يمكن أن يبقى جزء أكبر من الصفحة في الهيكل الثابت. راجع [البثّ](/docs/app/guides/streaming).
+
+ابنِ التطبيق:
+
+```bash filename="Terminal"
+next build
+```
+
+ينجح البناء:
+
+```bash filename="Terminal"
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ◐ /products/[id]
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+```
+
+يوضح الرمز `◐` أن المسار يقدّم هيكلًا ثابتًا ويبثّ المحتوى المتبقي.
+
+### صفحات منتجات معروضة مسبقًا
+
+أصبح للمسار الآن محتوى بديل يشمل المقطع كله، مصدره `loading.js`. ولتطبيق العرض المسبق على صفحات المنتجات المعروفة، أبقِ على `loading.js` واستخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) لتوفير معرّفاتها:
+
+```tsx filename="app/products/[id]/page.tsx" switcher
+export async function generateStaticParams() {
+  const res = await fetch('https://api.example.com/products')
+  const products = await res.json()
+  return products.slice(0, 12).map((product) => ({ id: product.id }))
+}
+
+export default async function Page(props: PageProps<'/products/[id]'>) {
+  const { id } = await props.params
+  const res = await fetch(`https://api.example.com/products/${id}`)
+  const product = await res.json()
+  return <div>{product.name}</div>
+}
+```
+
+```jsx filename="app/products/[id]/page.js" switcher
+export async function generateStaticParams() {
+  const res = await fetch('https://api.example.com/products')
+  const products = await res.json()
+  return products.slice(0, 12).map((product) => ({ id: product.id }))
+}
+
+export default async function Page({ params }) {
+  const { id } = await params
+  const res = await fetch(`https://api.example.com/products/${id}`)
+  const product = await res.json()
+  return <div>{product.name}</div>
+}
+```
+
+أعد بناء التطبيق:
+
+```bash filename="Terminal"
+next build
+```
+
+يحاول Next.js الآن عرض صفحة مسبقًا لكل معرّف منتج:
+
+```bash filename="Terminal"
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└   /products/[id]      # Route pattern group
+  ├ ◐ /products/[id]    # Fallback row
+  ├ ◐ /products/1       # Product content streams into the static shell
+  ├ ◐ /products/2
+  └ ◐ [+10 more paths]
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+```
+
+الصف غير المميَّز `/products/[id]` يجمّع مخرجات المسار الواردة تحته. وعندما تزيد المسارات المعروضة مسبقًا عمّا يتسع له الجدول، يطبع Next.js قائمة قصيرة تنتهي بـ `[+N more paths]`. ويبقى كل صف مُزاح بالرمز `◐`. يُعرض المحتوى البديل من `loading.js` مسبقًا، ثم يُحمَّل المنتج وقت الطلب ويُبثّ إلى ذلك الهيكل.
+
+> **معلومة مفيدة**: `generateStaticParams` اختيارية. استخدمها عندما تكون مجموعة من أسماء المسارات معروفة وقت البناء وتستحق العرض المسبق. ومع Cache Components، يجب أن تُرجع معاملًا واحدًا على الأقل. المصفوفة الفارغة تسبب [خطأ في البناء](/docs/messages/empty-generate-static-params).
+
+### بيانات منتج مخزَّنة مؤقتًا
+
+اختر الخيار `[cache]` من الخطأ عندما يمكن إعادة استخدام البحث عن المنتج عبر الطلبات بدلًا من تشغيله لكل زائر. يتيح التخزين المؤقت لـ Next.js تضمين بيانات المنتج في العرض المسبق للمنتجات المعروفة، فينتج HTML كاملًا لتلك المسارات. أضف `use cache` إلى دالة البحث:
+
+```tsx filename="app/products/[id]/page.tsx" switcher
+export async function generateStaticParams() {
+  const res = await fetch('https://api.example.com/products')
+  const products = await res.json()
+  return products.slice(0, 12).map((product) => ({ id: product.id }))
+}
+
+async function getProduct(id: string) {
+  'use cache'
+  const res = await fetch(`https://api.example.com/products/${id}`)
+  return res.json()
+}
+
+export default async function Page(props: PageProps<'/products/[id]'>) {
+  const { id } = await props.params
+  const product = await getProduct(id)
+  return <div>{product.name}</div>
+}
+```
+
+```jsx filename="app/products/[id]/page.js" switcher
+export async function generateStaticParams() {
+  const res = await fetch('https://api.example.com/products')
+  const products = await res.json()
+  return products.slice(0, 12).map((product) => ({ id: product.id }))
+}
+
+async function getProduct(id) {
+  'use cache'
+  const res = await fetch(`https://api.example.com/products/${id}`)
+  return res.json()
+}
+
+export default async function Page({ params }) {
+  const { id } = await params
+  const product = await getProduct(id)
+  return <div>{product.name}</div>
+}
+```
+
+عند إعادة بناء التطبيق، تظهر المعاملات المدرجة بالرمز `○`. فقيمها معروفة وبياناتها مخزَّنة مؤقتًا، لذلك يعرض Next.js كل صفحة مسبقًا بالكامل. ويبقى صف المحتوى البديل `◐`:
+
+```bash filename="Terminal"
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└   /products/[id]      # Route pattern group
+  ├ ◐ /products/[id]    # Fallback row
+  ├ ○ /products/1       # Full HTML prerender
+  ├ ○ /products/2
+  └ ○ [+10 more paths]
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+```
+
+يمثّل المحتوى البديل `/products/[id]` معرّفات المنتجات التي لا يُرجعها `generateStaticParams`. ويبقى `◐` لأن البناء لا يعرف كل معرّفات المنتجات. عند أول زيارة لمنتج غير مدرج، يقدّم [الجلب المسبق الجزئي](/docs/app/api-reference/config/next-config-js/partialPrefetching) المحتوى البديل من `loading.js` فورًا بينما يصيّر Next.js الصفحة لذلك المعرّف ويخزّنها في [ذاكرة ISR المؤقتة](/docs/app/glossary#incremental-static-regeneration-isr). وتتلقى الزيارات اللاحقة الصفحة المكتملة بدلًا من المحتوى البديل. راجع [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components) لمعرفة خطوات الترقية كاملةً.
+
+يمكن أن تعرض المسارات التي تحتوي على دوال أو مكوّنات مخزَّنة مؤقتًا العمودين `Revalidate` و`Expire` أيضًا. يعرض المسار أقصر قيمة `revalidate` و`expire` بين جميع ذاكرات التخزين المؤقت التي يحتويها. وتستخدم ذاكرات التخزين المؤقت [ملف إعداد التخزين المؤقت (profile) `default`](/docs/app/api-reference/functions/cacheLife#preset-cache-profiles) عندما لا يوجد استدعاء صريح لـ [`cacheLife`](/docs/app/api-reference/functions/cacheLife). تنتج صفحة قائمة `/products` تصيّر البيانات المخزَّنة مؤقتًا نفسها المخرجات التالية:
+
+```bash filename="Terminal"
+Route (app)           Revalidate  Expire
+┌ ○ /
+├ ○ /_not-found
+├ ○ /products                15m      1y
+└   /products/[id]
+  ├ ◐ /products/[id]
+  ├ ○ /products/1            15m      1y
+  ├ ○ /products/2            15m      1y
+  └ ○ [+10 more paths]
+```
+
+يعيد [ملف إعداد `use cache`](/docs/app/api-reference/functions/cacheLife#preset-cache-profiles) الافتراضي التحقق بعد 15 دقيقة. ويبلغ [`expireTime`](/docs/app/api-reference/config/next-config-js/expireTime) الافتراضي للمسار سنة واحدة، لذلك يعرض الجدول `15m` و`1y`. يمكنك ضبط كلتا القيمتين في `next.config.ts`.
+
+### صفحة منتج حاجبة
+
+اختر الخيار `[block]` من الخطأ عندما يكون انتظار العمل المرتبط بوقت الطلب هو السلوك الصحيح للمسار. فقد يحتاج المسار إلى النتيجة المكتملة قبل أن يستجيب، أو قد ترغب في تأجيل إعادة هيكلة صعبة أثناء [اعتماد Cache Components تدريجيًا](/docs/app/guides/migrating-to-cache-components#adopting-incrementally).
+
+افترض أن مسار المنتج هذا يجب أن يبقى حاجبًا في الوقت الحالي. أبقِ على `generateStaticParams`، واحذف ملف `loading` وتوجيه `use cache`، ثم اضبط `instant = false`:
+
+```tsx filename="app/products/[id]/page.tsx" switcher
+import { notFound } from 'next/navigation'
+
+export const instant = false
+
+export async function generateStaticParams() {
+  const res = await fetch('https://api.example.com/products')
+  const products = await res.json()
+  return products.slice(0, 12).map((product) => ({ id: product.id }))
+}
+
+export default async function Page(props: PageProps<'/products/[id]'>) {
+  const { id } = await props.params
+  const res = await fetch(`https://api.example.com/products/${id}`)
+  if (!res.ok) {
+    notFound()
+  }
+  const product = await res.json()
+  return <div>{product.name}</div>
+}
+```
+
+```jsx filename="app/products/[id]/page.js" switcher
+import { notFound } from 'next/navigation'
+
+export const instant = false
+
+export async function generateStaticParams() {
+  const res = await fetch('https://api.example.com/products')
+  const products = await res.json()
+  return products.slice(0, 12).map((product) => ({ id: product.id }))
+}
+
+export default async function Page({ params }) {
+  const { id } = await params
+  const res = await fetch(`https://api.example.com/products/${id}`)
+  if (!res.ok) {
+    notFound()
+  }
+  const product = await res.json()
+  return <div>{product.name}</div>
+}
+```
+
+بعد إزالة حدّ `loading`، لا يمكن تصيير أي محتوى بديل بينما تنتظر الصفحة `params` والبحث عن المنتج. وإزالة `use cache` تعني أن البحث يُنفَّذ أيضًا مع كل طلب. وأثناء التنقل من جهة العميل، تبقى الصفحة الحالية ظاهرة حتى تصبح صفحة المنتج أو واجهة غير موجود (not found) جاهزة.
+
+يعطّل [`instant = false`](/docs/app/api-reference/file-conventions/route-segment-config/instant) التحقق من التنقل الفوري لهذا المسار، بما في ذلك فحص الهيكل الثابت غير الفارغ. وهذا يتيح للتنقل أن ينتظر صفحة المنتج أو واجهة غير موجود، بينما يظل بإمكان المسار أن يُعرض مسبقًا.
+
+تعرض مخرجات البناء الآن:
+
+```bash filename="Terminal"
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└   /products/[id]      # Route pattern group
+  ├ ƒ /products/[id]    # Empty fallback for unlisted IDs
+  ├ ƒ /products/1       # Rendered on request with no HTML prerender
+  ├ ƒ /products/2
+  └ ƒ [+10 more paths]
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+```
+
+الصف المُزاح `/products/[id]` هو المحتوى البديل للمعرّفات التي لا يُرجعها `generateStaticParams`. أما الصفوف المُزاحة الأخرى فهي مسارات المنتجات المولَّدة. يحجب البحث عن المنتج المسارات المولَّدة قبل أن تنتج HTML، بينما تحجب `params` المحتوى البديل أولًا. وكل عرض مسبق فارغ ويستخدم `ƒ`. وعندما يلفّ تخطيط مشترك `children` داخل `<Suspense>`، يحافظ Next.js على محتواه البديل بوصفه الهيكل الثابت ويستخدم `◐` بدلًا من ذلك.
+
+لا تزال القيم المتزامنة مثل [`Math.random()`](/docs/messages/blocking-prerender-random) و[`new Date()`](/docs/messages/blocking-prerender-current-time) و[`crypto.randomUUID()`](/docs/messages/blocking-prerender-crypto) تنتج أخطاء في العرض المسبق.

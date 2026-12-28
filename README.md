@@ -1,0 +1,69 @@
+<div dir="rtl">
+
+# Next.js بالعربية
+
+ترجمة عربية **غير رسمية** لتوثيق Next.js المنشور على [nextjs.org/docs](https://nextjs.org/docs).
+
+**الموقع:** https://moamen-ui.github.io/nextjs-ar/
+
+هذا المشروع مستقل، ولا يتبع شركة Vercel ولا فريق Next.js، ولم يعتمده أي منهما.
+
+## عن الترجمة
+
+- تُرجم المحتوى إلى العربية ورُوجع **بأدوات الذكاء الاصطناعي**، فقد تجد فيه أخطاء. عند الشك، ارجع إلى الأصل الإنجليزي؛ رابطه في أعلى كل صفحة.
+- النص الأصلي من إعداد Vercel والمساهمين في Next.js، والترجمة مبنية على الإصدار [`86f777b8`](https://github.com/vercel/next.js/tree/86f777b88d054365ae13fee17b63d419d8f57d8f/docs) من مستودع Next.js.
+- شيفرة موقع nextjs.org غير منشورة، لذلك بُني هذا الموقع من الصفر، ولا يستخدم تصميمه ولا شعاراته.
+- الصور ومقاطع الفيديو لا تُنسخ هنا، بل تُعرض من عناوينها الأصلية.
+- المصطلحات المعتمدة في [TERMS.md](TERMS.md).
+
+## وجدت خطأ؟
+
+افتح [بلاغًا في هذا المستودع](https://github.com/moamen-ui/nextjs-ar/issues)، واذكر رابط الصفحة والجملة، والصياغة التي تقترحها إن وُجدت.
+
+أما أخطاء النص الإنجليزي الأصلي فمكانها [مستودع Next.js](https://github.com/vercel/next.js/issues).
+
+## بناء الموقع
+
+تحتاج إلى Node.js 24.2 أو أحدث وpnpm.
+
+</div>
+
+```bash
+git clone https://github.com/moamen-ui/nextjs-ar.git
+cd nextjs-ar/site
+pnpm install --ignore-scripts
+pnpm build:pages   # writes site/out and checks every link
+pnpm preview       # http://localhost:4173/nextjs-ar/
+```
+
+<div dir="rtl">
+
+- الناتج في المجلد `site/out`، وهو مبني ليعمل من المسار `/nextjs-ar/`، ومعه فهرس البحث الذي تنشئه أداة [Pagefind](https://pagefind.app/).
+- الصفحات المترجمة في المجلد `content`، بالمسارات نفسها في مجلد `docs` من مستودع Next.js.
+- يحفظ الملف `site/upstream.json` ما يحتاجه البناء من الأصل الإنجليزي: عناوين الأقسام، والصفحات التي تعرض محتوى صفحة أخرى. لا تحتاج إلى نسخ مستودع Next.js إلا لتحديث الترجمة إلى إصدار أحدث: انسخه إلى المجلد `upstream`، ثم نفّذ `pnpm upstream`.
+- إذا وُجد المجلد `upstream`، تظهر الصفحة التي لم تُترجم بعد بالإنجليزية. ويجعل الأمر `pnpm build:pages --strict` البناء يفشل عند وجود أي صفحة منها.
+
+## الترخيص
+
+- **التوثيق وترجمته وشيفرة الموقع:** [رخصة MIT](LICENSE). النص الأصلي من Vercel والمساهمين، والتغيير هو ترجمته إلى العربية.
+- **خط ثمانية (Thmanyah Sans):** ملك لـ[ثمانية](https://font.thmanyah.com/) وله ترخيصه الخاص، ونستخدمه هنا بإذن. **لا يشمله ترخيص هذا المستودع**، فلا تأخذ ملفاته من هنا، بل من موقعه الرسمي.
+- اسم Next.js واسم Vercel ملك لشركة Vercel، ويُستخدمان هنا للدلالة على موضوع التوثيق فقط.
+
+من إعداد مشروع [تعريب](https://github.com/moamen-ui/taareeb).
+
+</div>
+
+---
+
+## In English
+
+An **unofficial** Arabic translation of the Next.js documentation ([nextjs.org/docs](https://nextjs.org/docs)), published at https://moamen-ui.github.io/nextjs-ar/. It is not affiliated with or endorsed by Vercel or the Next.js team.
+
+- **Translation:** made and checked with AI tools, from upstream commit [`86f777b8`](https://github.com/vercel/next.js/tree/86f777b88d054365ae13fee17b63d419d8f57d8f/docs).
+- **Site:** written for this project; it does not use the design or the logos of nextjs.org. Images and videos are loaded from their original addresses.
+- **Licence:** the original documentation is by Vercel and contributors, under the MIT licence. The translation and the site code are under the [MIT licence](LICENSE) too.
+- **Typeface:** Thmanyah Sans belongs to [Thmanyah](https://font.thmanyah.com/) and has its own licence. It is used here with permission and is **not** covered by this repository's licence. Do not take the font files from here.
+- **Build:** `pnpm install --ignore-scripts` and `pnpm build:pages` in `site/` (commands above). The Next.js repository is only needed to move to a newer version of the docs: put it in `upstream/` and run `pnpm upstream`.
+- **Mistakes:** please [open an issue](https://github.com/moamen-ui/nextjs-ar/issues).
+
+Made by [Taareeb](https://github.com/moamen-ui/taareeb).

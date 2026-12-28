@@ -1,0 +1,18 @@
+---
+title: httpAgentOptions
+description: يستخدم Next.js ميزة HTTP Keep-Alive تلقائيًا بشكل افتراضي. اعرف هنا كيف تعطّل HTTP Keep-Alive.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+في إصدارات Node.js السابقة للإصدار 18، يوفّر Next.js تلقائيًا polyfill للدالة `fetch()` باستخدام [undici](/docs/architecture/supported-browsers#polyfills) ويفعّل [HTTP Keep-Alive](https://developer.mozilla.org/docs/Web/HTTP/Headers/Keep-Alive) افتراضيًا.
+
+لتعطيل HTTP Keep-Alive لجميع استدعاءات `fetch()` على جهة الخادم، افتح `next.config.js` وأضف الإعداد `httpAgentOptions`:
+
+```js filename="next.config.js"
+module.exports = {
+  httpAgentOptions: {
+    keepAlive: false,
+  },
+}
+```

@@ -1,0 +1,46 @@
+---
+title: كيفية الترقية إلى الإصدار 14
+nav_title: الإصدار 14
+description: رقِّ تطبيق Next.js الخاص بك من الإصدار 13 إلى 14.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+## الترقية من 13 إلى 14
+
+للتحديث إلى الإصدار 14 من Next.js، شغّل الأمر التالي باستخدام مدير الحزم الذي تفضّله:
+
+```bash filename="Terminal"
+npm i next@next-14 react@18 react-dom@18 && npm i eslint-config-next@next-14 -D
+```
+
+```bash filename="Terminal"
+yarn add next@next-14 react@18 react-dom@18 && yarn add eslint-config-next@next-14 -D
+```
+
+```bash filename="Terminal"
+pnpm i next@next-14 react@18 react-dom@18 && pnpm i eslint-config-next@next-14 -D
+```
+
+```bash filename="Terminal"
+bun add next@next-14 react@18 react-dom@18 && bun add eslint-config-next@next-14 -D
+```
+
+> **معلومة مفيدة**: إذا كنت تستخدم TypeScript، فتأكد من ترقية `@types/react` و`@types/react-dom` إلى أحدث إصداراتهما أيضًا.
+
+### ملخص الإصدار 14
+
+- رُفع الحد الأدنى لإصدار Node.js من 16.14 إلى 18.17، لأن الإصدار 16.x وصل إلى نهاية عمره.
+- أُزيل الأمر `next export` لصالح الإعداد `output: 'export'`. يرجى الاطلاع على [التوثيق](https://nextjs.org/docs/app/guides/static-exports) لمزيد من المعلومات.
+- أُعيدت تسمية الاستيراد `next/server` الخاص بـ `ImageResponse` إلى `next/og`. تتوفر [أداة تعديل الشيفرة (codemod)](/docs/app/guides/upgrading/codemods#next-og-import) لإعادة تسمية الاستيرادات بأمان وبشكل تلقائي.
+- أُزيلت الحزمة `@next/font` بالكامل لصالح `next/font` المدمج. تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#built-in-next-font) لإعادة تسمية الاستيرادات بأمان وبشكل تلقائي.
+- أُزيل هدف WASM الخاص بـ `next-swc`.
+
+## راجع قائمة التحقق من الترحيل
+
+- [ ] يستخدم التطبيق Node.js 18.17 أو أحدث، مع تبعيات وأنواع متوافقة مع React 18.
+- [ ] تستخدم عمليات التصدير الثابت `output: 'export'` و`next build` بدلًا من `next export`.
+- [ ] تستخدم استيرادات `ImageResponse` المسار `next/og` بدلًا من `next/server`.
+- [ ] تستخدم استيرادات الخطوط `next/font` بدلًا من `@next/font`.
+- [ ] لا يعتمد التطبيق على هدف WASM المُزال الخاص بـ `next-swc`.
+- [ ] تنجح الفحوصات المدعومة في التطبيق ويعمل سلوك وقت التشغيل المتأثر كما ينبغي.

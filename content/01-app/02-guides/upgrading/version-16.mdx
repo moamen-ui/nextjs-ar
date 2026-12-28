@@ -1,0 +1,1347 @@
+---
+title: كيفية الترقية إلى الإصدار 16
+nav_title: الإصدار 16
+description: رقِّ تطبيق Next.js الخاص بك من الإصدار 15 إلى 16.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+## استخدم وكيل برمجة (موصى به)
+
+شغّل أحدث أداة سطر أوامر للترقية من مجلد تطبيقك:
+
+```bash filename="Terminal"
+npx next@canary upgrade --agent=latest
+```
+
+تجهّز أداة سطر الأوامر أدلة الترحيل إلى Next.js 16 وأمر أداة تعديل الشيفرة (codemod) للوكيل، ثم تطلب منه تطبيق التغييرات والتحقق من التطبيق. راجع [الترقية باستخدام وكيل برمجة](/docs/app/guides/upgrading/agent-upgrade) للتفاصيل.
+
+## أو الترقية يدويًا
+
+تتبع الترقية اليدوية بضع خطوات، بالترتيب:
+
+1. [أعدّ توثيق وكلاء الذكاء الاصطناعي](#set-up-ai-agent-docs) إذا كنت تستخدم وكيل برمجة الآن، أو إذا أردت أن يستند عمل الوكلاء مستقبلًا إلى توثيق مطابق للإصدار.
+2. [شغّل أداة codemod الخاصة بالترقية](#using-the-codemod).
+3. إذا كنت تفضّل عدم تشغيل أداة codemod، فـ[ثبّت الحزم يدويًا](#install-packages-manually).
+4. تابع التغييرات الكاسرة للتوافق أدناه، وشغّل الفحوصات ذات الصلة، وأصلح أي مشكلات متبقية.
+
+## إعداد توثيق وكلاء الذكاء الاصطناعي
+
+قبل الترقية، وجّه الملف `AGENTS.md` إلى توثيق Next.js المطابق للإصدار، ليتمكن وكيل البرمجة من مساعدتك في الخطوات المتبقية:
+
+```bash filename="Terminal"
+npx @next/codemod@canary agents-md
+```
+
+بعد الترقية، تحقق من أن `AGENTS.md` يشير إلى التوثيق المضمّن مع الإصدار المثبّت في `node_modules/next/dist/docs/`. يبقي تشغيل `next dev` هذه الكتلة محدّثة. وإذا نزّل الإعداد توثيقًا إلى `.next-docs/`، فأزل ذلك المجلد عندما لا يشير إليه شيء. راجع [التوثيق المطابق للإصدار](/docs/app/guides/ai-agents#version-matched-documentation) لمعرفة الكتلة المُدارة وتفاصيل الإعداد.
+
+## استخدام أداة codemod
+
+للتحديث إلى الإصدار 16 من Next.js، يمكنك استخدام [أداة codemod](/docs/app/guides/upgrading/codemods#160) المسماة `upgrade`:
+
+```bash package="pnpm"
+pnpm dlx @next/codemod@canary upgrade latest
+```
+
+```bash package="npm"
+npx @next/codemod@canary upgrade latest
+```
+
+```bash package="yarn"
+yarn dlx @next/codemod@canary upgrade latest
+```
+
+```bash package="bun"
+bunx @next/codemod@canary upgrade latest
+```
+
+تستطيع [أداة codemod](/docs/app/guides/upgrading/codemods#160) ما يلي:
+
+- تحديث `next.config.js` لاستخدام إعدادات `turbopack` الجديدة
+- الترحيل من `next lint` إلى ESLint CLI
+- الترحيل من اصطلاح `middleware` المهمل إلى `proxy`
+- إزالة البادئة `unstable_` من الواجهات البرمجية التي أصبحت مستقرة
+- إزالة إعداد مقطع المسار `experimental_ppr` من الصفحات والتخطيطات (layouts)
+
+لا تشغّل أداة codemod `upgrade` كل أدوات الترحيل. فإذا كان تطبيقك لا يزال يستخدم الوصول المتزامن إلى `params` أو `searchParams` أو `cookies()` أو `headers()` أو `draftMode()` من فترة التوافق في Next.js 15، فشغّل أيضًا أداة codemod الخاصة بواجهات الطلب غير المتزامنة (async Request APIs):
+
+```bash filename="Terminal"
+npx @next/codemod@canary next-async-request-api .
+```
+
+## تثبيت الحزم يدويًا
+
+إذا كنت تفضّل القيام بذلك يدويًا، فثبّت أحدث إصدارات Next.js وReact:
+
+```bash package="pnpm"
+pnpm add next@latest react@latest react-dom@latest
+```
+
+```bash package="npm"
+npm install next@latest react@latest react-dom@latest
+```
+
+```bash package="yarn"
+yarn add next@latest react@latest react-dom@latest
+```
+
+```bash package="bun"
+bun add next@latest react@latest react-dom@latest
+```
+
+إذا كنت تستخدم TypeScript، فتأكد من ترقية `@types/react` و`@types/react-dom` إلى أحدث إصداراتهما أيضًا.
+
+## بيئة تشغيل Node.js ودعم المتصفحات
+
+| المتطلب   | التغيير / التفاصيل                                                   |
+| ------------- | ------------------------------------------------------------------ |
+| Node.js 20.9+ | الحد الأدنى للإصدار الآن `20.9.0` (LTS)؛ لم يعد Node.js 18 مدعومًا |
+| TypeScript 5+ | الحد الأدنى للإصدار الآن `5.1.0`                                        |
+| المتصفحات      | Chrome 111+ وEdge 111+ وFirefox 111+ وSafari 16.4+                 |
+
+## Turbopack افتراضيًا
+
+بدءًا من **Next.js 16**، أصبح Turbopack مستقرًا ويُستخدم افتراضيًا مع `next dev` و`next build`
+
+كان عليك سابقًا تفعيل Turbopack باستخدام `--turbopack` أو `--turbo`.
+
+```json filename="package.json"
+{
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build --turbopack",
+    "start": "next start"
+  }
+}
+```
+
+لم يعد ذلك ضروريًا. يمكنك تحديث سكربتات `package.json` لديك:
+
+```json filename="package.json"
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  }
+}
+```
+
+إذا كان مشروعك يحتوي على إعدادات [`webpack` مخصصة](/docs/app/api-reference/config/next-config-js/webpack) وشغّلت `next build` (الذي يستخدم Turbopack افتراضيًا الآن)، فإن البناء **سيفشل** لمنع مشكلات سوء الإعداد.
+
+لديك عدة طرق للتعامل مع ذلك:
+
+- **استخدم Turbopack على أي حال:** شغّل `next build --turbopack` للبناء باستخدام Turbopack وتجاهل إعدادات `webpack` لديك.
+- **انتقل إلى Turbopack بالكامل:** رحّل إعدادات `webpack` لديك إلى خيارات متوافقة مع Turbopack.
+- **واصل استخدام Webpack:** استخدم الراية (flag) `--webpack` لإيقاف استخدام Turbopack والبناء باستخدام Webpack.
+
+> **معلومة مفيدة**: إذا ظهرت لك عمليات بناء فاشلة لأنه عُثر على إعدادات `webpack` مع أنك لم تعرّف أيًّا منها بنفسك، فالأرجح أن إضافة (plugin) تضيف الخيار `webpack`
+
+### إيقاف استخدام Turbopack
+
+إذا كنت بحاجة إلى مواصلة استخدام Webpack، فيمكنك إيقاف Turbopack باستخدام الراية `--webpack`. على سبيل المثال، لاستخدام Turbopack في التطوير وWebpack في عمليات البناء للإنتاج:
+
+```json filename="package.json"
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start"
+  }
+}
+```
+
+ننصح باستخدام Turbopack في التطوير والإنتاج. اترك تعليقًا في هذا [النقاش](https://github.com/vercel/next.js/discussions/77721) إذا لم تتمكن من الانتقال إلى Turbopack.
+
+### موضع إعدادات Turbopack
+
+خرجت إعدادات `experimental.turbopack` من المرحلة التجريبية.
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+// Next.js 15 - experimental.turbopack
+const nextConfig: NextConfig = {
+  experimental: {
+    turbopack: {
+      // options
+    },
+  },
+}
+
+export default nextConfig
+```
+
+يمكنك استخدامها كخيار `turbopack` في المستوى الأعلى:
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+// Next.js 16 - turbopack at the top level of nextConfig
+const nextConfig: NextConfig = {
+  turbopack: {
+    // options
+  },
+}
+
+export default nextConfig
+```
+
+احرص على مراجعة [خيارات](/docs/app/api-reference/config/next-config-js/turbopack) إعدادات `Turbopack`. يقدّم **Next.js 16** تحسينات وخيارات جديدة متنوعة، مثل:
+
+- [شروط محمّلات webpack المتقدمة](/docs/app/api-reference/config/next-config-js/turbopack#advanced-webpack-loader-conditions)
+- [debugIds](/docs/app/api-reference/config/next-config-js/turbopack#debug-ids)
+
+### البديل عبر الاسم المستعار (Resolve alias fallback)
+
+في بعض المشاريع، قد تستورد الشيفرة من جهة العميل ملفات تحتوي على وحدات Node.js الأصلية. وهذا يسبب أخطاء من نوع `Module not found: Can't resolve 'fs'`.
+
+عندما يحدث ذلك، ينبغي أن تعيد هيكلة شيفرتك بحيث لا تشير حزم العميل إلى وحدات Node.js الأصلية هذه.
+
+ومع ذلك، قد لا يكون هذا ممكنًا في بعض الحالات. في Webpack كان الخيار `resolve.fallback` يُستخدم عادةً لـ**إسكات** الخطأ. ويوفّر Turbopack خيارًا مشابهًا هو `turbopack.resolveAlias`. وفي هذه الحالة، أخبر Turbopack بتحميل وحدة فارغة عند طلب `fs` للمتصفح.
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  turbopack: {
+    resolveAlias: {
+      fs: {
+        browser: './empty.ts', // We recommend to fix code imports before using this method
+      },
+    },
+  },
+}
+
+export default nextConfig
+```
+
+الأفضل أن تعيد هيكلة وحداتك بحيث لا تستورد شيفرة العميل أبدًا من وحدات تستخدم وحدات Node.js الأصلية.
+
+### استيرادات Sass من node_modules
+
+يدعم Turbopack بالكامل استيراد ملفات Sass من `node_modules`. لاحظ أنه بينما كان Webpack يسمح ببادئة التلدة (`~`) القديمة، فإن Turbopack لا يدعم هذه الصياغة.
+
+في Webpack:
+
+```scss filename="styles/globals.scss"
+@import '~bootstrap/dist/css/bootstrap.min.css';
+```
+
+في Turbopack:
+
+```scss filename="styles/globals.scss"
+@import 'bootstrap/dist/css/bootstrap.min.css';
+```
+
+إذا تعذّر تغيير الاستيرادات، فيمكنك استخدام `turbopack.resolveAlias`. على سبيل المثال:
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  turbopack: {
+    resolveAlias: {
+      '~*': '*',
+    },
+  },
+}
+
+export default nextConfig
+```
+
+### التخزين المؤقت في نظام الملفات في Turbopack
+
+يخزّن Turbopack نواتج المصرِّف (compiler) على القرص بين مرات التشغيل، لتصريف أسرع بكثير عبر عمليات إعادة التشغيل. التخزين المؤقت في نظام الملفات مفعّل افتراضيًا لكل من `next dev` و`next build`، من خلال `experimental.turbopackFileSystemCacheForDev` و`experimental.turbopackFileSystemCacheForBuild`. راجع [التخزين المؤقت في نظام الملفات في Turbopack](/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache) لضبط أيٍّ منهما أو تعطيله.
+
+<AppOnly>
+
+## واجهات الطلب غير المتزامنة (Async Request APIs) (تغيير كاسر للتوافق)
+
+قدّم الإصدار 15 [واجهات الطلب غير المتزامنة (Async Request APIs)](https://nextjs.org/docs/app/guides/upgrading/version-15#async-request-apis-breaking-change) كتغيير كاسر للتوافق، مع توافق متزامن **مؤقت**.
+
+بدءًا من **Next.js 16**، أُزيل الوصول المتزامن بالكامل. ولا يمكن الوصول إلى هذه الواجهات إلا بشكل غير متزامن.
+
+- [`cookies`](/docs/app/api-reference/functions/cookies)
+- [`headers`](/docs/app/api-reference/functions/headers)
+- [`draftMode`](/docs/app/api-reference/functions/draft-mode)
+- `params` في [`layout.js`](/docs/app/api-reference/file-conventions/layout) و[`page.js`](/docs/app/api-reference/file-conventions/page) و[`route.js`](/docs/app/api-reference/file-conventions/route) و[`default.js`](/docs/app/api-reference/file-conventions/default) و[`opengraph-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image#opengraph-image) و[`twitter-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image#twitter-image) و[`icon`](/docs/app/api-reference/file-conventions/metadata/app-icons#icon) و[`apple-icon`](/docs/app/api-reference/file-conventions/metadata/app-icons#apple-icon).
+- `searchParams` في [`page.js`](/docs/app/api-reference/file-conventions/page)
+
+استخدم [أداة codemod](/docs/app/guides/upgrading/codemods#migrate-to-async-dynamic-apis) للترحيل إلى واجهات وقت الطلب غير المتزامنة.
+
+### ترحيل الأنواع لواجهات وقت الطلب غير المتزامنة
+
+للمساعدة في الترحيل إلى `params` و`searchParams` غير المتزامنين، يمكنك تشغيل [`npx next typegen`](/docs/app/api-reference/cli/next#next-typegen-options) لتوليد الأنواع المساعدة التالية تلقائيًا، وهي متاحة عالميًا:
+
+- [`PageProps`](/docs/app/api-reference/file-conventions/page#page-props-helper)
+- [`LayoutProps`](/docs/app/api-reference/file-conventions/layout#layout-props-helper)
+- [`RouteContext`](/docs/app/api-reference/file-conventions/route#route-context-helper)
+
+> **معلومة مفيدة**: قُدّم `typegen` في Next.js 15.5
+
+يبسّط هذا الترحيل الآمن من ناحية الأنواع إلى نمط الواجهات غير المتزامنة الجديد، ويتيح لك تحديث مكوّناتك مع أمان كامل في الأنواع، على سبيل المثال:
+
+```tsx filename="/app/blog/[slug]/page.tsx"
+export default async function Page(props: PageProps<'/blog/[slug]'>) {
+  const { slug } = await props.params
+  const query = await props.searchParams
+  return <h1>Blog Post: {slug}</h1>
+}
+```
+
+يمنحك هذا النهج وصولًا آمنًا تمامًا من ناحية الأنواع إلى `props.params`، بما في ذلك `slug`، وإلى `searchParams`، مباشرةً داخل صفحتك.
+
+## معاملات غير متزامنة لـ icon وصورة open-graph (تغيير كاسر للتوافق)
+
+> أصبحت الخصائص (props) الممرَّرة إلى دوال توليد الصور في `opengraph-image` و`twitter-image` و`icon` و`apple-icon` وعودًا (promises) الآن.
+
+في الإصدارات السابقة، كان كل من `Image` (دالة توليد الصورة) و`generateImageMetadata` يتلقى كائن `params`. وكان `id` الذي يُرجعه `generateImageMetadata` يُمرَّر كسلسلة نصية إلى دالة توليد الصورة.
+
+```js filename="app/shop/[slug]/opengraph-image.js"
+// Next.js 15 - synchronous params access
+export function generateImageMetadata({ params }) {
+  const { slug } = params
+  return [{ id: '1' }, { id: '2' }]
+}
+
+// Next.js 15 - synchronous params and id access
+export default function Image({ params, id }) {
+  const slug = params.slug
+  const imageId = id // string
+  // ...
+}
+```
+
+بدءًا من **Next.js 16**، ولمواءمة ذلك مع تغيير [واجهات الطلب غير المتزامنة (Async Request APIs)](#async-request-apis-breaking-change)، تتلقى دالة توليد الصورة الآن `params` و`id` على شكل وعود (promises). وتواصل الدالة `generateImageMetadata` تلقي `params` المتزامن.
+
+```js filename="app/shop/[slug]/opengraph-image.js"
+export async function generateImageMetadata({ params }) {
+  const { slug } = params
+  return [{ id: '1' }, { id: '2' }]
+}
+
+// Next.js 16 - asynchronous params and id access
+export default async function Image({ params, id }) {
+  const { slug } = await params // params now async
+  const imageId = await id // id is now Promise<string> when using generateImageMetadata
+  // ...
+}
+```
+
+## معامل `id` غير المتزامن لـ `sitemap` (تغيير كاسر للتوافق)
+
+كانت قيم `id` التي يُرجعها [`generateSitemaps`](/docs/app/api-reference/functions/generate-sitemaps) تُمرَّر سابقًا مباشرةً إلى دالة توليد `sitemap`.
+
+```js filename="app/product/sitemap.js"
+export async function generateSitemaps() {
+  return [{ id: 0 }, { id: 1 }, { id: 2 }, { id: 3 }]
+}
+
+// Next.js 15 - synchronous id access
+export default async function sitemap({ id }) {
+  const start = id * 50000 // id is a number
+  // ...
+}
+```
+
+بدءًا من **Next.js 16**، تتلقى دالة توليد `sitemap` الآن `id` على شكل وعد (promise).
+
+```js filename="app/product/sitemap.js"
+export async function generateSitemaps() {
+  return [{ id: 0 }, { id: 1 }, { id: 2 }, { id: 3 }]
+}
+
+// Next.js 16 - asynchronous id access
+export default async function sitemap({ id }) {
+  const resolvedId = await id // id is now Promise<string>
+  const start = Number(resolvedId) * 50000
+  // ...
+}
+```
+
+## React 19.2
+
+يستخدم App Router في **Next.js 16** أحدث [إصدار Canary](https://react.dev/blog/2023/05/03/react-canaries) من React، الذي يتضمن ميزات React 19.2 المُطلقة حديثًا وميزات أخرى تصبح مستقرة تدريجيًا. ومن أبرزها:
+
+- **[View Transitions](https://react.dev/reference/react/ViewTransition)**: تحريك العناصر التي تتغير داخل انتقال (Transition) أو تنقّل
+- **[`useEffectEvent`](https://react.dev/reference/react/useEffectEvent)**: استخراج المنطق غير التفاعلي من التأثيرات (Effects) إلى دوال أحداث تأثير (Effect Event) قابلة لإعادة الاستخدام
+- **[Activity](https://react.dev/reference/react/Activity)**: تصيير "النشاط في الخلفية" بإخفاء الواجهة باستخدام `display: none` مع الحفاظ على الحالة وتنظيف التأثيرات (Effects)
+
+اعرف المزيد في [إعلان React 19.2](https://react.dev/blog/2025/10/01/react-19-2).
+
+</AppOnly>
+
+## دعم React Compiler
+
+أصبح الدعم المدمج لـ React Compiler مستقرًا في **Next.js 16** بعد إطلاق الإصدار 1.0 من React Compiler. يحفظ React Compiler نتائج المكوّنات تلقائيًا (memoization)، فيقلل إعادة التصيير غير الضرورية دون أي تغييرات يدوية في الشيفرة.
+
+رُقّي خيار الإعداد `reactCompiler` من `experimental` إلى خيار مستقر. وهو غير مفعّل افتراضيًا لأننا ما زلنا نجمع بيانات أداء البناء عبر أنواع مختلفة من التطبيقات.
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  reactCompiler: true,
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactCompiler: true,
+}
+
+module.exports = nextConfig
+```
+
+ثبّت أحدث إصدار من إضافة React Compiler:
+
+```bash package="pnpm"
+pnpm add -D babel-plugin-react-compiler
+```
+
+```bash package="npm"
+npm install -D babel-plugin-react-compiler
+```
+
+```bash package="yarn"
+yarn add -D babel-plugin-react-compiler
+```
+
+```bash package="bun"
+bun add -D babel-plugin-react-compiler
+```
+
+> **معلومة مفيدة**: توقّع أن تكون أوقات التصريف أثناء التطوير وعمليات البناء أطول عند تفعيل هذا الخيار، لأن React Compiler يعتمد على Babel.
+
+<AppOnly>
+
+## واجهات التخزين المؤقت (Caching APIs)
+
+### revalidateTag
+
+يتطلب [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) الآن وسيطًا ثانيًا يحدد ملف إعداد التخزين المؤقت (profile) الخاص بـ [`cacheLife`](/docs/app/api-reference/functions/cacheLife#reference). الصيغة ذات الوسيط الواحد مهملة وستنتج خطأ في TypeScript.
+
+```ts
+// Before
+revalidateTag('posts')
+
+// After
+revalidateTag('posts', 'max')
+```
+
+إذا كنت تحتاج إلى انتهاء صلاحية فوري بدلًا من stale-while-revalidate، فاستخدم [`updateTag`](/docs/app/api-reference/functions/updateTag) في إجراءات الخادم (Server Actions) بدلًا من ذلك. وهذا يحافظ أيضًا على [تحديث العميل](/docs/app/api-reference/functions/updateTag#client-cache-behavior).
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { revalidateTag } from 'next/cache'
+
+export async function updateArticle(articleId: string) {
+  // Mark article data as stale - article readers see stale data while it revalidates
+  revalidateTag(`article-${articleId}`, 'max')
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { revalidateTag } from 'next/cache'
+
+export async function updateArticle(articleId) {
+  // Mark article data as stale - article readers see stale data while it revalidates
+  revalidateTag(`article-${articleId}`, 'max')
+}
+```
+
+استخدم `revalidateTag` للمحتوى الذي يكون فيه تأخر بسيط في التحديثات مقبولًا، مثل مقالات المدونة أو كتالوجات المنتجات أو التوثيق. يتلقى المستخدمون محتوى قديمًا (stale) بينما تُحمَّل البيانات الحديثة في الخلفية.
+
+### updateTag
+
+[`updateTag`](/docs/app/api-reference/functions/updateTag) واجهة جديدة خاصة بـ[إجراءات الخادم (Server Actions)](/docs/app/getting-started/mutating-data#what-are-server-functions) فقط، توفّر دلالات **قراءة ما كتبته (read-your-writes)**، حيث يُجري المستخدم تغييرًا فتعرض الواجهة التغيير فورًا بدلًا من بيانات قديمة.
+
+وهي تفعل ذلك بإنهاء صلاحية البيانات وتحديثها فورًا ضمن الطلب نفسه.
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { updateTag } from 'next/cache'
+
+export async function updateUserProfile(userId: string, profile: Profile) {
+  await db.users.update(userId, profile)
+
+  // Expire cache and refresh immediately - user sees their changes right away
+  updateTag(`user-${userId}`)
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { updateTag } from 'next/cache'
+
+export async function updateUserProfile(userId, profile) {
+  await db.users.update(userId, profile)
+
+  // Expire cache and refresh immediately - user sees their changes right away
+  updateTag(`user-${userId}`)
+}
+```
+
+يضمن هذا أن تعكس الميزات التفاعلية التغييرات فورًا. وهذا مثالي للنماذج وإعدادات المستخدم وأي سير عمل يتوقع فيه المستخدمون رؤية تحديثاتهم على الفور.
+
+اعرف المزيد عن متى تستخدم `updateTag` أو `revalidateTag` [هنا](/docs/app/api-reference/functions/updateTag#when-to-use-updatetag).
+
+### refresh
+
+يتيح لك [`refresh`](/docs/app/api-reference/functions/refresh) تحديث الموجّه (router) في العميل من داخل إجراء خادم (Server Action).
+
+```ts filename="app/actions.ts" switcher
+'use server'
+
+import { refresh } from 'next/cache'
+
+export async function markNotificationAsRead(notificationId: string) {
+  // Update the notification in the database
+  await db.notifications.markAsRead(notificationId)
+
+  // Refresh the notification count displayed in the header
+  refresh()
+}
+```
+
+```js filename="app/actions.js" switcher
+'use server'
+
+import { refresh } from 'next/cache'
+
+export async function markNotificationAsRead(notificationId) {
+  // Update the notification in the database
+  await db.notifications.markAsRead(notificationId)
+
+  // Refresh the notification count displayed in the header
+  refresh()
+}
+```
+
+استخدمها عندما تحتاج إلى تحديث الموجّه في العميل بعد تنفيذ إجراء.
+
+### cacheLife وcacheTag
+
+أصبحت [`cacheLife`](/docs/app/api-reference/functions/cacheLife) و[`cacheTag`](/docs/app/api-reference/functions/cacheTag) مستقرتين الآن. ولم تعد البادئة `unstable_` مطلوبة.
+
+في أي مكان كانت لديك فيه استيرادات بأسماء مستعارة مثل:
+
+```ts
+import {
+  unstable_cacheLife as cacheLife,
+  unstable_cacheTag as cacheTag,
+} from 'next/cache'
+```
+
+يمكنك تحديث استيراداتك إلى:
+
+```ts
+import { cacheLife, cacheTag } from 'next/cache'
+```
+
+## توجيه وتنقل محسّنان
+
+يتضمن **Next.js 16** إعادة بناء شاملة لنظام التوجيه والتنقل، مما يجعل الانتقال بين الصفحات أخف وأسرع. وهذا يحسّن الطريقة التي يجلب بها Next.js بيانات التنقل مسبقًا (prefetch) ويخزّنها مؤقتًا:
+
+- **إزالة تكرار التخطيطات (Layout deduplication)**: عند الجلب المسبق لعدة عناوين URL تشترك في تخطيط واحد، يُنزَّل التخطيط مرة واحدة.
+- **الجلب المسبق التدريجي (Incremental prefetching)**: يجلب Next.js مسبقًا الأجزاء غير الموجودة في ذاكرة التخزين المؤقت فقط، بدلًا من الصفحات كاملة.
+
+لا تتطلب هذه التغييرات **أي تعديلات على الشيفرة**، وهي مصممة لتحسين الأداء في جميع التطبيقات.
+
+ومع ذلك، قد ترى طلبات جلب مسبق فردية أكثر بأحجام نقل إجمالية أقل بكثير. ونعتقد أن هذه هي المقايضة الصحيحة لجميع التطبيقات تقريبًا.
+
+إذا تسبب ازدياد عدد الطلبات في مشكلات، فيرجى إبلاغنا بذلك بإنشاء [مشكلة (issue)](https://github.com/vercel/next.js/issues) أو [نقاش (discussion)](https://github.com/vercel/next.js/discussions).
+
+## العرض المسبق الجزئي (Partial Prerendering - PPR)
+
+يزيل **Next.js 16** الراية التجريبية **Partial Prerendering (PPR)** وخيارات إعدادها، بما في ذلك `experimental_ppr` على مستوى مقطع المسار.
+
+بدءًا من **Next.js 16**، يمكنك تفعيل PPR باستخدام إعداد [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents).
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  cacheComponents: true,
+}
+
+module.exports = nextConfig
+```
+
+يعمل PPR في **Next.js 16** بشكل مختلف عن إصدارات **Next.js 15** Canary. إذا كنت تستخدم PPR اليوم، فابقَ على إصدار Next.js 15 Canary الذي تستخدمه حاليًا. راجع [الترحيل إلى Cache Components](/docs/app/guides/migrating-to-cache-components) لأنماط الترحيل.
+
+```js filename="next.config.js"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // If you are using PPR today
+  // stay in the current Next.js 15 canary
+  experimental: {
+    ppr: true,
+  },
+}
+
+module.exports = nextConfig
+```
+
+</AppOnly>
+
+## من `middleware` إلى `proxy`
+
+اسم الملف `middleware` مهمل، وقد أُعيدت تسميته إلى `proxy` لتوضيح التركيز على حدود الشبكة والتوجيه.
+
+بيئة تشغيل `edge` **غير** مدعومة في `proxy`. بيئة تشغيل `proxy` هي `nodejs` ولا يمكن ضبطها. إذا أردت مواصلة استخدام بيئة تشغيل `edge`، فاستمر في استخدام `middleware`. وسنقدّم في إصدار فرعي لاحق مزيدًا من التعليمات حول بيئة تشغيل `edge`.
+
+```bash filename="Terminal"
+# Rename your middleware file
+mv middleware.ts proxy.ts
+# or
+mv middleware.js proxy.js
+```
+
+التصدير المسمّى `middleware` مهمل أيضًا. أعد تسمية دالتك إلى `proxy`.
+
+```ts filename="proxy.ts" switcher
+export function proxy(request: Request) {}
+```
+
+```js filename="proxy.js" switcher
+export function proxy(request) {}
+```
+
+ننصح بتغيير اسم الدالة إلى `proxy`، حتى لو كنت تستخدم تصديرًا افتراضيًا (default export).
+
+كما أُعيدت تسمية رايات الإعداد التي تحتوي على الاسم `middleware`. على سبيل المثال، أصبح `skipMiddlewareUrlNormalize` الآن `skipProxyUrlNormalize`
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  skipProxyUrlNormalize: true,
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  skipProxyUrlNormalize: true,
+}
+
+module.exports = nextConfig
+```
+
+تستطيع [أداة codemod](/docs/app/guides/upgrading/codemods#160) الخاصة بالإصدار 16 تحديث هذه الرايات أيضًا.
+
+## تغييرات `next/image`
+
+### الصور المحلية مع سلاسل الاستعلام (تغيير كاسر للتوافق)
+
+تتطلب مصادر الصور المحلية التي تحتوي على سلاسل استعلام (query strings) الآن إعداد `images.localPatterns.search` لمنع هجمات التعداد (enumeration attacks).
+
+```tsx filename="app/page.tsx"
+import Image from 'next/image'
+
+export default function Page() {
+  return <Image src="/assets/photo?v=1" alt="Photo" width="100" height="100" />
+}
+```
+
+إذا كنت بحاجة إلى استخدام سلاسل الاستعلام مع الصور المحلية، فأضف النمط إلى إعداداتك:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  images: {
+    localPatterns: [
+      {
+        pathname: '/assets/**',
+        search: '?v=1',
+      },
+    ],
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  images: {
+    localPatterns: [
+      {
+        pathname: '/assets/**',
+        search: '?v=1',
+      },
+    ],
+  },
+}
+
+module.exports = nextConfig
+```
+
+### القيمة الافتراضية لـ `minimumCacheTTL` (تغيير كاسر للتوافق)
+
+تغيّرت القيمة الافتراضية لـ `images.minimumCacheTTL` من `60 seconds` إلى `4 hours` (14400 ثانية). وهذا يقلل تكلفة إعادة التحقق للصور التي لا تحتوي على ترويسات cache-control.
+
+بالنسبة لبعض مستخدمي Next.js، كانت إعادة التحقق من الصور تحدث بشكل متكرر، وغالبًا لأن الصور المصدر في الجهة الأصلية تفتقر إلى الترويسة `cache-control`. وكان ذلك يؤدي إلى إعادة التحقق كل `60` ثانية، مما رفع استهلاك المعالج والتكلفة.
+
+وبما أن معظم الصور لا تتغير كثيرًا، فإن هذه الفترة القصيرة ليست مثالية. إن ضبط القيمة الافتراضية على 4 ساعات يوفّر ذاكرة تخزين مؤقت أكثر ثباتًا افتراضيًا، مع الاستمرار في السماح بتحديث الصور بضع مرات في اليوم عند الحاجة.
+
+إذا كنت تحتاج إلى السلوك السابق، فغيّر `minimumCacheTTL` إلى قيمة أقل، مثلًا أعدها إلى `60` ثانية:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  images: {
+    minimumCacheTTL: 60,
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  images: {
+    minimumCacheTTL: 60,
+  },
+}
+
+module.exports = nextConfig
+```
+
+### القيمة الافتراضية لـ `imageSizes` (تغيير كاسر للتوافق)
+
+أُزيلت القيمة `16` من المصفوفة الافتراضية `images.imageSizes`.
+
+اطّلعنا على تحليلات الطلبات ووجدنا أن عددًا قليلًا جدًا من المشاريع يقدّم صورًا بعرض 16 بكسل. وإزالة هذا الإعداد تقلل حجم السمة `srcset` التي يرسلها `next/image` إلى المتصفح.
+
+إذا كنت تحتاج إلى دعم صور 16px:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  images: {
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  images: {
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+  },
+}
+
+module.exports = nextConfig
+```
+
+نعتقد أن السبب ليس قلة استخدام المطوّرين، بل أن الصور بعرض 16 بكسل أصبحت أقل شيوعًا، لأن `devicePixelRatio: 2` يجلب فعليًا صورة 32px لمنع التشوش في شاشات Retina.
+
+### القيمة الافتراضية لـ `qualities` (تغيير كاسر للتوافق)
+
+تغيّرت القيمة الافتراضية لـ `images.qualities` من السماح بجميع مستويات الجودة إلى `[75]` فقط.
+
+إذا كنت تحتاج إلى دعم عدة مستويات من الجودة:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  images: {
+    qualities: [50, 75, 100],
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  images: {
+    qualities: [50, 75, 100],
+  },
+}
+
+module.exports = nextConfig
+```
+
+إذا حدّدت الخاصية `quality` بقيمة غير مدرجة في المصفوفة `images.qualities`، فستُقرَّب الجودة إلى أقرب قيمة في `images.qualities`. على سبيل المثال، مع الإعدادات أعلاه، تُقرَّب الخاصية `quality` بقيمة 80 إلى 75.
+
+راجع قيم جودة الصور المخصصة. أضف القيم المطلوبة إلى `images.qualities`، واختبر الطلبات المباشرة إلى `/_next/image` لأن قيم `q` غير المدعومة تُرجع الخطأ `400`.
+
+### قيد عناوين IP المحلية (تغيير كاسر للتوافق)
+
+يحجب قيد أمني جديد تحسين الصور عبر عناوين IP المحلية افتراضيًا. اضبط `images.dangerouslyAllowLocalIP` على `true` للشبكات الخاصة فقط.
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  images: {
+    dangerouslyAllowLocalIP: true, // Only for private networks
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  images: {
+    dangerouslyAllowLocalIP: true, // Only for private networks
+  },
+}
+
+module.exports = nextConfig
+```
+
+قد يكون هذا ضروريًا عند استضافة Next.js في VPC مع DNS مقسَّم الأفق (split-horizon DNS) وتلقّيك الحالة 400 Bad Request. لا تفعّله إلا بعد أن تفهم مخاطر SSRF.
+
+### الحد الأقصى لعمليات إعادة التوجيه (تغيير كاسر للتوافق)
+
+تغيّرت القيمة الافتراضية لـ `images.maximumRedirects` من عدد غير محدود إلى 3 عمليات إعادة توجيه كحد أقصى.
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  images: {
+    maximumRedirects: 0, // Disable redirects
+    // or
+    maximumRedirects: 5, // Increase for edge cases
+  },
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  images: {
+    maximumRedirects: 0, // Disable redirects
+    // or
+    maximumRedirects: 5, // Increase for edge cases
+  },
+}
+
+module.exports = nextConfig
+```
+
+### المكوّن `next/legacy/image` (مهمل)
+
+المكوّن `next/legacy/image` مهمل. استخدم `next/image` بدلًا منه:
+
+```tsx
+// Before
+import Image from 'next/legacy/image'
+
+// After
+import Image from 'next/image'
+```
+
+### إعداد `images.domains` (مهمل)
+
+إعداد `images.domains` مهمل.
+
+```js filename="next.config.js"
+// image.domains is deprecated
+module.exports = {
+  images: {
+    domains: ['example.com'],
+  },
+}
+```
+
+استخدم `images.remotePatterns` بدلًا منه لتحسين الأمان:
+
+```js filename="next.config.js"
+// Use image.remotePatterns instead
+module.exports = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'example.com',
+      },
+    ],
+  },
+}
+```
+
+## تشغيل `dev` و`build` بالتزامن
+
+يستخدم `next dev` و`next build` الآن مجلدات إخراج منفصلة، مما يتيح تشغيلهما بالتزامن. ويكتب الأمر `next dev` مخرجاته في `.next/dev`.
+
+وبالإضافة إلى ذلك، تمنع آلية ملف القفل (lockfile) تشغيل عدة نسخ من `next dev` أو `next build` على المشروع نفسه.
+
+ينبغي أن يكون [أمر تتبّع Turbopack](/docs/app/guides/local-development#turbopack-tracing) كما يلي:
+
+```bash package="pnpm"
+pnpm next internal trace .next-profiles/trace-turbopack.bin
+```
+
+```bash package="npm"
+npx next internal trace .next-profiles/trace-turbopack.bin
+```
+
+```bash package="yarn"
+yarn next internal trace .next-profiles/trace-turbopack.bin
+```
+
+```bash package="bun"
+bunx next internal trace .next-profiles/trace-turbopack.bin
+```
+
+<AppOnly>
+
+## اشتراط `default.js` في المسارات المتوازية
+
+تتطلب جميع فتحات [المسارات المتوازية (parallel routes)](/docs/app/api-reference/file-conventions/parallel-routes) الآن ملفات `default.js` صريحة. وسيفشل البناء بدونها.
+
+للحفاظ على السلوك السابق، أنشئ ملف [`default.js`](/docs/app/api-reference/file-conventions/default) يستدعي `notFound()` أو يُرجع `null`.
+
+```tsx filename="app/@modal/default.tsx"
+import { notFound } from 'next/navigation'
+
+export default function Default() {
+  notFound()
+}
+```
+
+أو أرجع `null`:
+
+```tsx filename="app/@modal/default.tsx"
+export default function Default() {
+  return null
+}
+```
+
+</AppOnly>
+
+## إعدادات ESLint المسطّحة (Flat Config)
+
+أصبحت `@next/eslint-plugin-next` تستخدم افتراضيًا صيغة إعدادات ESLint المسطّحة (Flat Config)، تماشيًا مع ESLint v10 الذي سيتخلى عن دعم الإعدادات القديمة.
+
+احرص على مراجعة مرجع الإضافة [`@next/eslint-plugin-next`](/docs/app/api-reference/config/eslint#setup-eslint).
+
+إذا كنت تستخدم صيغة `.eslintrc` القديمة، ففكّر في الترحيل إلى صيغة الإعدادات المسطّحة. راجع [دليل الترحيل في ESLint](https://eslint.org/docs/latest/use/configure/migration-guide) للتفاصيل.
+
+### قواعد فحص React Hooks
+
+ترقّي `eslint-config-next@16` الإضافة `eslint-plugin-react-hooks` من الإصدار 5 إلى 7 وتتضمن قواعدها الموصى بها. تفعّل المجموعة الموصى بها في الإصدار 7 قواعد إضافية على أنها أخطاء، مثل [`react-hooks/set-state-in-effect`](https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect). قد تفشل شيفرة كانت تجتاز الفحص (lint) في Next.js 15 بعد الترقية دون أي تغيير فيها، مثل مكوّن عميل يستدعي `setState` داخل تأثير (Effect) عند التركيب لاستعادة حالة محفوظة.
+
+يُفضَّل تعديل الشيفرة بدلًا من إسكات القاعدة.
+
+<AppOnly>
+
+بالنسبة للحالة التي تخص المتصفح فقط مثل `localStorage`، صيّر المكوّن في المتصفح فقط باستخدام [`use(browser())`](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser)، أو راجع [منع الوميض قبل الترطيب (Preventing flash before hydration)](/docs/app/guides/preventing-flash-before-hydration).
+
+</AppOnly>
+
+<PagesOnly>
+
+بالنسبة للحالة التي تخص المتصفح فقط مثل `localStorage`، حمّل المكوّن باستخدام [`next/dynamic` مع `ssr: false`](/docs/pages/guides/lazy-loading#with-no-ssr) واقرأ القيمة في مُهيِّئ `useState` الكسول بدلًا من تأثير (Effect).
+
+</PagesOnly>
+
+إذا لم تتمكن من الترحيل بعد، فخفّض مستوى خطورة القاعدة في إعدادات ESLint لديك، أو عطّلها في سطر واحد باستخدام `// eslint-disable-next-line react-hooks/set-state-in-effect`. اعتبر أيًّا منهما حلًّا مؤقتًا وخطّط للانتقال إلى أحد الأنماط المذكورة أعلاه.
+
+```js filename="eslint.config.mjs"
+import { defineConfig } from 'eslint/config'
+import nextVitals from 'eslint-config-next/core-web-vitals'
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  {
+    rules: {
+      // Temporary: migrate effects that set state, then remove this override
+      'react-hooks/set-state-in-effect': 'warn',
+    },
+  },
+])
+
+export default eslintConfig
+```
+
+## تجاوز سلوك التمرير (Scroll Behavior Override)
+
+في **الإصدارات السابقة من Next.js**، إذا كنت قد ضبطت `scroll-behavior: smooth` على مستوى التطبيق في العنصر `<html>` عبر CSS، فإن Next.js كان يتجاوز ذلك أثناء انتقالات المسارات في تطبيقات الصفحة الواحدة (SPA)، على النحو التالي:
+
+1. يضبط `scroll-behavior` مؤقتًا على `auto`
+2. يُجري التنقل (فيحدث التمرير الفوري إلى الأعلى)
+3. يستعيد قيمة `scroll-behavior` الأصلية لديك
+
+كان هذا يضمن أن يبدو التنقل بين الصفحات سريعًا وفوريًا دائمًا، حتى عندما تكون قد فعّلت التمرير السلس للتنقل داخل الصفحة. غير أن هذا التلاعب قد يكون مكلفًا، خاصةً في بداية كل تنقل.
+
+في **Next.js 16**، تغيّر هذا السلوك. افتراضيًا، **لن يتجاوز** Next.js إعداد `scroll-behavior` لديك أثناء التنقل.
+
+**إذا أردت أن يجري Next.js هذا التجاوز** (السلوك الافتراضي السابق)، فأضف السمة `data-scroll-behavior="smooth"` إلى العنصر `<html>`:
+
+<AppOnly>
+
+```tsx filename="app/layout.tsx"
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" data-scroll-behavior="smooth">
+      <body>{children}</body>
+    </html>
+  )
+}
+```
+
+</AppOnly>
+
+<PagesOnly>
+
+```tsx filename="pages/_document.tsx"
+import { Html, Head, Main, NextScript } from 'next/document'
+
+export default function Document() {
+  return (
+    <Html lang="en" data-scroll-behavior="smooth">
+      <Head />
+      <body>
+        <Main />
+        <NextScript />
+      </body>
+    </Html>
+  )
+}
+```
+
+</PagesOnly>
+
+## تحسينات الأداء
+
+تحسينات كبيرة في الأداء للأمرين `next dev` و`next start`، إلى جانب مخرجات طرفية محسّنة بتنسيق أوضح ورسائل خطأ أفضل ومقاييس أداء محسّنة.
+
+يزيل **Next.js 16** المقياسين `size` و`First Load JS` من مخرجات `next build`. فقد وجدنا أنهما غير دقيقين في البنى المعتمدة على الخادم التي تستخدم مكوّنات الخادم في React (React Server Components). كانت لدى تطبيقَي Turbopack وWebpack لدينا مشكلات، وكانا يختلفان في كيفية احتساب حمولة مكوّنات العميل.
+
+أكثر الطرق فعالية لقياس أداء المسارات الفعلي هي أدوات مثل [Chrome Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) أو Vercel Analytics، التي تركّز على Core Web Vitals وأحجام الموارد المُنزَّلة.
+
+### تحميل إعدادات `next dev`
+
+في الإصدارات السابقة كان ملف إعدادات Next يُحمَّل مرتين أثناء التطوير:
+
+- عند تشغيل الأمر `next dev`
+- عندما يبدأ الأمر `next dev` خادم Next.js
+
+كان هذا غير فعّال لأن الأمر `next dev` لا يحتاج إلى ملف الإعدادات لبدء خادم Next.js.
+
+ومن نتائج هذا التغيير أنه عند تشغيل `next dev`، فإن التحقق مما إذا كانت `process.argv` تتضمن `'dev'` في ملف إعدادات Next.js سيُرجع `false`.
+
+> **معلومة مفيدة**: لا يزال الأمران `typegen` و`build` ظاهرين في `process.argv`.
+
+وهذا مهم بصورة خاصة للإضافات (plugins) التي تُحدث آثارًا جانبية (side effects) عند `next dev`. وإذا كان الأمر كذلك، فقد يكفي التحقق مما إذا كانت `NODE_ENV` مضبوطة على `development`.
+
+```js filename="next.config.js"
+import { startServer } from 'docs-lib/dev-server'
+
+const isDev = process.env.NODE_ENV === 'development'
+
+if (isDev) {
+  startServer()
+}
+
+const nextConfig = {/* Your config options */}
+
+module.exports = nextConfig
+```
+
+أو استخدم بدلًا من ذلك [`phase`](/docs/app/api-reference/config/next-config-js#phase) التي يُحمَّل فيها ملف الإعدادات.
+
+## واجهة Build Adapters البرمجية (ألفا)
+
+بناءً على [طلب التعليقات Build Adapters RFC](https://github.com/vercel/next.js/discussions/77740)، أصبح الإصدار ألفا الأول من واجهة Build Adapters البرمجية متاحًا الآن.
+
+تتيح لك Build Adapters إنشاء محوّلات (adapters) مخصصة تتصل بعملية البناء، مما يمكّن منصات النشر وتكاملات البناء المخصصة من تعديل إعدادات Next.js أو معالجة مخرجات البناء.
+
+```js filename="next.config.js"
+const nextConfig = {
+  experimental: {
+    adapterPath: require.resolve('./my-adapter.js'),
+  },
+}
+
+module.exports = nextConfig
+```
+
+رُقّي `adapterPath` إلى خيار مستقر في المستوى الأعلى في الإصدار 16.2.0. راجع [`adapterPath`](/docs/app/api-reference/config/next-config-js/adapterPath) للاطلاع على مرجع API الحالي.
+
+## واجهة Sass الحديثة
+
+رُفع `sass-loader` إلى الإصدار 16، الذي يدعم [صياغة Sass الحديثة](https://sass-lang.com/documentation/js-api/#md:usage) وميزات جديدة.
+
+## ما أُزيل
+
+كانت هذه الميزات مهملة سابقًا وقد أُزيلت الآن:
+
+### دعم AMP
+
+انخفض تبنّي AMP انخفاضًا كبيرًا، وصيانة هذه الميزة تضيف تعقيدًا إلى إطار العمل. أُزيلت جميع واجهات AMP البرمجية وإعداداتها:
+
+- إعداد `amp` من ملف إعدادات Next لديك
+- استيراد الخطّاف (Hook) `next/amp` واستخدامه (`useAmp`)
+
+```tsx
+// Removed
+import { useAmp } from 'next/amp'
+
+// Removed
+export const config = { amp: true }
+```
+
+- `export const config = { amp: true }` من الصفحات
+
+```js filename="next.config.js"
+const nextConfig = {
+  // Removed
+  amp: {
+    canonicalBase: 'https://example.com',
+  },
+}
+
+module.exports = nextConfig
+```
+
+قيّم ما إذا كان AMP لا يزال ضروريًا لحالتك. يمكن الآن تحقيق معظم مزايا الأداء من خلال التحسينات المدمجة في Next.js ومعايير الويب الحديثة.
+
+### الأمر `next lint`
+
+أُزيل الأمر `next lint`. استخدم Biome أو ESLint مباشرةً. ولم يعد `next build` يشغّل الفحص (linting).
+
+تتوفر أداة codemod لأتمتة الترحيل:
+
+```bash package="pnpm"
+pnpm dlx @next/codemod@canary next-lint-to-eslint-cli .
+```
+
+```bash package="npm"
+npx @next/codemod@canary next-lint-to-eslint-cli .
+```
+
+```bash package="yarn"
+yarn dlx @next/codemod@canary next-lint-to-eslint-cli .
+```
+
+```bash package="bun"
+bunx @next/codemod@canary next-lint-to-eslint-cli .
+```
+
+كما أُزيل الخيار `eslint` من ملف إعدادات Next.js.
+
+```js filename="next.config.mjs"
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // No longer supported
+  // eslint: {},
+}
+
+export default nextConfig
+```
+
+### إعدادات وقت التشغيل (Runtime Configuration)
+
+أُزيل `serverRuntimeConfig` و`publicRuntimeConfig`. استخدم متغيرات البيئة بدلًا منهما.
+
+**قبل (Next.js 15):**
+
+```js filename="next.config.js"
+module.exports = {
+  serverRuntimeConfig: {
+    dbUrl: process.env.DATABASE_URL,
+  },
+  publicRuntimeConfig: {
+    apiUrl: '/api',
+  },
+}
+```
+
+```tsx filename="pages/index.tsx"
+import getConfig from 'next/config'
+
+export default function Page() {
+  const { publicRuntimeConfig } = getConfig()
+  return <p>API URL: {publicRuntimeConfig.apiUrl}</p>
+}
+```
+
+**بعد (Next.js 16):**
+
+بالنسبة للقيم الخاصة بالخادم فقط، اقرأ متغيرات البيئة مباشرةً في مكوّنات الخادم:
+
+```tsx filename="app/page.tsx"
+async function fetchData() {
+  const dbUrl = process.env.DATABASE_URL
+  // Use for server-side operations only
+  return await db.query(dbUrl, 'SELECT * FROM users')
+}
+
+export default async function Page() {
+  const data = await fetchData()
+  return <div>{/* render data */}</div>
+}
+```
+
+> **معلومة مفيدة**: استخدم [واجهة التلويث (taint)](/docs/app/api-reference/config/next-config-js/taint) لمنع تمرير قيم حساسة من الخادم إلى مكوّنات العميل عن طريق الخطأ.
+
+بالنسبة للقيم التي يمكن الوصول إليها من جهة العميل، استخدم البادئة `NEXT_PUBLIC_`:
+
+```bash filename=".env.local"
+NEXT_PUBLIC_API_URL="/api"
+```
+
+```tsx filename="app/components/client-component.tsx"
+'use client'
+
+export default function ClientComponent() {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL
+  return <p>API URL: {apiUrl}</p>
+}
+```
+
+وللتأكد من قراءة متغيرات البيئة وقت التشغيل (وليس تضمينها وقت البناء)، استخدم الدالة [`connection()`](/docs/app/api-reference/functions/connection) قبل القراءة من `process.env`:
+
+```tsx filename="app/page.tsx"
+import { connection } from 'next/server'
+
+export default async function Page() {
+  await connection()
+  const config = process.env.RUNTIME_CONFIG
+  return <p>{config}</p>
+}
+```
+
+اعرف المزيد عن [متغيرات البيئة](/docs/app/guides/environment-variables).
+
+### خيارات `devIndicators`
+
+أُزيلت الخيارات التالية من [`devIndicators`](/docs/app/api-reference/config/next-config-js/devIndicators):
+
+- `appIsrStatus`
+- `buildActivity`
+- `buildActivityPosition`
+
+ويبقى المؤشر نفسه متاحًا.
+
+<AppOnly>
+
+### `experimental.dynamicIO` و`experimental.useCache`
+
+أُزيلت الرايتان `experimental.dynamicIO` و`experimental.useCache`.
+
+```js filename="next.config.js"
+// Before: experimental.useCache
+module.exports = {
+  experimental: {
+    useCache: true,
+  },
+}
+```
+
+```js filename="next.config.js"
+// Before: experimental.dynamicIO
+module.exports = {
+  experimental: {
+    dynamicIO: true,
+  },
+}
+```
+
+إذا كنت تستخدم هاتين الرايتين فعليًا، فرحّل إلى [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في المستوى الأعلى:
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+// After
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+// After
+module.exports = {
+  cacheComponents: true,
+}
+```
+
+وإذا لم تكن تتبنّى Cache Components فعليًا، فأزل الرايتين بدلًا من ذلك. إن تفعيل `cacheComponents` ليس مجرد إعادة تسمية: فقد يُظهر أخطاء بناء للبيانات غير المخزّنة مؤقتًا خارج `<Suspense>`، ويتطلب اعتماد نموذج Cache Components.
+
+لمعرفة مسار الترحيل الكامل، راجع [الترحيل إلى Cache Components](/docs/app/guides/migrating-to-cache-components).
+
+### `unstable_rootParams`
+
+أُزيلت الدالة `unstable_rootParams`. استخدم [`next/root-params`](/docs/app/api-reference/functions/next-root-params) بدلًا منها.
+
+### رايات تجريبية أخرى أُزيلت في Next.js 16
+
+أُزيلت الرايات التجريبية التالية في إصدارات Next.js 16 الفرعية اللاحقة. أزلها من إعدادات Next لديك عند الترقية إلى الإصدار المقابل.
+
+| الراية                               | سجل الإصدارات                                                            | الترحيل                                                                                                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `experimental.viewTransition`      | قُدّمت في 15.2.0 وأُزيلت في 16.3.0.                                | أزل الراية. تعمل View Transitions في App Router دون أي إعداد.                                                                        |
+| `experimental.appNewScrollHandler` | قُدّمت في 16.2.0، وفُعّلت افتراضيًا في 16.3.0، وأُزيلت في 16.4.0. | أزل الراية. القيمة `true` كانت تطابق الافتراضي أصلًا. لم يعد التعطيل بالقيمة `false` متاحًا، ولا يغيّر المعالج الجديد موضع التركيز. |
+| `experimental.lockDistDir`         | قُدّمت في 16.0.0 وأُزيلت في 16.5.0.                                | أزل الراية. القيمة `true` كانت تطابق الافتراضي أصلًا، ولم يعد التعطيل بالقيمة `false` متاحًا.                                         |
+
+</AppOnly>
+
+## استكشاف الأخطاء وإصلاحها
+
+### فشل التثبيت بعد الترقية إلى React 19
+
+- [ ] اتبع [قائمة التعافي الخاصة بـ React](/docs/app/guides/upgrading/version-15#installation-fails-after-upgrading-to-react-19).
+
+### فشل التثبيت بعد ترقية ESLint
+
+يزيل Next.js 16 الأمر `next lint`، لكن الترحيل إلى ESLint CLI لا يتطلب ترقية ESLint. تتطلب `eslint-config-next@16` الإصدار ESLint 9 أو أحدث، وتدعم `eslint-config-next@16.4.0` أو أحدث الإصدار ESLint 10. وإذا كانت إعدادات الفحص (lint) الحالية لديك لا تستخدم `eslint-config-next@16`، فيمكنك الإبقاء على إصدار ESLint المتوافق معها.
+
+- [ ] إذا تسببت ترقية ESLint في تعارضات في التبعيات النظيرة (peer dependencies)، فاستعد الإصدارات المتوافقة السابقة من `eslint` و`eslint-config-next` و`@next/eslint-plugin-next` (إن وُجدت)، مع إعدادات الفحص السابقة.
+- [ ] إذا قطع التثبيتُ الترقية، فأعد المحاولة بالهدف نفسه تمامًا مع الخيار `--skip-eslint-upgrade` للحفاظ على مجموعة أدوات الفحص التي أصلحتها وتخطي أداة codemod الخاصة بالفحص. وإذا كان Next.js يطابق الهدف بالفعل، فثبّت التبعيات وأكمل عمليات الترحيل المنقطعة واحدة تلو الأخرى. استبدل سكربتات `next lint` بأوامر ESLint CLI المتوافقة مع الإعدادات المحفوظة. وتأكد من نجاح التثبيت والفحص.
+
+## راجع قائمة التحقق من الترحيل
+
+بعد تطبيق التغييرات المناسبة لتطبيقك، راجع بنود العمل التالية قبل
+أن تعتبر الترحيل مكتملًا:
+
+- [ ] يستوفي التطبيق متطلبات Node.js وTypeScript وReact الواردة في هذا الدليل.
+- [ ] تتوافق سكربتات التطوير والبناء مع إعدادات أداة التحزيم الفعلية، بما في ذلك الإضافات والمحمّلات والأسماء المستعارة واستيرادات Sass المتأثرة.
+- [ ] تحافظ تغييرات البرمجية الوسيطة (middleware) وProxy على بيئة التشغيل وسلوك التوجيه المطلوبين. لا تُعاد تسمية برمجية Edge الوسيطة إلى Proxy دون تحقق.
+- [ ] تنجح طلبات الصور المتأثرة ضمن القيود والقيم الافتراضية الموثّقة مع الحفاظ على الجودة المقصودة.
+- [ ] تتبع استدعاءات واجهات التخزين المؤقت الحالية الصيغ والدلالات الموثّقة. ولا يُفعَّل React Compiler وCache Components لمجرد إكمال الترقية.
+- [ ] لا يبقى أي مستهلك للواجهات البرمجية والإعدادات المُزالة. وتحافظ بدائل إعدادات وقت التشغيل على ما يظهر للخادم وما يظهر للعميل وعلى وقت التقييم المطلوب.
+- [ ] لا تستدعي السكربتات وCI الأمر `next lint` بعد الآن؛ ويُشغَّل الفحص (linting) على حدة حيثما يتطلب التطبيق ذلك.
+- [ ] ينجح الفحص مع `eslint-config-next@16`، بما في ذلك قواعد React Hooks التي فعّلتها `eslint-plugin-react-hooks` v7 حديثًا. وأي قاعدة تخفّض مستواها أو تعطّلها تُعدّ استثناءً مؤقتًا تجب متابعته.
+- [ ] تنجح الفحوصات المدعومة في التطبيق ويعمل سلوك وقت التشغيل المتأثر كما ينبغي. ولا يكفي نجاح البناء وحده لإغلاق الملاحظات المتعلقة بوقت التشغيل.
+
+<AppOnly>
+
+- [ ] رُحّل الوصول إلى واجهات الطلب غير المتزامنة (Async Request APIs) والشيفرة المتأثرة التي تستدعيها. عالج تعليقات الأخطاء التي تضيفها أداة codemod وعمليات التحويل `UnsafeUnwrapped`؛ واستخدم `use` من React لمكوّنات العميل المتزامنة عند الاقتضاء.
+- [ ] تتعامل دوال صور البيانات الوصفية الديناميكية ودوال خرائط الموقع (sitemap) مع معاملاتها غير المتزامنة، وتعمل عناوين URL المولَّدة المتأثرة.
+- [ ] تحتوي فتحات المسارات المتوازية على محتوى افتراضي مناسب، ويحافظ التنقل المباشر وإعادة التحميل على سلوك المحتوى البديل (fallback) المقصود.
+
+</AppOnly>

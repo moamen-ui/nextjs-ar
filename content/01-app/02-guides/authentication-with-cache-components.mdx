@@ -1,0 +1,313 @@
+---
+title: كيف تنفّذ المصادقة مع Cache Components
+nav_title: المصادقة مع Cache Components
+description: 'تعرّف على كيفية قراءة جلسة المستخدم، وعرض واجهة المستخدم المصادَق عليه دون إبطاء الصفحة، وتخزين البيانات المشتقة من الجلسة مؤقتًا عند تفعيل Cache Components.'
+related:
+  title: الخطوات التالية
+  description: اعرف المزيد عن المصادقة والتخزين المؤقت والجلب المسبق في Next.js.
+  links:
+    - app/guides/authentication
+    - app/getting-started/caching
+    - app/getting-started/fetching-data
+    - app/guides/optimizing-prefetching
+    - app/api-reference/directives/use-cache-private
+    - app/api-reference/functions/cacheTag
+    - app/api-reference/config/next-config-js/cacheComponents
+---
+
+عند تفعيل [Cache Components](/docs/app/getting-started/caching)، تحدث قراءة الجلسة وقت الطلب، لذلك لا يمكن عرضها مسبقًا (prerendering) ضمن الهيكل الثابت (static shell). وبدلًا من ذلك تُبثّ واجهة المستخدم المصادَق عليه خلف حدّ `<Suspense>`، ويمكن مع ذلك تخزين البيانات المشتقة من الجلسة مؤقتًا.
+
+تستخدم الأمثلة [iron-session](https://github.com/vvo/iron-session) لجلسات ملفات تعريف الارتباط (cookies) المشفّرة، لكن الأنماط تنطبق على أي مكتبة جلسات أو مصادقة. للاطلاع على نسخة كاملة قابلة للتشغيل، راجع [المثال with-iron-session-cache-components](https://github.com/vercel/next.js/tree/canary/examples/with-iron-session-cache-components).
+
+## المتطلبات الأساسية
+
+فعّل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents):
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+}
+
+export default nextConfig
+```
+
+يتناول هذا الدليل أنماط الشيفرة الخاصة بالمصادقة مع Cache Components: قراءة الجلسة وقت الطلب، وبثّ واجهة المستخدم المصادَق عليه، وتخزين البيانات المشتقة من الجلسة مؤقتًا. ويفترض أنك متمكّن من Cache Components (وإلا فاقرأ [التخزين المؤقت](/docs/app/getting-started/caching) أولًا)، وأن لديك جلسة تُعيَّن عند تسجيل الدخول.
+
+وللاطلاع على الأساسيات التي يبني عليها هذا الدليل، نوصي بدليلين:
+
+- يتناول [المصادقة](/docs/app/guides/authentication) إنشاء الحساب، وتسجيل الدخول، وإدارة الجلسات، والتفويض، وطبقة الوصول إلى البيانات (Data Access Layer).
+- يتناول [أمان البيانات](/docs/app/guides/data-security) إبقاء الوصول إلى البيانات على الخادم وإبعاد البيانات الحساسة عن العميل.
+
+## ترحيل تطبيق موجود
+
+عند تفعيل Cache Components، يُنبّه التحقق من التنقل الفوري إلى كل مسار (route) يقرأ الجلسة، لأن القراءة المرتبطة بالطلب لا يمكن عرضها مسبقًا ضمن الهيكل الثابت. لست مضطرًا إلى معالجتها كلها قبل الإطلاق. اضبط [`export const instant = false`](/docs/app/guides/instant-navigation#opting-out) في الصفحة أو التخطيط (layout) ليستمر المسار في الحجب على الخادم، ثم اعتمد الأنماط أدناه مسارًا تلو الآخر. وللاطلاع على سير عمل الترحيل الكامل، راجع [الترحيل إلى Cache Components](/docs/app/guides/migrating-to-cache-components#following-validation).
+
+## الخطوة 1: قراءة المستخدم الحالي
+
+تبدأ قراءة المستخدم الحالي بقراءة ملف تعريف الارتباط الخاص بالجلسة، ثم البحث عن المستخدم. لا يمكن أن تكون القراءة المرتبطة بالطلب جزءًا من الهيكل الثابت، لذلك تقع دائمًا خلف حدّ [`<Suspense>`](/docs/app/api-reference/file-conventions/loading) وتُبثّ مع كل تنقل.
+
+وبما أن جلسة المستخدم صالحة لفترة من الزمن، فإن إضافة مدة صلاحية للتخزين المؤقت تتيح لإطار العمل جلب ذلك المحتوى مسبقًا.
+
+غير أن التوجيهات (directives) الخاصة بالخادم لا تستطيع منحه هذه المدة: فلا [`use cache`](/docs/app/api-reference/directives/use-cache) العادي ولا [`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote) يمكنه استدعاء `cookies()`، كما لا يمكنك [استخراج القيمة وتمريرها](/docs/app/getting-started/caching#passing-runtime-values-to-cached-functions) إليه، وذلك لأن:
+
+- الدالة المساعدة للجلسة تقرأ ملف تعريف الارتباط في عمق شيفرتها، فلا يوجد شيء يمكن إخراجه.
+- التحقق منه يقارن تاريخ انتهاء صلاحية الرمز بالوقت الحالي (إذ ترفض `unsealData` في iron-session الختم المنتهي)، فالقراءة تعتمد على الطلب وعلى الوقت.
+
+وهذا بالضبط ما صُمّم له [`use cache: private`](/docs/app/api-reference/directives/use-cache-private): فهو يقرأ `cookies()` و`headers()` مباشرةً، ويُبقي النتيجة في المتصفح فقط، ولا يخزّنها على الخادم أبدًا.
+
+النطاق الخاص (private) يبقى في المتصفح، لذلك لا يُخزَّن مؤقتًا على الخادم. وللتخزين المؤقت على الخادم بدلًا من ذلك، استخرج قيمة (مثل `userId`) ومرّرها إلى [`use cache`](/docs/app/api-reference/directives/use-cache) العادي أو [`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote). وينطبق النمط نفسه على تخزين البيانات المشتقة من الجلسة مؤقتًا، وهو ما نتناوله في [الخطوة 4](#step-4-cache-session-derived-data).
+
+```tsx filename="lib/session.ts"
+import 'server-only'
+import { cookies } from 'next/headers'
+import { sealData, unsealData } from 'iron-session'
+
+export type SessionData = {
+  userId?: string
+}
+
+const COOKIE_NAME = 'app_session'
+const password = process.env.SESSION_PASSWORD!
+
+export async function getSession(): Promise<SessionData> {
+  const cookie = (await cookies()).get(COOKIE_NAME)?.value
+  if (!cookie) {
+    return {}
+  }
+  return unsealData<SessionData>(cookie, { password })
+}
+```
+
+```tsx filename="lib/auth.ts"
+import 'server-only'
+import { redirect } from 'next/navigation'
+import { getSession } from './session'
+import { findUserById } from './data'
+
+export type User = {
+  id: string
+  name: string
+}
+
+export async function getCurrentUser(): Promise<User> {
+  'use cache: private'
+
+  const { userId } = await getSession()
+  if (!userId) {
+    redirect('/login')
+  }
+
+  const user = await findUserById(userId)
+  if (!user) {
+    redirect('/login')
+  }
+
+  return { id: user.id, name: user.name }
+}
+```
+
+ترمي استدعاءات `redirect()` (throw) لمقاطعة التصيير بدلًا من إرجاع قيمة، لذلك لا تُخزَّن مؤقتًا. ولا يُخزَّن إلا المستخدم الذي عُثر عليه.
+
+> **معلومة مفيدة**: يقبل `use cache: private` كلًّا من `cookies()` و`headers()` و`searchParams`، لكنه لا يقبل [`connection()`](/docs/app/api-reference/functions/connection). راجع [`use cache: private`](/docs/app/api-reference/directives/use-cache-private) للاطلاع على القائمة الكاملة.
+
+## الخطوة 2: عرض المستخدم دون حجب الصفحة
+
+يجب أن يقع المكوّن الذي يقرأ الجلسة خلف حدّ [`<Suspense>`](/docs/app/api-reference/file-conventions/loading). ومع Cache Components، تؤدي قراءة `cookies()` خارج الحدّ إلى خطأ في البناء. كما أن هذا الحدّ هو ما يُبقي بقية الصفحة سريعة. فكل ما يقع خارجه يُعرض مسبقًا ضمن [الهيكل الثابت (static shell)](/docs/app/getting-started/caching#prerendering) ويُحمَّل فورًا، ما دام ثابتًا أو مغلَّفًا بـ[`use cache`](/docs/app/api-reference/directives/use-cache) ولا يقرأ هو نفسه بيانات وقت التشغيل. ولا ينتظر الطلب إلا القسم الواقع خلف الحدّ.
+
+```tsx filename="app/page.tsx"
+import { Suspense } from 'react'
+import { getCurrentUser } from '@/lib/auth'
+import { getAnnouncements } from '@/lib/data'
+
+export default function Page() {
+  return (
+    <main>
+      {/* Cached, so it prerenders into the static shell */}
+      <Announcements />
+
+      {/* Reads the session, so it streams in behind the boundary */}
+      <Suspense fallback={<p>Loading your dashboard…</p>}>
+        <Dashboard />
+      </Suspense>
+    </main>
+  )
+}
+
+async function Announcements() {
+  'use cache'
+  const announcements = await getAnnouncements()
+  return (
+    <ul>
+      {announcements.map((announcement) => (
+        <li key={announcement}>{announcement}</li>
+      ))}
+    </ul>
+  )
+}
+
+async function Dashboard() {
+  const user = await getCurrentUser()
+  return <h1>Welcome, {user.name}</h1>
+}
+```
+
+يؤدي استخدام `await` لقراءة الجلسة في المستوى الأعلى من التخطيط إلى إبقاء المقطع كله، بما في ذلك `{children}`، منتظرًا ذلك الطلب، لذلك انقله إلى مكوّن داخل حدّ. راجع [ادفع الوصول الديناميكي إلى الأسفل](/docs/app/guides/streaming#push-dynamic-access-down).
+
+> **معلومة مفيدة**: يقرأ `getCurrentUser` الجلسة، ويتحقق منها، ويُرجع مستخدمًا بحقول محدودة. وتجميع هذه القراءات في دالة واحدة هو نمط [طبقة الوصول إلى البيانات (Data Access Layer)](/docs/app/guides/authentication#creating-a-data-access-layer-dal).
+
+## الخطوة 3: مشاركة المستخدم بين المكوّنات
+
+لست مضطرًا إلى قراءة الجلسة من جديد في كل مكوّن يحتاج إلى المستخدم. اقرأها مرة واحدة، ثم مرّرها إلى أي عدد تشاء من مكوّنات الخادم ومكوّنات العميل.
+
+يمكن لمكوّنات الخادم استدعاء `getCurrentUser()` مباشرةً. وللوصول إلى مكوّنات العميل دون تمرير الخصائص عبر عدة مستويات (prop drilling)، أنشئ الوعد (promise) مرة واحدة، ومرّره عبر السياق (context)، ثم فُكّه باستخدام [`use()`](https://react.dev/reference/react/use). ويمكنك إنشاء الوعد في أعلى التخطيط حتى عندما يستخدم `getCurrentUser()` التوجيه `use cache: private`. وللاطلاع على النمط العام، راجع [استخدام `use` في React داخل مزوّد السياق](/docs/app/guides/single-page-applications#using-reacts-use-within-a-context-provider).
+
+```tsx filename="app/user-provider.tsx"
+'use client'
+
+import { createContext, use } from 'react'
+import type { ReactNode } from 'react'
+import type { User } from '@/lib/auth'
+
+const UserContext = createContext<Promise<User> | null>(null)
+
+export function UserProvider({
+  userPromise,
+  children,
+}: {
+  userPromise: Promise<User>
+  children: ReactNode
+}) {
+  return <UserContext value={userPromise}>{children}</UserContext>
+}
+
+export function useUser() {
+  const userPromise = use(UserContext)
+  if (!userPromise) {
+    throw new Error('useUser must be used within a UserProvider')
+  }
+  return use(userPromise)
+}
+```
+
+ينشئ مكوّن الخادم الوعد ويسلّمه إلى المزوّد (provider) دون انتظاره. ثم يقرؤه كل مستهلك (consumer) خلف حدّ `<Suspense>`، فيمكن تصيير بقية التخطيط دون انتظار الجلسة:
+
+```tsx filename="app/page.tsx"
+function Dashboard() {
+  const userPromise = getCurrentUser()
+
+  return (
+    <UserProvider userPromise={userPromise}>
+      <Suspense fallback={<span>Loading…</span>}>
+        <UserBadge />
+      </Suspense>
+    </UserProvider>
+  )
+}
+```
+
+تستدعي مكوّنات العميل `useUser()` للحصول على المستخدم الحالي. وبما أن `use()` يعلّق التصيير حتى يُحَلّ الوعد، فأبقِ المكوّن خلف حدّ `<Suspense>`:
+
+```tsx filename="app/user-badge.tsx"
+'use client'
+
+import { useUser } from './user-provider'
+
+export function UserBadge() {
+  const user = useUser()
+  return <span>Signed in as {user.name}</span>
+}
+```
+
+> **معلومة مفيدة**: اكشف للعميل ما يحتاج إليه فقط. فالدالة المساعدة `getCurrentUser` تُرجع `{ id, name }` فقط بدلًا من الجلسة الخام. ولمنع وصول الحقول الحساسة إلى العميل، راجع [`taintUniqueValue`](https://react.dev/reference/react/experimental_taintUniqueValue).
+
+## الخطوة 4: تخزين البيانات المشتقة من الجلسة مؤقتًا
+
+الآن وقد أصبح المستخدم لديك، يمكنك تخزين البيانات التي تجلبها له مؤقتًا بإحدى طريقتين. فتمرير معرّف المستخدم إلى دالة [`use cache`](/docs/app/api-reference/directives/use-cache) عادية يُبقي النتيجة على الخادم، ويجعل المعرّف جزءًا من [مفتاح التخزين المؤقت](/docs/app/api-reference/directives/use-cache#cache-keys)، ويمكن لـ[`cacheTag`](/docs/app/api-reference/functions/cacheTag) إبطالها لاحقًا. أما قراءتها داخل نطاق [`use cache: private`](/docs/app/api-reference/directives/use-cache-private) فتُبقيها في المتصفح فقط، ولا تخزّنها على الخادم أبدًا، وهذا مهم عندما تمنع المتطلبات تخزين بيانات معينة على الخادم، ولو بشكل مؤقت. يمرّر المثال المعرّف، لأن هذه الملاحظات موسومة بوسوم (tags) وتُحدَّث عند تغيّرها.
+
+لا يستطيع نطاق `use cache` العادي قراءة `cookies()`، لذلك تحدّد الدالة المصدَّرة المستخدم وتمرّر المعرّف فقط إلى الدالة المخزَّنة مؤقتًا:
+
+```tsx filename="lib/data.ts"
+import 'server-only'
+import { cacheLife, cacheTag } from 'next/cache'
+import { getCurrentUser } from './auth'
+
+export async function getNotes() {
+  const user = await getCurrentUser()
+  return getNotesByUserId(user.id)
+}
+
+async function getNotesByUserId(userId: string) {
+  'use cache'
+  cacheTag(`notes:${userId}`)
+  cacheLife('minutes')
+
+  return db.query.notes.findMany({
+    where: (notes, { eq }) => eq(notes.userId, userId),
+  })
+}
+```
+
+أبقِ `getNotesByUserId` غير مصدَّرة حتى لا يستطيع مستدعٍ طلب ملاحظات مستخدم آخر بتمرير معرّف مختلف. فتحديد المستخدم داخل الدالة المصدَّرة هو ما يجعل ذلك آمنًا. راجع [أمان البيانات](/docs/app/guides/data-security#data-access-layer).
+
+استدعِها من مكوّن خادم يعرض الملاحظات. لا يوجد معرّف مستخدم لتمريره، كما أن استدعاء `getCurrentUser()` داخل الدالة يجد النتيجة في ذاكرة التخزين المؤقت الخاصة، فلا تُقرأ الجلسة مرة أخرى:
+
+```tsx filename="app/page.tsx"
+async function Notes() {
+  const notes = await getNotes()
+  // ...
+}
+```
+
+> **معلومة مفيدة: تُخزَّن مفاتيح التخزين المؤقت ووسومه كنص عادي.** تُحوَّل وسائط الدالة المخزَّنة مؤقتًا والمتغيرات التي تلتقطها إلى صيغة متسلسلة ضمن مفتاح التخزين المؤقت، وتُخزَّن قيم `cacheTag` كما كُتبت. ولا يُجرى تجزئة (hash) لأي منهما: فذاكرة التخزين المؤقت الافتراضية تحتفظ بهما كمفاتيح خريطة وقوائم وسوم بنص عادي، كما تتلقاهما [ذاكرة التخزين المؤقت البعيدة](/docs/app/api-reference/directives/use-cache-remote) بالطريقة نفسها. استخدم معرّفًا ثابتًا مثل معرّف المستخدم للمفتاح والوسم، وأبقِ الأسرار والبيانات الشخصية الحساسة (الرموز وكلمات المرور والبريد الإلكتروني الخام) خارج الوسائط والوسوم.
+
+على الخادم، يُبقي `use cache` العادي الإدخال في الذاكرة قدر الإمكان ودون ضمان (best effort): فيُزال عند الضغط على الذاكرة، ولا يبقى في البيئات بلا خادم (serverless) عبر النُّسخ المختلفة. وإذا كان لا بد أن تبقى تلك البيانات عبر النُّسخ والطلبات، فاختر [`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote) للحصول على تخزين دائم ومشترك، حيث يحدّد [مفتاح التخزين المؤقت الذي تختاره](/docs/app/api-reference/directives/use-cache-remote#cache-key-considerations) نسبة العثور في ذاكرة التخزين المؤقت (hit rate).
+
+## الخطوة 5: تحديث البيانات المشتقة من الجلسة
+
+عندما يغيّر [إجراء الخادم (Server Action)](/docs/app/getting-started/mutating-data) بيانات المستخدم، استدعِ [`updateTag`](/docs/app/api-reference/functions/updateTag) بالوسم نفسه لتحديث الإدخال المخزَّن مؤقتًا. أعد قراءة الجلسة داخل الإجراء حتى يتحقق الإجراء من التفويض بنفسه بدلًا من الوثوق بالعميل. راجع [المصادقة مع إجراءات الخادم](/docs/app/guides/authentication#server-actions) لمعرفة سبب أهمية ذلك.
+
+```ts filename="app/actions.ts"
+'use server'
+import { redirect } from 'next/navigation'
+import { updateTag } from 'next/cache'
+import { getSession } from '@/lib/session'
+import { saveNote } from '@/lib/data'
+
+export async function addNote(formData: FormData) {
+  const { userId } = await getSession()
+  if (!userId) {
+    redirect('/login')
+  }
+
+  const note = String(formData.get('note') ?? '').trim()
+  if (note) {
+    await saveNote(userId, note)
+    updateTag(`notes:${userId}`)
+  }
+}
+```
+
+## الخطوة 6: جعل التنقلات المصادَق عليها فورية
+
+تملك القراءات المخزَّنة مؤقتًا مدة صلاحية بالفعل، لذلك يحدث هذا في معظمه من تلقاء نفسه. فنطاق `use cache: private` يستخدم [ملف إعداد التخزين المؤقت `default`](/docs/app/api-reference/functions/cacheLife#preset-cache-profiles) (بقيمة `stale` مدتها خمس دقائق) ما لم تحدّد غيره، ويُنتج المسار الذي يقرأ الجلسة [App Shell](/docs/app/glossary#app-shell) خاصًّا بكل جلسة يحتوي على المحتوى المصادَق عليه، ويُجلب مسبقًا ويُخزَّن مؤقتًا لكل جلسة. وبذلك تكون التنقلات إليه فورية بالفعل.
+
+أمران يُبقيانه كذلك:
+
+- إذا عدّلت مدة الصلاحية باستخدام [`cacheLife`](/docs/app/api-reference/functions/cacheLife)، فأبقِ `stale` عند 30 ثانية أو أكثر. فإذا قلّت عن ذلك، خرج النطاق من الجلب المسبق. راجع [سلوك ذاكرة العميل المؤقتة في `cacheLife`](/docs/app/api-reference/functions/cacheLife#client-cache-behavior).
+- المسار الذي يعتمد _أيضًا_ على عنوان URL (قيمة `params` أو `searchParams`) يحتاج إلى [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch) على الروابط التي تشير إليه. فهذا يفعّل [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching)، الذي يجهّز بيانات كل رابط قبل النقر.
+
+```tsx filename="app/page.tsx"
+<Link href={`/notes/${note.id}`} prefetch={true}>
+  {note.text}
+</Link>
+```
+
+تحتاج الوجهة إلى [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/guides/adopting-partial-prefetching) لتحقيق ذلك، لذا فعّل الراية (flag) [`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching) أو اضبط `prefetch = 'partial'` على المقطع. وأضف الخاصية حيث يستحق الانتظار ذلك: فهذا الجلب المسبق يكلّف استدعاءً واحدًا للخادم لكل رابط، لذلك فإن شريطًا جانبيًا من روابط `/chat/[id]` سيدفع هذه التكلفة عن كل عنصر.
+
+## المزالق الشائعة
+
+- **قراءة `cookies()` أو `headers()` داخل دالة `use cache` عادية.** يؤدي هذا إلى رمي خطأ. اقرأ الطلب خارجها ومرّر القيمة إليها، أو استخدم `use cache: private`.
+- **وضع الأسرار أو البيانات الشخصية في مفاتيح التخزين المؤقت أو وسومه.** تُخزَّن الوسائط وقيم `cacheTag` كنص عادي. استخدم معرّفًا ثابتًا للمفتاح والوسم، وليس مُدخلًا حساسًا.
+- **الوثوق بالعميل في التفويض.** تُخفي فحوصات واجهة المستخدم العناصر، لكنها لا تحمي البيانات. أعد التحقق من الجلسة في كل إجراء خادم وفي كل [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route)، بالقرب من البيانات. راجع [التفويض](/docs/app/guides/authentication#authorization).

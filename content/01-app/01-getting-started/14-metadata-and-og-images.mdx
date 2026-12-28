@@ -1,0 +1,344 @@
+---
+title: البيانات الوصفية وصور OG
+description: تعلّم كيف تضيف البيانات الوصفية إلى صفحاتك وتنشئ صور OG ديناميكية.
+related:
+  title: مرجع API
+  description: اعرف المزيد عن واجهات البيانات الوصفية (Metadata APIs) المذكورة في هذه الصفحة.
+  links:
+    - app/api-reference/functions/generate-metadata
+    - app/api-reference/functions/generate-viewport
+    - app/api-reference/functions/image-response
+    - app/api-reference/file-conventions/metadata
+    - app/api-reference/file-conventions/metadata/app-icons
+    - app/api-reference/file-conventions/metadata/opengraph-image
+    - app/api-reference/file-conventions/metadata/robots
+    - app/api-reference/file-conventions/metadata/sitemap
+    - app/api-reference/config/next-config-js/htmlLimitedBots
+---
+
+يمكن استخدام واجهات البيانات الوصفية (Metadata APIs) لتعريف البيانات الوصفية لتطبيقك لتحسين الظهور في محركات البحث (SEO) وتسهيل المشاركة على الويب، وتشمل:
+
+1. [الكائن الثابت `metadata`](#static-metadata)
+2. [الدالة الديناميكية `generateMetadata`](#generated-metadata)
+3. [اصطلاحات ملفات](/docs/app/api-reference/file-conventions/metadata) خاصة يمكن استخدامها لإضافة [أيقونات Favicon](#favicons) و[صور OG](#static-open-graph-images) ثابتة أو مولَّدة ديناميكيًا.
+
+مع كل الخيارات السابقة، يولّد Next.js تلقائيًا وسوم `<head>` المناسبة لصفحتك، ويمكنك فحصها في أدوات المطوّر في المتصفح.
+
+لا يُدعم تصدير الكائن `metadata` والدالة `generateMetadata` إلا في مكوّنات الخادم (Server Components).
+
+## الحقول الافتراضية
+
+هناك وسما `meta` افتراضيان يُضافان دائمًا حتى لو لم يعرّف المسار (route) أي بيانات وصفية:
+
+- يحدّد [وسم meta charset](https://developer.mozilla.org/docs/Web/HTML/Element/meta#attr-charset) ترميز الأحرف للموقع.
+- يحدّد [وسم meta viewport](https://developer.mozilla.org/docs/Web/HTML/Viewport_meta_tag) عرض منفذ العرض (viewport) ومقياسه للموقع ليتكيّف مع الأجهزة المختلفة.
+
+```html
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+```
+
+يمكن تعريف حقول البيانات الوصفية الأخرى باستخدام الكائن `Metadata` (لـ[البيانات الوصفية الثابتة](#static-metadata)) أو الدالة `generateMetadata` (لـ[البيانات الوصفية المولَّدة](#generated-metadata)).
+
+## البيانات الوصفية الثابتة
+
+لتعريف بيانات وصفية ثابتة، صدّر [الكائن `Metadata`](/docs/app/api-reference/functions/generate-metadata#metadata-object) من ملف [`layout.js`](/docs/app/api-reference/file-conventions/layout) أو [`page.js`](/docs/app/api-reference/file-conventions/page) ثابت. على سبيل المثال، لإضافة عنوان ووصف إلى مسار المدوّنة:
+
+```tsx filename="app/blog/layout.tsx" switcher
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'My Blog',
+  description: '...',
+}
+
+export default function Layout() {}
+```
+
+```jsx filename="app/blog/layout.js" switcher
+export const metadata = {
+  title: 'My Blog',
+  description: '...',
+}
+
+export default function Layout() {}
+```
+
+يمكنك الاطلاع على القائمة الكاملة بالخيارات المتاحة في [توثيق `generateMetadata`](/docs/app/api-reference/functions/generate-metadata#metadata-fields).
+
+## البيانات الوصفية المولَّدة
+
+يمكنك استخدام الدالة [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata) لجلب (`fetch`) بيانات وصفية تعتمد على البيانات. على سبيل المثال، لجلب العنوان والوصف لمقالة محددة في المدوّنة:
+
+```tsx filename="app/blog/[slug]/page.tsx" switcher
+import type { Metadata, ResolvingMetadata } from 'next'
+
+type Props = {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+export async function generateMetadata(
+  { params, searchParams }: Props,
+  parent: ResolvingMetadata
+): Promise<Metadata> {
+  const slug = (await params).slug
+
+  // fetch post information
+  const post = await fetch(`https://api.vercel.app/blog/${slug}`).then((res) =>
+    res.json()
+  )
+
+  return {
+    title: post.title,
+    description: post.description,
+  }
+}
+
+export default function Page({ params, searchParams }: Props) {}
+```
+
+```jsx filename="app/blog/[slug]/page.js" switcher
+export async function generateMetadata({ params, searchParams }, parent) {
+  const slug = (await params).slug
+
+  // fetch post information
+  const post = await fetch(`https://api.vercel.app/blog/${slug}`).then((res) =>
+    res.json()
+  )
+
+  return {
+    title: post.title,
+    description: post.description,
+  }
+}
+
+export default function Page({ params, searchParams }) {}
+```
+
+### بثّ البيانات الوصفية
+
+بالنسبة إلى الصفحات المصيَّرة ديناميكيًا، يبثّ Next.js البيانات الوصفية بشكل منفصل، فيحقنها في HTML بمجرد اكتمال `generateMetadata`، دون أن يحجب تصيير واجهة المستخدم.
+
+يحسّن بثّ البيانات الوصفية الأداء المحسوس بالسماح ببثّ المحتوى المرئي أولًا.
+
+يكون بثّ البيانات الوصفية **معطّلًا مع الروبوتات وبرامج الزحف** التي تتوقع وجود البيانات الوصفية في الوسم `<head>` (مثل `Twitterbot` و`Slackbot` و`Bingbot`). وتُكتشف هذه الروبوتات باستخدام ترويسة User Agent في الطلب الوارد.
+
+يمكنك تخصيص بثّ البيانات الوصفية أو **تعطيله** كليًا باستخدام الخيار [`htmlLimitedBots`](/docs/app/api-reference/config/next-config-js/htmlLimitedBots#disabling) في ملف إعدادات Next.js.
+
+لا تستخدم الصفحات المعروضة مسبقًا البثّ، لأن بياناتها الوصفية تُحدَّد وقت البناء.
+
+اعرف المزيد عن [بثّ البيانات الوصفية](/docs/app/api-reference/functions/generate-metadata#streaming-metadata).
+
+### حفظ نتائج طلبات البيانات
+
+قد تحتاج أحيانًا إلى جلب البيانات **نفسها** للبيانات الوصفية وللصفحة. لتجنّب الطلبات المكررة، يمكنك استخدام [الدالة `cache`](https://react.dev/reference/react/cache) من React لحفظ القيمة المُرجعة وجلب البيانات مرة واحدة فقط. على سبيل المثال، لجلب معلومات مقالة المدوّنة للبيانات الوصفية وللصفحة معًا:
+
+```ts filename="app/lib/data.ts" highlight={5} switcher
+import { cache } from 'react'
+import { db } from '@/app/lib/db'
+
+// getPost will be used twice, but execute only once
+export const getPost = cache(async (slug: string) => {
+  const res = await db.query.posts.findFirst({ where: eq(posts.slug, slug) })
+  return res
+})
+```
+
+```js filename="app/lib/data.js" highlight={5} switcher
+import { cache } from 'react'
+import { db } from '@/app/lib/db'
+
+// getPost will be used twice, but execute only once
+export const getPost = cache(async (slug) => {
+  const res = await db.query.posts.findFirst({ where: eq(posts.slug, slug) })
+  return res
+})
+```
+
+```tsx filename="app/blog/[slug]/page.tsx" switcher
+import { getPost } from '@/app/lib/data'
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  const post = await getPost(slug)
+  return {
+    title: post.title,
+    description: post.description,
+  }
+}
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  const post = await getPost(slug)
+  return <div>{post.title}</div>
+}
+```
+
+```jsx filename="app/blog/[slug]/page.js" switcher
+import { getPost } from '@/app/lib/data'
+
+export async function generateMetadata({ params }) {
+  const { slug } = await params
+  const post = await getPost(slug)
+  return {
+    title: post.title,
+    description: post.description,
+  }
+}
+
+export default async function Page({ params }) {
+  const { slug } = await params
+  const post = await getPost(slug)
+  return <div>{post.title}</div>
+}
+```
+
+## البيانات الوصفية المعتمدة على الملفات
+
+الملفات الخاصة التالية متاحة للبيانات الوصفية:
+
+- [favicon.ico وapple-icon.jpg وicon.jpg](/docs/app/api-reference/file-conventions/metadata/app-icons)
+- [opengraph-image.jpg وtwitter-image.jpg](/docs/app/api-reference/file-conventions/metadata/opengraph-image)
+- [robots.txt](/docs/app/api-reference/file-conventions/metadata/robots)
+- [sitemap.xml](/docs/app/api-reference/file-conventions/metadata/sitemap)
+
+يمكنك استخدام هذه الملفات للبيانات الوصفية الثابتة، أو توليدها برمجيًا باستخدام الشيفرة.
+
+## أيقونات Favicon
+
+أيقونات favicon هي أيقونات صغيرة تمثّل موقعك في الإشارات المرجعية ونتائج البحث. لإضافة favicon إلى تطبيقك، أنشئ ملف `favicon.ico` وأضفه إلى جذر مجلد app.
+
+<Image
+  alt="ملف favicon الخاص داخل مجلد App إلى جانب ملفي layout وpage"
+  srcLight="/docs/light/favicon-ico.png"
+  srcDark="/docs/dark/favicon-ico.png"
+  width="1600"
+  height="444"
+/>
+
+> يمكنك أيضًا توليد أيقونات favicon برمجيًا باستخدام الشيفرة. راجع [توثيق favicon](/docs/app/api-reference/file-conventions/metadata/app-icons) لمزيد من المعلومات.
+
+## صور Open Graph الثابتة
+
+صور Open Graph (OG) هي صور تمثّل موقعك على وسائل التواصل الاجتماعي. لإضافة صورة OG ثابتة إلى تطبيقك، أنشئ ملف `opengraph-image.jpg` في جذر مجلد app.
+
+<Image
+  alt="ملف صورة OG الخاص داخل مجلد App إلى جانب ملفي layout وpage"
+  srcLight="/docs/light/opengraph-image.png"
+  srcDark="/docs/dark/opengraph-image.png"
+  width="1600"
+  height="444"
+/>
+
+يمكنك أيضًا إضافة صور OG لمسارات محددة بإنشاء ملف `opengraph-image.jpg` في مستوى أعمق من بنية المجلدات. على سبيل المثال، لإنشاء صورة OG خاصة بالمسار `/blog`، أضف ملف `opengraph-image.jpg` داخل المجلد `blog`.
+
+<Image
+  alt="ملف صورة OG الخاص داخل المجلد blog"
+  srcLight="/docs/light/opengraph-image-blog.png"
+  srcDark="/docs/dark/opengraph-image-blog.png"
+  width="1600"
+  height="525"
+/>
+
+تكون الأولوية للصورة الأكثر تحديدًا على أي صور OG أعلى منها في بنية المجلدات.
+
+> تُدعم أيضًا صيغ صور أخرى مثل `jpeg` و`png` و`gif`. راجع [توثيق صورة Open Graph](/docs/app/api-reference/file-conventions/metadata/opengraph-image) لمزيد من المعلومات.
+
+## صور Open Graph المولَّدة
+
+يتيح لك [الباني `ImageResponse`](/docs/app/api-reference/functions/image-response) توليد صور ديناميكية باستخدام JSX وCSS. وهذا مفيد لصور OG التي تعتمد على البيانات.
+
+على سبيل المثال، لتوليد صورة OG فريدة لكل مقالة في المدوّنة، أضف ملف `opengraph-image.tsx` داخل المجلد `blog/[slug]`، واستورد الباني `ImageResponse` من `next/og`:
+
+```tsx filename="app/blog/[slug]/opengraph-image.tsx" switcher
+import { ImageResponse } from 'next/og'
+import { getPost } from '@/app/lib/data'
+
+// Image metadata
+export const size = {
+  width: 1200,
+  height: 630,
+}
+
+export const contentType = 'image/png'
+
+// Image generation
+export default async function Image({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  const post = await getPost(slug)
+
+  return new ImageResponse(
+    // ImageResponse JSX element
+    <div
+      style={{
+        fontSize: 128,
+        background: 'white',
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {post.title}
+    </div>
+  )
+}
+```
+
+```jsx filename="app/blog/[slug]/opengraph-image.js" switcher
+import { ImageResponse } from 'next/og'
+import { getPost } from '@/app/lib/data'
+
+// Image metadata
+export const size = {
+  width: 1200,
+  height: 630,
+}
+
+export const contentType = 'image/png'
+
+// Image generation
+export default async function Image({ params }) {
+  const { slug } = await params
+  const post = await getPost(slug)
+
+  return new ImageResponse(
+    // ImageResponse JSX element
+    <div
+      style={{
+        fontSize: 128,
+        background: 'white',
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {post.title}
+    </div>
+  )
+}
+```
+
+يدعم `ImageResponse` خصائص CSS الشائعة، بما فيها flexbox والتموضع المطلق والخطوط المخصصة والتفاف النص والمحاذاة إلى المنتصف والصور المتداخلة. [اطّلع على القائمة الكاملة لخصائص CSS المدعومة](/docs/app/api-reference/functions/image-response).
+
+> **معلومة مفيدة**:
+>
+> - تتوفر أمثلة في [Vercel OG Playground](https://og-playground.vercel.app/).
+> - يستخدم `ImageResponse` الأدوات [`@vercel/og`](https://vercel.com/docs/og-image-generation) و[`satori`](https://github.com/vercel/satori) و`resvg` لتحويل HTML وCSS إلى PNG.
+> - لا يُدعم إلا flexbox ومجموعة فرعية من خصائص CSS. أما التخطيطات المتقدمة (مثل `display: grid`) فلن تعمل.

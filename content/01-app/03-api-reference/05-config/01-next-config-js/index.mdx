@@ -1,0 +1,132 @@
+---
+title: next.config.js
+description: تعرّف على كيفية ضبط تطبيقك باستخدام next.config.js.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يمكن ضبط Next.js من خلال ملف `next.config.js` في جذر مجلد مشروعك (بجوار `package.json` مثلًا) مع تصدير افتراضي.
+
+```js filename="next.config.js"
+// @ts-check
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {/* config options here */}
+
+module.exports = nextConfig
+```
+
+## وحدات ECMAScript
+
+`next.config.js` وحدة Node.js عادية وليست ملف JSON. يستخدمها خادم Next.js ومراحل البناء، ولا تُضمَّن في بناء المتصفح.
+
+إذا احتجت إلى [وحدات ECMAScript](https://nodejs.org/api/esm.html)، فيمكنك استخدام `next.config.mjs`:
+
+```js filename="next.config.mjs"
+// @ts-check
+
+/**
+ * @type {import('next').NextConfig}
+ */
+const nextConfig = {/* config options here */}
+
+export default nextConfig
+```
+
+> **معلومة مفيدة**: ملفات `next.config` ذات الامتداد `.cjs` أو `.cts` **غير** مدعومة حاليًا.
+
+## الإعداد على شكل دالة
+
+يمكنك أيضًا استخدام دالة:
+
+```js filename="next.config.mjs"
+// @ts-check
+
+export default (phase, { defaultConfig }) => {
+  /**
+   * @type {import('next').NextConfig}
+   */
+  const nextConfig = {/* config options here */}
+  return nextConfig
+}
+```
+
+### الإعداد غير المتزامن
+
+منذ Next.js 12.1.0 يمكنك استخدام دالة غير متزامنة (async):
+
+```js filename="next.config.js"
+// @ts-check
+
+module.exports = async (phase, { defaultConfig }) => {
+  /**
+   * @type {import('next').NextConfig}
+   */
+  const nextConfig = {/* config options here */}
+  return nextConfig
+}
+```
+
+### المرحلة (Phase)
+
+`phase` هي السياق الحالي الذي يُحمَّل فيه الإعداد. يمكنك الاطلاع على [المراحل المتاحة](https://github.com/vercel/next.js/blob/5e6b008b561caf2710ab7be63320a3d549474a5b/packages/next/shared/lib/constants.ts#L19-L23). ويمكن استيراد المراحل من `next/constants`:
+
+```js filename="next.config.js"
+// @ts-check
+
+const { PHASE_DEVELOPMENT_SERVER } = require('next/constants')
+
+module.exports = (phase, { defaultConfig }) => {
+  if (phase === PHASE_DEVELOPMENT_SERVER) {
+    return {/* development only config options here */}
+  }
+
+  return {/* config options for all phases except development here */}
+}
+```
+
+## TypeScript
+
+إذا كنت تستخدم TypeScript في مشروعك، فيمكنك استخدام `next.config.ts` لكتابة إعدادك بـ TypeScript:
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {/* config options here */}
+
+export default nextConfig
+```
+
+أسطر التعليقات هي المكان الذي يمكنك أن تضع فيه الإعدادات التي يسمح بها `next.config.js`، وهي [معرّفة في هذا الملف](https://github.com/vercel/next.js/blob/canary/packages/next/src/server/config-shared.ts).
+
+مع ذلك، لا يلزم أي من الإعدادات، وليس من الضروري فهم ما يفعله كل إعداد. بدلًا من ذلك، ابحث في هذا القسم عن الميزات التي تريد تفعيلها أو تعديلها وسيوضح لك ما عليك فعله.
+
+> تجنب استخدام ميزات JavaScript الجديدة غير المتوفرة في إصدار Node.js المستهدف لديك. فـ `next.config.js` لن يحلله Webpack أو Babel.
+
+توثّق هذه الصفحة جميع خيارات الإعداد المتاحة:
+
+## اختبار الوحدات (تجريبي)
+
+بدءًا من Next.js 15.1، تحتوي الحزمة `next/experimental/testing/server` على أدوات تساعد في اختبار الوحدات لملفات `next.config.js`.
+
+تشغّل الدالة `unstable_getResponseFromNextConfig` الدوال [`headers`](/docs/app/api-reference/config/next-config-js/headers) و[`redirects`](/docs/app/api-reference/config/next-config-js/redirects) و[`rewrites`](/docs/app/api-reference/config/next-config-js/rewrites) من `next.config.js` بمعلومات الطلب المقدَّمة، وتُرجع `NextResponse` بنتائج التوجيه.
+
+> تراعي الاستجابة الصادرة عن `unstable_getResponseFromNextConfig` حقول `next.config.js` فقط، ولا تراعي الوكيل (proxy) أو مسارات نظام الملفات، لذا قد تختلف النتيجة في الإنتاج عن اختبار الوحدات.
+
+```js
+import {
+  getRedirectUrl,
+  unstable_getResponseFromNextConfig,
+} from 'next/experimental/testing/server'
+
+const response = await unstable_getResponseFromNextConfig({
+  url: 'https://nextjs.org/test',
+  nextConfig: {
+    async redirects() {
+      return [{ source: '/test', destination: '/test2', permanent: false }]
+    },
+  },
+})
+expect(response.status).toEqual(307)
+expect(getRedirectUrl(response)).toEqual('https://nextjs.org/test2')
+```

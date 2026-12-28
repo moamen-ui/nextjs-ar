@@ -1,0 +1,229 @@
+---
+title: getStaticProps
+description: مرجع API للدالة `getStaticProps`. تعرّف على كيفية استخدام `getStaticProps` لتوليد صفحات ثابتة باستخدام Next.js.
+---
+
+تصدير دالة اسمها `getStaticProps` يجعل الصفحة تُعرض مسبقًا (prerender) وقت البناء باستخدام الخصائص (props) التي تُرجعها الدالة:
+
+```tsx filename="pages/index.tsx" switcher
+import type { InferGetStaticPropsType, GetStaticProps } from 'next'
+
+type Repo = {
+  name: string
+  stargazers_count: number
+}
+
+export const getStaticProps = (async (context) => {
+  const res = await fetch('https://api.github.com/repos/vercel/next.js')
+  const repo = await res.json()
+  return { props: { repo } }
+}) satisfies GetStaticProps<{
+  repo: Repo
+}>
+
+export default function Page({
+  repo,
+}: InferGetStaticPropsType<typeof getStaticProps>) {
+  return repo.stargazers_count
+}
+```
+
+```jsx filename="pages/index.js" switcher
+export async function getStaticProps() {
+  const res = await fetch('https://api.github.com/repos/vercel/next.js')
+  const repo = await res.json()
+  return { props: { repo } }
+}
+
+export default function Page({ repo }) {
+  return repo.stargazers_count
+}
+```
+
+يمكنك استيراد وحدات في النطاق الأعلى لاستخدامها في `getStaticProps`. والوحدات التي تستوردها لهذا الغرض **لن تُضمَّن في حزمة جهة العميل**. وهذا يعني أنه يمكنك كتابة **شيفرة جهة الخادم مباشرةً في `getStaticProps`**، بما في ذلك جلب البيانات من قاعدة بياناتك.
+
+## المعامل context
+
+المعامل `context` كائن يحتوي على المفاتيح التالية:
+
+| الاسم              | الوصف                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `params`           | تحتوي على معاملات المسار للصفحات التي تستخدم [المسارات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes). فعلى سبيل المثال، إذا كان اسم الصفحة `[id].js`، فستبدو `params` هكذا `{ id: ... }`. ويجب أن تستخدمها مع `getStaticPaths`، وسنشرحها لاحقًا.                                                                                                                                                       |
+| `preview`          | (مهملة لصالح `draftMode`) تكون قيمة `preview` هي `true` إذا كانت الصفحة في [وضع المعاينة (Preview Mode)](/docs/pages/guides/preview-mode)، وإلا فهي `false`.                                                                                                                                                                                                                                                                              |
+| `previewData`      | (مهملة لصالح `draftMode`) بيانات [المعاينة](/docs/pages/guides/preview-mode) التي ضبطتها `setPreviewData`.                                                                                                                                                                                                                                                                                                                                |
+| `draftMode`        | تكون قيمة `draftMode` هي `true` إذا كانت الصفحة في [وضع المسودة (Draft Mode)](/docs/pages/guides/draft-mode)، وإلا فهي `false`.                                                                                                                                                                                                                                                                                                          |
+| `locale`           | تحتوي على اللغة المحلية (locale) النشطة (إن كانت مفعّلة).                                                                                                                                                                                                                                                                                                                                                                                 |
+| `locales`          | تحتوي على جميع اللغات المحلية المدعومة (إن كانت مفعّلة).                                                                                                                                                                                                                                                                                                                                                                                  |
+| `defaultLocale`    | تحتوي على اللغة المحلية الافتراضية المضبوطة (إن كانت مفعّلة).                                                                                                                                                                                                                                                                                                                                                                             |
+| `revalidateReason` | توضّح سبب استدعاء الدالة. ويمكن أن تكون إحدى القيم التالية: "build" (شُغّلت الدالة وقت البناء)، "stale" (انتهت مدة إعادة التحقق، أو تعمل الدالة في [وضع التطوير](/docs/pages/building-your-application/data-fetching/get-static-props#runs-on-every-request-in-development))، "on-demand" (شُغّلت عبر [إعادة التحقق عند الطلب](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate)) |
+
+## القيم التي يُرجعها getStaticProps
+
+يجب أن تُرجع الدالة `getStaticProps` كائنًا يحتوي على `props` أو `redirect` أو `notFound`، متبوعًا بالخاصية `revalidate` **الاختيارية**.
+
+### `props`
+
+يتكوّن الكائن `props` من أزواج مفتاح وقيمة، ويستقبل مكوّن الصفحة كل قيمة منها. ويجب أن يكون [كائنًا قابلًا للتسلسل](https://developer.mozilla.org/docs/Glossary/Serialization) حتى يمكن تسلسل أي خصائص ممرَّرة باستخدام [`JSON.stringify`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify).
+
+```jsx
+export async function getStaticProps(context) {
+  return {
+    props: { message: `Next.js is awesome` }, // will be passed to the page component as props
+  }
+}
+```
+
+### `revalidate`
+
+الخاصية `revalidate` هي المدة بالثواني التي يمكن بعدها إعادة توليد الصفحة (وقيمتها الافتراضية `false`، أي بلا إعادة تحقق).
+
+```js
+// This function gets called at build time on server-side.
+// It may be called again, on a serverless function, if
+// revalidation is enabled and a new request comes in
+export async function getStaticProps() {
+  const res = await fetch('https://.../posts')
+  const posts = await res.json()
+
+  return {
+    props: {
+      posts,
+    },
+    // Next.js will attempt to re-generate the page:
+    // - When a request comes in
+    // - At most once every 10 seconds
+    revalidate: 10, // In seconds
+  }
+}
+```
+
+اعرف المزيد عن [إعادة التوليد الثابت التدريجي (Incremental Static Regeneration)](/docs/pages/guides/incremental-static-regeneration).
+
+يمكن تحديد حالة التخزين المؤقت لصفحة تستفيد من ISR بقراءة قيمة ترويسة الاستجابة `x-nextjs-cache`. والقيم الممكنة هي التالية:
+
+- `MISS` - المسار ليس في ذاكرة التخزين المؤقت (يحدث مرة واحدة على الأكثر، عند الزيارة الأولى)
+- `STALE` - المسار في ذاكرة التخزين المؤقت لكنه تجاوز مدة إعادة التحقق، لذا سيُحدَّث في الخلفية
+- `HIT` - المسار في ذاكرة التخزين المؤقت ولم يتجاوز مدة إعادة التحقق
+
+### `notFound`
+
+تتيح القيمة المنطقية `notFound` للصفحة أن تُرجع الحالة `404` و[صفحة 404](/docs/pages/building-your-application/routing/custom-error#404-page). فمع `notFound: true`، ستُرجع الصفحة `404` حتى لو كانت هناك صفحة وُلّدت بنجاح من قبل. والغرض من ذلك دعم حالات مثل المحتوى الذي ينشئه المستخدمون ثم يزيله كاتبه. لاحظ أن `notFound` يتبع سلوك `revalidate` نفسه [الموصوف هنا](#revalidate).
+
+```js
+export async function getStaticProps(context) {
+  const res = await fetch(`https://.../data`)
+  const data = await res.json()
+
+  if (!data) {
+    return {
+      notFound: true,
+    }
+  }
+
+  return {
+    props: { data }, // will be passed to the page component as props
+  }
+}
+```
+
+> **معلومة مفيدة**: لا حاجة إلى `notFound` مع وضع [`fallback: false`](/docs/pages/api-reference/functions/get-static-paths#fallback-false)، لأن المسارات التي يُرجعها `getStaticPaths` وحدها هي التي ستُعرض مسبقًا.
+
+### `redirect`
+
+يتيح الكائن `redirect` إعادة التوجيه إلى موارد داخلية أو خارجية. ويجب أن يطابق الشكل `{ destination: string, permanent: boolean }`.
+
+وفي بعض الحالات النادرة، قد تحتاج إلى تعيين رمز حالة مخصص حتى يعيد عملاء `HTTP` الأقدم التوجيه بشكل صحيح. وفي هذه الحالات يمكنك استخدام الخاصية `statusCode` بدلًا من الخاصية `permanent`، **ولكن ليس الاثنتين معًا**. ويمكنك أيضًا ضبط `basePath: false` على غرار إعادة التوجيه في `next.config.js`.
+
+```js
+export async function getStaticProps(context) {
+  const res = await fetch(`https://...`)
+  const data = await res.json()
+
+  if (!data) {
+    return {
+      redirect: {
+        destination: '/',
+        permanent: false,
+        // statusCode: 301
+      },
+    }
+  }
+
+  return {
+    props: { data }, // will be passed to the page component as props
+  }
+}
+```
+
+إذا كانت عمليات إعادة التوجيه معروفة وقت البناء، فيجب إضافتها بدلًا من ذلك في [`next.config.js`](/docs/pages/api-reference/config/next-config-js/redirects).
+
+## قراءة الملفات: استخدم `process.cwd()`
+
+يمكن قراءة الملفات مباشرةً من نظام الملفات في `getStaticProps`.
+
+ولفعل ذلك عليك الحصول على المسار الكامل للملف.
+
+ولأن Next.js يصرّف شيفرتك إلى مجلد منفصل، فلا يمكنك استخدام `__dirname` لأن المسار الذي يُرجعه سيختلف عنه في Pages Router.
+
+وبدلًا من ذلك يمكنك استخدام `process.cwd()` الذي يعطيك المجلد الذي يعمل فيه Next.js.
+
+```jsx
+import { promises as fs } from 'fs'
+import path from 'path'
+
+// posts will be populated at build time by getStaticProps()
+function Blog({ posts }) {
+  return (
+    <ul>
+      {posts.map((post) => (
+        <li>
+          <h3>{post.filename}</h3>
+          <p>{post.content}</p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// This function gets called at build time on server-side.
+// It won't be called on client-side, so you can even do
+// direct database queries.
+export async function getStaticProps() {
+  const postsDirectory = path.join(process.cwd(), 'posts')
+  const filenames = await fs.readdir(postsDirectory)
+
+  const posts = filenames.map(async (filename) => {
+    const filePath = path.join(postsDirectory, filename)
+    const fileContents = await fs.readFile(filePath, 'utf8')
+
+    // Generally you would parse/transform the contents
+    // For example you can transform markdown to HTML here
+
+    return {
+      filename,
+      content: fileContents,
+    }
+  })
+  // By returning { props: { posts } }, the Blog component
+  // will receive `posts` as a prop at build time
+  return {
+    props: {
+      posts: await Promise.all(posts),
+    },
+  }
+}
+
+export default Blog
+```
+
+## سجل الإصدارات
+
+| الإصدار   | التغييرات                                                                                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v13.4.0` | أصبح [App Router](/docs/app/getting-started/fetching-data) مستقرًا الآن مع جلب بيانات مبسّط                                                                       |
+| `v12.2.0` | أصبحت [إعادة التوليد الثابت التدريجي عند الطلب](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate) مستقرة.                |
+| `v12.1.0` | أُضيفت [إعادة التوليد الثابت التدريجي عند الطلب](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate) (تجريبية Beta).       |
+| `v10.0.0` | أُضيفت الخيارات `locale` و`locales` و`defaultLocale` و`notFound`.                                                                                                 |
+| `v10.0.0` | أُضيف خيار الإرجاع `fallback: 'blocking'`.                                                                                                                        |
+| `v9.5.0`  | [إعادة التوليد الثابت التدريجي](/docs/pages/guides/incremental-static-regeneration) المستقرة                                                                      |
+| `v9.3.0`  | طُرح `getStaticProps`.                                                                                                                                            |

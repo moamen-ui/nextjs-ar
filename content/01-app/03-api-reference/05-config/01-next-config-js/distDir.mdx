@@ -1,0 +1,35 @@
+---
+title: distDir
+description: عيّن مجلد بناء مخصصًا لاستخدامه بدلًا من المجلد الافتراضي .next.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يمكنك تحديد اسم لمجلد بناء مخصص ليُستخدم بدلًا من `.next`.
+
+افتح `next.config.js` وأضف إعداد `distDir`:
+
+```js filename="next.config.js"
+module.exports = {
+  distDir: 'build',
+}
+```
+
+مع `distDir: 'build'`، يكتب `next dev` إلى `build/dev`. وفي حالة النشر على خادم، يكتب `next build` إلى `build`. راجع [كيف يتعامل `next build` مع مخرجات التطوير](/docs/app/guides/building#what-next-build-does).
+
+> **معلومة مفيدة**: يتولى Next.js ملكية `distDir` وقد يحذف محتوياته أحيانًا. اجعله يشير إلى مجلد يستخدمه Next.js وحده.
+
+يُحَلّ `distDir` نسبةً إلى المجلد الذي يحتوي `next.config.js`، ويمكن أن
+يشير إلى مجلد مخصص داخل مساحة العمل (workspace) التي تحتويه. وفي مستودع أحادي (monorepo)، يمكن لتطبيق
+في `apps/web` أن يبني إلى `../.next`.
+
+وللحماية من فقدان البيانات، يرفض Next.js استخدام المجلد ويفشل بخطأ
+[Invalid distDir](/docs/messages/invalid-dist-dir) عندما يُحَلّ `distDir` إلى خارج
+التطبيق ومساحة العمل، أو عندما يكون هو مجلد التطبيق نفسه أو أحد
+أسلافه.
+
+ولا يجوز أيضًا أن يُحَلّ `distDir` إلى مجلد يقدّمه Next.js عبر HTTP، أو إلى
+مجلد داخل أحد هذه المجلدات، لأن مخرجات البناء ستصبح عندئذٍ قابلة للتنزيل. فتوجيهه إلى
+`public` أو `static`، أو إلى مسار مثل `public/build`، يفشل بخطأ
+[Cannot output to /public](/docs/messages/can-not-output-to-public) أو
+[Cannot output to /static](/docs/messages/can-not-output-to-static).

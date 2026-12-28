@@ -1,0 +1,673 @@
+---
+title: كيف تبني تطبيق ويب تقدميًا (PWA) باستخدام Next.js
+nav_title: تطبيقات PWA
+description: تعرّف على كيفية بناء تطبيق ويب تقدمي (PWA) باستخدام Next.js.
+related:
+  links:
+    - app/api-reference/file-conventions/metadata/manifest
+---
+
+تتيح تطبيقات الويب التقدمية (Progressive Web Applications، أو PWAs) سعة الانتشار وسهولة الوصول التي تتميز بها تطبيقات الويب، مع ميزات تطبيقات الجوال الأصلية وتجربة المستخدم فيها. وباستخدام Next.js، يمكنك إنشاء تطبيقات PWA تقدم تجربة سلسة تشبه التطبيقات على جميع المنصات، دون الحاجة إلى عدة قواعد شيفرة أو إلى موافقات متاجر التطبيقات.
+
+تتيح لك تطبيقات PWA ما يلي:
+
+- نشر التحديثات فورًا دون انتظار موافقة متجر التطبيقات
+- إنشاء تطبيقات متعددة المنصات بقاعدة شيفرة واحدة
+- توفير ميزات تشبه الميزات الأصلية، مثل التثبيت على الشاشة الرئيسية والإشعارات الفورية
+
+## إنشاء تطبيق PWA باستخدام Next.js
+
+### 1. إنشاء ملف بيان تطبيق الويب (Web App Manifest)
+
+يوفر Next.js دعمًا مدمجًا لإنشاء [ملف بيان تطبيق الويب](/docs/app/api-reference/file-conventions/metadata/manifest) باستخدام App Router. يمكنك إنشاء ملف بيان ثابت أو ديناميكي:
+
+على سبيل المثال، أنشئ الملف `app/manifest.ts` أو `app/manifest.json`:
+
+```tsx filename="app/manifest.ts" switcher
+import type { MetadataRoute } from 'next'
+
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    name: 'Next.js PWA',
+    short_name: 'NextPWA',
+    description: 'A Progressive Web App built with Next.js',
+    start_url: '/',
+    display: 'standalone',
+    background_color: '#ffffff',
+    theme_color: '#000000',
+    icons: [
+      {
+        src: '/icon-192x192.png',
+        sizes: '192x192',
+        type: 'image/png',
+      },
+      {
+        src: '/icon-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+      },
+    ],
+  }
+}
+```
+
+```jsx filename="app/manifest.js" switcher
+export default function manifest() {
+  return {
+    name: 'Next.js PWA',
+    short_name: 'NextPWA',
+    description: 'A Progressive Web App built with Next.js',
+    start_url: '/',
+    display: 'standalone',
+    background_color: '#ffffff',
+    theme_color: '#000000',
+    icons: [
+      {
+        src: '/icon-192x192.png',
+        sizes: '192x192',
+        type: 'image/png',
+      },
+      {
+        src: '/icon-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+      },
+    ],
+  }
+}
+```
+
+ينبغي أن يحتوي هذا الملف على معلومات عن الاسم والأيقونات وكيفية عرض التطبيق كأيقونة على جهاز المستخدم. وهذا يتيح للمستخدمين تثبيت تطبيق PWA الخاص بك على شاشتهم الرئيسية، فيحصلون على تجربة تشبه تجربة التطبيقات الأصلية.
+
+يمكنك استخدام أدوات مثل [مولّدات favicon](https://realfavicongenerator.net/) لإنشاء مجموعات الأيقونات المختلفة، ثم ضع الملفات المولَّدة في المجلد `public/`.
+
+### 2. تنفيذ الإشعارات الفورية للويب (Web Push Notifications)
+
+تدعم جميع المتصفحات الحديثة الإشعارات الفورية للويب، ومنها:
+
+- iOS 16.4 والإصدارات الأحدث للتطبيقات المثبَّتة على الشاشة الرئيسية
+- Safari 16 على macOS 13 أو أحدث
+- المتصفحات المبنية على Chromium
+- Firefox
+
+وهذا يجعل تطبيقات PWA بديلًا عمليًا للتطبيقات الأصلية. والجدير بالذكر أنه يمكنك تشغيل مطالبات التثبيت دون الحاجة إلى دعم العمل دون اتصال.
+
+تتيح لك الإشعارات الفورية للويب إعادة استقطاب المستخدمين حتى عندما لا يستخدمون تطبيقك بنشاط. وإليك كيفية تنفيذها في تطبيق Next.js:
+
+أولًا، لننشئ مكوّن الصفحة الرئيسية في `app/page.tsx`. سنقسّمه إلى أجزاء أصغر لتسهيل الفهم. في البداية، سنضيف بعض عبارات الاستيراد والأدوات المساعدة التي سنحتاج إليها. لا بأس في أن إجراءات الخادم (Server Actions) المشار إليها غير موجودة بعد:
+
+```tsx switcher
+'use client'
+
+import { Suspense, use, useEffect, useState } from 'react'
+import { browser } from 'react-dom'
+import { subscribeUser, unsubscribeUser, sendNotification } from './actions'
+
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
+
+  const rawData = window.atob(base64)
+  const outputArray = new Uint8Array(rawData.length)
+
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i)
+  }
+  return outputArray
+}
+```
+
+```jsx switcher
+'use client'
+
+import { Suspense, use, useEffect, useState } from 'react'
+import { browser } from 'react-dom'
+import { subscribeUser, unsubscribeUser, sendNotification } from './actions'
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
+
+  const rawData = window.atob(base64)
+  const outputArray = new Uint8Array(rawData.length)
+
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i)
+  }
+  return outputArray
+}
+```
+
+لنضف الآن مكوّنًا لإدارة الاشتراك وإلغائه وإرسال الإشعارات الفورية. استخدم [`use(browser())`](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser) (React 19.3) للتحقق من دعم الإشعارات الفورية في المتصفح فقط. أما تسجيل عامل الخدمة (service worker) فما زال يتم داخل تأثير (Effect).
+
+```tsx switcher
+function PushNotificationManager() {
+  use(browser())
+  const isSupported = 'serviceWorker' in navigator && 'PushManager' in window
+  const [subscription, setSubscription] = useState<PushSubscription | null>(
+    null
+  )
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    if (!isSupported) return
+
+    async function registerServiceWorker() {
+      const registration = await navigator.serviceWorker.register(
+        new URL('../lib/service-worker.js', import.meta.url),
+        {
+          scope: '/',
+          updateViaCache: 'none',
+        }
+      )
+      const sub = await registration.pushManager.getSubscription()
+      setSubscription(sub)
+    }
+
+    registerServiceWorker()
+  }, [isSupported])
+
+  async function subscribeToPush() {
+    const registration = await navigator.serviceWorker.ready
+    const sub = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(
+        process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!
+      ),
+    })
+    setSubscription(sub)
+    const serializedSub = JSON.parse(JSON.stringify(sub))
+    await subscribeUser(serializedSub)
+  }
+
+  async function unsubscribeFromPush() {
+    await subscription?.unsubscribe()
+    setSubscription(null)
+    await unsubscribeUser()
+  }
+
+  async function sendTestNotification() {
+    if (subscription) {
+      await sendNotification(message)
+      setMessage('')
+    }
+  }
+
+  if (!isSupported) {
+    return <p>Push notifications are not supported in this browser.</p>
+  }
+
+  return (
+    <div>
+      <h3>Push Notifications</h3>
+      {subscription ? (
+        <>
+          <p>You are subscribed to push notifications.</p>
+          <button onClick={unsubscribeFromPush}>Unsubscribe</button>
+          <input
+            type="text"
+            placeholder="Enter notification message"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+          <button onClick={sendTestNotification}>Send Test</button>
+        </>
+      ) : (
+        <>
+          <p>You are not subscribed to push notifications.</p>
+          <button onClick={subscribeToPush}>Subscribe</button>
+        </>
+      )}
+    </div>
+  )
+}
+```
+
+```jsx switcher
+function PushNotificationManager() {
+  use(browser())
+  const isSupported = 'serviceWorker' in navigator && 'PushManager' in window
+  const [subscription, setSubscription] = useState(null)
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    if (!isSupported) return
+
+    async function registerServiceWorker() {
+      const registration = await navigator.serviceWorker.register(
+        new URL('../lib/service-worker.js', import.meta.url),
+        {
+          scope: '/',
+          updateViaCache: 'none',
+        }
+      )
+      const sub = await registration.pushManager.getSubscription()
+      setSubscription(sub)
+    }
+
+    registerServiceWorker()
+  }, [isSupported])
+
+  async function subscribeToPush() {
+    const registration = await navigator.serviceWorker.ready
+    const sub = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(
+        process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+      ),
+    })
+    setSubscription(sub)
+    const serializedSub = JSON.parse(JSON.stringify(sub))
+    await subscribeUser(serializedSub)
+  }
+
+  async function unsubscribeFromPush() {
+    await subscription?.unsubscribe()
+    setSubscription(null)
+    await unsubscribeUser()
+  }
+
+  async function sendTestNotification() {
+    if (subscription) {
+      await sendNotification(message)
+      setMessage('')
+    }
+  }
+
+  if (!isSupported) {
+    return <p>Push notifications are not supported in this browser.</p>
+  }
+
+  return (
+    <div>
+      <h3>Push Notifications</h3>
+      {subscription ? (
+        <>
+          <p>You are subscribed to push notifications.</p>
+          <button onClick={unsubscribeFromPush}>Unsubscribe</button>
+          <input
+            type="text"
+            placeholder="Enter notification message"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+          <button onClick={sendTestNotification}>Send Test</button>
+        </>
+      ) : (
+        <>
+          <p>You are not subscribed to push notifications.</p>
+          <button onClick={subscribeToPush}>Subscribe</button>
+        </>
+      )}
+    </div>
+  )
+}
+```
+
+وأخيرًا، أضف مطالبة تثبيت تفحص الجهاز ووضع العرض في المتصفح. غلّف كل مكوّن خاص بالمتصفح فقط بحدّ `<Suspense>`. وتُبقي المحتويات البديلة (fallbacks) الفارغة الأداتين خارج HTML الأولي دون عرض رسالة متصفح غير مدعوم قبل تشغيل فحص القدرات.
+
+```tsx switcher
+function InstallPrompt() {
+  use(browser())
+  const isIOS =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) && !('MSStream' in window)
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+
+  if (isStandalone) {
+    return null // Don't show install button if already installed
+  }
+
+  return (
+    <div>
+      <h3>Install App</h3>
+      <button>Add to Home Screen</button>
+      {isIOS && (
+        <p>
+          To install this app on your iOS device, tap the share button
+          <span role="img" aria-label="share icon">
+            {' '}
+            ⎋{' '}
+          </span>
+          and then &quot;Add to Home Screen&quot;
+          <span role="img" aria-label="plus icon">
+            {' '}
+            ➕{' '}
+          </span>
+          .
+        </p>
+      )}
+    </div>
+  )
+}
+
+export default function Page() {
+  return (
+    <div>
+      <Suspense fallback={null}>
+        <PushNotificationManager />
+      </Suspense>
+      <Suspense fallback={null}>
+        <InstallPrompt />
+      </Suspense>
+    </div>
+  )
+}
+```
+
+```jsx switcher
+function InstallPrompt() {
+  use(browser())
+  const isIOS =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) && !('MSStream' in window)
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+
+  if (isStandalone) {
+    return null // Don't show install button if already installed
+  }
+
+  return (
+    <div>
+      <h3>Install App</h3>
+      <button>Add to Home Screen</button>
+      {isIOS && (
+        <p>
+          To install this app on your iOS device, tap the share button
+          <span role="img" aria-label="share icon">
+            {' '}
+            ⎋{' '}
+          </span>
+          and then &quot;Add to Home Screen&quot;
+          <span role="img" aria-label="plus icon">
+            {' '}
+            ➕{' '}
+          </span>
+          .
+        </p>
+      )}
+    </div>
+  )
+}
+
+export default function Page() {
+  return (
+    <div>
+      <Suspense fallback={null}>
+        <PushNotificationManager />
+      </Suspense>
+      <Suspense fallback={null}>
+        <InstallPrompt />
+      </Suspense>
+    </div>
+  )
+}
+```
+
+والآن، لننشئ إجراءات الخادم التي يستدعيها هذا الملف.
+
+### 3. تنفيذ إجراءات الخادم (Server Actions)
+
+أنشئ ملفًا جديدًا يضم إجراءاتك في `app/actions.ts`. سيتولى هذا الملف إنشاء الاشتراكات وحذفها وإرسال الإشعارات.
+
+```tsx filename="app/actions.ts" switcher
+'use server'
+
+import webpush from 'web-push'
+
+webpush.setVapidDetails(
+  '<mailto:your-email@example.com>',
+  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
+  process.env.VAPID_PRIVATE_KEY!
+)
+
+let subscription: PushSubscription | null = null
+
+export async function subscribeUser(sub: PushSubscription) {
+  subscription = sub
+  // In a production environment, you would want to store the subscription in a database
+  // For example: await db.subscriptions.create({ data: sub })
+  return { success: true }
+}
+
+export async function unsubscribeUser() {
+  subscription = null
+  // In a production environment, you would want to remove the subscription from the database
+  // For example: await db.subscriptions.delete({ where: { ... } })
+  return { success: true }
+}
+
+export async function sendNotification(message: string) {
+  if (!subscription) {
+    throw new Error('No subscription available')
+  }
+
+  try {
+    await webpush.sendNotification(
+      subscription,
+      JSON.stringify({
+        title: 'Test Notification',
+        body: message,
+        icon: '/icon.png',
+      })
+    )
+    return { success: true }
+  } catch (error) {
+    console.error('Error sending push notification:', error)
+    return { success: false, error: 'Failed to send notification' }
+  }
+}
+```
+
+```jsx filename="app/actions.js" switcher
+'use server'
+
+import webpush from 'web-push'
+
+webpush.setVapidDetails(
+  '<mailto:your-email@example.com>',
+  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+  process.env.VAPID_PRIVATE_KEY
+)
+
+let subscription = null
+
+export async function subscribeUser(sub) {
+  subscription = sub
+  // In a production environment, you would want to store the subscription in a database
+  // For example: await db.subscriptions.create({ data: sub })
+  return { success: true }
+}
+
+export async function unsubscribeUser() {
+  subscription = null
+  // In a production environment, you would want to remove the subscription from the database
+  // For example: await db.subscriptions.delete({ where: { ... } })
+  return { success: true }
+}
+
+export async function sendNotification(message) {
+  if (!subscription) {
+    throw new Error('No subscription available')
+  }
+
+  try {
+    await webpush.sendNotification(
+      subscription,
+      JSON.stringify({
+        title: 'Test Notification',
+        body: message,
+        icon: '/icon.png',
+      })
+    )
+    return { success: true }
+  } catch (error) {
+    console.error('Error sending push notification:', error)
+    return { success: false, error: 'Failed to send notification' }
+  }
+}
+```
+
+سيتولى عامل الخدمة الذي سننشئه في الخطوة 5 إرسال الإشعار.
+
+في بيئة الإنتاج، ستحتاج إلى تخزين الاشتراك في قاعدة بيانات لضمان بقائه بعد إعادة تشغيل الخادم ولإدارة اشتراكات عدة مستخدمين.
+
+### 4. توليد مفاتيح VAPID
+
+لاستخدام Web Push API، تحتاج إلى توليد مفاتيح [VAPID](https://vapidkeys.com/). وأبسط طريقة هي استخدام واجهة سطر الأوامر web-push مباشرةً:
+
+أولًا، ثبّت web-push تثبيتًا عامًا (globally):
+
+```bash package="pnpm"
+pnpm add -g web-push
+```
+
+```bash package="npm"
+npm install -g web-push
+```
+
+```bash package="yarn"
+yarn global add web-push
+```
+
+```bash package="bun"
+bun add -g web-push
+```
+
+ولّد مفاتيح VAPID بتشغيل:
+
+```bash filename="Terminal"
+web-push generate-vapid-keys
+```
+
+انسخ الناتج والصق المفاتيح في ملف `.env` الخاص بك:
+
+```
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=your_public_key_here
+VAPID_PRIVATE_KEY=your_private_key_here
+```
+
+### 5. إنشاء عامل خدمة (Service Worker)
+
+أنشئ الملف `lib/service-worker.js` ليكون عامل الخدمة الخاص بك:
+
+```js filename="lib/service-worker.js"
+self.addEventListener('push', function (event) {
+  if (event.data) {
+    const data = event.data.json()
+    const options = {
+      body: data.body,
+      icon: data.icon || '/icon.png',
+      badge: '/badge.png',
+      vibrate: [100, 50, 100],
+      data: {
+        dateOfArrival: Date.now(),
+        primaryKey: '2',
+      },
+    }
+    event.waitUntil(self.registration.showNotification(data.title, options))
+  }
+})
+
+self.addEventListener('notificationclick', function (event) {
+  console.log('Notification click received.')
+  event.notification.close()
+  event.waitUntil(clients.openWindow('<https://your-website.com>'))
+})
+```
+
+يدعم عامل الخدمة هذا الصور والإشعارات المخصصة. ويعالج أحداث الإشعارات الفورية الواردة والنقرات على الإشعارات.
+
+- يمكنك ضبط أيقونات مخصصة للإشعارات باستخدام الخاصيتين `icon` و`badge`.
+- يمكن تعديل النمط `vibrate` لإنشاء تنبيهات اهتزاز مخصصة على الأجهزة التي تدعم ذلك.
+- يمكن إرفاق بيانات إضافية بالإشعار باستخدام الخاصية `data`.
+
+تذكّر أن تختبر عامل الخدمة جيدًا للتأكد من أنه يعمل كما هو متوقع على مختلف الأجهزة والمتصفحات. وتأكد أيضًا من تحديث الرابط `'https://your-website.com'` في مستمع الحدث `notificationclick` إلى العنوان المناسب لتطبيقك.
+
+### 6. الإضافة إلى الشاشة الرئيسية
+
+يعرض المكوّن `InstallPrompt` المعرَّف في الخطوة 2 رسالة لأجهزة iOS ترشد المستخدم إلى تثبيت التطبيق على شاشته الرئيسية.
+
+ولضمان إمكانية تثبيت تطبيقك على الشاشة الرئيسية للجوال، يجب أن يتوفر ما يلي:
+
+1. ملف بيان تطبيق ويب صالح (أُنشئ في الخطوة 1)
+2. تقديم الموقع عبر HTTPS
+
+ستعرض المتصفحات الحديثة مطالبة تثبيت للمستخدمين تلقائيًا عند استيفاء هذه المعايير. ويمكنك توفير زر تثبيت مخصص باستخدام [`beforeinstallprompt`](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeinstallprompt_event)، لكننا لا نوصي بذلك لأنه لا يعمل على جميع المتصفحات والمنصات (فهو لا يعمل على Safari في iOS).
+
+### 7. الاختبار محليًا
+
+لتتمكن من رؤية الإشعارات محليًا، تأكد مما يلي:
+
+- أنك [تشغّل التطبيق محليًا عبر HTTPS](/docs/app/api-reference/cli/next#using-https-during-development)
+  - استخدم `next dev --experimental-https` للاختبار
+- أن الإشعارات مفعّلة في متصفحك (Chrome أو Safari أو Firefox)
+  - عندما يُطلب منك ذلك محليًا، وافق على أذونات استخدام الإشعارات
+  - تأكد من أن الإشعارات غير معطّلة بشكل عام للمتصفح كله
+  - إذا ظلت الإشعارات لا تظهر، فجرّب متصفحًا آخر لتصحيح الأخطاء
+
+### 8. تأمين تطبيقك
+
+الأمان جانب أساسي في أي تطبيق ويب، وبخاصة تطبيقات PWA. يتيح لك Next.js ضبط ترويسات الأمان باستخدام الملف `next.config.js`. على سبيل المثال:
+
+```js filename="next.config.js"
+module.exports = {
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'DENY',
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+        ],
+      },
+      {
+        source: '/sw.js',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'application/javascript; charset=utf-8',
+          },
+          {
+            key: 'Cache-Control',
+            value: 'no-cache, no-store, must-revalidate',
+          },
+          {
+            key: 'Content-Security-Policy',
+            value: "default-src 'self'; script-src 'self'",
+          },
+        ],
+      },
+    ]
+  },
+}
+```
+
+لنستعرض كل خيار من هذه الخيارات:
+
+1. الترويسات العامة (تُطبَّق على جميع المسارات):
+   1. `X-Content-Type-Options: nosniff`: تمنع استنتاج نوع MIME، مما يقلل خطر رفع الملفات الخبيثة.
+   2. `X-Frame-Options: DENY`: تحمي من هجمات اختطاف النقرات (clickjacking) بمنع تضمين موقعك في iframes.
+   3. `Referrer-Policy: strict-origin-when-cross-origin`: تتحكم في مقدار معلومات المُحيل التي تُضمَّن مع الطلبات، موازِنةً بين الأمان والوظائف.
+2. الترويسات الخاصة بعامل الخدمة:
+   1. `Content-Type: application/javascript; charset=utf-8`: تضمن تفسير عامل الخدمة بشكل صحيح على أنه JavaScript.
+   2. `Cache-Control: no-cache, no-store, must-revalidate`: تمنع التخزين المؤقت لعامل الخدمة، فيحصل المستخدمون دائمًا على أحدث إصدار.
+   3. `Content-Security-Policy: default-src 'self'; script-src 'self'`: تطبّق سياسة أمان محتوى صارمة على عامل الخدمة، ولا تسمح إلا بالسكربتات القادمة من الأصل نفسه.
+
+اعرف المزيد عن تعريف [سياسات أمان المحتوى](/docs/app/guides/content-security-policy) في Next.js.
+
+## توسيع تطبيق PWA الخاص بك
+
+1. **استكشاف قدرات PWA**: يمكن لتطبيقات PWA الاستفادة من واجهات برمجة ويب متنوعة لتوفير وظائف متقدمة. فكّر في استكشاف ميزات مثل المزامنة في الخلفية، والمزامنة الدورية في الخلفية، أو File System Access API لتحسين تطبيقك. وللإلهام وللاطلاع على أحدث المعلومات عن قدرات PWA، يمكنك الرجوع إلى مصادر مثل [What PWA Can Do Today](https://whatpwacando.today/).
+2. **التصدير الثابت (Static Exports):** إذا كان تطبيقك لا يحتاج إلى تشغيل خادم، ويستخدم بدلًا من ذلك تصديرًا ثابتًا للملفات، فيمكنك تحديث إعدادات Next.js لتفعيل ذلك. اعرف المزيد في [توثيق التصدير الثابت في Next.js](/docs/app/guides/static-exports). لكن ستحتاج إلى الانتقال من إجراءات الخادم إلى استدعاء واجهة API خارجية، ونقل الترويسات التي عرّفتها إلى الوكيل (Proxy).
+3. **دعم العمل دون اتصال**: يوفر Next.js خطّافًا تجريبيًا هو [`useOffline`](/docs/app/api-reference/functions/use-offline) مع الإعداد المقابل [`experimental.useOffline`](/docs/app/api-reference/config/next-config-js/useOffline) لبناء واجهات تراعي حالة الاتصال وإعادة محاولة طلبات التنقل وإجراءات الخادم الفاشلة تلقائيًا. وللتخزين المؤقت الكامل للعمل دون اتصال المبني على عامل الخدمة، أحد الخيارات هو [Serwist](https://github.com/serwist/serwist)، الذي يوفر أمثلة تكامل مع Next.js لكل من [Turbopack](https://github.com/serwist/serwist/tree/main/examples/next-turbo-basic) و[webpack](https://github.com/serwist/serwist/tree/main/examples/next-basic).
+4. **اعتبارات الأمان**: تأكد من تأمين عامل الخدمة بشكل صحيح. ويشمل ذلك استخدام HTTPS والتحقق من مصدر رسائل الإشعارات الفورية وتنفيذ معالجة سليمة للأخطاء.
+5. **تجربة المستخدم**: فكّر في تطبيق تقنيات التحسين التدريجي (progressive enhancement) لضمان أن يعمل تطبيقك جيدًا حتى عندما لا يدعم متصفح المستخدم بعض ميزات PWA.

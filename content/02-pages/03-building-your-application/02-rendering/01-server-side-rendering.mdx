@@ -1,0 +1,32 @@
+---
+title: التصيير من جهة الخادم (SSR)
+description: استخدم التصيير من جهة الخادم لتصيير الصفحات عند كل طلب.
+---
+
+> يُشار إليه أيضًا بـ "SSR" أو "التصيير الديناميكي".
+
+إذا كانت الصفحة تستخدم **التصيير من جهة الخادم**، فإن HTML الخاص بالصفحة يُولَّد عند **كل طلب**.
+
+لاستخدام التصيير من جهة الخادم في صفحة، عليك أن تصدّر (`export`) دالة `async` اسمها `getServerSideProps`. سيستدعي الخادم هذه الدالة عند كل طلب.
+
+على سبيل المثال، لنفترض أن صفحتك تحتاج إلى عرض مسبق لبيانات تُحدَّث كثيرًا (تُجلب من API خارجي). يمكنك كتابة `getServerSideProps` الذي يجلب هذه البيانات ويمررها إلى `Page` كما يلي:
+
+```jsx
+export default function Page({ data }) {
+  // Render data...
+}
+
+// This gets called on every request
+export async function getServerSideProps() {
+  // Fetch data from external API
+  const res = await fetch(`https://.../data`)
+  const data = await res.json()
+
+  // Pass data to the page via props
+  return { props: { data } }
+}
+```
+
+كما ترى، يشبه `getServerSideProps` الدالة `getStaticProps`، لكن الفرق أن `getServerSideProps` يعمل عند كل طلب بدلًا من وقت البناء.
+
+لمعرفة المزيد عن كيفية عمل `getServerSideProps`، اطّلع على [توثيق جلب البيانات](/docs/pages/building-your-application/data-fetching/get-server-side-props).

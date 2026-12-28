@@ -1,0 +1,36 @@
+---
+title: cacheMaxMemorySize
+description: اضبط حجم ذاكرة التخزين المؤقت داخل الذاكرة التي يحتفظ بها Next.js في كل نسخة من الخادم.
+---
+
+{/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
+
+يحدد `cacheMaxMemorySize` حجم ذاكرة التخزين المؤقت داخل الذاكرة، بالبايت، التي تحتفظ بها كل نسخة من خادم Next.js. وقيمته الافتراضية 50 ميغابايت.
+
+```ts filename="next.config.ts" switcher
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheMaxMemorySize: 50 * 1024 * 1024, // 50 MB, the default
+}
+
+export default nextConfig
+```
+
+```js filename="next.config.js" switcher
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  cacheMaxMemorySize: 50 * 1024 * 1024, // 50 MB, the default
+}
+
+module.exports = nextConfig
+```
+
+يحدد هذا الخيار حجم ذاكرتين مؤقتتين منفصلتين:
+
+- ذاكرة الخادم المؤقتة التي تخزّن الصفحات المعروضة مسبقًا (prerendered) واستجابات معالجات المسار (route handlers) والصور المحسّنة. عيّن هذه القيمة إلى `0` عند اعتماد [`cacheHandler` مخصص](/docs/app/api-reference/config/next-config-js/incrementalCacheHandlerPath)، لتتجه القراءات إلى مخزنك بدلًا من نسخة محلية لدى كل خادم على حدة.
+- المعالج المدمج وراء [`'use cache'`](/docs/app/api-reference/directives/use-cache). وإذا سجّلت معالجك الخاص عبر [`cacheHandlers`](/docs/app/api-reference/config/next-config-js/cacheHandlers)، فإن هذا المعالج يدير ذاكرته بنفسه ولا ينطبق عليه هذا الخيار بعد ذلك.
+
+يؤدي تعيين `cacheMaxMemorySize: 0` إلى تعطيل ذاكرتي التخزين المؤقت داخل الذاكرة معًا. وهو أيضًا وسيلة لمحاكاة سلوك `use cache` في بيئة بلا خادم (serverless)، حيث نادرًا ما تبقى الإدخالات المخزّنة بين الطلبات.
+
+> **معلومة مفيدة**: يحتفظ `next dev` بذاكرته المؤقتة الخاصة داخل الذاكرة بغض النظر عن هذا الخيار، حتى تبقى عمليات إعادة التحميل سريعة. أما في الإنتاج فتُحترم القيمة المضبوطة تمامًا.
