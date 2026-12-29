@@ -1,4 +1,5 @@
 // The page around the text.
+import { readFileSync } from 'node:fs'
 export const BASE = '/nextjs-ar'
 export const SITE = 'https://moamen-ui.github.io' + BASE
 const REPO = 'https://github.com/moamen-ui/nextjs-ar'
@@ -11,6 +12,9 @@ export const inline = (s) => {
   return isArabic(s) ? html : `<bdi dir="ltr">${html}</bdi>`
 }
 export const plain = (s) => String(s).replace(/`/g, '')
+
+const { commit, date } = JSON.parse(readFileSync(new URL('upstream.json', import.meta.url), 'utf8'))
+const SOURCE_DATE = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(date))
 
 const ICON = {
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
@@ -58,7 +62,7 @@ ${path ? `<link rel="canonical" href="${SITE}${path}">
 </head>
 <body>
 <a class="skip" href="#main">انتقل إلى المحتوى</a>
-<p class="unofficial">ترجمة عربية غير رسمية من المجتمع. الأصل على <a href="${original}" dir="ltr">nextjs.org</a></p>
+<p class="unofficial">ترجمة عربية غير رسمية من المجتمع، مبنية على نسخة <a href="https://github.com/vercel/next.js/tree/${commit}/docs">${SOURCE_DATE} (<bdi dir="ltr">${commit.slice(0, 8)}</bdi>)</a>. الأصل على <a href="${original}" dir="ltr">nextjs.org</a></p>
 <header class="top">
 ${sidebar && `<button type="button" class="icon menu" data-menu aria-expanded="false" aria-controls="sidebar" aria-label="القائمة">${ICON.menu}</button>`}
 <a class="name" href="${BASE}/">Next.js بالعربية</a>
