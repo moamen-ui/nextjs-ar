@@ -75,8 +75,9 @@ ${toc}
 </div>
 <footer class="foot">
 <p>مشروع مستقل لا يتبع شركة Vercel ولم تعتمده. النص الأصلي من إعداد Vercel والمساهمين في Next.js، بموجب رخصة <a href="${BASE}/LICENSE.txt">MIT</a>. خط ثمانية ملك لثمانية ولا تشمله هذه الرخصة.</p>
-<p>تُرجم بأدوات الذكاء الاصطناعي ضمن مشروع <a href="https://github.com/moamen-ui/taareeb">تعريب</a>. وجدت خطأ؟ <a href="${REPO}/issues">أبلغنا به</a>.</p>
+<p>تُرجم بأدوات الذكاء الاصطناعي ضمن مشروع <a href="https://github.com/moamen-ui/taareeb">تعريب</a>. وجدت خطأ؟ <a href="${REPO}/issues">أبلغنا به</a>. نعدّ الزيارات بأداة GoatCounter دون ملفات تعريف ارتباط.</p>
 </footer>
+<script defer src="${BASE}/assets/stats.js"></script>
 </body>
 </html>
 `
