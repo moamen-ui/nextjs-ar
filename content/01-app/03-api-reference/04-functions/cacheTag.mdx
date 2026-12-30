@@ -1,9 +1,9 @@
 ---
 title: cacheTag
-description: تعرّف على كيفية استخدام الدالة cacheTag لإدارة إبطال ذاكرة التخزين المؤقت في تطبيق Next.js.
+description: تعرّف على كيفية استخدام الدالة cacheTag لإدارة إبطال الـ cache في تطبيق Next.js.
 related:
   title: ذو صلة
-  description: اطّلع على مراجع API ذات الصلة.
+  description: اطّلع على مراجع الـ API ذات الصلة.
   links:
     - app/api-reference/config/next-config-js/cacheComponents
     - app/api-reference/directives/use-cache
@@ -12,11 +12,11 @@ related:
     - app/api-reference/functions/cacheLife
 ---
 
-تتيح لك الدالة `cacheTag` وسم البيانات المخزّنة مؤقتًا لإبطالها عند الطلب. فبربط الوسوم بإدخالات ذاكرة التخزين المؤقت، يمكنك أن تنتقي إدخالات محددة لتطهيرها أو إعادة التحقق منها (revalidation) دون التأثير في بقية البيانات المخزّنة مؤقتًا.
+تتيح لك الدالة `cacheTag` وسم البيانات المحفوظة في الـ cache لإبطالها عند الطلب. فبربط الوسوم بالـ cache entries، يمكنك أن تنتقي cache entries محددة لتطهيرها أو لعمل revalidate لها دون التأثير في بقية البيانات المحفوظة في الـ cache.
 
 ## الاستخدام
 
-لاستخدام `cacheTag`، فعّل [الراية (flag) `cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في ملف `next.config.js`:
+لاستخدام `cacheTag`، فعّل [خيار `cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في ملف `next.config.js`:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -36,7 +36,7 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-تقبل الدالة `cacheTag` قيمة نصية واحدة أو أكثر.
+تقبل الدالة `cacheTag` سلسلة نصية (string) واحدة أو أكثر.
 
 ```tsx filename="app/data.ts" switcher
 import { cacheTag } from 'next/cache'
@@ -62,12 +62,12 @@ export async function getData() {
 }
 ```
 
-يمكنك بعد ذلك تطهير ذاكرة التخزين المؤقت عند الطلب من [دالة خادم (Server Function)](/docs/app/getting-started/mutating-data) أو من [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route):
+يمكنك بعد ذلك تطهير الـ cache عند الطلب من [الـ Server Function](/docs/app/getting-started/mutating-data) أو من [الـ Route Handler](/docs/app/api-reference/file-conventions/route):
 
-- استخدم [`updateTag`](/docs/app/api-reference/functions/updateTag) في سيناريوهات قراءة كتاباتك بنفسك (read-your-own-writes)، مثل النماذج وغيرها من تعديلات البيانات التي يطلقها المستخدم، حيث يجري المستخدم تغييرًا ويجب أن تجلب القراءة التالية بيانات حديثة فورًا. الدالة `updateTag` متاحة داخل دوال الخادم فقط.
-- استخدم [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) عندما يكون من المقبول تقديم بيانات قديمة (stale) أثناء إعادة التحقق في الخلفية، أو عند إجراء إعادة التحقق من داخل [معالج مسار](/docs/app/api-reference/file-conventions/route) أو سياق آخر.
+- استخدم [`updateTag`](/docs/app/api-reference/functions/updateTag) في سيناريوهات قراءة كتاباتك بنفسك (read-your-own-writes)، مثل النماذج وغيرها من تعديلات البيانات (mutation) التي يطلقها المستخدم، حيث يجري المستخدم تغييرًا ويجب أن تجلب القراءة التالية بيانات حديثة فورًا. الدالة `updateTag` متاحة داخل الـ Server Functions فقط.
+- استخدم [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) عندما يكون من المقبول تقديم بيانات قديمة (stale) أثناء حدوث الـ revalidation في الخلفية، أو عند عمل revalidate من داخل [الـ Route Handler](/docs/app/api-reference/file-conventions/route) أو سياق آخر.
 
-على سبيل المثال، تضيف دالة الخادم هذه مقالة ثم تطهّر كل إدخال في ذاكرة التخزين المؤقت موسوم بـ `'my-data'` حتى تعكس القراءة التالية هذا التغيير:
+على سبيل المثال، يضيف هذا الـ Server Function مقالة ثم يطهّر كل cache entry موسوم بـ `'my-data'` حتى تعكس القراءة التالية هذا التغيير:
 
 ```tsx filename="app/action.ts" switcher
 'use server'
@@ -91,24 +91,24 @@ export default async function submit() {
 }
 ```
 
-في حالة النشر على عدة نسخ من الخادم، راجع [تنسيق الوسوم الموزّع](/docs/app/api-reference/config/next-config-js/cacheHandlers#distributed-tag-coordination).
+في حالة النشر على عدة نسخ من الخادم (server)، راجع [تنسيق الوسوم الموزّع](/docs/app/api-reference/config/next-config-js/cacheHandlers#distributed-tag-coordination).
 
 ## معلومة مفيدة
 
 - **الوسوم لا يتغير أثرها بالتكرار (Idempotent)**: تطبيق الوسم نفسه أكثر من مرة لا يُحدث أي أثر إضافي.
-- **وسوم متعددة**: يمكنك إسناد عدة وسوم إلى إدخال واحد في ذاكرة التخزين المؤقت بتمرير عدة قيم نصية إلى `cacheTag`.
+- **وسوم متعددة**: يمكنك إسناد عدة وسوم إلى cache entry واحد بتمرير عدة سلاسل نصية (string) إلى `cacheTag`.
 
 ```tsx
 cacheTag('tag-one', 'tag-two')
 ```
 
-- **الحدود**: يقبل استدعاء `cacheTag()` الواحد ما يصل إلى 128 وسمًا، بحد أقصى 256 حرفًا لكل وسم. تُتجاهل الوسوم التي يتجاوز طولها 256 حرفًا، وتُهمل الوسوم التي تزيد على الوسم رقم 128 في الاستدعاء الواحد. وفي الحالتين يُسجَّل تحذير في وحدة التحكم.
+- **الحدود**: يقبل استدعاء `cacheTag()` الواحد ما يصل إلى 128 وسمًا، بحد أقصى 256 حرفًا لكل وسم. تُتجاهل الوسوم التي يتجاوز طولها 256 حرفًا، وتُهمل الوسوم التي تزيد على الوسم رقم 128 في الاستدعاء الواحد. وفي الحالتين يُسجَّل تحذير في وحدة التحكم (console).
 
 ## أمثلة
 
-### وسم المكوّنات أو الدوال
+### وسم الـ components أو الدوال
 
-اوسم بياناتك المخزّنة مؤقتًا باستدعاء `cacheTag` داخل دالة أو مكوّن مخزّن مؤقتًا:
+اوسم بياناتك المحفوظة في الـ cache باستدعاء `cacheTag` داخل دالة (function) محفوظة نتيجتها في الـ cache أو داخل component محفوظ في الـ cache:
 
 ```tsx filename="app/components/bookings.tsx" switcher
 import { cacheTag } from 'next/cache'
@@ -154,7 +154,7 @@ export async function Bookings({ type = 'haircut' }) {
 
 ### إنشاء الوسوم من بيانات خارجية
 
-يمكنك استخدام البيانات التي تُرجعها دالة غير متزامنة (async) لوسم إدخال ذاكرة التخزين المؤقت.
+يمكنك استخدام البيانات التي تُرجعها دالة (function) غير متزامنة (async) لوسم الـ cache entry.
 
 ```tsx filename="app/components/bookings.tsx" switcher
 import { cacheTag } from 'next/cache'
@@ -194,9 +194,9 @@ export async function Bookings({ type = 'haircut' }) {
 }
 ```
 
-### إبطال ذاكرة التخزين المؤقت الموسومة
+### إبطال الـ cache الموسوم
 
-باستخدام [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag)، يمكنك إبطال ذاكرة التخزين المؤقت لوسم محدد عند الحاجة:
+باستخدام [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag)، يمكنك إبطال الـ cache لوسم محدد عند الحاجة:
 
 ```tsx filename="app/actions.ts" switcher
 'use server'
@@ -224,6 +224,6 @@ export async function updateBookings() {
 
 | الإصدار   | التغييرات                                              |
 | --------- | ------------------------------------------------------ |
-| `v16.0.0` | استقرّ `cacheTag`. أصبح `unstable_cacheTag` مهملًا.   |
+| `v16.0.0` | استقرّ `cacheTag`. أصبح `unstable_cacheTag` مهملًا (deprecated).   |
 
 راجع [دليل الترقية إلى Next.js 16](/docs/app/guides/upgrading/version-16#cachelife-and-cachetag) لتحديث الاستيرادات من `unstable_cacheTag` إلى `cacheTag`.

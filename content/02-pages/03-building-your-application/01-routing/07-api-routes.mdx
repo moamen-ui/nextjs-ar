@@ -1,25 +1,25 @@
 ---
-title: مسارات API
-description: يدعم Next.js مسارات API التي تتيح لك بناء واجهة API الخاصة بك دون مغادرة تطبيق Next.js. تعرّف هنا على كيفية عملها.
+title: الـ API Routes
+description: يدعم Next.js الـ API Routes التي تتيح لك بناء الـ API دون مغادرة تطبيق Next.js. تعرّف هنا على كيفية عملها.
 ---
 
 <details>
   <summary>أمثلة</summary>
 
-- [دوال الطلب المساعدة في مسارات API](https://github.com/vercel/next.js/tree/canary/examples/api-routes-middleware)
-- [مسارات API مع GraphQL](https://github.com/vercel/next.js/tree/canary/examples/api-routes-graphql)
-- [مسارات API مع REST](https://github.com/vercel/next.js/tree/canary/examples/api-routes-rest)
-- [مسارات API مع CORS](https://github.com/vercel/next.js/tree/canary/examples/api-routes-cors)
+- [دوال الطلب (request) المساعدة في الـ API Routes](https://github.com/vercel/next.js/tree/canary/examples/api-routes-middleware)
+- [الـ API Routes مع GraphQL](https://github.com/vercel/next.js/tree/canary/examples/api-routes-graphql)
+- [الـ API Routes مع REST](https://github.com/vercel/next.js/tree/canary/examples/api-routes-rest)
+- [الـ API Routes مع CORS](https://github.com/vercel/next.js/tree/canary/examples/api-routes-cors)
 
 </details>
 
-> **معلومة مفيدة**: إذا كنت تستخدم App Router، فيمكنك استخدام [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) أو [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) بدلًا من مسارات API.
+> **معلومة مفيدة**: إذا كنت تستخدم App Router، فيمكنك استخدام [الـ Server Components](/docs/app/getting-started/server-and-client-components) أو [الـ Route Handlers](/docs/app/api-reference/file-conventions/route) بدلًا من الـ API Routes.
 
-توفر مسارات API (API Routes) حلًا لبناء **واجهة API عامة** باستخدام Next.js.
+توفر الـ API Routes حلًا لبناء **API عام** باستخدام Next.js.
 
-يُربط أي ملف داخل المجلد `pages/api` بالمسار `/api/*` ويُعامَل بوصفه نقطة نهاية API بدلًا من `page`. وهي حزم تعمل من جهة الخادم فقط، ولا تزيد حجم حزمة العميل لديك.
+يُربط أي ملف داخل المجلد `pages/api` بالمسار `/api/*` ويُعامَل بوصفه API endpoint بدلًا من `page`. وهي bundles تعمل من جهة الخادم (server) فقط، ولا تزيد حجم الـ client-side bundle لديك.
 
-على سبيل المثال، يُرجع مسار API التالي استجابة JSON برمز الحالة `200`:
+على سبيل المثال، يُرجع الـ API route التالي استجابة (response) JSON برمز الحالة `200`:
 
 ```ts filename="pages/api/hello.ts" switcher
 import type { NextApiRequest, NextApiResponse } from 'next'
@@ -44,9 +44,9 @@ export default function handler(req, res) {
 
 > **معلومة مفيدة**:
 >
-> - لا تحدد مسارات API [ترويسات CORS](https://developer.mozilla.org/docs/Web/HTTP/CORS)، أي أنها **تقبل الطلبات من الأصل نفسه فقط** افتراضيًا. يمكنك تخصيص هذا السلوك بتغليف معالج الطلب بـ [دوال CORS المساعدة للطلبات](https://github.com/vercel/next.js/tree/canary/examples/api-routes-cors).
-> - لا يمكن استخدام مسارات API مع [التصدير الثابت (static exports)](/docs/pages/guides/static-exports). لكن [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) في App Router يمكن استخدامها معه.
-> - تتأثر مسارات API بـ [إعداد `pageExtensions`](/docs/pages/api-reference/config/next-config-js/pageExtensions) في `next.config.js`.
+> - لا تحدد الـ API Routes [الـ CORS headers](https://developer.mozilla.org/docs/Web/HTTP/CORS)، أي أنها **تقبل الطلبات من الأصل نفسه فقط** افتراضيًا. يمكنك تخصيص هذا السلوك بتغليف معالج الطلب بـ [دوال CORS المساعدة للطلبات](https://github.com/vercel/next.js/tree/canary/examples/api-routes-cors).
+> - لا يمكن استخدام الـ API Routes مع [الـ static exports](/docs/pages/guides/static-exports). لكن [الـ Route Handlers](/docs/app/api-reference/file-conventions/route) في App Router يمكن استخدامها معه.
+> - تتأثر الـ API Routes بـ [إعداد `pageExtensions`](/docs/pages/api-reference/config/next-config-js/pageExtensions) في `next.config.js`.
 
 ## المعاملات
 
@@ -61,7 +61,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
 
 ## طرق HTTP
 
-للتعامل مع طرق HTTP المختلفة في مسار API، يمكنك استخدام `req.method` في معالج الطلب، على النحو التالي:
+للتعامل مع طرق HTTP (HTTP method) المختلفة في الـ API route، يمكنك استخدام `req.method` في معالج الطلب (request)، على النحو التالي:
 
 ```ts filename="pages/api/hello.ts" switcher
 import type { NextApiRequest, NextApiResponse } from 'next'
@@ -87,15 +87,15 @@ export default function handler(req, res) {
 
 ## دوال الطلب المساعدة
 
-توفر مسارات API دوال مساعدة مدمجة تحلّل الطلب الوارد (`req`):
+توفر الـ API Routes دوال مساعدة مدمجة تحلّل الطلب (request) الوارد (`req`):
 
-- `req.cookies` - كائن يحتوي على ملفات تعريف الارتباط (cookies) التي أرسلها الطلب. قيمته الافتراضية `{}`
+- `req.cookies` - كائن (object) يحتوي على الـ cookies التي أرسلها الطلب. قيمته الافتراضية `{}`
 - `req.query` - كائن يحتوي على [سلسلة الاستعلام (query string)](https://en.wikipedia.org/wiki/Query_string). قيمته الافتراضية `{}`
 - `req.body` - كائن يحتوي على المتن (body) بعد تحليله بحسب `content-type`، أو `null` إذا لم يُرسَل متن
 
 ### إعدادات مخصصة
 
-يمكن لكل مسار API تصدير الكائن `config` لتغيير الإعدادات الافتراضية، وهي كما يلي:
+يمكن لكل API Route تصدير الكائن `config` لتغيير الإعدادات الافتراضية، وهي كما يلي:
 
 ```js
 export const config = {
@@ -111,7 +111,7 @@ export const config = {
 
 `bodyParser` مفعّل تلقائيًا. وإذا أردت قراءة المتن بوصفه `Stream` أو باستخدام [`raw-body`](https://www.npmjs.com/package/raw-body)، فيمكنك ضبط هذه القيمة على `false`.
 
-من حالات استخدام تعطيل `bodyParser` التلقائي أن تتمكن من التحقق من المتن الخام لطلب **webhook**، مثل [الطلبات الواردة من GitHub](https://docs.github.com/en/developers/webhooks-and-events/webhooks/securing-your-webhooks#validating-payloads-from-github).
+من حالات استخدام تعطيل `bodyParser` التلقائي أن تتمكن من التحقق من المتن الخام لطلب (request) **webhook**، مثل [الطلبات الواردة من GitHub](https://docs.github.com/en/developers/webhooks-and-events/webhooks/securing-your-webhooks#validating-payloads-from-github).
 
 ```js
 export const config = {
@@ -133,7 +133,7 @@ export const config = {
 }
 ```
 
-`externalResolver` راية (flag) صريحة تخبر الخادم أن هذا المسار يتولاه معالج خارجي (external resolver) مثل _express_ أو _connect_. يؤدي تفعيل هذا الخيار إلى تعطيل التحذيرات بشأن الطلبات غير المحسومة.
+`externalResolver` خيار صريح يخبر الخادم (server) أن هذا الـ route يتولاه معالج خارجي (external resolver) مثل _express_ أو _connect_. يؤدي تفعيل هذا الخيار إلى تعطيل التحذيرات بشأن الطلبات غير المحسومة.
 
 ```js
 export const config = {
@@ -143,9 +143,9 @@ export const config = {
 }
 ```
 
-`responseLimit` مفعّل تلقائيًا، ويُظهر تحذيرًا عندما يتجاوز متن استجابة مسار API حجم 4MB.
+`responseLimit` مفعّل تلقائيًا، ويُظهر تحذيرًا عندما يتجاوز متن استجابة (response) الـ API Route حجم 4MB.
 
-إذا كنت لا تستخدم Next.js في بيئة بلا خادم (serverless)، وتدرك الآثار المترتبة على الأداء من عدم استخدام CDN أو مضيف وسائط مخصص، فيمكنك ضبط هذا الحد على `false`.
+إذا كنت لا تستخدم Next.js في بيئة serverless، وتدرك الآثار المترتبة على الأداء من عدم استخدام CDN أو مضيف وسائط مخصص، فيمكنك ضبط هذا الحد على `false`.
 
 ```js
 export const config = {
@@ -168,19 +168,19 @@ export const config = {
 
 ## دوال الاستجابة المساعدة
 
-يتضمن [كائن استجابة الخادم](https://nodejs.org/api/http.html#http_class_http_serverresponse) (ويُختصر غالبًا إلى `res`) مجموعة من الدوال المساعدة الشبيهة بدوال Express.js، لتحسين تجربة المطوّر وزيادة سرعة إنشاء نقاط نهاية API جديدة.
+يتضمن [كائن (object) استجابة (response) الخادم (server)](https://nodejs.org/api/http.html#http_class_http_serverresponse) (ويُختصر غالبًا إلى `res`) مجموعة من الدوال المساعدة الشبيهة بدوال Express.js، لتحسين تجربة المطوّر وزيادة سرعة إنشاء الـ API endpoints الجديدة.
 
 الدوال المساعدة المضمّنة هي:
 
-- `res.status(code)` - دالة لضبط رمز الحالة. يجب أن يكون `code` [رمز حالة HTTP](https://en.wikipedia.org/wiki/List_of_HTTP_status_codes) صالحًا
-- `res.json(body)` - ترسل استجابة JSON. يجب أن يكون `body` [كائنًا قابلًا للتسلسل](https://developer.mozilla.org/docs/Glossary/Serialization)
+- `res.status(code)` - دالة (function) لضبط رمز الحالة. يجب أن يكون `code` [رمز حالة HTTP](https://en.wikipedia.org/wiki/List_of_HTTP_status_codes) صالحًا
+- `res.json(body)` - ترسل استجابة JSON. يجب أن يكون `body` [كائنًا serializable](https://developer.mozilla.org/docs/Glossary/Serialization)
 - `res.send(body)` - ترسل استجابة HTTP. يمكن أن يكون `body` من النوع `string` أو `object` أو `Buffer`
-- `res.redirect([status,] path)` - تعيد التوجيه إلى مسار أو URL محدد. يجب أن يكون `status` [رمز حالة HTTP](https://en.wikipedia.org/wiki/List_of_HTTP_status_codes) صالحًا. وإذا لم يُحدَّد، فقيمة `status` الافتراضية هي "307" "Temporary redirect".
-- `res.revalidate(urlPath)` - [تعيد التحقق من صفحة عند الطلب](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate) باستخدام `getStaticProps`. يجب أن يكون `urlPath` من النوع `string`.
+- `res.redirect([status,] path)` - تعمل redirect إلى مسار أو URL محدد. يجب أن يكون `status` [رمز حالة HTTP](https://en.wikipedia.org/wiki/List_of_HTTP_status_codes) صالحًا. وإذا لم يُحدَّد، فقيمة `status` الافتراضية هي "307" "Temporary redirect".
+- `res.revalidate(urlPath)` - [تعمل revalidate لصفحة عند الطلب](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate) باستخدام `getStaticProps`. يجب أن يكون `urlPath` من النوع `string`.
 
 ### ضبط رمز حالة الاستجابة
 
-عند إرسال استجابة إلى العميل، يمكنك ضبط رمز حالة الاستجابة.
+عند إرسال استجابة (response) إلى العميل (client)، يمكنك ضبط رمز حالة الاستجابة.
 
 يضبط المثال التالي رمز حالة الاستجابة على `200` (`OK`) ويُرجع الخاصية `message` بالقيمة `Hello from Next.js!` في استجابة JSON:
 
@@ -207,10 +207,10 @@ export default function handler(req, res) {
 
 ### إرسال استجابة JSON
 
-عند إرسال استجابة إلى العميل، يمكنك إرسال استجابة JSON، ويجب أن تكون [كائنًا قابلًا للتسلسل](https://developer.mozilla.org/docs/Glossary/Serialization).
-في تطبيق حقيقي، قد تريد إعلام العميل بحالة الطلب بحسب نتيجة نقطة النهاية المطلوبة.
+عند إرسال استجابة (response) إلى العميل (client)، يمكنك إرسال استجابة JSON، ويجب أن تكون [كائنًا (object) serializable](https://developer.mozilla.org/docs/Glossary/Serialization).
+في تطبيق حقيقي، قد تريد إعلام العميل بحالة الطلب (request) بحسب نتيجة الـ endpoint المطلوب.
 
-يرسل المثال التالي استجابة JSON برمز الحالة `200` (`OK`) ونتيجة العملية غير المتزامنة. وهو موضوع داخل كتلة try catch للتعامل مع أي أخطاء قد تحدث، بحيث يُلتقط الخطأ ويُرسل إلى العميل مع رمز الحالة ورسالة الخطأ المناسبين:
+يرسل المثال التالي استجابة JSON برمز الحالة `200` (`OK`) ونتيجة العملية غير المتزامنة (asynchronous). وهو موضوع داخل كتلة try catch للتعامل مع أي أخطاء قد تحدث، بحيث يُلتقط الخطأ ويُرسل إلى العميل مع رمز الحالة ورسالة الخطأ المناسبين:
 
 ```ts filename="pages/api/hello.ts" switcher
 import type { NextApiRequest, NextApiResponse } from 'next'
@@ -241,9 +241,9 @@ export default async function handler(req, res) {
 
 ### إرسال استجابة HTTP
 
-يعمل إرسال استجابة HTTP بالطريقة نفسها التي يعمل بها إرسال استجابة JSON. والفرق الوحيد أن متن الاستجابة يمكن أن يكون من النوع `string` أو `object` أو `Buffer`.
+يعمل إرسال استجابة (response) HTTP بالطريقة نفسها التي يعمل بها إرسال استجابة JSON. والفرق الوحيد أن متن الاستجابة يمكن أن يكون من النوع (type) `string` أو `object` أو `Buffer`.
 
-يرسل المثال التالي استجابة HTTP برمز الحالة `200` (`OK`) ونتيجة العملية غير المتزامنة.
+يرسل المثال التالي استجابة HTTP برمز الحالة `200` (`OK`) ونتيجة العملية غير المتزامنة (asynchronous).
 
 ```ts filename="pages/api/hello.ts" switcher
 import type { NextApiRequest, NextApiResponse } from 'next'
@@ -272,11 +272,11 @@ export default async function handler(req, res) {
 }
 ```
 
-### إعادة التوجيه إلى مسار أو URL محدد
+### عمل redirect إلى مسار أو URL محدد
 
-لنأخذ نموذجًا (form) مثالًا؛ قد تريد إعادة توجيه عميلك إلى مسار أو URL محدد بعد إرساله النموذج.
+لنأخذ نموذجًا مثالًا؛ قد تريد عمل redirect للعميل (client) إلى مسار أو URL محدد بعد إرساله النموذج.
 
-يعيد المثال التالي توجيه العميل إلى المسار `/` إذا أُرسل النموذج بنجاح:
+يعمل المثال التالي redirect للعميل إلى المسار `/` إذا أُرسل النموذج بنجاح:
 
 ```ts filename="pages/api/hello.ts" switcher
 import type { NextApiRequest, NextApiResponse } from 'next'
@@ -311,7 +311,7 @@ export default async function handler(req, res) {
 
 ### إضافة أنواع TypeScript
 
-يمكنك جعل مسارات API أكثر أمانًا من حيث الأنواع باستيراد النوعين `NextApiRequest` و`NextApiResponse` من `next`، وإضافةً إلى ذلك يمكنك تحديد نوع بيانات الاستجابة:
+يمكنك جعل الـ API Routes أكثر أمانًا من حيث الأنواع (type) باستيراد النوعين `NextApiRequest` و`NextApiResponse` من `next`، وإضافةً إلى ذلك يمكنك تحديد نوع بيانات الاستجابة (response):
 
 ```ts
 import type { NextApiRequest, NextApiResponse } from 'next'
@@ -328,11 +328,11 @@ export default function handler(
 }
 ```
 
-> **معلومة مفيدة**: متن `NextApiRequest` من النوع `any` لأن العميل قد يُرسل أي حمولة. ينبغي أن تتحقق من نوع المتن وشكله وقت التشغيل قبل استخدامه.
+> **معلومة مفيدة**: متن `NextApiRequest` من النوع `any` لأن العميل (client) قد يُرسل أي حمولة. ينبغي أن تتحقق من نوع المتن وشكله وقت التشغيل (runtime) قبل استخدامه.
 
-## مسارات API الديناميكية
+## الـ Dynamic API Routes
 
-تدعم مسارات API [المسارات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes)، وتتبع قواعد تسمية الملفات نفسها المستخدمة في `pages/`.
+تدعم الـ API Routes [الـ dynamic routes](/docs/pages/building-your-application/routing/dynamic-routes)، وتتبع قواعد تسمية الملفات نفسها المستخدمة في `pages/`.
 
 ```ts filename="pages/api/post/[pid].ts" switcher
 import type { NextApiRequest, NextApiResponse } from 'next'
@@ -350,17 +350,17 @@ export default function handler(req, res) {
 }
 ```
 
-الآن، سيستجيب أي طلب إلى `/api/post/abc` بالنص: `Post: abc`.
+الآن، سيستجيب أي طلب (request) إلى `/api/post/abc` بالنص: `Post: abc`.
 
-### مسارات API الشاملة (Catch all)
+### الـ Catch all API routes
 
-يمكن توسيع مسارات API لتشمل جميع المسارات بإضافة ثلاث نقاط (`...`) داخل القوسين. على سبيل المثال:
+يمكن توسيع الـ API Routes لتشمل جميع المسارات بإضافة ثلاث نقاط (`...`) داخل القوسين. على سبيل المثال:
 
 - يطابق `pages/api/post/[...slug].js` المسار `/api/post/a`، وكذلك `/api/post/a/b` و`/api/post/a/b/c` وهكذا.
 
 > **معلومة مفيدة**: يمكنك استخدام أسماء غير `slug`، مثل: `[...param]`
 
-تُرسل المعاملات المطابقة بوصفها معامل استعلام (`slug` في المثال) إلى الصفحة، وتكون دائمًا مصفوفة، لذا سيكون للمسار `/api/post/a` الكائن `query` التالي:
+تُرسل المعاملات (parameter) المطابقة بوصفها معامل استعلام (`slug` في المثال) إلى الصفحة، وتكون دائمًا مصفوفة (array)، لذا سيكون للمسار `/api/post/a` الكائن (object) `query` التالي:
 
 ```json
 { "slug": ["a"] }
@@ -390,15 +390,15 @@ export default function handler(req, res) {
 }
 ```
 
-الآن، سيستجيب أي طلب إلى `/api/post/a/b/c` بالنص: `Post: a, b, c`.
+الآن، سيستجيب أي طلب (request) إلى `/api/post/a/b/c` بالنص: `Post: a, b, c`.
 
-### مسارات API الشاملة الاختيارية
+### الـ Optional catch all API routes
 
-يمكن جعل المسارات الشاملة اختيارية بوضع المعامل بين قوسين مزدوجين (`[[...slug]]`).
+يمكن جعل الـ catch all routes اختيارية بوضع المعامل (parameter) بين قوسين مزدوجين (`[[...slug]]`).
 
 على سبيل المثال، سيطابق `pages/api/post/[[...slug]].js` المسارات `/api/post` و`/api/post/a` و`/api/post/a/b` وهكذا.
 
-الفرق الرئيسي بين المسارات الشاملة والمسارات الشاملة الاختيارية أنه مع الاختيارية يُطابَق المسار الخالي من المعامل أيضًا (`/api/post` في المثال أعلاه).
+الفرق الرئيسي بين الـ catch all routes والـ optional catch all routes أنه مع الاختيارية يُطابَق الـ route الخالي من المعامل أيضًا (`/api/post` في المثال أعلاه).
 
 الكائنات `query` هي كما يلي:
 
@@ -410,16 +410,16 @@ export default function handler(req, res) {
 
 ### محاذير
 
-- تتقدم مسارات API المحددة مسبقًا على مسارات API الديناميكية، وتتقدم مسارات API الديناميكية على مسارات API الشاملة. اطّلع على الأمثلة التالية:
+- تتقدم الـ API routes المحددة مسبقًا على الـ dynamic API routes، وتتقدم الـ dynamic API routes على الـ catch all API routes. اطّلع على الأمثلة التالية:
   - `pages/api/post/create.js` - سيطابق `/api/post/create`
   - `pages/api/post/[pid].js` - سيطابق `/api/post/1` و`/api/post/abc` وما شابه، ولن يطابق `/api/post/create`
   - `pages/api/post/[...slug].js` - سيطابق `/api/post/1/2` و`/api/post/a/b/c` وما شابه، ولن يطابق `/api/post/create` ولا `/api/post/abc`
 
-## بثّ الاستجابات
+## الـ streaming للاستجابات
 
-رغم أن Pages Router يدعم بثّ الاستجابات مع مسارات API، فإننا نوصي باعتماد App Router تدريجيًا واستخدام [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) إذا كنت تستخدم Next.js 14 أو أحدث.
+رغم أن Pages Router يدعم الـ streaming للاستجابات (response) مع الـ API Routes، فإننا نوصي باعتماد App Router تدريجيًا واستخدام [الـ Route Handlers](/docs/app/api-reference/file-conventions/route) إذا كنت تستخدم Next.js 14 أو أحدث.
 
-إليك كيفية بثّ استجابة من مسار API باستخدام `writeHead`:
+إليك كيفية عمل stream لاستجابة من API Route باستخدام `writeHead`:
 
 ```ts filename="pages/api/hello.ts" switcher
 import { NextApiRequest, NextApiResponse } from 'next'

@@ -1,21 +1,21 @@
 ---
 title: prefetch
 nav_title: إعداد prefetch
-description: اضبط كيفية الجلب المسبق لمقطع مسار أثناء التنقل من جهة العميل.
+description: اضبط كيفية عمل prefetch للـ route segment أثناء الـ client-side navigation.
 related:
   title: الخطوات التالية
-  description: تعرّف على كيفية استخدام التنقلات الفورية عمليًا.
+  description: تعرّف على كيفية استخدام الـ instant navigation عمليًا.
   links:
     - app/guides/instant-navigation
     - app/api-reference/file-conventions/route-segment-config/instant
 ---
 
-يتحكم إعداد مقطع المسار `prefetch` في كيفية الجلب المسبق (prefetching) لمقطع أثناء التنقل من جهة العميل. افتراضيًا، يدير إطار العمل الاستراتيجية بناءً على إعداد [`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching) في التطبيق. ولتجاوز ذلك في مقطع بعينه، عيّن هذا التصدير إلى إحدى القيم أدناه.
+يتحكم إعداد الـ route segment `prefetch` في كيفية عمل prefetch للـ segment أثناء الـ client-side navigation. افتراضيًا، يدير إطار العمل (framework) الاستراتيجية بناءً على إعداد [`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching) في التطبيق. ولتجاوز ذلك في segment بعينه، عيّن هذا التصدير إلى إحدى القيم أدناه.
 
 > **معلومة مفيدة**:
 >
 > - لا يعمل التصدير `prefetch` إلا عند تفعيل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents).
-> - لا يمكن استخدام `prefetch` عندما يكون المقطع مكوّن عميل (Client Component).
+> - لا يمكن استخدام `prefetch` عندما يكون الـ segment عبارة عن Client Component.
 > - القيمتان اللتان يفيد تعيينهما هما `'partial'` و`'force-disabled'`. أما `'auto'` فهي الافتراضية وتعادل حذف التصدير؛ فلا تكتب `prefetch = 'auto'` صراحةً.
 > - إذا كانت `page` أو `layout` تستدعي أيضًا الدالة [`prefetch()`](/docs/app/api-reference/functions/prefetch)، فيجب استيرادها باسم آخر، على سبيل المثال `import { prefetch as prefetchStage } from 'next/cache'`.
 
@@ -39,13 +39,13 @@ export default function Page() {
 
 ### `'partial'`
 
-يضم المقطع إلى [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/guides/adopting-partial-prefetching) دون تفعيل الراية العامة [`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching). يحمّل الرابط `<Link>` الذي يشير إلى مقطع فيه `prefetch = 'partial'` [App Shell](/docs/app/glossary#app-shell) الخاص بالمسار بدلًا من الجلب المسبق الكامل القديم. عيّن هذا على الوجهة، لا على الرابط.
+يفعّل [Partial Prefetching](/docs/app/guides/adopting-partial-prefetching) للـ segment صراحةً دون تفعيل الـ feature flag العام [`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching). يحمّل الـ component `<Link>` الذي يشير إلى segment فيه `prefetch = 'partial'` [الـ App Shell](/docs/app/glossary#app-shell) الخاص بالـ route بدلًا من الـ prefetch الكامل القديم. عيّن هذا على الوجهة، لا على الرابط.
 
-بالنسبة إلى الروابط التي تختار جلبًا مسبقًا أوسع باستخدام [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch)، يستخدم Next.js الجلب المسبق لكل رابط. يصيّر الخادم استجابة جديدة تحلّ بيانات URL (`params` و`searchParams` وعنوان URL الكامل). وفي الصفحات التي يمكن تصيير كل محتواها تصييرًا ثابتًا، يقدّم Next.js عمليات الجلب المسبق من ذاكرة التخزين المؤقت الثابتة. أما إذا كانت الصفحة تصل إلى بيانات غير ثابتة، فيُجلب محتواها مسبقًا وقت التشغيل.
+بالنسبة إلى الروابط التي تفعّل صراحةً prefetch أوسع باستخدام [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch)، يستخدم Next.js الـ prefetching لكل رابط. يعمل الخادم (server) render لاستجابة (response) جديدة تحلّ بيانات URL (`params` و`searchParams` وعنوان URL الكامل). وفي الصفحات التي يمكن عمل static rendering لكل محتواها، يقدّم Next.js عمليات الـ prefetch من الـ cache الثابت (static). أما إذا كانت الصفحة تصل إلى بيانات غير ثابتة، فيعمل Next.js لها prefetch وقت التشغيل (runtime).
 
-استخدم هذا للاعتماد التدريجي عندما لا تستطيع تفعيل `partialPrefetching` للتطبيق كله دفعة واحدة. وبعد أن يصبح `prefetch = 'partial'` في كل مسار ضمن النطاق، فعّل الراية العامة وأزل التصديرات الخاصة بكل مسار. تتطلب ترقية [App Shells للمعاملات غير المدرجة](/docs/app/guides/incremental-static-regeneration-cache-components) في ذاكرة ISR المؤقتة الراية العامة، لذا توقع عمليات تصيير في الخلفية وعمليات كتابة في ذاكرة التخزين المؤقت بعد تفعيلها.
+استخدم هذا للاعتماد التدريجي عندما لا تستطيع تفعيل `partialPrefetching` للتطبيق كله دفعة واحدة. وبعد أن يصبح `prefetch = 'partial'` في كل route ضمن النطاق، فعّل الـ feature flag العام وأزل التصديرات الخاصة بكل route. تتطلب ترقية [الـ App Shells للمعاملات (parameter) غير المدرجة](/docs/app/guides/incremental-static-regeneration-cache-components) في الـ cache الخاص بـ ISR الـ feature flag العام، لذا توقع عمليات render في الخلفية وعمليات كتابة في الـ cache بعد تفعيله.
 
-> **معلومة مفيدة**: عندما ينفّذ Next.js الجلب المسبق لكل رابط لمقطع ما، تُضمَّن جميع المقاطع التابعة في الطلب نفسه. وستُجلب مسبقًا ضمن الاستجابة حتى المقاطع الأعمق في الشجرة المضبوطة على `'force-disabled'`.
+> **معلومة مفيدة**: عندما ينفّذ Next.js الـ prefetching لكل رابط لـ segment ما، تُضمَّن جميع الـ segments التابعة في الطلب (request) نفسه. وسيعمل prefetch ضمن الاستجابة حتى للـ segments الأعمق في الشجرة (tree) المضبوطة على `'force-disabled'`.
 
 ```tsx filename="page.tsx"
 export const prefetch = 'partial'
@@ -53,22 +53,22 @@ export const prefetch = 'partial'
 
 ### `'force-disabled'`
 
-لا يجلب هذا المقطع مسبقًا أبدًا. لن يطلب العميل بيانات المقطع قبل التنقل. استخدمه للمقاطع التي يكون الجلب المسبق لها مهدرًا للموارد، مثل الصفحات التي تتطلب المصادقة ونادرًا ما تُزار.
+لا يعمل Next.js prefetch لهذا الـ segment أبدًا. لن يطلب العميل (client) بيانات الـ segment قبل التنقل. استخدمه للـ segments التي يكون الـ prefetching لها مهدرًا للموارد، مثل الصفحات التي تتطلب المصادقة (authentication) ونادرًا ما تُزار.
 
-> **معلومة مفيدة**: لا تمنع القيمة `'force-disabled'` Next.js من الجلب المسبق للبيانات الوصفية الخاصة بالمسار. لكن بيانات المقطع الفعلية لهذا المقطع وجميع المقاطع الأعمق ستُستبعد من الجلب المسبق.
+> **معلومة مفيدة**: لا تمنع القيمة `'force-disabled'` Next.js من عمل prefetch للـ metadata الخاص بالـ route. لكن بيانات الـ segment الفعلية لهذا الـ segment وجميع الـ segments الأعمق ستُستبعد من الـ prefetching.
 
-## العلاقة مع الخاصية `<Link prefetch>`
+## العلاقة مع الـ prop `<Link prefetch>`
 
-يبدأ الجلب المسبق برابط `<Link>` يعبّر عن النية (هل ينبغي جلب هذه الوجهة مسبقًا، وإلى أي حد ينبغي التبكير في جلبها)، وينتهي عند مقطع يحدد سقفًا للتكلفة (كم من العمل يُقبل إنجازه مسبقًا، لأي رابط يشير إلى هنا).
+يبدأ الـ prefetch بالـ component `<Link>` الذي يعبّر عن النية (هل ينبغي عمل prefetch لهذه الوجهة، وإلى أي حد ينبغي التبكير في جلبها)، وينتهي عند segment يحدد سقفًا للتكلفة (كم من العمل يُقبل إنجازه مسبقًا، لأي رابط يشير إلى هنا).
 
-لا تستطيع الوجهة معرفة الروابط التي تستهدفها، لذا فإن إعداد المقطع يضع حدًّا لما يجلبه أي `<Link prefetch={true}>`:
+لا تستطيع الوجهة معرفة الروابط التي تستهدفها، لذا فإن إعداد الـ segment يضع حدًّا لما يجلبه أي `<Link prefetch={true}>`:
 
-- [`'partial'`](#partial): App Shell للروابط الافتراضية؛ أما `<Link prefetch={true}>` فيحلّ إضافةً بيانات URL (`params` و`searchParams` وعنوان URL الكامل) والمحتوى المخزَّن مؤقتًا الذي يعتمد عليها.
-- [`'force-disabled'`](#force-disabled): تخطَّ بيانات المقطع تمامًا.
+- [`'partial'`](#partial): الـ App Shell للروابط الافتراضية؛ أما `<Link prefetch={true}>` فيحلّ إضافةً بيانات URL (`params` و`searchParams` وعنوان URL الكامل) والمحتوى المحفوظ في الـ cache الذي يعتمد عليها.
+- [`'force-disabled'`](#force-disabled): تخطَّ بيانات الـ segment تمامًا.
 
-يتخطى `<Link prefetch={false}>` الجلب المسبق على مستوى الرابط بغض النظر عن كيفية إعداد الوجهة.
+يتخطى `<Link prefetch={false}>` الـ prefetch على مستوى الرابط بغض النظر عن كيفية إعداد الوجهة.
 
-> **معلومة مفيدة**: في الصفحات التي يمكن تصيير كل محتواها تصييرًا ثابتًا، يقدّم Next.js عمليات الجلب المسبق من ذاكرة التخزين المؤقت الثابتة (أو من CDN). وإذا وصلت الصفحة إلى بيانات غير ثابتة مثل ملفات تعريف الارتباط (cookies) أو الترويسات (headers)، فتُجلب مسبقًا وقت التشغيل بتصيير جديد على الخادم، وهذا يكلّف وقت معالج على الخادم لكل مشاهدة للصفحة.
+> **معلومة مفيدة**: في الصفحات التي يمكن عمل static rendering لكل محتواها، يقدّم Next.js عمليات الـ prefetch من الـ cache الثابت (static) أو من CDN. وإذا وصلت الصفحة إلى بيانات غير ثابتة مثل الـ cookies أو الـ headers، فيعمل Next.js لها prefetch وقت التشغيل (runtime) بعمل render جديد على الخادم (server)، وهذا يكلّف وقت معالج على الخادم لكل مشاهدة للصفحة.
 
 ## TypeScript
 

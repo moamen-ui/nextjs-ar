@@ -1,7 +1,7 @@
 ---
 title: الحدّ بين الخادم والعميل
 nav_title: الحدّ بين الخادم والعميل
-description: تعرّف على الأماكن التي تعمل فيها مكوّنات الخادم ومكوّنات العميل في App Router، وكيف يعمل الحدّ بينهما.
+description: تعرّف على الأماكن التي تعمل فيها الـ Server Components والـ Client Components في App Router، وكيف يعمل الحدّ بينهما.
 related:
   title: الخطوات التالية
   description: تعلّم كيف تطبّق هذا النموذج وأين يُعرَّف الحدّ.
@@ -12,9 +12,9 @@ related:
     - app/guides/rendering-philosophy
 ---
 
-تقسّم مكوّنات خادم React (React Server Components، واختصارها RSC) شجرة المكوّنات (components) بين رسمَي الوحدات (module graphs) الخاصين بالخادم والعميل. ويحدد هذا الحدّ أين تعمل شيفرة المكوّن، وهل تُرسَل هذه الشيفرة إلى المتصفح. فـ RSC تُبقي مكوّنات الخادم على الخادم حصرًا، وتُبقي مكوّنات العميل لواجهة المستخدم التفاعلية. ويجتمع النوعان في شجرة واحدة، يصيّرها الخادم إلى [حمولة RSC (RSC Payload)](/docs/app/glossary#rsc-payload)، وهي وصف مُسلسَل لواجهة المستخدم يحمل مراجع إلى مكوّنات العميل الموجودة داخلها.
+تقسّم React Server Components (RSC) شجرة (tree) الـ components بين الـ module graph الخاص بالخادم (server) والـ module graph الخاص بالعميل (client). ويحدد هذا الحدّ (boundary) أين تعمل شيفرة الـ component، وهل تُرسَل هذه الشيفرة إلى المتصفح. فـ RSC تُبقي الـ Server Components على الخادم حصرًا، وتُبقي الـ Client Components لواجهة المستخدم التفاعلية. ويجتمع النوعان في شجرة واحدة، يعمل الخادم render لها إلى [الـ RSC Payload](/docs/app/glossary#rsc-payload)، وهو وصف لواجهة المستخدم بعد الـ serialization يحمل مراجع إلى الـ Client Components الموجودة داخلها.
 
-قبل RSC، كانت مكوّنات React تتبع ما تسميه RSC الآن نموذج مكوّن العميل. كان بإمكان React تصيير هذه المكوّنات إلى HTML على الخادم، لكن الشيفرة نفسها كانت تُرسَل أيضًا إلى المتصفح [لترطيب (hydrate)](https://react.dev/reference/react-dom/client/hydrateRoot#hydrating-server-rendered-html) ذلك الـ HTML. وكان الترطيب (hydration) يجعل HTML الأولي تفاعليًا، ويتطلب أن ينتج المكوّن مخرجات متطابقة على الخادم وفي المتصفح. أما التطبيقات المصيَّرة بالكامل على العميل فكان بإمكانها البدء بهيكل فارغ وتركيب شجرة المكوّنات في المتصفح.
+قبل RSC، كانت الـ components في React تتبع ما تسميه RSC الآن نموذج الـ Client Component. كان بإمكان React عمل render لهذه الـ components إلى HTML على الخادم، لكن الشيفرة نفسها كانت تُرسَل أيضًا إلى المتصفح [لعمل hydrate](https://react.dev/reference/react-dom/client/hydrateRoot#hydrating-server-rendered-html) لذلك الـ HTML. وكان الـ hydration يجعل HTML الأولي تفاعليًا، ويتطلب أن ينتج الـ component مخرجات متطابقة على الخادم وفي المتصفح. أما التطبيقات التي تعتمد على الـ client rendering بالكامل فكان بإمكانها البدء بـ shell فارغ وعمل mount لشجرة الـ components في المتصفح.
 
 ```txt
 Server Component
@@ -23,24 +23,24 @@ Server Component
    └─ Client Component
 ```
 
-تنتمي وحدة كل مكوّن إلى [الرسم البياني للوحدات](/docs/app/glossary#module-graph) الخاص بالخادم، أو الخاص بالعميل، أو كليهما. ويصرّف Next.js الوحدة التي يستخدمها الرسمان كل على حدة لكل بيئة.
+ينتمي الـ module الخاص بكل component إلى [الـ module graph](/docs/app/glossary#module-graph) الخاص بالخادم، أو الخاص بالعميل، أو كليهما. ويصرّف Next.js الـ module الذي يستخدمه كلا الـ graphs على حدة لكل بيئة.
 
-أثناء التصيير، ينتج رسم الخادم مراجع إلى مكوّنات العميل ويُسلسِل الخصائص (props) الممرَّرة إليها. أما رسم العميل فلا يستورد رسم الخادم. بل يتلقى المراجع والخصائص المُسلسَلة عبر حمولة RSC.
+أثناء الـ render، ينتج الـ graph الخاص بالخادم مراجع إلى الـ Client Components ويعمل serialize للـ props الممرَّرة إليها. أما الـ graph الخاص بالعميل فلا يستورد الـ graph الخاص بالخادم. بل يتلقى المراجع والـ props بعد الـ serialization عبر الـ RSC Payload.
 
-## بيئات التصيير
+## بيئات الـ rendering
 
-توحي أسماء المكوّنات بانقسام واضح بين الخادم والمتصفح، لكن التصيير يحدث في المكانين. فعلى الخادم، تنتج شجرة مكوّنات الخادم حمولة RSC. ويستخدم Next.js الحمولة ومكوّنات العميل لتصيير HTML وقت البناء أو أثناء معالجة الطلب.
+توحي أسماء الـ components بانقسام واضح بين الخادم (server) والمتصفح، لكن الـ rendering يحدث في المكانين. فعلى الخادم، تنتج شجرة (tree) الـ Server Components الـ RSC Payload. ويستخدم Next.js الـ payload والـ Client Components لعمل render للـ HTML وقت البناء (build time) أو أثناء معالجة الطلب (request).
 
-عند تحديد المكان الذي يعمل فيه المكوّن، ضع في اعتبارك أمرين: تصييره على الخادم، وهل تعمل شيفرته في المتصفح:
+عند تحديد المكان الذي يعمل فيه الـ component، ضع في اعتبارك أمرين: عمل الـ render له على الخادم، وهل تعمل شيفرته في المتصفح:
 
 |                      | على الخادم | في المتصفح |
 | -------------------- | ---------- | ---------- |
-| **مكوّن الخادم**     | نعم        | لا         |
-| **مكوّن العميل**     | نعم        | نعم        |
+| **الـ Server Component** | نعم        | لا         |
+| **الـ Client Component** | نعم        | نعم        |
 
-تدل كلمة "Client" على أن مكوّن العميل يعمل أيضًا في المتصفح، إلى جانب تصييره على الخادم.
+تدل كلمة "Client" على أن الـ Client Component يعمل أيضًا في المتصفح، إلى جانب الـ render الخاص به على الخادم.
 
-في الزيارة المباشرة، يُصيَّر مكوّن العميل التالي على الخادم، ثم يُصيَّر مرة أخرى في المتصفح أثناء الترطيب. ويظهر سجله (log) في الطرفية وفي وحدة تحكم المتصفح. وعند التنقل من جهة العميل، يرسل الخادم حمولة RSC، ويُصيَّر المكوّن في المتصفح دون HTML مصيَّر على الخادم.
+في الزيارة المباشرة، يحدث render للـ Client Component التالي على الخادم، ثم يحدث له render مرة أخرى في المتصفح أثناء الـ hydration. ويظهر سجله (log) في الطرفية وفي وحدة التحكم (console) الخاصة بالمتصفح. وعند الـ client-side navigation، يرسل الخادم الـ RSC Payload، ويحدث render للـ component في المتصفح دون HTML ناتج عن الـ server rendering.
 
 ```tsx filename="app/hello.tsx" switcher
 'use client'
@@ -60,27 +60,27 @@ export default function Hello() {
 }
 ```
 
-تصيير مكوّن العميل على الخادم ينتج HTML، لكن المكوّن يبقى مكوّن عميل.
+عمل render للـ Client Component على الخادم ينتج HTML، لكن الـ component يبقى Client Component.
 
-أما تصيير مكوّنات العميل إلى HTML فسابق لظهور RSC. وبحسب المسار، يستطيع Next.js توليد HTML أو إعادة توليده:
+أما عمل render للـ Client Components إلى HTML فسابق لظهور RSC. وبحسب الـ route، يستطيع Next.js توليد HTML أو إعادة توليده:
 
-- وقت البناء باستخدام [توليد المواقع الثابتة (Static Site Generation، واختصارها SSG)](/docs/app/glossary#prerendering).
-- بعد البناء باستخدام [إعادة التوليد الثابت التدريجي (ISR)](/docs/app/glossary#incremental-static-regeneration-isr).
-- لكل طلب باستخدام التصيير من جهة الخادم (SSR).
+- وقت البناء باستخدام [الـ Static Site Generation (SSG)](/docs/app/glossary#prerendering).
+- بعد البناء باستخدام [الـ Incremental Static Regeneration (ISR)](/docs/app/glossary#incremental-static-regeneration-isr).
+- لكل طلب باستخدام الـ server-side rendering (SSR).
 
-أما RSC فعملية منفصلة تُبقي شيفرة مكوّن الخادم على الخادم وتُصدر حمولة RSC بدلًا من إرسال تلك الشيفرة. فعبارة "المصيَّر على الخادم" تصف كيف أنتج Next.js الـ HTML. وعبارة "مكوّن الخادم" تصف المكان الذي تعمل فيه شيفرة المكوّن، وهل تُرسَل إلى المتصفح.
+أما RSC فعملية منفصلة تُبقي شيفرة الـ Server Component على الخادم وتُصدر الـ RSC Payload بدلًا من إرسال تلك الشيفرة. فعبارة "Server-rendered" تصف كيف أنتج Next.js الـ HTML. وعبارة "Server Component" تصف المكان الذي تعمل فيه شيفرة الـ component، وهل تُرسَل إلى المتصفح.
 
-> **مكوّنات الخادم وتحسين محركات البحث (SEO)**
+> **الـ Server Components وتحسين محركات البحث (SEO)**
 >
-> الزاحف الذي يقرأ HTML فقط يرى الاستجابة الأولى ولا ينفّذ أي شيفرة JavaScript من شيفرتك. وتسهم مكوّنات الخادم ومكوّنات العميل معًا بـ HTML في تلك الاستجابة.
+> الزاحف الذي يقرأ HTML فقط يرى الاستجابة (response) الأولى ولا ينفّذ أي شيفرة JavaScript من شيفرتك. وتسهم الـ Server Components والـ Client Components معًا بـ HTML في تلك الاستجابة.
 >
-> ويعتمد SEO على ما إذا كان تصيير الخادم يصل إلى المحتوى. فالمحتوى المشروط بتفاعل المستخدم أو بحدث لا يظهر في HTML المتاح لزاحف لا ينفّذ JavaScript.
+> ويعتمد SEO على ما إذا كان الـ server rendering يصل إلى المحتوى. فالمحتوى المشروط بتفاعل المستخدم أو بحدث (event) لا يظهر في HTML المتاح لزاحف لا ينفّذ JavaScript.
 
-راجع [فلسفة التصيير](/docs/app/guides/rendering-philosophy) لمعرفة تفاصيل متى يُصيَّر المكوّن، سواء وقت البناء أو لكل طلب، وبصورة ثابتة أو ديناميكية.
+راجع [فلسفة الـ rendering](/docs/app/guides/rendering-philosophy) لمعرفة تفاصيل متى يحدث render للـ component، سواء وقت البناء أو لكل طلب، وبصورة ثابتة (static) أو ديناميكية (dynamic).
 
 ## كيف تدخل البيانات إلى الشجرة
 
-قبل RSC، كانت تطبيقات Next.js تجمع بيانات الخادم عادةً بدوال مثل `getStaticProps` أو `getServerSideProps`، ثم تمررها إلى شجرة المكوّنات على هيئة خصائص. وكان جلب البيانات يحدث قبل تصيير الشجرة. فكانت الشجرة تتلقى البيانات بدلًا من جلبها أثناء التصيير.
+قبل RSC، كانت تطبيقات Next.js تجمع بيانات الخادم (server) عادةً بدوال (function) مثل `getStaticProps` أو `getServerSideProps`، ثم تمررها إلى شجرة (tree) الـ components على هيئة props. وكان جلب البيانات يحدث قبل عمل render للشجرة. فكانت الشجرة تتلقى البيانات بدلًا من جلبها أثناء الـ render.
 
 ```txt
 Data
@@ -92,7 +92,7 @@ Props
 Component tree
 ```
 
-ولأن مكوّن الخادم يعمل على الخادم فقط، فهو يستطيع الوصول إلى موارد مثل قاعدة بيانات أو نظام الملفات أو خدمة داخلية أو سر (secret). ويقرأ المكوّن هذه الموارد أثناء تصييره هو، دون الحاجة إلى مسار API يكشف البيانات للعميل أولًا.
+ولأن الـ Server Component يعمل على الخادم فقط، فهو يستطيع الوصول إلى موارد مثل قاعدة بيانات أو نظام الملفات أو خدمة داخلية أو سر (secret). ويقرأ الـ component هذه الموارد أثناء الـ render الخاص به، دون الحاجة إلى API route يكشف البيانات للعميل (client) أولًا.
 
 ```tsx filename="app/page.tsx" switcher
 import { PostList } from '@/app/ui/post-list'
@@ -114,58 +114,58 @@ export default async function Page() {
 }
 ```
 
-مع RSC، يستطيع مكوّن الخادم جلب البيانات أثناء التصيير. ولا حاجة إلى خطوة منفصلة لتحميل البيانات تمرر خصائص أولية إلى شجرة المكوّنات.
+مع RSC، يستطيع الـ Server Component جلب البيانات أثناء الـ render. ولا حاجة إلى خطوة منفصلة لتحميل البيانات تمرر props أولية إلى شجرة الـ components.
 
-> **معلومة مفيدة**: بما أن مكوّن الخادم يستطيع قراءة الأسرار والبيانات الخاصة بالخادم مباشرةً، فاختر بعناية ما تمرره إلى مكوّنات العميل.
+> **معلومة مفيدة**: بما أن الـ Server Component يستطيع قراءة الأسرار والبيانات الخاصة بالخادم مباشرةً، فاختر بعناية ما تمرره إلى الـ Client Components.
 >
-> تُسلسَل الخصائص وتُرسل إلى المتصفح. راجع [أمان البيانات](/docs/app/guides/data-security#passing-data-from-server-to-client).
+> تخضع الـ props للـ serialization وتُرسل إلى المتصفح. راجع [أمان البيانات](/docs/app/guides/data-security#passing-data-from-server-to-client).
 
-ولا يلزم أن تنتظر مكوّنات الخادم كل البيانات قبل أن تُرجع واجهة المستخدم. ولبثّ بيانات جُلبت على الخادم إلى مكوّن عميل، ابدأ الطلب في مكوّن خادم ومرّر الوعد (promise) المعلَّق بوصفه خاصية.
+ولا يلزم أن تنتظر الـ Server Components كل البيانات قبل أن تُرجع واجهة المستخدم. ولعمل stream للبيانات التي جُلبت على الخادم إلى الـ Client Component، ابدأ الطلب (request) في الـ Server Component ومرّر الـ promise المعلَّق بوصفه prop.
 
-يقرأ مكوّن العميل الوعد بوصفه موردًا باستخدام [`use`](https://react.dev/reference/react/use#streaming-data-from-server-to-client). وبينما يكون الوعد معلَّقًا، يعرض أقرب حدّ [Suspense](/docs/app/glossary#suspense-boundary) المحتوى البديل (fallback) الخاص به. ويُصيَّر مكوّن العميل عندما يُحَلّ الوعد.
+يقرأ الـ Client Component الـ promise بوصفه موردًا باستخدام [`use`](https://react.dev/reference/react/use#streaming-data-from-server-to-client). وبينما يكون الـ promise معلَّقًا، يعرض أقرب [Suspense boundary](/docs/app/glossary#suspense-boundary) الـ fallback الخاص به. ويحدث render للـ Client Component عندما يُحَلّ الـ promise.
 
-ولأن الطلب يبدأ قبل أن يعمل العميل، فلا يحتاج مكوّن العميل إلى جلب البيانات نفسها بعد التركيب (mount). وقد تحتاج مع ذلك إلى بدء جلب في المتصفح عندما تعتمد البيانات المطلوبة على حالة (state) خاصة بالعميل فقط أو على تفاعل المستخدم.
+ولأن الطلب يبدأ قبل أن يعمل العميل، فلا يحتاج الـ Client Component إلى جلب البيانات نفسها بعد الـ mount. وقد تحتاج مع ذلك إلى بدء جلب في المتصفح عندما تعتمد البيانات المطلوبة على حالة (state) خاصة بالعميل فقط أو على تفاعل المستخدم.
 
-تُحفَظ نتائج طلبات `fetch` المتطابقة (memoization) [أثناء تصيير الخادم](/docs/app/api-reference/functions/fetch#memoization). ومع [Cache Components](/docs/app/getting-started/caching)، يمكنك تخزين دالة بيانات أو مكوّن مؤقتًا وإعادة التحقق من ذلك الإدخال بمعزل عن بقية الصفحة. ولأنماط التنفيذ، راجع [جلب البيانات](/docs/app/getting-started/fetching-data).
+تخضع طلبات `fetch` المتطابقة للـ memoization [أثناء الـ server rendering](/docs/app/api-reference/functions/fetch#memoization). ومع [Cache Components](/docs/app/getting-started/caching)، يمكنك أن تعمل cache لدالة بيانات أو لـ component، وأن تعمل revalidate لذلك الـ cache entry بمعزل عن بقية الصفحة. ولأنماط التنفيذ، راجع [جلب البيانات](/docs/app/getting-started/fetching-data).
 
 ## الحالة والتفاعلية
 
-لا تصل شيفرة مكوّن الخادم إلى المتصفح أبدًا. وقد يُصيَّر المكوّن مرة أخرى عندما يصيّر Next.js المسار، كما في التنقل أو التحديث أو بعد إعادة التحقق.
+لا تصل شيفرة الـ Server Component إلى المتصفح أبدًا. وقد يحدث render للـ component مرة أخرى عندما يعمل Next.js render للـ route، كما في التنقل أو التحديث أو بعد الـ revalidation.
 
-أما شيفرة مكوّن العميل فتصل إلى المتصفح. يرطّب React المكوّن عند التحميل الأول، ويمكن لتحديثات جهة العميل أن تعيد تصييره في المتصفح.
+أما شيفرة الـ Client Component فتصل إلى المتصفح. يعمل React hydrate للـ component عند التحميل الأول، ويمكن لتحديثات جهة العميل (client) أن تعمل له re-render في المتصفح.
 
-> **معلومة مفيدة**: عند التحميل الأول تُرسَل حمولة RSC مع HTML.
+> **معلومة مفيدة**: عند التحميل الأول تُرسَل الـ RSC Payload مع HTML.
 >
-> وقد يؤدي تعديل عقد DOM الخاصة بمكوّن خادم تعديلًا مباشرًا (mutation) إلى فقدان تزامن DOM مع شجرة مكوّنات React.
+> وقد يؤدي تعديل عقد (node) DOM الخاصة بالـ Server Component تعديلًا مباشرًا (mutation) إلى فقدان تزامن الـ DOM مع شجرة (tree) الـ components الخاصة بـ React.
 >
-> لتحديث مخرجات مكوّن الخادم، أعد تصيير المكوّن على الخادم. وعندما يتلقى المتصفح حمولة RSC جديدة، يطابق React شجرة المكوّنات ويحدّث DOM. راجع [البثّ](/docs/app/guides/streaming#the-component-payload).
+> لتحديث مخرجات الـ Server Component، اعمل render للـ component مرة أخرى على الخادم (server). وعندما يتلقى المتصفح الـ RSC Payload الجديد، يطابق React شجرة الـ components ويحدّث الـ DOM. راجع [الـ streaming](/docs/app/guides/streaming#the-component-payload).
 
-يتطلب كل من `useState` و`useEffect` ومعالجات الأحداث شيفرة تعمل في المتصفح وتستجيب للتحديثات. وشيفرة مكوّن الخادم لا تصل إلى المتصفح، فلا يمكنها استخدام هذه الواجهات الخاصة بالعميل.
+يتطلب كل من `useState` و`useEffect` ومعالجات الأحداث (event handler) شيفرة تعمل في المتصفح وتستجيب للتحديثات. وشيفرة الـ Server Component لا تصل إلى المتصفح، فلا يمكنها استخدام هذه الـ APIs الخاصة بالعميل.
 
-ويمكن لسلوك المتصفح وHTML المدمج أن يوفر التفاعلية دون مكوّن عميل. على سبيل المثال:
+ويمكن لسلوك المتصفح وHTML المدمج أن يوفر التفاعلية دون Client Component. على سبيل المثال:
 
 - يمكن فتح عنصر `<details>` وإغلاقه.
-- يمكن لعنصر `<form>` أن يُرسَل عبر [دالة خادم (Server Function)](/docs/app/guides/server-actions) تُمرَّر إلى خاصيته `action`.
+- يمكن لعنصر `<form>` أن يُرسَل عبر [الـ Server Function](/docs/app/guides/server-actions) تُمرَّر إلى الـ prop `action` الخاص به.
 - يمكن تشغيل عنصر `<video controls>` وإيقافه مؤقتًا.
 
-استخدم مكوّن عميل عندما يتطلب السلوك حالة في المتصفح تتغير بمرور الوقت، مثل حقل إدخال متحكَّم به أو مرشّح مباشر أو مقبض سحب. ولا يحتاج الزر أو النموذج إلى مكوّن عميل عندما يوفر المتصفح كل السلوك المطلوب.
+استخدم Client Component عندما يتطلب السلوك حالة (state) في المتصفح تتغير بمرور الوقت، مثل حقل إدخال متحكَّم به أو مرشّح مباشر أو مقبض سحب. ولا يحتاج الزر أو النموذج إلى Client Component عندما يوفر المتصفح كل السلوك المطلوب.
 
-وللاطلاع على القائمة العملية لما ينتمي إلى كل بيئة، راجع [متى تستخدم مكوّنات الخادم ومكوّنات العميل](/docs/app/getting-started/server-and-client-components#when-to-use-server-and-client-components).
+وللاطلاع على القائمة العملية لما ينتمي إلى كل بيئة، راجع [متى تستخدم الـ Server Components والـ Client Components](/docs/app/getting-started/server-and-client-components#when-to-use-server-and-client-components).
 
 ## عبور الحدّ
 
-تحدد وحدةً بوصفها نقطة دخول للعميل بإضافة التوجيه (directive) [`'use client'`](/docs/app/api-reference/directives/use-client) في أعلى الملف، قبل أي عمليات استيراد. ويرسم التوجيه حدًّا في الرسم البياني للوحدات، وتحدد قاعدتان ما يعبره:
+تحدد الـ module بوصفه نقطة دخول للعميل (client) بإضافة الـ directive [`'use client'`](/docs/app/api-reference/directives/use-client) في أعلى الملف، قبل أي عمليات استيراد. ويرسم الـ directive حدًّا (boundary) في الـ module graph، وتحدد قاعدتان ما يعبره:
 
-- **الشيفرة** تعبر عبر عمليات الاستيراد. فكل ما يستورده مكوّن العميل يُسحب إلى [حزمة العميل](/docs/app/glossary#client-bundles).
-- **البيانات** تعبر عبر الخصائص، ويجب أن تكون [قابلة للتسلسل](/docs/app/getting-started/server-and-client-components#passing-data-from-server-to-client-components)، ولذلك لا تستطيع دوال مثل معالجات الأحداث العبور.
+- **الشيفرة** تعبر عبر عمليات الاستيراد. فكل ما يستورده الـ Client Component يُسحب إلى [الـ bundle الخاص بالعميل](/docs/app/glossary#client-bundles).
+- **البيانات** تعبر عبر الـ props، ويجب أن تكون [serializable](/docs/app/getting-started/server-and-client-components#passing-data-from-server-to-client-components)، ولذلك لا تستطيع دوال (function) مثل معالجات الأحداث (event handler) العبور.
 
 > **معلومة مفيدة**:
 >
-> تمرير دالة بوصفها خاصية من مكوّن خادم إلى مكوّن عميل يرمي خطأ. فمعالج حدث مثل `onClick` لا يستطيع العبور. أما [دالة الخادم](/docs/app/guides/server-actions) الموسومة بـ `'use server'` فتعبر بوصفها مرجعًا.
+> تمرير دالة بوصفها prop من Server Component إلى Client Component يرمي خطأ. فمعالج الحدث مثل `onClick` لا يستطيع العبور. أما [الـ Server Function](/docs/app/guides/server-actions) الموسوم بـ `'use server'` فيعبر بوصفه مرجعًا.
 >
-> ولا يمكن تمييز دالة الخادم عن الدالة العادية من نوعها. وتسمح إضافة TypeScript (plugin) بخاصية في مكوّن عميل نوعها دالة إذا كان اسمها `action` أو ينتهي بـ `Action`. وتنبّه الإضافة إلى الخصائص الأخرى التي نوعها دالة.
+> ولا يمكن تمييز الـ Server Function عن الدالة العادية من نوعها (type). ويسمح الـ TypeScript plugin بـ prop في Client Component نوعه دالة إذا كان اسمه `action` أو ينتهي بـ `Action`. وينبّه الـ plugin إلى الـ props الأخرى التي نوعها دالة.
 
-يستطيع عنصر React المصيَّر عبور الحدّ لأنه بيانات قابلة للتسلسل. وتمرير المخرجات المصيَّرة بوصفها `children` يتيح تداخل مكوّن خادم داخل مكوّن عميل دون استيراد شيفرة مكوّن الخادم إلى رسم العميل.
+يستطيع عنصر (element) React الناتج عن الـ render عبور الحدّ لأنه بيانات serializable. وتمرير المخرجات الناتجة عن الـ render بوصفها `children` يتيح تداخل Server Component داخل Client Component دون استيراد شيفرة الـ Server Component إلى الـ graph الخاص بالعميل.
 
 ```tsx filename="app/page.tsx" switcher
 import { Cart } from '@/app/ui/cart'
@@ -195,7 +195,7 @@ export default function Page() {
 }
 ```
 
-تعمل الخاصية `children` مثل أي خاصية أخرى. يتلقى `Modal` كلًّا من `title` و`children` بوصفهما عنصرَي React مُسلسَلَين، ثم يصيّرهما في المواضع التي يحددها تنفيذه.
+يعمل الـ prop `children` مثل أي prop آخر. يتلقى `Modal` كلًّا من `title` و`children` بوصفهما عنصرَي React بعد الـ serialization، ثم يعمل render لهما في المواضع التي يحددها تنفيذه.
 
 ```tsx filename="app/ui/modal.tsx" switcher
 'use client'
@@ -245,37 +245,37 @@ export function Modal({ title, children }) {
 }
 ```
 
-هنا يعمل `Cart` على الخادم، ولا يرى `Modal` سوى مخرجاته، ولا يرى شيفرته أبدًا.
+هنا يعمل `Cart` على الخادم (server)، ولا يرى `Modal` سوى مخرجاته، ولا يرى شيفرته أبدًا.
 
 <details>
   <summary>المالك والأب</summary>
 
 في هذا المثال، يُظهر `Page` دورين يُبقيهما React منفصلين:
 
-- **المالك (owner)** هو المكوّن الذي تحتوي شيفرته المصدرية على JSX الخاص بالابن. يملك `Page` كلًّا من `Modal` و`Cart`.
-- **الأب (parent)** هو الذي يحتوي الابن مباشرةً في الشجرة المصيَّرة. `Modal` هو الأب لـ `Cart`.
+- **المالك (owner)** هو الـ component الذي تحتوي شيفرته المصدرية على JSX الخاص بالابن (child). يملك `Page` كلًّا من `Modal` و`Cart`.
+- **الأب (parent)** هو الذي يحتوي الابن مباشرةً في الشجرة (tree) الناتجة عن الـ render. `Modal` هو الأب لـ `Cart`.
 
-ولأن مالك `Cart` هو مكوّن خادم، فإن `Cart` يُصيَّر على الخادم. أما `Modal` فهو الأب فقط، لذا يتلقى `Modal` مخرجات `Cart` ليضعها في موضعها، لا شيفرته ليشغّلها. ويتيح هذا الفصل لمكوّن عميل أن يعرض مكوّن خادم لم يستورده أبدًا.
+ولأن مالك `Cart` هو Server Component، فإن `Cart` يحدث له render على الخادم. أما `Modal` فهو الأب فقط، لذا يتلقى `Modal` مخرجات `Cart` ليضعها في موضعها، لا شيفرته ليشغّلها. ويتيح هذا الفصل لـ Client Component أن يعرض Server Component لم يستورده أبدًا.
 
 </details>
 
 <details>
-  <summary>المكوّنات المركّبة عبر الحدّ</summary>
+  <summary>الـ components المركّبة عبر الحدّ</summary>
 
-يمكن للمكوّنات المركّبة (compound components) أن تكشف مكوّنات فرعية بوصفها خصائص ساكنة، مثل `Menu.Item` أو `Tabs.Panel`. ويعمل هذا النمط داخل رسم واحد عندما تكون كل القطع مكوّنات خادم أو كلها مكوّنات عميل.
+يمكن للـ components المركّبة (compound components) أن تكشف components فرعية بوصفها خصائص (property) ثابتة (static)، مثل `Menu.Item` أو `Tabs.Panel`. ويعمل هذا النمط داخل graph واحد عندما تكون كل القطع Server Components أو كلها Client Components.
 
-ويتعطل النمط عندما يعبر عضو ساكن الحدّ. فمكوّن الخادم الذي يستورد مكوّن عميل يتلقى مرجع عميل بدلًا من الدالة. ونتيجة لذلك يكون `Menu.Item` بقيمة `undefined`، ويرمي React الخطأ "Element type is invalid."
+ويتعطل النمط عندما يعبر عضو ثابت الحدّ. فالـ Server Component الذي يستورد Client Component يتلقى مرجع عميل بدلًا من الدالة. ونتيجة لذلك يكون `Menu.Item` بقيمة `undefined`، ويرمي React الخطأ "Element type is invalid."
 
-استخدم مكوّن العميل المركّب من مكوّن عميل آخر. ولاستخدام قطعه من مكوّن خادم، اكشفها بوصفها تصديرات مسماة (named exports) بدلًا من خصائص ساكنة.
+استخدم الـ Client Component المركّب من Client Component آخر. ولاستخدام قطعه من Server Component، اكشفها بوصفها تصديرات مسماة (named exports) بدلًا من خصائص ثابتة.
 
 </details>
 
-لا تحتاج إلى `'use client'` إلا عند مدخل الشجرة الفرعية للعميل، لا في كل ملف داخلها. فكل وحدة تُستورد من ذلك المدخل تصبح جزءًا من الرسم البياني لوحدات العميل.
+لا تحتاج إلى `'use client'` إلا عند مدخل الشجرة الفرعية للعميل، لا في كل ملف داخلها. فكل module يُستورد من ذلك المدخل يصبح جزءًا من الـ module graph الخاص بالعميل.
 
-ولترك مكوّن مشترك دون تغيير، أنشئ مكوّن عميل مغلِّفًا (wrapper) يستورده، وضع التوجيه على هذا المغلِّف. فيُبقي المغلِّف الوحدة المشتركة دون تغيير، ويقرّب الحدّ من شيفرة تطبيقك. كما يجنّبك إضافة التوجيه إلى كل مكوّن مشترك يستدعي `useState` أو `useEffect`.
+ولترك component مشترك دون تغيير، أنشئ Client Component wrapper يستورده، وضع الـ directive على هذا الـ wrapper. فيُبقي الـ wrapper الـ module المشترك دون تغيير، ويقرّب الحدّ من شيفرة تطبيقك. كما يجنّبك إضافة الـ directive إلى كل component مشترك يستدعي `useState` أو `useEffect`.
 
-وإذا دخلت شيفرة العميل إلى رسم الخادم دون حدّ، فسيشير المصرِّف إلى الموضع الذي تحتاج فيه إلى التوجيه.
+وإذا دخلت شيفرة العميل إلى الـ graph الخاص بالخادم دون حدّ، فسيشير المصرِّف (compiler) إلى الموضع الذي تحتاج فيه إلى الـ directive.
 
-لمزيد من الأنماط، راجع [التداخل بين مكوّنات الخادم ومكوّنات العميل](/docs/app/getting-started/server-and-client-components#interleaving-server-and-client-components).
+لمزيد من الأنماط، راجع [التداخل بين الـ Server Components والـ Client Components](/docs/app/getting-started/server-and-client-components#interleaving-server-and-client-components).
 
-وللاطلاع على التوجيهات الأخرى المستخدمة في Next.js، راجع وثائق [التوجيهات](/docs/app/api-reference/directives).
+وللاطلاع على الـ directives الأخرى المستخدمة في Next.js، راجع وثائق [الـ directives](/docs/app/api-reference/directives).

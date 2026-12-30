@@ -1,15 +1,15 @@
 ---
-title: الصفحات والتخطيطات
-description: أنشئ صفحتك الأولى وتخطيطًا مشتركًا باستخدام Pages Router.
+title: الصفحات والـ layouts
+description: أنشئ صفحتك الأولى والـ layout المشترك باستخدام Pages Router.
 ---
 
-يحتوي Pages Router على موجّه يعتمد على نظام الملفات، ومبني على مفهوم الصفحات.
+يحتوي Pages Router على router يعتمد على نظام الملفات، ومبني على مفهوم الصفحات.
 
-عندما يُضاف ملف إلى المجلد `pages`، يصبح متاحًا تلقائيًا بوصفه مسارًا (route).
+عندما يُضاف ملف إلى المجلد `pages`، يصبح متاحًا تلقائيًا بوصفه route.
 
-في Next.js، **الصفحة** (page) هي [مكوّن React](https://react.dev/learn/your-first-component) مُصدَّر من ملف `.js` أو `.jsx` أو `.ts` أو `.tsx` داخل المجلد `pages`. وترتبط كل صفحة بمسار بحسب اسم ملفها.
+في Next.js، **الصفحة** هي [React component](https://react.dev/learn/your-first-component) مُصدَّر من ملف `.js` أو `.jsx` أو `.ts` أو `.tsx` داخل المجلد `pages`. وترتبط كل صفحة بـ route بحسب اسم ملفها.
 
-**مثال**: إذا أنشأت `pages/about.js` يصدّر مكوّن React كما في الشيفرة أدناه، فسيمكن الوصول إليه على المسار `/about`.
+**مثال**: إذا أنشأت `pages/about.js` يصدّر React component كما في الشيفرة أدناه، فسيمكن الوصول إليه على المسار `/about`.
 
 ```jsx
 export default function About() {
@@ -17,29 +17,29 @@ export default function About() {
 }
 ```
 
-## مسارات index
+## الـ index routes
 
-يوجّه الموجّه تلقائيًا الملفات المسماة `index` إلى جذر المجلد.
+يوجّه الـ router تلقائيًا الملفات المسماة `index` إلى جذر المجلد.
 
 - `pages/index.js` → `/`
 - `pages/blog/index.js` → `/blog`
 
-## المسارات المتداخلة
+## الـ routes المتداخلة
 
-يدعم الموجّه الملفات المتداخلة. فإذا أنشأت بنية مجلدات متداخلة، فستُوجَّه الملفات تلقائيًا بالطريقة نفسها.
+يدعم الـ router الملفات المتداخلة (nested). فإذا أنشأت بنية مجلدات متداخلة، فستُوجَّه الملفات تلقائيًا بالطريقة نفسها.
 
 - `pages/blog/first-post.js` → `/blog/first-post`
 - `pages/dashboard/settings/username.js` → `/dashboard/settings/username`
 
-## الصفحات ذات المسارات الديناميكية
+## الصفحات ذات الـ dynamic routes
 
-يدعم Next.js الصفحات ذات المسارات الديناميكية. فعلى سبيل المثال، إذا أنشأت ملفًا باسم `pages/posts/[id].js`، فسيمكن الوصول إليه على `posts/1` و`posts/2` وهكذا.
+يدعم Next.js الصفحات ذات الـ dynamic routes. فعلى سبيل المثال، إذا أنشأت ملفًا باسم `pages/posts/[id].js`، فسيمكن الوصول إليه على `posts/1` و`posts/2` وهكذا.
 
-> لمعرفة المزيد عن التوجيه الديناميكي، راجع [توثيق التوجيه الديناميكي](/docs/pages/building-your-application/routing/dynamic-routes).
+> لمعرفة المزيد عن الـ dynamic routing، راجع [توثيق الـ Dynamic Routing](/docs/pages/building-your-application/routing/dynamic-routes).
 
-## نمط التخطيط
+## نمط الـ layout
 
-يتيح لنا نموذج React تفكيك [الصفحة](/docs/pages/building-your-application/routing/pages-and-layouts) إلى سلسلة من المكوّنات. وكثيرًا ما يُعاد استخدام كثير من هذه المكوّنات بين الصفحات. فعلى سبيل المثال، قد يكون لديك شريط التنقل والتذييل نفسهما في كل صفحة.
+يتيح لنا نموذج React تفكيك [الصفحة](/docs/pages/building-your-application/routing/pages-and-layouts) إلى سلسلة من الـ components. وكثيرًا ما يُعاد استخدام كثير من هذه الـ components بين الصفحات. فعلى سبيل المثال، قد يكون لديك شريط التنقل والتذييل نفسهما في كل صفحة.
 
 ```jsx filename="components/layout.js"
 import Navbar from './navbar'
@@ -58,9 +58,9 @@ export default function Layout({ children }) {
 
 ## أمثلة
 
-### تخطيط مشترك واحد مع التطبيق المخصص
+### الـ layout الواحد المشترك مع التطبيق المخصص
 
-إذا كان لديك تخطيط واحد فقط لتطبيقك كله، فيمكنك إنشاء [تطبيق مخصص (Custom App)](/docs/pages/building-your-application/routing/custom-app) وتغليف تطبيقك بالتخطيط. ولأن المكوّن `<Layout />` يُعاد استخدامه عند تغيير الصفحات، فستُحفظ حالة مكوّنه (state)، مثل قيم حقول الإدخال.
+إذا كان لديك layout واحد فقط لتطبيقك كله، فيمكنك إنشاء [تطبيق مخصص (Custom App)](/docs/pages/building-your-application/routing/custom-app) وتغليف تطبيقك بالـ layout. ولأن الـ component `<Layout />` يُعاد استخدامه عند تغيير الصفحات، فستُحفظ حالة (state) الـ component نفسه، مثل قيم حقول الإدخال.
 
 ```jsx filename="pages/_app.js"
 import Layout from '../components/layout'
@@ -74,9 +74,9 @@ export default function MyApp({ Component, pageProps }) {
 }
 ```
 
-### تخطيطات لكل صفحة
+### الـ layouts لكل صفحة
 
-إذا احتجت إلى عدة تخطيطات، فيمكنك إضافة الخاصية `getLayout` إلى صفحتك، فتتيح لك إرجاع مكوّن React للتخطيط. وهذا يتيح لك تعريف التخطيط _لكل صفحة على حدة_. ولأننا نُرجع دالة، يمكننا الحصول على تخطيطات متداخلة معقدة إن أردنا.
+إذا احتجت إلى عدة layouts، فيمكنك إضافة الخاصية `getLayout` إلى صفحتك، فتتيح لك إرجاع React component للـ layout. وهذا يتيح لك تعريف الـ layout _لكل صفحة على حدة_. ولأننا نُرجع دالة (function)، يمكننا الحصول على layouts متداخلة (nested) معقدة إن أردنا.
 
 ```jsx filename="pages/index.js"
 
@@ -107,15 +107,15 @@ export default function MyApp({ Component, pageProps }) {
 }
 ```
 
-عند التنقل بين الصفحات، نريد _الحفاظ_ على حالة الصفحة (قيم حقول الإدخال، وموضع التمرير، وغيرها) لنحصل على تجربة تطبيق الصفحة الواحدة (SPA).
+عند التنقل بين الصفحات، نريد _الحفاظ_ على حالة (state) الصفحة (قيم حقول الإدخال، وموضع التمرير، وغيرها) لنحصل على تجربة الـ SPA (Single-Page Application).
 
-يتيح نمط التخطيط هذا الحفاظ على الحالة، لأن شجرة مكوّنات React تبقى كما هي بين انتقالات الصفحات. وبفضل شجرة المكوّنات، يستطيع React معرفة العناصر التي تغيّرت ليحافظ على الحالة.
+يتيح نمط الـ layout هذا الحفاظ على الحالة، لأن شجرة (tree) الـ components في React تبقى كما هي بين انتقالات الصفحات. وبفضل شجرة الـ components، يستطيع React معرفة العناصر (element) التي تغيّرت ليحافظ على الحالة.
 
 > **معلومة مفيدة**: تسمى هذه العملية [المطابقة (reconciliation)](https://react.dev/learn/preserving-and-resetting-state)، وهي الطريقة التي يعرف بها React العناصر التي تغيّرت.
 
 ### مع TypeScript
 
-عند استخدام TypeScript، يجب أن تنشئ أولًا نوعًا جديدًا لصفحاتك يتضمن الدالة `getLayout`. ثم يجب أن تنشئ نوعًا جديدًا لـ `AppProps` يتجاوز الخاصية `Component` ليستخدم النوع الذي أنشأته سابقًا.
+عند استخدام TypeScript، يجب أن تنشئ أولًا نوعًا (type) جديدًا لصفحاتك يتضمن الدالة `getLayout`. ثم يجب أن تنشئ نوعًا جديدًا لـ `AppProps` يتجاوز الخاصية `Component` ليستخدم النوع الذي أنشأته سابقًا.
 
 ```tsx filename="pages/index.tsx" switcher
 import type { ReactElement } from 'react'
@@ -189,7 +189,7 @@ export default function MyApp({ Component, pageProps }) {
 
 ### جلب البيانات
 
-داخل تخطيطك، يمكنك جلب البيانات من جهة العميل باستخدام `useEffect` أو مكتبة مثل [SWR](https://swr.vercel.app/). ولأن هذا الملف ليس [صفحة](/docs/pages/building-your-application/routing/pages-and-layouts)، فلا يمكنك حاليًا استخدام `getStaticProps` أو `getServerSideProps`.
+داخل الـ layout، يمكنك جلب البيانات من جهة العميل (client) باستخدام `useEffect` أو مكتبة مثل [SWR](https://swr.vercel.app/). ولأن هذا الملف ليس [صفحة](/docs/pages/building-your-application/routing/pages-and-layouts)، فلا يمكنك حاليًا استخدام `getStaticProps` أو `getServerSideProps`.
 
 ```jsx filename="components/layout.js"
 import useSWR from 'swr'

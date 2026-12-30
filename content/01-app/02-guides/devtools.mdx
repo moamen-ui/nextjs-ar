@@ -11,7 +11,7 @@ related:
     - app/guides/debugging
 ---
 
-يساعدك Next.js DevTools على فحص الأخطاء ومعلومات المسار وحالات التحميل أثناء تشغيل `next dev`. ويظهر مؤشر التطوير فيه افتراضيًا في الزاوية السفلية اليسرى من تطبيقك.
+يساعدك Next.js DevTools على فحص الأخطاء ومعلومات الـ route وحالات (state) التحميل أثناء تشغيل `next dev`. ويظهر مؤشر التطوير فيه افتراضيًا في الزاوية السفلية اليسرى من تطبيقك.
 
 ## فتح DevTools
 
@@ -25,11 +25,11 @@ related:
   height="53"
 />
 
-انقر على زر Next.js DevTools لفتح القائمة، أو اسحب الشارة إلى زاوية أخرى إذا كانت تغطي عنصر تحكم في تطبيقك. وعندما يصرّف Next.js أو يصيّر، يظهر نص الحالة بجانب الزر.
+انقر على زر Next.js DevTools لفتح القائمة، أو اسحب الشارة إلى زاوية أخرى إذا كانت تغطي عنصر تحكم في تطبيقك. وعندما يصرّف Next.js أو يعمل render، يظهر نص الحالة بجانب الزر.
 
 ## استكشاف القائمة
 
-تتيح لك قائمة DevTools الوصول إلى معلومات المسار وأدوات تصحيح الأخطاء والتفضيلات (Preferences):
+تتيح لك قائمة DevTools الوصول إلى معلومات الـ route وأدوات تصحيح الأخطاء والتفضيلات (Preferences):
 
 <Image
   srcLight="/docs/light/devtools-guide-menu.png"
@@ -43,35 +43,35 @@ related:
 
 | الإدخال                  | ما يفعله                                                                                                                                                                                                |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bundler**              | يعرض أداة التحزيم التي تشغّل تطبيقك، مثل [Turbopack](/docs/app/api-reference/config/next-config-js/turbopack).                                                                                          |
+| **Bundler**              | يعرض الـ bundler الذي يشغّل تطبيقك، مثل [Turbopack](/docs/app/api-reference/config/next-config-js/turbopack).                                                                                          |
 | **Cache Components**     | يؤكد أن [Cache Components](/docs/app/getting-started/caching) مفعّل.                                                                                                                                   |
 | **Navigation Inspector** | يوقف تحميلات الصفحات وعمليات التنقل مؤقتًا لتتمكن من فحص حالات التحميل. راجع [شرح Navigation Inspector](/docs/app/guides/instant-navigation#visualize-loading-states-with-the-nextjs-devtools).           |
-| **Route Info**           | يعرض التخطيطات والصفحة للمسار الحالي. افتح الملفات في محررك، أو عاين حدود التحميل والخطأ وغير الموجود (not-found) الموجودة. امسح المعاينة للعودة إلى التصيير العادي.                                       |
+| **Route Info**           | يعرض الـ layouts والصفحة للـ route الحالي. افتح الملفات في محررك، أو عاين حدود (boundary) التحميل والخطأ وغير الموجود (not-found) الموجودة. امسح المعاينة للعودة إلى الـ rendering العادي.                                       |
 | **Preferences**          | يفتح إعدادات المظهر وظهور المؤشر وخادم التطوير. لإخفاء المؤشر، استخدم **Show indicator** هنا.                                                                                                            |
 
 تظهر بعض الإدخالات فقط عند الحاجة إليها، بالترتيب التالي:
 
 - **Diagnostics** في الأعلى، ويعرض أعداد المشكلات (Issue) باللون الأحمر والملاحظات (Insight) باللون الكهرماني. يفتح تبويب المشكلات عند وجود أخطاء، وإلا يفتح تبويب الملاحظات. راجع [المشكلات والملاحظات](#issues-and-insights).
-- **Route** فوق **Bundler**، ويعرض Static أو Dynamic عندما يكون Cache Components معطّلًا. راجع [معلومات المسار](#route-information).
-- **Request Insights** تحت **Navigation Inspector**، ويعرض الجداول الزمنية للطلبات وعمليات الجلب من الخادم ونشاط التخزين المؤقت عند تفعيل `experimental.requestInsights`. ويمكن للوكلاء (agents) قراءة هذه البيانات باستخدام [أدوات وقت التشغيل في MCP](/docs/app/guides/mcp#runtime-tools).
-- **Cache** فوق **Route Info**، ويشرح حالة ذاكرة التخزين المؤقت **Disabled** أو **Cold**. تعني Disabled أن التحميل تجاوز ذاكرات التخزين المؤقت، على سبيل المثال بعد إعادة تحميل كاملة (hard reload). وتعني Cold أن التحميل ملأ ذاكرات تخزين مؤقت فارغة؛ أعد التحميل لترى تسلسل التحميل مع ذاكرات مؤقتة دافئة.
+- **Route** فوق **Bundler**، ويعرض Static أو Dynamic عندما يكون Cache Components معطّلًا. راجع [معلومات الـ route](#route-information).
+- **Request Insights** تحت **Navigation Inspector**، ويعرض الجداول الزمنية للطلبات (request) وعمليات الجلب من الخادم (server) ونشاط الـ cache عند تفعيل `experimental.requestInsights`. ويمكن للـ agents قراءة هذه البيانات باستخدام [أدوات وقت التشغيل (runtime) في MCP](/docs/app/guides/mcp#runtime-tools).
+- **Cache** فوق **Route Info**، ويشرح حالة (state) الـ cache **Disabled** أو **Cold**. تعني Disabled أن التحميل تجاوز الـ caches، على سبيل المثال بعد إعادة تحميل كاملة (hard reload). وتعني Cold أن التحميل ملأ caches فارغة؛ أعد التحميل لترى تسلسل التحميل مع caches دافئة.
 
 Navigation Inspector وRequest Insights وRoute Info متاحة في App Router. ويتطلب Navigation Inspector تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents).
 
-### معلومات المسار
+### معلومات الـ route
 
-بدون Cache Components، يعرض **Route** القيمة **Static** للمسار الذي [عُرض عرضًا مسبقًا (prerendered)](/docs/app/glossary#prerendering)، أو **Dynamic** للمسار الذي [يُصيَّر وقت الطلب](/docs/app/glossary#dynamic-rendering). انقر على الإدخال لقراءة شرح، أو شغّل [`next build --debug`](/docs/app/api-reference/cli/next#next-build-options) للتحقق من مخرجات البناء.
+بدون Cache Components، يعرض **Route** القيمة **Static** للـ route الذي [ينتجه الـ prerendering](/docs/app/glossary#prerendering)، أو **Dynamic** للـ route الذي [يعمل Next.js render له وقت الطلب (request time)](/docs/app/glossary#dynamic-rendering). انقر على الإدخال لقراءة شرح، أو شغّل [`next build --debug`](/docs/app/api-reference/cli/next#next-build-options) للتحقق من مخرجات البناء.
 
-إذا كنت تتوقع مسارًا ثابتًا:
+إذا كنت تتوقع static route:
 
-- **App Router**: ابحث عن [واجهات وقت الطلب (request-time APIs)](/docs/app/glossary#request-time-apis) و[طلبات البيانات غير المخزّنة مؤقتًا](/docs/app/getting-started/fetching-data). وعندما يحتاج المسار إلى تصيير وقت الطلب، استخدم [`loading.js`](/docs/app/api-reference/file-conventions/loading) أو [`Suspense`](https://react.dev/reference/react/Suspense) لـ[بثّ محتواه](/docs/app/getting-started/linking-and-navigating#streaming).
-- **Pages Router**: الصفحات التي تستخدم [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props) أو [`getInitialProps`](/docs/pages/api-reference/functions/get-initial-props) ديناميكية.
+- **App Router**: ابحث عن [الـ APIs الخاصة بوقت الطلب](/docs/app/glossary#request-time-apis) و[طلبات (request) البيانات غير المحفوظة في الـ cache](/docs/app/getting-started/fetching-data). وعندما يحتاج الـ route إلى عمل render وقت الطلب، استخدم [`loading.js`](/docs/app/api-reference/file-conventions/loading) أو [`Suspense`](https://react.dev/reference/react/Suspense) لـ[عمل stream لمحتواه](/docs/app/getting-started/linking-and-navigating#streaming).
+- **Pages Router**: الصفحات التي تستخدم [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props) أو [`getInitialProps`](/docs/pages/api-reference/functions/get-initial-props) ديناميكية (dynamic).
 
-ومع [Cache Components](/docs/app/getting-started/caching)، يُخفى إدخال Static/Dynamic لأن المسار الواحد قد يجمع بين محتوى معروض مسبقًا ومحتوى وقت الطلب. استخدم Navigation Inspector لفحص حالات التحميل فيه.
+ومع [Cache Components](/docs/app/getting-started/caching)، يُخفى إدخال Static/Dynamic لأن الـ route الواحد قد يجمع بين محتوى ينتجه الـ prerendering ومحتوى وقت الطلب. استخدم Navigation Inspector لفحص حالات (state) التحميل فيه.
 
 ## المشكلات والملاحظات
 
-يتوسع المؤشر عندما يكون لدى Next.js ما يبلّغ عنه. يعرض **Issues** الأخطاء في تطبيقك. ويعرض **Insights** إرشادات، على سبيل المثال عندما تحجب بيانات غير مخزّنة مؤقتًا عملية تنقل في تطبيق يستخدم [Cache Components](/docs/app/getting-started/caching).
+يتوسع المؤشر عندما يكون لدى Next.js ما يبلّغ عنه. يعرض **Issues** الأخطاء في تطبيقك. ويعرض **Insights** إرشادات، على سبيل المثال عندما تحجب بيانات غير محفوظة في الـ cache عملية تنقل في تطبيق يستخدم [Cache Components](/docs/app/getting-started/caching).
 
 <Image
   srcLight="/docs/light/devtools-guide-badge.png"
@@ -83,29 +83,29 @@ Navigation Inspector وRequest Insights وRoute Info متاحة في App Router.
 
 اختر عددًا لفتح تبويبه في لوحة التشخيصات. ويمكنك أيضًا فتح اللوحة من **Diagnostics** في قائمة DevTools.
 
-> **معلومة مفيدة**: يتحقق Next.js من [صحة عمليات التنقل](/docs/app/guides/instant-navigation#validate-instant-navigation) في الخلفية، لذلك قد تظهر ملاحظة (Insight) بعد أن تصبح الصفحة مرئية. وإذا كنت تختبر ظهور ملاحظة متوقعة، فانتظر ظهور شارة **Insights** أو رسالتها في وحدة تحكم المتصفح. كما تسجّل الطرفية التي تشغّل `next dev` الرسالة.
+> **معلومة مفيدة**: يتحقق Next.js من [صحة عمليات التنقل](/docs/app/guides/instant-navigation#validate-instant-navigation) في الخلفية، لذلك قد تظهر ملاحظة (Insight) بعد أن تصبح الصفحة مرئية. وإذا كنت تختبر ظهور ملاحظة متوقعة، فانتظر ظهور شارة **Insights** أو رسالتها في وحدة التحكم (console) في المتصفح. كما تسجّل الطرفية التي تشغّل `next dev` الرسالة.
 
 ### داخل لوحة التشخيصات
 
-استخدم الأسهم في أعلى اللوحة، أو مفتاحي السهم الأيسر والأيمن، للتنقل بين التقارير. وتعرض الزاوية العليا اليمنى إصدار Next.js وأداة التحزيم.
+استخدم الأسهم في أعلى اللوحة، أو مفتاحي السهم الأيسر والأيمن، للتنقل بين التقارير. وتعرض الزاوية العليا اليمنى إصدار Next.js والـ bundler.
 
 <Image
   srcLight="/docs/light/devtools-guide-diagnostics.png"
   srcDark="/docs/dark/devtools-guide-diagnostics.png"
-  alt="مشكلة (Issue) مع تمييز السطر الذي فشل، وزر Open in Editor، ومكدس الاستدعاءات مع إخفاء الإطارات المدرجة في قائمة التجاهل."
+  alt="مشكلة (Issue) مع تمييز السطر الذي فشل، وزر Open in Editor، والـ call stack مع إخفاء الإطارات المدرجة في قائمة التجاهل."
   width="960"
   height="663"
 />
 
-يسرد DevTools المشكلات وقت التشغيل بالترتيب الذي يستلمها به، بما في ذلك رفض الوعود (promises) غير المعالَج في المتصفح. وإذا ظهرت عدة مشكلات معًا، فقد تكون أول مشكلة تراها مجرد عَرَض لمشكلة أخرى. على سبيل المثال، بعد [عدم تطابق الترطيب (hydration mismatch)](/docs/messages/react-hydration-error)، قد يعيد React تصيير الشجرة المتأثرة على العميل ويحذّر من وجود `<script>` مضمَّن. وقد يؤدي إصلاح عدم التطابق إلى زوال الرسالتين معًا.
+يسرد DevTools مشكلات وقت التشغيل (runtime) بالترتيب الذي يستلمها به، بما في ذلك رفض الـ promises غير المعالَج في المتصفح. وإذا ظهرت عدة مشكلات معًا، فقد تكون أول مشكلة تراها مجرد عَرَض لمشكلة أخرى. على سبيل المثال، بعد [عدم تطابق الـ hydration](/docs/messages/react-hydration-error)، قد يعمل React re-render للشجرة (tree) المتأثرة على العميل (client) ويحذّر من وجود `<script>` مضمَّن (inline). وقد يؤدي إصلاح عدم التطابق إلى زوال الرسالتين معًا.
 
-- **رسالة الخطأ وشريط الأدوات:** ينسخ **Copy Error Info** الرسالة وأي مكدس استدعاءات (stack trace) ومقتطف شيفرة متاح. وتفتح أيقونة الكتاب التوثيق ذا الصلة عند توفره. ولـ[تصحيح أخطاء الخادم في Chrome](/docs/app/guides/debugging#inspect-server-errors-with-browser-devtools)، استخدم أيقونة Node.js لإرفاق المفتش (inspector)، ثم انقر عليها لنسخ عنوان DevTools.
+- **رسالة الخطأ وشريط الأدوات:** ينسخ **Copy Error Info** الرسالة وأي stack trace ومقتطف شيفرة متاح. وتفتح أيقونة الكتاب التوثيق ذا الصلة عند توفره. ولـ[تصحيح أخطاء الخادم (server) في Chrome](/docs/app/guides/debugging#inspect-server-errors-with-browser-devtools)، استخدم أيقونة Node.js لإرفاق المفتش (inspector)، ثم انقر عليها لنسخ عنوان DevTools.
 - **المصدر:** عندما يستطيع DevTools تحديد موقع المصدر، فإنه يميّز السطر المعني. اختر **Open in Editor** للانتقال إلى ذلك السطر في مشروعك. ويمكن أن تعرض ملاحظات التنقل (Navigation Insights) أيضًا [بطاقات الإصلاح (fix cards)](#fix-cards-in-navigation-insights) أسفل المقتطف.
-- **Call Stack:** يعرض كل إطار استدعاء دالة. استخدم أيقونة المحرر فيه لفتح المصدر، أو اختر **Show** بجانب عدد الإطارات لتضمين الاستدعاءات المدرجة في قائمة التجاهل والقادمة من التبعيات. وإذا غلّف خطأ خطأً آخر باستخدام `cause`، فابحث تحت **Caused by** عن الرسالة الأصلية ومكدس الاستدعاءات.
+- **Call Stack:** يعرض كل إطار استدعاء دالة (function). استخدم أيقونة المحرر فيه لفتح المصدر، أو اختر **Show** بجانب عدد الإطارات لتضمين الاستدعاءات المدرجة في قائمة التجاهل والقادمة من الـ dependencies. وإذا غلّف خطأ خطأً آخر باستخدام `cause`، فابحث تحت **Caused by** عن الرسالة الأصلية والـ stack trace.
 
 #### بطاقات الإصلاح في ملاحظات التنقل
 
-عندما يعثر [التحقق من التنقل الفوري (Instant Navigation validation)](/docs/app/guides/instant-navigation#validate-instant-navigation) على عملية حاجبة، ابحث عن **Ways to fix this** أسفل المصدر. تعتمد البطاقات على ما حجب المسار. على سبيل المثال، إذا كان الطلب يحتاج إلى بيانات حديثة، فإن **Stream** يتيح تصيير بقية الصفحة أثناء تحميلها. وإذا كان بإمكانك إعادة استخدام النتيجة، فاختر **Cache**.
+عندما يعثر [التحقق من Instant Navigation](/docs/app/guides/instant-navigation#validate-instant-navigation) على عملية حاجبة، ابحث عن **Ways to fix this** أسفل المصدر. تعتمد البطاقات على ما حجب الـ route. على سبيل المثال، إذا كان الطلب (request) يحتاج إلى بيانات حديثة، فإن **Stream** يتيح عمل render لبقية الصفحة أثناء تحميلها. وإذا كان بإمكانك إعادة استخدام النتيجة، فاختر **Cache**.
 
 <FixCardGrid>
   <FixCard
@@ -120,7 +120,7 @@ Navigation Inspector وRequest Insights وRoute Info متاحة في App Router.
   />
   <FixCard
     group="cache"
-    title="خزّن المكوّن أو البيانات مؤقتًا"
+    title="احفظ الـ component أو البيانات في الـ cache"
     href="/docs/messages/blocking-prerender-dynamic#cache-the-component-or-data"
     snippets={[
       { text: 'async function Posts() {' },
@@ -130,7 +130,7 @@ Navigation Inspector وRequest Insights وRoute Info متاحة في App Router.
   />
 </FixCardGrid>
 
-انقر على بطاقة لقراءة شرحها. وفي اللوحة، ينسخ **Copy prompt** تعليمات ذلك الإصلاح وتفاصيل التشخيص لمشاركتها مع وكيل برمجة (coding agent). راجع [شرح التنقل الفوري](/docs/app/guides/instant-navigation#fixing-a-navigation-that-blocks) للاطلاع على مثال يستخدم البثّ والتخزين المؤقت معًا، أو تصفّح [رسائل التحقق](/docs/messages/instant-navigation-validation).
+انقر على بطاقة لقراءة شرحها. وفي اللوحة، ينسخ **Copy prompt** تعليمات ذلك الإصلاح وتفاصيل التشخيص لمشاركتها مع coding agent. راجع [شرح Instant Navigation](/docs/app/guides/instant-navigation#fixing-a-navigation-that-blocks) للاطلاع على مثال يستخدم الـ streaming والـ caching معًا، أو تصفّح [رسائل التحقق](/docs/messages/instant-navigation-validation).
 
 ### طيّ الشارة
 
@@ -152,7 +152,7 @@ Navigation Inspector وRequest Insights وRoute Info متاحة في App Router.
 
 أغلق أي لوحات DevTools مفتوحة، ثم اسحب الشارة إلى زاوية أخرى. ويمكنك أيضًا اختيار زاوية ضمن [**Position**](#position) في Preferences. ولضبط الزاوية التي يبدأ منها مشروعك، اضبط [`devIndicators.position`](/docs/app/api-reference/config/next-config-js/devIndicators#position).
 
-وفي أتمتة المتصفح، اطوِ الشارة المعيقة أو انقلها بدلًا من ضبط `instant = false`، فهذا يعطّل التحقق من التنقل الفوري للمسار. على سبيل المثال في Playwright:
+وفي أتمتة المتصفح، اطوِ الشارة المعيقة أو انقلها بدلًا من ضبط `instant = false`، فهذا يعطّل التحقق من Instant Navigation للـ route. على سبيل المثال في Playwright:
 
 ```ts filename="tests/navigation.spec.ts"
 const collapse = page.getByRole('button', { name: 'Collapse badge' })
@@ -194,7 +194,7 @@ if (await collapse.isVisible()) {
 <Image
   srcLight="/docs/light/devtools-guide-hidden.png"
   srcDark="/docs/dark/devtools-guide-hidden.png"
-  alt="تأكيد إخفاء المؤشر مع زر Undo وتعليمات لإعادة تشغيل خادم التطوير"
+  alt="تأكيد إخفاء المؤشر مع زر Undo وتعليمات لإعادة تشغيل خادم (server) التطوير"
   width="345"
   height="76"
 />
@@ -211,12 +211,12 @@ if (await collapse.isVisible()) {
 2. اضغط تركيبة المفاتيح التي تفضّلها. يعرض الحقل المفاتيح ويظهر **Saved** لوقت قصير.
 3. انقر خارج الحقل. اضغط المفاتيح المسجَّلة لإخفاء المؤشر، ثم اضغطها مرة أخرى لإظهاره.
 
-انقر على التركيبة المحفوظة لتسجيل بديل عنها، أو على الرمز **×** فيها لمسحها. وعند عدم تسجيل أي اختصار، تخبرك رسالة تأكيد الإخفاء بإعادة تشغيل خادم التطوير لاستعادة المؤشر.
+انقر على التركيبة المحفوظة لتسجيل بديل عنها، أو على الرمز **×** فيها لمسحها. وعند عدم تسجيل أي اختصار، تخبرك رسالة تأكيد الإخفاء بإعادة تشغيل خادم (server) التطوير لاستعادة المؤشر.
 
 ### إعادة تشغيل خادم التطوير
 
-ضمن **Dev server**، انقر على **Restart** لإعادة تشغيل الخادم من متصفحك. ويحافظ ذلك على ذاكرة أداة التحزيم المؤقتة.
+ضمن **Dev server**، انقر على **Restart** لإعادة تشغيل الخادم (server) من متصفحك. ويحافظ ذلك على الـ cache الخاص بالـ bundler.
 
-### إعادة ضبط ذاكرة أداة التحزيم المؤقتة
+### إعادة ضبط الـ cache الخاص بالـ bundler
 
-انقر على **Reset** لمسح ذاكرة التخزين المؤقت لنظام ملفات أداة التحزيم وإعادة تشغيل خادم التطوير. استخدم هذا عندما تستمر أخطاء قديمة أو لا تظهر تغييراتك. وهذا الخيار متاح لأدوات التحزيم التي تدعم ذاكرة تخزين مؤقت دائمة.
+انقر على **Reset** لمسح الـ cache الخاص بنظام ملفات الـ bundler وإعادة تشغيل خادم (server) التطوير. استخدم هذا عندما تستمر أخطاء قديمة (stale) أو لا تظهر تغييراتك. وهذا الخيار متاح للـ bundlers التي تدعم وجود cache دائم.

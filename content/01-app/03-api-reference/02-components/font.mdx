@@ -1,16 +1,16 @@
 ---
-title: وحدة Font
+title: الـ module Font
 nav_title: Font
-description: تحسين تحميل خطوط الويب باستخدام محمّلات الخطوط المدمجة في `next/font`.
+description: تحسين تحميل خطوط الويب باستخدام الـ loaders المدمجة في `next/font`.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يحسّن [`next/font`](/docs/app/api-reference/components/font) خطوطك تلقائيًا (بما فيها الخطوط المخصصة) ويزيل طلبات الشبكة الخارجية لتحسين الخصوصية والأداء.
+يحسّن [`next/font`](/docs/app/api-reference/components/font) خطوطك تلقائيًا (بما فيها الخطوط المخصصة) ويزيل طلبات (request) الشبكة الخارجية لتحسين الخصوصية والأداء.
 
-ويتضمن **استضافة ذاتية تلقائية مدمجة** لأي ملف خط. وهذا يعني أنه يمكنك تحميل خطوط الويب بالشكل الأمثل دون أي [انزياح في التخطيط (layout shift)](https://web.dev/articles/cls).
+ويتضمن **استضافة ذاتية تلقائية مدمجة** لأي ملف خط. وهذا يعني أنه يمكنك تحميل خطوط الويب بالشكل الأمثل دون أي [انزياح التخطيط (layout shift)](https://web.dev/articles/cls).
 
-يمكنك أيضًا استخدام جميع [خطوط Google](https://fonts.google.com/) بسهولة. تُنزَّل ملفات CSS وملفات الخطوط وقت البناء وتُستضاف ذاتيًا مع بقية أصولك الثابتة. **لا يرسل المتصفح أي طلبات إلى Google.**
+يمكنك أيضًا استخدام جميع [خطوط Google](https://fonts.google.com/) بسهولة. تُنزَّل ملفات CSS وملفات الخطوط وقت البناء (build time) وتُستضاف ذاتيًا مع بقية أصولك الثابتة. **لا يرسل المتصفح أي طلبات إلى Google.**
 
 <AppOnly>
 
@@ -97,7 +97,7 @@ export default function MyApp({ Component, pageProps }) {
 
 ### `src`
 
-مسار ملف الخط، سواء كان سلسلة نصية أو مصفوفة كائنات (من النوع `Array<{path: string, weight?: string, style?: string}>`)، نسبةً إلى المجلد الذي تُستدعى فيه دالة محمّل الخط.
+مسار ملف الخط، سواء كان سلسلة نصية (string) أو مصفوفة (array) كائنات (object) (من النوع `Array<{path: string, weight?: string, style?: string}>`)، نسبةً إلى المجلد الذي تُستدعى فيه دالة (function) الـ font loader.
 
 يُستخدم في `next/font/local`
 
@@ -107,14 +107,14 @@ export default function MyApp({ Component, pageProps }) {
 
 - `src:'./fonts/my-font.woff2'` حيث يوضع الملف `my-font.woff2` في مجلد باسم `fonts` داخل المجلد `app`
 - `src:[{path: './inter/Inter-Thin.ttf', weight: '100',},{path: './inter/Inter-Regular.ttf',weight: '400',},{path: './inter/Inter-Bold-Italic.ttf', weight: '700',style: 'italic',},]`
-- إذا استُدعيت دالة محمّل الخط في `app/page.tsx` باستخدام `src:'../styles/fonts/my-font.ttf'`، فيوضع الملف `my-font.ttf` في `styles/fonts` في جذر المشروع
+- إذا استُدعيت دالة الـ font loader في `app/page.tsx` باستخدام `src:'../styles/fonts/my-font.ttf'`، فيوضع الملف `my-font.ttf` في `styles/fonts` في جذر المشروع
 
 ### `weight`
 
 [سُمك](https://fonts.google.com/knowledge/glossary/weight) الخط `weight` وله الاحتمالات التالية:
 
-- سلسلة نصية بإحدى قيم السُّمك المتاحة للخط المحدد، أو نطاق من القيم إذا كان الخط [متغيرًا (variable)](https://fonts.google.com/variablefonts)
-- مصفوفة من قيم السُّمك إذا لم يكن الخط [خط Google متغيرًا](https://fonts.google.com/variablefonts). وهي تنطبق على `next/font/google` فقط.
+- سلسلة نصية (string) بإحدى قيم السُّمك المتاحة للخط المحدد، أو نطاق من القيم إذا كان الخط [متغيرًا (variable)](https://fonts.google.com/variablefonts)
+- مصفوفة (array) من قيم السُّمك إذا لم يكن الخط [خط Google متغيرًا](https://fonts.google.com/variablefonts). وهي تنطبق على `next/font/google` فقط.
 
 يُستخدم في `next/font/google` و`next/font/local`
 
@@ -130,8 +130,8 @@ export default function MyApp({ Component, pageProps }) {
 
 [النمط](https://developer.mozilla.org/docs/Web/CSS/font-style) `style` للخط وله الاحتمالات التالية:
 
-- [قيمة](https://developer.mozilla.org/docs/Web/CSS/font-style#values) نصية قيمتها الافتراضية `'normal'`
-- مصفوفة من قيم النمط إذا لم يكن الخط [خط Google متغيرًا](https://fonts.google.com/variablefonts). وهي تنطبق على `next/font/google` فقط.
+- [قيمة](https://developer.mozilla.org/docs/Web/CSS/font-style#values) نصية (string) قيمتها الافتراضية `'normal'`
+- مصفوفة (array) من قيم النمط إذا لم يكن الخط [خط Google متغيرًا (variable)](https://fonts.google.com/variablefonts). وهي تنطبق على `next/font/google` فقط.
 
 يُستخدم في `next/font/google` و`next/font/local`
 
@@ -145,7 +145,7 @@ export default function MyApp({ Component, pageProps }) {
 
 ### `subsets`
 
-[المجموعات الفرعية](https://fonts.google.com/knowledge/glossary/subsetting) `subsets` للخط، وتُعرَّف بمصفوفة من القيم النصية تحمل أسماء كل مجموعة فرعية تريد [تحميلها مسبقًا](/docs/app/api-reference/components/font#specifying-a-subset). سيُحقن وسم رابط للتحميل المسبق في `head` للخطوط المحددة عبر `subsets` عندما يكون الخيار [`preload`](#preload) مساويًا لـ `true`، وهو الوضع الافتراضي.
+[المجموعات الفرعية](https://fonts.google.com/knowledge/glossary/subsetting) `subsets` للخط، وتُعرَّف بمصفوفة (array) من القيم النصية (string) تحمل أسماء كل مجموعة فرعية تريد [عمل preload لها](/docs/app/api-reference/components/font#specifying-a-subset). سيُحقن وسم link preload في `head` للخطوط المحددة عبر `subsets` عندما يكون الخيار [`preload`](#preload) مساويًا لـ `true`، وهو الوضع الافتراضي.
 
 يُستخدم في `next/font/google`
 
@@ -167,15 +167,15 @@ export default function MyApp({ Component, pageProps }) {
 
 أمثلة:
 
-- `axes: ['slnt']`: مصفوفة تحتوي على القيمة `slnt` للخط المتغير `Inter` الذي يملك `slnt` كمحور `axes` إضافي كما هو موضح [هنا](https://fonts.google.com/variablefonts?vfquery=inter#font-families). يمكنك العثور على قيم `axes` الممكنة لخطك باستخدام المرشّح في [صفحة الخطوط المتغيرة في Google](https://fonts.google.com/variablefonts#font-families) والبحث عن محاور غير `wght`
+- `axes: ['slnt']`: مصفوفة (array) تحتوي على القيمة `slnt` للخط المتغير `Inter` الذي يملك `slnt` كمحور `axes` إضافي كما هو موضح [هنا](https://fonts.google.com/variablefonts?vfquery=inter#font-families). يمكنك العثور على قيم `axes` الممكنة لخطك باستخدام المرشّح في [صفحة الخطوط المتغيرة في Google](https://fonts.google.com/variablefonts#font-families) والبحث عن محاور غير `wght`
 
 ### `display`
 
-[عرض الخط](https://developer.mozilla.org/docs/Web/CSS/@font-face/font-display) `display` بقيم نصية [ممكنة](https://developer.mozilla.org/docs/Web/CSS/@font-face/font-display#values) هي `'auto'` و`'block'` و`'swap'` و`'fallback'` أو `'optional'`، والقيمة الافتراضية `'swap'`.
+[عرض الخط](https://developer.mozilla.org/docs/Web/CSS/@font-face/font-display) `display` بقيم نصية (string) [ممكنة](https://developer.mozilla.org/docs/Web/CSS/@font-face/font-display#values) هي `'auto'` و`'block'` و`'swap'` و`'fallback'` أو `'optional'`، والقيمة الافتراضية `'swap'`.
 
 <AppOnly>
 
-راجع [منع الوميض قبل الترطيب](/docs/app/guides/preventing-flash-before-hydration#fonts) لمعرفة كيف يقلل `next/font` من وميض النص غير المنسَّق (FOUT).
+راجع [منع الوميض قبل الـ hydration](/docs/app/guides/preventing-flash-before-hydration#fonts) لمعرفة كيف يقلل `next/font` من وميض النص غير المنسَّق (FOUT).
 
 </AppOnly>
 
@@ -189,7 +189,7 @@ export default function MyApp({ Component, pageProps }) {
 
 ### `preload`
 
-قيمة منطقية تحدد ما إذا كان الخط سيخضع لـ[التحميل المسبق](/docs/app/api-reference/components/font#preloading) أم لا. القيمة الافتراضية هي `true`.
+قيمة منطقية (boolean) تحدد ما إذا كان الخط سيخضع [للـ preload](/docs/app/api-reference/components/font#preloading) أم لا. القيمة الافتراضية هي `true`.
 
 تشترك كل ملفات الخط التي يحمّلها الاستدعاء الواحد في هذا الإعداد، لأنها تصبح مجموعة واحدة من قواعد `@font-face` مع `font-family` واحد.
 
@@ -203,7 +203,7 @@ export default function MyApp({ Component, pageProps }) {
 
 ### `fallback`
 
-الخط البديل الذي يُستخدم إذا تعذّر تحميل الخط. مصفوفة من السلاسل النصية لأسماء الخطوط البديلة، ولا توجد قيمة افتراضية لها.
+خط الـ fallback الذي يُستخدم إذا تعذّر تحميل الخط. مصفوفة (array) من السلاسل النصية (string) لأسماء خطوط الـ fallback، ولا توجد قيمة افتراضية لها.
 
 - اختياري
 
@@ -211,12 +211,12 @@ export default function MyApp({ Component, pageProps }) {
 
 أمثلة:
 
-- `fallback: ['system-ui', 'arial']`: مصفوفة تضبط الخطوط البديلة على `system-ui` أو `arial`
+- `fallback: ['system-ui', 'arial']`: مصفوفة تضبط خطوط الـ fallback على `system-ui` أو `arial`
 
 ### `adjustFontFallback`
 
-- في `next/font/google`: قيمة منطقية تحدد ما إذا كان سيُستخدم خط بديل تلقائي لتقليل [Cumulative Layout Shift](https://web.dev/cls/). القيمة الافتراضية هي `true`.
-- في `next/font/local`: سلسلة نصية أو القيمة المنطقية `false` تحدد ما إذا كان سيُستخدم خط بديل تلقائي لتقليل [Cumulative Layout Shift](https://web.dev/cls/). القيم الممكنة هي `'Arial'` أو `'Times New Roman'` أو `false`. والقيمة الافتراضية هي `'Arial'`.
+- في `next/font/google`: قيمة منطقية (boolean) تحدد ما إذا كان سيُستخدم خط fallback تلقائي لتقليل [Cumulative Layout Shift](https://web.dev/cls/). القيمة الافتراضية هي `true`.
+- في `next/font/local`: سلسلة نصية (string) أو القيمة المنطقية `false` تحدد ما إذا كان سيُستخدم خط fallback تلقائي لتقليل [Cumulative Layout Shift](https://web.dev/cls/). القيم الممكنة هي `'Arial'` أو `'Times New Roman'` أو `false`. والقيمة الافتراضية هي `'Arial'`.
 
 يُستخدم في `next/font/google` و`next/font/local`
 
@@ -229,7 +229,7 @@ export default function MyApp({ Component, pageProps }) {
 
 ### `variable`
 
-قيمة نصية تحدد اسم متغير CSS الذي يُستخدم إذا طُبّق النمط بـ[طريقة متغيرات CSS](#css-variables).
+قيمة نصية (string) تحدد اسم متغير (variable) CSS الذي يُستخدم إذا طُبّق النمط بـ[طريقة متغيرات CSS](#css-variables).
 
 يُستخدم في `next/font/google` و`next/font/local`
 
@@ -237,13 +237,13 @@ export default function MyApp({ Component, pageProps }) {
 
 أمثلة:
 
-- `variable: '--my-font'`: يُعلَن عن متغير CSS باسم `--my-font`
+- `variable: '--my-font'`: يُصرَّح عن متغير CSS باسم `--my-font`
 
 ### `declarations`
 
-مصفوفة من أزواج المفتاح والقيمة الخاصة بـ[واصفات](https://developer.mozilla.org/docs/Web/CSS/@font-face#descriptors) نوع الخط، تحدد القاعدة `@font-face` المولَّدة بمزيد من التفصيل.
+مصفوفة (array) من أزواج المفتاح (key) والقيمة الخاصة بـ[واصفات](https://developer.mozilla.org/docs/Web/CSS/@font-face#descriptors) نوع الخط، تحدد القاعدة `@font-face` المولَّدة بمزيد من التفصيل.
 
-يؤدي ضبط `font-family` إلى استبدال الاسم الذي يولّده Next.js. اجعل القيمة مطابقة للثابت المُصدَّر، حتى يشير كل من `className` ومتغير CSS إلى العائلة نفسها.
+يؤدي ضبط `font-family` إلى استبدال الاسم الذي يولّده Next.js. اجعل القيمة مطابقة للثابت (constant) المُصدَّر، حتى يشير كل من `className` ومتغير (variable) CSS إلى العائلة نفسها.
 
 ```ts filename="app/fonts.ts"
 import localFont from 'next/font/local'
@@ -266,7 +266,7 @@ export const myFont = localFont({
 
 ## خطوط Google
 
-لاستخدام خط من Google، استورده من `next/font/google` كدالة. نوصي باستخدام [الخطوط المتغيرة](https://fonts.google.com/variablefonts) للحصول على أفضل أداء ومرونة.
+لاستخدام خط من Google، استورده من `next/font/google` كدالة (function). نوصي باستخدام [الخطوط المتغيرة (variable)](https://fonts.google.com/variablefonts) للحصول على أفضل أداء ومرونة.
 
 <AppOnly>
 
@@ -394,7 +394,7 @@ export default function MyApp({ Component, pageProps }) {
 
 </PagesOnly>
 
-يمكنك تحديد عدة قيم للسُّمك و/أو الأنماط باستخدام مصفوفة:
+يمكنك تحديد عدة قيم للسُّمك و/أو الأنماط باستخدام مصفوفة (array):
 
 ```jsx filename="app/layout.js"
 const roboto = Roboto({
@@ -411,7 +411,7 @@ const roboto = Roboto({
 
 ### تطبيق الخط في `<head>`
 
-يمكنك أيضًا استخدام الخط دون غلاف و`className` عن طريق حقنه داخل `<head>` كما يلي:
+يمكنك أيضًا استخدام الخط دون wrapper و`className` عن طريق حقنه داخل `<head>` كما يلي:
 
 ```jsx filename="pages/_app.js"
 import { Inter } from 'next/font/google'
@@ -454,9 +454,9 @@ export default function Home() {
 
 ### تحديد مجموعة فرعية
 
-تُقسَّم خطوط Google تلقائيًا إلى [مجموعات فرعية](https://fonts.google.com/knowledge/glossary/subsetting). وهذا يقلل حجم ملف الخط ويحسّن الأداء. ستحتاج إلى تحديد المجموعات الفرعية التي تريد تحميلها مسبقًا. سيؤدي عدم تحديد أي مجموعة فرعية بينما الخيار [`preload`](/docs/app/api-reference/components/font#preload) مساوٍ لـ `true` إلى ظهور تحذير.
+تُقسَّم خطوط Google تلقائيًا إلى [مجموعات فرعية](https://fonts.google.com/knowledge/glossary/subsetting). وهذا يقلل حجم ملف الخط ويحسّن الأداء. ستحتاج إلى تحديد المجموعات الفرعية التي تريد عمل preload لها. سيؤدي عدم تحديد أي مجموعة فرعية بينما الخيار [`preload`](/docs/app/api-reference/components/font#preload) مساوٍ لـ `true` إلى ظهور تحذير.
 
-يمكن فعل ذلك بإضافتها إلى استدعاء الدالة:
+يمكن فعل ذلك بإضافتها إلى استدعاء الدالة (function):
 
 <AppOnly>
 
@@ -478,13 +478,13 @@ const inter = Inter({ subsets: ['latin'] })
 
 </PagesOnly>
 
-راجع [مرجع API لـ Font](/docs/app/api-reference/components/font) لمزيد من المعلومات.
+راجع [مرجع الـ API لـ Font](/docs/app/api-reference/components/font) لمزيد من المعلومات.
 
 ## استخدام عدة خطوط
 
 يمكنك استيراد عدة خطوط واستخدامها في تطبيقك. وهناك طريقتان يمكنك اتباعهما.
 
-الطريقة الأولى هي إنشاء دالة مساعدة تصدّر خطًا، ثم استيراد الخط وتطبيق `className` الخاص به حيثما لزم. وهذا يضمن ألا يُحمَّل الخط مسبقًا إلا عند تصييره:
+الطريقة الأولى هي إنشاء دالة (function) مساعدة تصدّر خطًا، ثم استيراد الخط وتطبيق `className` الخاص به حيثما لزم. وهذا يضمن ألا يعمل Next.js preload للخط إلا عند عمل render له:
 
 ```ts filename="app/fonts.ts" switcher
 import { Inter, Roboto_Mono } from 'next/font/google'
@@ -572,7 +572,7 @@ export default function Page() {
 
 في المثال أعلاه، سيُطبَّق `Inter` على مستوى التطبيق كله، ويمكن استيراد `Roboto Mono` وتطبيقه حسب الحاجة.
 
-أو يمكنك إنشاء [متغير CSS](/docs/app/api-reference/components/font#variable) واستخدامه مع حل CSS الذي تفضله:
+أو يمكنك إنشاء [متغير (variable) CSS](/docs/app/api-reference/components/font#variable) واستخدامه مع حل CSS الذي تفضله:
 
 <AppOnly>
 
@@ -648,7 +648,7 @@ h1 {
 
 في المثال أعلاه، سيُطبَّق `Inter` على مستوى التطبيق كله، وستُنسَّق أي وسوم `<h1>` بالخط `Roboto Mono`.
 
-> **توصية**: استخدم عدة خطوط باعتدال، فكل خط جديد هو مورد إضافي يجب على العميل تنزيله.
+> **توصية**: استخدم عدة خطوط باعتدال، فكل خط جديد هو مورد إضافي يجب على العميل (client) تنزيله.
 
 ### الخطوط المحلية
 
@@ -717,7 +717,7 @@ export default function MyApp({ Component, pageProps }) {
 
 </PagesOnly>
 
-إذا أردت استخدام عدة ملفات لعائلة خطوط واحدة، فيمكن أن تكون `src` مصفوفة:
+إذا أردت استخدام عدة ملفات لعائلة خطوط واحدة، فيمكن أن تكون `src` مصفوفة (array):
 
 ```js
 const roboto = localFont({
@@ -746,11 +746,11 @@ const roboto = localFont({
 })
 ```
 
-راجع [مرجع API لـ Font](/docs/app/api-reference/components/font) لمزيد من المعلومات.
+راجع [مرجع الـ API لـ Font](/docs/app/api-reference/components/font) لمزيد من المعلومات.
 
 ### مع Tailwind CSS
 
-يتكامل `next/font` بسلاسة مع [Tailwind CSS](https://tailwindcss.com/) باستخدام [متغيرات CSS](/docs/app/api-reference/components/font#css-variables).
+يتكامل `next/font` بسلاسة مع [Tailwind CSS](https://tailwindcss.com/) باستخدام [متغيرات (variable) CSS](/docs/app/api-reference/components/font#css-variables).
 
 في المثال أدناه، نستخدم الخطين `Inter` و`Roboto_Mono` من `next/font/google` (يمكنك استخدام أي خط من Google أو خط محلي). استخدم الخيار `variable` لتحديد اسم متغير CSS، مثل `inter` و`roboto_mono` لهذين الخطين على التوالي. ثم طبّق `inter.variable` و`roboto_mono.variable` لتضمين متغيرات CSS في مستند HTML.
 
@@ -878,7 +878,7 @@ module.exports = {
 }
 ```
 
-يمكنك الآن استخدام فئتَي الأدوات المساعدة (utility classes) `font-sans` و`font-mono` لتطبيق الخط على عناصرك.
+يمكنك الآن استخدام صنفَي الأدوات المساعدة (utility class) `font-sans` و`font-mono` لتطبيق الخط على عناصرك (element).
 
 ```html
 <p class="font-sans ...">The quick brown fox ...</p>
@@ -891,11 +891,11 @@ module.exports = {
 
 - [`className`](#classname)
 - [`style`](#style-1)
-- [متغيرات CSS](#css-variables)
+- [متغيرات (variable) CSS](#css-variables)
 
 #### `className`
 
-يُرجع `className` من CSS (للقراءة فقط) للخط المحمَّل، لتمريره إلى عنصر HTML.
+يُرجع `className` من CSS (للقراءة فقط) للخط المحمَّل، لتمريره إلى عنصر (element) HTML.
 
 ```tsx
 <p className={inter.className}>Hello, Next.js!</p>
@@ -903,7 +903,7 @@ module.exports = {
 
 #### `style`
 
-يُرجع كائن `style` من CSS (للقراءة فقط) للخط المحمَّل، لتمريره إلى عنصر HTML، ويتضمن `style.fontFamily` للوصول إلى اسم عائلة الخط والخطوط البديلة.
+يُرجع كائن `style` من CSS (للقراءة فقط) للخط المحمَّل، لتمريره إلى عنصر (element) HTML، ويتضمن `style.fontFamily` للوصول إلى اسم عائلة الخط وخطوط الـ fallback.
 
 ```tsx
 <p style={inter.style}>Hello World</p>
@@ -911,9 +911,9 @@ module.exports = {
 
 #### متغيرات CSS
 
-إذا أردت ضبط أنماطك في ورقة أنماط خارجية وتحديد خيارات إضافية هناك، فاستخدم طريقة متغيرات CSS.
+إذا أردت ضبط أنماطك في ورقة أنماط خارجية وتحديد خيارات إضافية هناك، فاستخدم طريقة متغيرات (variable) CSS.
 
-بالإضافة إلى استيراد الخط، استورد أيضًا ملف CSS الذي يُعرَّف فيه متغير CSS، واضبط الخيار variable في كائن محمّل الخط كما يلي:
+بالإضافة إلى استيراد الخط، استورد أيضًا ملف CSS الذي يُعرَّف فيه متغير CSS، واضبط الخيار variable في كائن (object) الـ font loader كما يلي:
 
 ```tsx filename="app/page.tsx" switcher
 import { Inter } from 'next/font/google'
@@ -933,7 +933,7 @@ const inter = Inter({
 })
 ```
 
-لاستخدام الخط، اضبط `className` للحاوية الأب للنص الذي تريد تنسيقه على قيمة `variable` الخاصة بمحمّل الخط، واضبط `className` للنص على الخاصية `styles` من ملف CSS الخارجي.
+لاستخدام الخط، اضبط `className` للحاوية الأب (parent) للنص الذي تريد تنسيقه على قيمة `variable` الخاصة بالـ font loader، واضبط `className` للنص على الخاصية `styles` من ملف CSS الخارجي.
 
 ```tsx filename="app/page.tsx" switcher
 <main className={inter.variable}>
@@ -947,7 +947,7 @@ const inter = Inter({
 </main>
 ```
 
-عرّف صنف المحدِّد `text` في ملف CSS المسمى `component.module.css` كما يلي:
+عرّف صنف (class) المحدِّد `text` في ملف CSS المسمى `component.module.css` كما يلي:
 
 ```css filename="styles/component.module.css"
 .text {
@@ -957,11 +957,11 @@ const inter = Inter({
 }
 ```
 
-في المثال أعلاه، يُنسَّق النص `Hello World` باستخدام الخط `Inter` والخط البديل المولَّد، مع `font-weight: 200` و`font-style: italic`.
+في المثال أعلاه، يُنسَّق النص `Hello World` باستخدام الخط `Inter` وخط الـ fallback المولَّد، مع `font-weight: 200` و`font-style: italic`.
 
 ### استخدام ملف تعريفات الخطوط
 
-في كل مرة تستدعي فيها `localFont` أو دالة خط Google، يُستضاف ذلك الخط كنسخة واحدة في تطبيقك. لذلك، إذا احتجت إلى استخدام الخط نفسه في عدة أماكن، فعليك تحميله في مكان واحد واستيراد كائن الخط المرتبط به حيثما تحتاج إليه. ويتم ذلك باستخدام ملف تعريفات الخطوط.
+في كل مرة تستدعي فيها `localFont` أو دالة (function) خط Google، يُستضاف ذلك الخط كنسخة واحدة في تطبيقك. لذلك، إذا احتجت إلى استخدام الخط نفسه في عدة أماكن، فعليك تحميله في مكان واحد واستيراد كائن (object) الخط المرتبط به حيثما تحتاج إليه. ويتم ذلك باستخدام ملف تعريفات الخطوط.
 
 مثلًا، أنشئ ملفًا باسم `fonts.ts` في مجلد `styles` في جذر مجلد تطبيقك.
 
@@ -1035,7 +1035,7 @@ export default function Page() {
 }
 ```
 
-ولتسهيل الوصول إلى تعريفات الخطوط في شيفرتك، يمكنك تعريف اسم مستعار للمسار (path alias) في ملف `tsconfig.json` أو `jsconfig.json` كما يلي:
+ولتسهيل الوصول إلى تعريفات الخطوط في شيفرتك، يمكنك تعريف اسم مستعار (alias) للمسار في ملف `tsconfig.json` أو `jsconfig.json` كما يلي:
 
 ```json filename="tsconfig.json"
 {
@@ -1057,24 +1057,24 @@ import { greatVibes, sourceCodePro400 } from '@/fonts'
 import { greatVibes, sourceCodePro400 } from '@/fonts'
 ```
 
-### التحميل المسبق
+### الـ preloading
 
 <AppOnly>
 
-عندما تُستدعى دالة خط في إحدى صفحات موقعك، فإن الخط لا يكون متاحًا على مستوى الموقع كله ولا يُحمَّل مسبقًا في جميع المسارات. بل يُحمَّل الخط مسبقًا في المسارات ذات الصلة فقط بحسب نوع الملف الذي يُستخدم فيه:
+عندما تُستدعى دالة (function) خط في إحدى صفحات موقعك، فإن الخط لا يكون متاحًا على مستوى الموقع كله ولا يعمل Next.js preload له في جميع الـ routes. بل يعمل Next.js preload للخط في الـ routes ذات الصلة فقط بحسب نوع الملف الذي يُستخدم فيه:
 
-- إذا كان [صفحة فريدة](/docs/app/api-reference/file-conventions/page)، فيُحمَّل مسبقًا في المسار الفريد لتلك الصفحة.
-- إذا كان [تخطيطًا (layout)](/docs/app/api-reference/file-conventions/layout)، فيُحمَّل مسبقًا في جميع المسارات التي يغلّفها ذلك التخطيط.
-- إذا كان [التخطيط الجذر](/docs/app/api-reference/file-conventions/layout#root-layout)، فيُحمَّل مسبقًا في جميع المسارات.
+- إذا كان [صفحة فريدة](/docs/app/api-reference/file-conventions/page)، فيعمل Next.js preload له في الـ route الفريد لتلك الصفحة.
+- إذا كان [layout](/docs/app/api-reference/file-conventions/layout)، فيعمل Next.js preload له في جميع الـ routes التي يغلّفها ذلك الـ layout.
+- إذا كان [الـ root layout](/docs/app/api-reference/file-conventions/layout#root-layout)، فيعمل Next.js preload له في جميع الـ routes.
 
 </AppOnly>
 
 <PagesOnly>
 
-عندما تُستدعى دالة خط في إحدى صفحات موقعك، فإن الخط لا يكون متاحًا على مستوى الموقع كله ولا يُحمَّل مسبقًا في جميع المسارات. بل يُحمَّل الخط مسبقًا في المسار أو المسارات ذات الصلة فقط بحسب نوع الملف الذي يُستخدم فيه:
+عندما تُستدعى دالة خط في إحدى صفحات موقعك، فإن الخط لا يكون متاحًا على مستوى الموقع كله ولا يعمل Next.js preload له في جميع الـ routes. بل يعمل Next.js preload للخط في الـ route أو الـ routes ذات الصلة فقط بحسب نوع الملف الذي يُستخدم فيه:
 
-- إذا كان [صفحة فريدة](/docs/pages/building-your-application/routing/pages-and-layouts)، فيُحمَّل مسبقًا في المسار الفريد لتلك الصفحة
-- إذا كان ضمن [App المخصص](/docs/pages/building-your-application/routing/custom-app)، فيُحمَّل مسبقًا في جميع مسارات الموقع الموجودة ضمن `/pages`
+- إذا كان [صفحة فريدة](/docs/pages/building-your-application/routing/pages-and-layouts)، فيعمل Next.js preload له في الـ route الفريد لتلك الصفحة
+- إذا كان ضمن [App المخصص](/docs/pages/building-your-application/routing/custom-app)، فيعمل Next.js preload له في جميع الـ routes الخاصة بالموقع الموجودة ضمن `/pages`
 
 </PagesOnly>
 

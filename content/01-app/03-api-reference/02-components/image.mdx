@@ -1,11 +1,11 @@
 ---
-title: مكوّن Image
-description: حسّن الصور في تطبيق Next.js باستخدام المكوّن المدمج `next/image`.
+title: الـ component Image
+description: حسّن الصور في تطبيق Next.js باستخدام الـ component المدمج `next/image`.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يوسّع مكوّن Image في Next.js عنصر HTML `<img>` لتحسين الصور تلقائيًا.
+يوسّع الـ component Image في Next.js عنصر (element) HTML `<img>` لتحسين الصور تلقائيًا.
 
 ```jsx filename="app/page.js"
 import Image from 'next/image'
@@ -24,23 +24,23 @@ export default function Page() {
 
 <PagesOnly>
 
-> **معلومة مفيدة**: إذا كنت تستخدم إصدارًا من Next.js أقدم من 13، فستحتاج إلى توثيق [next/legacy/image](/docs/pages/api-reference/components/image-legacy) لأن المكوّن أُعيدت تسميته.
+> **معلومة مفيدة**: إذا كنت تستخدم إصدارًا من Next.js أقدم من 13، فستحتاج إلى توثيق [next/legacy/image](/docs/pages/api-reference/components/image-legacy) لأن الـ component أُعيدت تسميته.
 
 </PagesOnly>
 
 ## المرجع
 
-### الخصائص
+### الـ props
 
-الخصائص (props) التالية متاحة:
+الـ props التالية متاحة:
 
 <div style={{ overflowX: 'auto', width: '100%' }}>
-| الخاصية                                   | مثال                                     | النوع           | الحالة     |
+| الـ prop                                   | مثال                                     | النوع           | الحالة     |
 | ----------------------------------------- | ---------------------------------------- | --------------- | ---------- |
 | [`src`](#src)                             | `src="/profile.png"`                     | سلسلة نصية      | مطلوب      |
 | [`alt`](#alt)                             | `alt="Picture of the author"`            | سلسلة نصية      | مطلوب      |
-| [`width`](#width-and-height)                         | `width={500}`                            | عدد صحيح (px)   | -   |
-| [`height`](#width-and-height)                       | `height={500}`                           | عدد صحيح (px)   | -   |
+| [`width`](#width-and-height)                         | `width={500}`                            | عدد صحيح بالبكسل | -   |
+| [`height`](#width-and-height)                       | `height={500}`                           | عدد صحيح بالبكسل | -   |
 | [`fill`](#fill)                           | `fill={true}`                            | قيمة منطقية     | -          |
 | [`loader`](#loader)                       | `loader={imageLoader}`                   | دالة            | -          |
 | [`sizes`](#sizes)                         | `sizes="(max-width: 768px) 100vw, 33vw"` | سلسلة نصية      | -          |
@@ -62,7 +62,7 @@ export default function Page() {
 
 مصدر الصورة. يمكن أن يكون أحد ما يلي:
 
-سلسلة نصية تمثل مسارًا داخليًا.
+سلسلة نصية (string) تمثل مسارًا داخليًا.
 
 ```jsx
 <Image src="/profile.png" />
@@ -74,7 +74,7 @@ export default function Page() {
 <Image src="https://example.com/profile.png" />
 ```
 
-استيراد ثابت (static import).
+استيراد ثابت (static).
 
 ```jsx
 import profile from './profile.png'
@@ -84,22 +84,22 @@ export default function Page() {
 }
 ```
 
-> **معلومة مفيدة**: لأسباب أمنية، _لن_ تمرّر واجهة تحسين الصور (Image Optimization API) التي تستخدم [المحمّل (loader)](#loader) الافتراضي الترويسات عند جلب صورة `src`.
-> إذا كانت صورة `src` تتطلب مصادقة، ففكّر في استخدام الخاصية [unoptimized](#unoptimized) لتعطيل تحسين الصور.
+> **معلومة مفيدة**: لأسباب أمنية، _لن_ يمرّر الـ Image Optimization API الذي يستخدم [الـ loader](#loader) الافتراضي الـ headers عند جلب صورة `src`.
+> إذا كانت صورة `src` تتطلب مصادقة (authentication)، ففكّر في استخدام الخاصية (property) [unoptimized](#unoptimized) لتعطيل تحسين الصور.
 
 #### `alt`
 
-تُستخدم الخاصية `alt` لوصف الصورة لقارئات الشاشة ومحركات البحث. وهي أيضًا النص البديل الذي يظهر إذا عُطّلت الصور أو حدث خطأ أثناء تحميلها.
+تُستخدم الخاصية `alt` لوصف الصورة لقارئات الشاشة ومحركات البحث. وهي أيضًا نص الـ fallback الذي يظهر إذا عُطّلت الصور أو حدث خطأ أثناء تحميلها.
 
 ينبغي أن تحتوي على نص يمكن أن يحل محل الصورة [دون تغيير معنى الصفحة](https://html.spec.whatwg.org/multipage/images.html#general-guidelines). وليس الغرض منها استكمال الصورة، ولا ينبغي أن تكرر معلومات موجودة بالفعل في التعليقات التوضيحية فوق الصورة أو تحتها.
 
-إذا كانت الصورة [زخرفية بحتة](https://html.spec.whatwg.org/multipage/images.html#a-purely-decorative-image-that-doesn't-add-any-information) أو [غير موجَّهة للمستخدم](https://html.spec.whatwg.org/multipage/images.html#an-image-not-intended-for-the-user)، فيجب أن تكون الخاصية `alt` سلسلة نصية فارغة (`alt=""`).
+إذا كانت الصورة [زخرفية بحتة](https://html.spec.whatwg.org/multipage/images.html#a-purely-decorative-image-that-doesn't-add-any-information) أو [غير موجَّهة للمستخدم](https://html.spec.whatwg.org/multipage/images.html#an-image-not-intended-for-the-user)، فيجب أن تكون الخاصية `alt` سلسلة نصية (string) فارغة (`alt=""`).
 
 > اعرف المزيد عن [إرشادات إمكانية الوصول للصور](https://html.spec.whatwg.org/multipage/images.html#alt).
 
 #### `width` و`height`
 
-تمثّل الخاصيتان `width` و`height` [الحجم الأصلي](https://developer.mozilla.org/en-US/docs/Glossary/Intrinsic_Size) للصورة بالبكسل. تُستخدم هذه الخاصية لاستنتاج **نسبة العرض إلى الارتفاع** الصحيحة التي تستخدمها المتصفحات لحجز مساحة للصورة وتجنب انزياح التخطيط (layout shift) أثناء التحميل. ولا تحدد هذه الخاصية _الحجم المعروض_ للصورة، إذ تتحكم فيه CSS.
+تمثّل الخاصيتان `width` و`height` [الحجم الأصلي](https://developer.mozilla.org/en-US/docs/Glossary/Intrinsic_Size) للصورة بالبكسل. تُستخدم هذه الخاصية (property) لاستنتاج **نسبة العرض إلى الارتفاع** الصحيحة التي تستخدمها المتصفحات لحجز مساحة للصورة وتجنب انزياح التخطيط (layout shift) أثناء التحميل. ولا تحدد هذه الخاصية _الحجم المعروض_ للصورة، إذ تتحكم فيه CSS.
 
 ```jsx
 <Image src="/profile.png" width={500} height={500} />
@@ -107,14 +107,14 @@ export default function Page() {
 
 **يجب** تعيين الخاصيتين `width` و`height` معًا، إلا في الحالات التالية:
 
-- أن تكون الصورة مستورَدة استيرادًا ثابتًا.
+- أن تكون الصورة مستورَدة استيرادًا ثابتًا (static).
 - أن تحتوي الصورة على [الخاصية `fill`](#fill)
 
 إذا كان الارتفاع والعرض غير معروفين، فنوصي باستخدام [الخاصية `fill`](#fill).
 
 #### `fill`
 
-قيمة منطقية تجعل الصورة تتمدد لتملأ حجم العنصر الأب.
+قيمة منطقية (boolean) تجعل الصورة تتمدد لتملأ حجم العنصر (element) الأب (parent).
 
 ```js
 <Image src="/profile.png" fill={true} />
@@ -136,7 +136,7 @@ export default function Page() {
 
 #### `loader`
 
-دالة مخصصة تُستخدم لتوليد عنوان URL للصورة. تستقبل الدالة المعاملات التالية، وتُرجع سلسلة نصية تمثل عنوان URL للصورة:
+دالة (function) مخصصة تُستخدم لتوليد عنوان URL للصورة. تستقبل الدالة المعاملات (parameter) التالية، وتُرجع سلسلة نصية (string) تمثل عنوان URL للصورة:
 
 - [`src`](#src)
 - [`width`](#width-and-height)
@@ -166,7 +166,7 @@ export default function Page() {
 }
 ```
 
-> **معلومة مفيدة**: يتطلب استخدام الخصائص التي تقبل دالة، مثل `onLoad`، استخدام [مكوّنات العميل (Client Components)](https://react.dev/reference/rsc/use-client) لإجراء تسلسل (serialization) للدالة المقدَّمة.
+> **معلومة مفيدة**: يتطلب استخدام الـ props التي تقبل دالة، مثل `onLoad`، استخدام [الـ Client Components](https://react.dev/reference/rsc/use-client) لعمل serialization للدالة المقدَّمة.
 
 </AppOnly>
 
@@ -194,9 +194,9 @@ export default function Page() {
 
 </PagesOnly>
 
-وبدلًا من ذلك، يمكنك استخدام إعداد [loaderFile](#loaderfile) في `next.config.js` لضبط كل نسخة من `next/image` في تطبيقك دون تمرير خاصية.
+وبدلًا من ذلك، يمكنك استخدام إعداد [loaderFile](#loaderfile) في `next.config.js` لضبط كل نسخة من `next/image` في تطبيقك دون تمرير prop.
 
-تضبط معظم خيارات `images` في `next.config.js` واجهة تحسين الصور (Image Optimization API) المدمجة، ولا تنطبق على الصور التي يقدّمها محمّل مخصص. ويشمل ذلك الخيارات المتعلقة بالأمان: [`images.remotePatterns`](#remotepatterns) و[`images.localPatterns`](#localpatterns) و[`images.dangerouslyAllowLocalIP`](#dangerouslyallowlocalip) و[`images.dangerouslyAllowSVG`](#dangerouslyallowsvg) و[`images.contentDispositionType`](#contentdispositiontype) و[`images.contentSecurityPolicy`](#contentsecuritypolicy). وتقع على المحمّل مسؤولية تنفيذ حمايات مماثلة.
+تضبط معظم خيارات `images` في `next.config.js` الـ Image Optimization API المدمج، ولا تنطبق على الصور التي يقدّمها loader مخصص. ويشمل ذلك الخيارات المتعلقة بالأمان: [`images.remotePatterns`](#remotepatterns) و[`images.localPatterns`](#localpatterns) و[`images.dangerouslyAllowLocalIP`](#dangerouslyallowlocalip) و[`images.dangerouslyAllowSVG`](#dangerouslyallowsvg) و[`images.contentDispositionType`](#contentdispositiontype) و[`images.contentSecurityPolicy`](#contentsecuritypolicy). وتقع على الـ loader مسؤولية تنفيذ حمايات مماثلة.
 
 #### `sizes`
 
@@ -220,15 +220,15 @@ export default function Page() {
 
 ينبغي استخدام `sizes` في الحالات التالية:
 
-- عندما تستخدم الصورة الخاصية [`fill`](#fill)
+- عندما تستخدم الصورة الـ prop [`fill`](#fill)
 - عندما تُستخدم CSS لجعل الصورة متجاوبة
 
-إذا لم تُحدَّد `sizes`، يفترض المتصفح أن عرض الصورة سيساوي عرض منفذ العرض (`100vw`). وقد يؤدي ذلك إلى تنزيل صور أكبر من اللازم.
+إذا لم تُحدَّد `sizes`، يفترض المتصفح أن عرض الصورة سيساوي عرض الـ viewport (`100vw`). وقد يؤدي ذلك إلى تنزيل صور أكبر من اللازم.
 
 بالإضافة إلى ذلك، تؤثر `sizes` في طريقة توليد `srcset`:
 
 - بدون `sizes`، في صورة لها `width`: يولّد Next.js `srcset` محدودة (مثل 1x و2x)، تناسب الصور ذات الحجم الثابت.
-- بدون `sizes`، في صورة `fill`: يولّد Next.js `srcset` من [`deviceSizes`](#devicesizes) فقط، كما لو أن الصورة تمتد على كامل منفذ العرض.
+- بدون `sizes`، في صورة `fill`: يولّد Next.js `srcset` من [`deviceSizes`](#devicesizes) فقط، كما لو أن الصورة تمتد على كامل الـ viewport.
 - مع `sizes`: يولّد Next.js `srcset` كاملة (مثل 640w و750w وهكذا)، محسَّنة للتخطيطات المتجاوبة.
 
 > اعرف المزيد عن `srcset` و`sizes` في [web.dev](https://web.dev/learn/design/responsive-images/#sizes) و[mdn](https://developer.mozilla.org/docs/Web/HTML/Element/img#sizes).
@@ -248,7 +248,7 @@ export default function Page() {
 
 #### `style`
 
-تتيح تمرير أنماط CSS إلى عنصر الصورة الأساسي.
+تتيح تمرير أنماط CSS إلى عنصر (element) الصورة الأساسي.
 
 ```jsx
 const imageStyle = {
@@ -263,19 +263,19 @@ export default function ProfileImage() {
 }
 ```
 
-> **معلومة مفيدة**: إذا كنت تستخدم الخاصية `style` لتعيين عرض مخصص، فتأكد من تعيين `height: 'auto'` أيضًا للحفاظ على نسبة العرض إلى الارتفاع للصورة.
+> **معلومة مفيدة**: إذا كنت تستخدم الـ prop `style` لتعيين عرض مخصص، فتأكد من تعيين `height: 'auto'` أيضًا للحفاظ على نسبة العرض إلى الارتفاع للصورة.
 
 #### `preload`
 
-قيمة منطقية تحدد ما إذا كان ينبغي تحميل الصورة مسبقًا.
+قيمة منطقية (boolean) تحدد ما إذا كان ينبغي عمل preload للصورة.
 
 ```jsx
 // Default preload is false
 <Image preload={false} />
 ```
 
-- `true`: [يحمّل الصورة مسبقًا](https://web.dev/preload-responsive-images/) بإدراج `<link>` في `<head>`. كما يتخطى Next.js سلوكه الافتراضي `loading="lazy"`، فيمكنك حذف الخاصية `loading`.
-- `false`: لا يحمّل الصورة مسبقًا.
+- `true`: [يعمل preload للصورة](https://web.dev/preload-responsive-images/) بإدراج `<link>` في `<head>`. كما يتخطى Next.js سلوكه الافتراضي `loading="lazy"`، فيمكنك حذف الـ prop `loading`.
+- `false`: لا يعمل preload للصورة.
 
 **متى تستخدمها:**
 
@@ -283,18 +283,18 @@ export default function ProfileImage() {
 
 **متى لا تستخدمها:**
 
-- عندما يكون لديك عدة صور قد تُعد عنصر [Largest Contentful Paint (LCP)](https://nextjs.org/learn/seo/web-performance/lcp) بحسب منفذ العرض.
+- عندما يكون لديك عدة صور قد تُعد عنصر (element) [Largest Contentful Paint (LCP)](https://nextjs.org/learn/seo/web-performance/lcp) بحسب الـ viewport.
 - عندما تُستخدم الخاصية `loading`.
 
-لا تعيّن `preload` أولوية جلب. فعند استخدامها وحدها، تستخدم الصورة وتلميح التحميل المسبق الخاص بها أولوية المتصفح الافتراضية. وإذا عيّنت أيضًا [`fetchPriority`](https://developer.mozilla.org/docs/Web/API/HTMLImageElement/fetchPriority)، فسيمرر Next.js القيمة إلى عنصر `<img>` وإلى تلميح التحميل المسبق معًا، فيمكنك الجمع بين `preload` و`fetchPriority="high"` عندما تحتاج الصورة أيضًا إلى أولوية على الطلبات الأخرى.
+لا تعيّن `preload` أولوية جلب. فعند استخدامها وحدها، تستخدم الصورة وتلميح الـ preload الخاص بها أولوية المتصفح الافتراضية. وإذا عيّنت أيضًا [`fetchPriority`](https://developer.mozilla.org/docs/Web/API/HTMLImageElement/fetchPriority)، فسيمرر Next.js القيمة إلى عنصر `<img>` وإلى تلميح الـ preload معًا، فيمكنك الجمع بين `preload` و`fetchPriority="high"` عندما تحتاج الصورة أيضًا إلى أولوية على الطلبات (request) الأخرى.
 
-في معظم الحالات، استخدم [`loading="eager"`](#loading) للصورة الموجودة في الجزء الظاهر من الصفحة دون تمرير (above the fold) لتعطيل التحميل الكسول. وأضف [`fetchPriority="high"`](https://developer.mozilla.org/docs/Web/API/HTMLImageElement/fetchPriority) لتطلب من المتصفح إعطاء هذا الطلب أولوية على الصور الأخرى. ولا تكفي `fetchPriority` وحدها لتعطيل التحميل الكسول.
+في معظم الحالات، استخدم [`loading="eager"`](#loading) للصورة الموجودة في الجزء الظاهر من الصفحة دون تمرير (above the fold) لتعطيل الـ lazy loading. وأضف [`fetchPriority="high"`](https://developer.mozilla.org/docs/Web/API/HTMLImageElement/fetchPriority) لتطلب من المتصفح إعطاء هذا الطلب أولوية على الصور الأخرى. ولا تكفي `fetchPriority` وحدها لتعطيل الـ lazy loading.
 
-وقد تحمّل React أيضًا الصور ذات التحميل الفوري (eager) تحميلًا مسبقًا تلقائيًا أثناء التصيير على الخادم. اعرف المزيد عن [سلوك React في التحميل المسبق للصور](https://react.dev/reference/react-dom/components/img#controlling-image-preloading-during-server-rendering).
+وقد يعمل React أيضًا preload تلقائيًا للصور المحمَّلة بأسلوب eager أثناء الـ server rendering. اعرف المزيد عن [سلوك React في عمل preload للصور](https://react.dev/reference/react-dom/components/img#controlling-image-preloading-during-server-rendering).
 
 #### `priority`
 
-بدءًا من Next.js 16، أصبحت الخاصية `priority` مهملة. استخدم [`preload`](#preload) للحفاظ على سلوك التحميل المسبق نفسه، أو [`loading="eager"`](#loading) إذا كنت تحتاج فقط إلى تعطيل التحميل الكسول.
+بدءًا من Next.js 16، أصبحت الخاصية `priority` مهملة (deprecated). استخدم [`preload`](#preload) للحفاظ على سلوك الـ preload نفسه، أو [`loading="eager"`](#loading) إذا كنت تحتاج فقط إلى تعطيل الـ lazy loading.
 
 #### `loading`
 
@@ -305,7 +305,7 @@ export default function ProfileImage() {
 <Image loading="lazy" />
 ```
 
-- `lazy`: يؤجل تحميل الصورة حتى تصل إلى مسافة محسوبة من منفذ العرض.
+- `lazy`: يؤجل تحميل الصورة حتى تصل إلى مسافة محسوبة من الـ viewport.
 - `eager`: يحمّل الصورة فورًا، بغض النظر عن موضعها في الصفحة.
 
 استخدم `eager` فقط عندما تريد التأكد من تحميل الصورة فورًا.
@@ -328,8 +328,8 @@ export default function ProfileImage() {
 **أمثلة:**
 
 - [العنصر النائب `blur`](https://image-component.nextjs.gallery/placeholder)
-- [تأثير التلألؤ (shimmer) مع الخاصية `placeholder` باستخدام data URL](https://image-component.nextjs.gallery/shimmer)
-- [تأثير اللون مع الخاصية `blurDataURL`](https://image-component.nextjs.gallery/color)
+- [تأثير التلألؤ (shimmer) مع الـ prop `placeholder` باستخدام data URL](https://image-component.nextjs.gallery/shimmer)
+- [تأثير اللون مع الـ prop `blurDataURL`](https://image-component.nextjs.gallery/color)
 
 > اعرف المزيد عن [السمة `placeholder`](https://developer.mozilla.org/docs/Web/HTML/Element/img#placeholder).
 
@@ -345,11 +345,11 @@ export default function ProfileImage() {
 
 **تلقائيًا**
 
-إذا كانت `src` استيرادًا ثابتًا لملف `jpg` أو `png` أو `webp` أو `avif`، فتُضاف `blurDataURL` تلقائيًا، ما لم تكن الصورة متحركة.
+إذا كانت `src` استيرادًا ثابتًا (static) لملف `jpg` أو `png` أو `webp` أو `avif`، فتُضاف `blurDataURL` تلقائيًا، ما لم تكن الصورة متحركة.
 
 **الضبط يدويًا**
 
-إذا كانت الصورة ديناميكية أو بعيدة (remote)، فيجب عليك توفير `blurDataURL` بنفسك. ولتوليدها يمكنك استخدام:
+إذا كانت الصورة ديناميكية (dynamic) أو بعيدة (remote)، فيجب عليك توفير `blurDataURL` بنفسك. ولتوليدها يمكنك استخدام:
 
 - [أداة عبر الإنترنت مثل png-pixel.com](https://png-pixel.com)
 - [مكتبة مثل Plaiceholder](https://github.com/joe-bell/plaiceholder)
@@ -358,28 +358,28 @@ export default function ProfileImage() {
 
 **أمثلة:**
 
-- [الخاصية `blurDataURL` الافتراضية](https://image-component.nextjs.gallery/placeholder)
-- [تأثير اللون مع الخاصية `blurDataURL`](https://image-component.nextjs.gallery/color)
+- [الـ prop `blurDataURL` الافتراضي](https://image-component.nextjs.gallery/placeholder)
+- [تأثير اللون مع الـ prop `blurDataURL`](https://image-component.nextjs.gallery/color)
 
 #### `onLoad`
 
-دالة رد نداء (callback) تُستدعى بعد اكتمال تحميل الصورة بالكامل وإزالة [العنصر النائب](#placeholder).
+دالة (function) الـ callback تُستدعى بعد اكتمال تحميل الصورة بالكامل وإزالة [العنصر النائب](#placeholder).
 
 ```jsx
 <Image onLoad={(e) => console.log(e.target.naturalWidth)} />
 ```
 
-تُستدعى دالة رد النداء بوسيط واحد، هو الحدث، وفيه `target` يشير إلى عنصر `<img>` الأساسي.
+تُستدعى دالة الـ callback بوسيط (argument) واحد، هو الحدث (event)، وفيه `target` يشير إلى عنصر `<img>` الأساسي.
 
 <AppOnly>
 
-> **معلومة مفيدة**: يتطلب استخدام الخصائص التي تقبل دالة، مثل `onLoad`، استخدام [مكوّنات العميل (Client Components)](https://react.dev/reference/rsc/use-client) لإجراء تسلسل (serialization) للدالة المقدَّمة.
+> **معلومة مفيدة**: يتطلب استخدام الـ props التي تقبل دالة، مثل `onLoad`، استخدام [الـ Client Components](https://react.dev/reference/rsc/use-client) لعمل serialization للدالة المقدَّمة.
 
 </AppOnly>
 
 #### `onError`
 
-دالة رد نداء (callback) تُستدعى إذا فشل تحميل الصورة.
+دالة (function) الـ callback تُستدعى إذا فشل تحميل الصورة.
 
 ```jsx
 <Image onError={(e) => console.error(e.target.id)} />
@@ -387,13 +387,13 @@ export default function ProfileImage() {
 
 <AppOnly>
 
-> **معلومة مفيدة**: يتطلب استخدام الخصائص التي تقبل دالة، مثل `onError`، استخدام [مكوّنات العميل (Client Components)](https://react.dev/reference/rsc/use-client) لإجراء تسلسل (serialization) للدالة المقدَّمة.
+> **معلومة مفيدة**: يتطلب استخدام الـ props التي تقبل دالة، مثل `onError`، استخدام [الـ Client Components](https://react.dev/reference/rsc/use-client) لعمل serialization للدالة المقدَّمة.
 
 </AppOnly>
 
 #### `unoptimized`
 
-قيمة منطقية تحدد ما إذا كانت الصورة ستتجاوز واجهة تحسين الصور (Image Optimization API) لتُقدَّم كما هي. وهذا مفيد للصور التي لا تستفيد من التحسين، مثل الصور الصغيرة (أقل من 1KB)، والصور المتجهية (SVG)، والصور المتحركة (GIF).
+قيمة منطقية (boolean) تحدد ما إذا كانت الصورة ستتجاوز الـ Image Optimization API لتُقدَّم كما هي. وهذا مفيد للصور التي لا تستفيد من التحسين، مثل الصور الصغيرة (أقل من 1KB)، والصور المتجهية (SVG)، والصور المتحركة (GIF).
 
 ```js
 import Image from 'next/image'
@@ -407,7 +407,7 @@ const UnoptimizedImage = (props) => {
 - `true`: ستُقدَّم الصورة المصدر كما هي من `src` دون تغيير الجودة أو الحجم أو الصيغة.
 - `false`: ستُحسَّن الصورة المصدر.
 
-منذ Next.js 12.3.0، يمكن تعيين هذه الخاصية لجميع الصور بتحديث `next.config.js` بالإعداد التالي:
+منذ Next.js 12.3.0، يمكن تعيين هذا الـ prop لجميع الصور بتحديث `next.config.js` بالإعداد التالي:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -417,11 +417,11 @@ module.exports = {
 }
 ```
 
-تضبط معظم خيارات `images` في `next.config.js` واجهة تحسين الصور المدمجة ولا تنطبق على الصور غير المحسَّنة. ويشمل ذلك [`contentDispositionType`](#contentdispositiontype) و[`contentSecurityPolicy`](#contentsecuritypolicy).
+تضبط معظم خيارات `images` في `next.config.js` الـ Image Optimization API المدمج ولا تنطبق على الصور غير المحسَّنة. ويشمل ذلك [`contentDispositionType`](#contentdispositiontype) و[`contentSecurityPolicy`](#contentsecuritypolicy).
 
 #### `overrideSrc`
 
-عند تمرير الخاصية `src` إلى المكوّن `<Image>`، تُولَّد السمتان `srcset` و`src` تلقائيًا لعنصر `<img>` الناتج.
+عند تمرير الـ prop `src` إلى الـ component `<Image>`، تُولَّد السمتان `srcset` و`src` تلقائيًا لعنصر `<img>` الناتج.
 
 ```jsx filename="input.js"
 <Image src="/profile.jpg" />
@@ -437,7 +437,7 @@ module.exports = {
 />
 ```
 
-في بعض الحالات، لا يكون توليد السمة `src` مرغوبًا، وقد ترغب في تجاوزها باستخدام الخاصية `overrideSrc`.
+في بعض الحالات، لا يكون توليد السمة `src` مرغوبًا، وقد ترغب في تجاوزها باستخدام الـ prop `overrideSrc`.
 
 على سبيل المثال، عند ترقية موقع قائم من `<img>` إلى `<Image>`، قد ترغب في الإبقاء على السمة `src` نفسها لأغراض تحسين محركات البحث (SEO)، مثل ترتيب الصور أو تجنب إعادة الزحف.
 
@@ -464,27 +464,27 @@ module.exports = {
 <Image decoding="async" />
 ```
 
-- `async`: يفك ترميز الصورة بشكل غير متزامن ويسمح بتصيير محتوى آخر قبل اكتماله.
-- `sync`: يفك ترميز الصورة بشكل متزامن لعرضها مع المحتوى الآخر دفعة واحدة.
+- `async`: يفك ترميز الصورة بشكل غير متزامن (asynchronous) ويسمح بعمل render لمحتوى آخر قبل اكتماله.
+- `sync`: يفك ترميز الصورة بشكل متزامن (synchronous) لعرضها مع المحتوى الآخر دفعة واحدة.
 - `auto`: لا تفضيل. يختار المتصفح أفضل أسلوب.
 
 > اعرف المزيد عن [السمة `decoding`](https://developer.mozilla.org/docs/Web/HTML/Element/img#decoding).
 
-### خصائص أخرى
+### الـ props الأخرى
 
-ستُمرَّر الخصائص الأخرى في المكوّن `<Image />` إلى عنصر `img` الأساسي، باستثناء ما يلي:
+ستُمرَّر الخصائص (property) الأخرى في الـ component `<Image />` إلى عنصر `img` الأساسي، باستثناء ما يلي:
 
 - `srcSet`: استخدم [أحجام الأجهزة](#devicesizes) بدلًا منها.
 
-### الخصائص المهملة
+### الـ props المهملة
 
 #### `onLoadingComplete`
 
-> **تحذير**: أُهملت في Next.js 14، استخدم [`onLoad`](#onload) بدلًا منها.
+> **تحذير**: أُهملت (deprecated) في Next.js 14، استخدم [`onLoad`](#onload) بدلًا منها.
 
-دالة رد نداء (callback) تُستدعى بعد اكتمال تحميل الصورة بالكامل وإزالة [العنصر النائب](#placeholder).
+دالة (function) الـ callback تُستدعى بعد اكتمال تحميل الصورة بالكامل وإزالة [العنصر النائب](#placeholder).
 
-تُستدعى دالة رد النداء بوسيط واحد، هو مرجع (reference) إلى عنصر `<img>` الأساسي.
+تُستدعى دالة الـ callback بوسيط (argument) واحد، هو مرجع (reference) إلى عنصر `<img>` الأساسي.
 
 <AppOnly>
 
@@ -506,13 +506,13 @@ module.exports = {
 
 <AppOnly>
 
-> **معلومة مفيدة**: يتطلب استخدام الخصائص التي تقبل دالة، مثل `onLoadingComplete`، استخدام [مكوّنات العميل (Client Components)](https://react.dev/reference/rsc/use-client) لإجراء تسلسل (serialization) للدالة المقدَّمة.
+> **معلومة مفيدة**: يتطلب استخدام الـ props التي تقبل دالة، مثل `onLoadingComplete`، استخدام [الـ Client Components](https://react.dev/reference/rsc/use-client) لعمل serialization للدالة المقدَّمة.
 
 </AppOnly>
 
 ### خيارات الإعداد
 
-يمكنك ضبط مكوّن Image في `next.config.js`. الخيارات التالية متاحة:
+يمكنك ضبط الـ component Image في `next.config.js`. الخيارات التالية متاحة:
 
 #### `localPatterns`
 
@@ -533,7 +533,7 @@ module.exports = {
 
 يضمن المثال أعلاه أن تبدأ الخاصية `src` في `next/image` بـ`/assets/images/` وألا تحتوي على سلسلة استعلام (query string). وستُقابَل محاولة تحسين أي مسار آخر بخطأ `400` Bad Request.
 
-> **معلومة مفيدة**: يؤدي حذف الخاصية `search` إلى السماح بجميع معاملات البحث، مما قد يتيح لجهات خبيثة تحسين عناوين URL لم تقصدها. جرّب استخدام قيمة محددة مثل `search: '?v=2'` لضمان مطابقة تامة.
+> **معلومة مفيدة**: يؤدي حذف الخاصية `search` إلى السماح بجميع معاملات (parameter) البحث، مما قد يتيح لجهات خبيثة تحسين عناوين URL لم تقصدها. جرّب استخدام قيمة محددة مثل `search: '?v=2'` لضمان مطابقة تامة.
 
 #### `remotePatterns`
 
@@ -547,7 +547,7 @@ module.exports = {
 }
 ```
 
-يمكنك أيضًا ضبط `remotePatterns` باستخدام الكائن:
+يمكنك أيضًا ضبط `remotePatterns` باستخدام الكائن (object):
 
 ```js filename="next.config.js"
 module.exports = {
@@ -565,14 +565,14 @@ module.exports = {
 }
 ```
 
-يضمن المثال أعلاه أن تبدأ الخاصية `src` في `next/image` بـ`https://example.com/account123/` وألا تحتوي على سلسلة استعلام. وأي بروتوكول أو اسم مضيف أو منفذ آخر، أو مسار غير مطابق، ستكون الاستجابة له `400` Bad Request.
+يضمن المثال أعلاه أن تبدأ الخاصية `src` في `next/image` بـ`https://example.com/account123/` وألا تحتوي على سلسلة استعلام (query string). وأي بروتوكول أو اسم مضيف أو منفذ آخر، أو مسار غير مطابق، ستكون الاستجابة (response) له `400` Bad Request.
 
 **الأنماط ذات البدل (Wildcard):**
 
-يمكن استخدام الأنماط ذات البدل مع كل من `pathname` و`hostname`، وصياغتها كما يلي:
+يمكن استخدام الأنماط ذات البدل مع كل من `pathname` و`hostname`، وصياغتها (syntax) كما يلي:
 
-- `*` يطابق مقطع مسار واحدًا أو نطاقًا فرعيًا واحدًا
-- `**` يطابق أي عدد من مقاطع المسار في النهاية أو النطاقات الفرعية في البداية. لا تعمل هذه الصياغة في منتصف النمط.
+- `*` يطابق path segment واحدًا أو نطاقًا فرعيًا واحدًا
+- `**` يطابق أي عدد من الـ path segments في النهاية أو النطاقات الفرعية في البداية. لا تعمل هذه الصياغة في منتصف النمط.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -613,7 +613,7 @@ module.exports = {
 
 يضمن المثال أعلاه أن تبدأ الخاصية `src` في `next/image` بـ`https://assets.example.com` وأن تحتوي على سلسلة الاستعلام نفسها تمامًا `?v=1727111025337`. وأي بروتوكول آخر أو سلسلة استعلام أخرى ستكون الاستجابة له `400` Bad Request.
 
-لاحظ أنه إذا ردّ عنوان تسمح به `remotePatterns` بإعادة توجيه، فستُتبع إعادة التوجيه الصادرة من خادم الصور البعيد دون التحقق من `remotePatterns` مرة أخرى للموقع الجديد. ويمكنك تقليل عمليات إعادة التوجيه أو تعطيلها بضبط [maximumRedirects](#maximumredirects).
+لاحظ أنه إذا ردّ عنوان تسمح به `remotePatterns` بـ redirect، فسيُتبع الـ redirect الصادر من خادم (server) الصور البعيد دون التحقق من `remotePatterns` مرة أخرى للموقع الجديد. ويمكنك تقليل عدد الـ redirects أو تعطيلها بضبط [maximumRedirects](#maximumredirects).
 
 #### `loaderFile`
 
@@ -628,7 +628,7 @@ module.exports = {
 }
 ```
 
-يجب أن يكون المسار نسبيًا إلى جذر المشروع. ويجب أن يصدّر الملف دالة افتراضية تُرجع سلسلة نصية تمثل URL:
+يجب أن يكون المسار نسبيًا إلى جذر المشروع. ويجب أن يصدّر الملف دالة (function) افتراضية تُرجع سلسلة نصية (string) تمثل URL:
 
 <AppOnly>
 
@@ -654,9 +654,9 @@ export default function myImageLoader({ src, width, quality }) {
 
 **مثال:**
 
-- [إعداد محمّل صور مخصص](/docs/app/api-reference/config/next-config-js/images#example-loader-configuration)
+- [إعداد loader صور مخصص](/docs/app/api-reference/config/next-config-js/images#example-loader-configuration)
 
-> وبدلًا من ذلك، يمكنك استخدام [الخاصية `loader`](#loader) لضبط كل نسخة من `next/image`.
+> وبدلًا من ذلك، يمكنك استخدام [الـ prop `loader`](#loader) لضبط كل نسخة من `next/image`.
 
 #### `path`
 
@@ -670,13 +670,13 @@ module.exports = {
 }
 ```
 
-مع المثال أعلاه، يصيّر `next/image` قيم `src` مثل `/my-prefix/_next/image?url=...&w=...&q=...`.
+مع المثال أعلاه، يعرض `next/image` قيم `src` مثل `/my-prefix/_next/image?url=...&w=...&q=...`.
 
-لا تغيّر `path` المكان الذي يقدّم منه Next.js واجهة تحسين الصور. فالخادم يقدّمها دائمًا عند `/_next/image`، مسبوقة بـ[`basePath`](/docs/app/api-reference/config/next-config-js/basePath) إن عيّنته. ولا يضيف Next.js `basePath` إلى `path` المخصص. وعند تغيير `path`، يجب أن يوجّه شيء ما أمام Next.js، مثل وكيل عكسي (reverse proxy) أو CDN، الطلبات الموجهة إلى ذلك المسار إلى `/_next/image` بسلسلة الاستعلام نفسها، أو إلى `<basePath>/_next/image` إذا عيّنت `basePath`. وإلا فستُرجع تلك الطلبات `404`.
+لا تغيّر `path` المكان الذي يقدّم منه Next.js الـ Image Optimization API. فالخادم (server) يقدّمه دائمًا عند `/_next/image`، مسبوقًا بـ[`basePath`](/docs/app/api-reference/config/next-config-js/basePath) إن عيّنته. ولا يضيف Next.js `basePath` إلى `path` المخصص. وعند تغيير `path`، يجب أن يوجّه شيء ما أمام Next.js، مثل reverse proxy أو CDN، الطلبات (request) الموجهة إلى ذلك المسار إلى `/_next/image` بسلسلة الاستعلام نفسها، أو إلى `<basePath>/_next/image` إذا عيّنت `basePath`. وإلا فستُرجع تلك الطلبات `404`.
 
 #### `deviceSizes`
 
-تتيح لك `deviceSizes` تحديد قائمة بنقاط الاستجابة (breakpoints) لعرض الأجهزة. تُستخدم هذه العروض عندما يستخدم المكوّن `next/image` الخاصية [`sizes`](#sizes)، أو الخاصية [`fill`](#fill) بدون `sizes`، لضمان تقديم الصورة الصحيحة لجهاز المستخدم.
+تتيح لك `deviceSizes` تحديد قائمة بنقاط الاستجابة (breakpoints) لعرض الأجهزة. تُستخدم هذه العروض عندما يستخدم الـ component `next/image` الـ prop [`sizes`](#sizes)، أو الـ prop [`fill`](#fill) بدون `sizes`، لضمان تقديم الصورة الصحيحة لجهاز المستخدم.
 
 إذا لم يُقدَّم أي إعداد، تُستخدم القيمة الافتراضية أدناه:
 
@@ -690,7 +690,7 @@ module.exports = {
 
 #### `imageSizes`
 
-تتيح لك `imageSizes` تحديد قائمة بعروض الصور. تُدمج هذه العروض مع مصفوفة [أحجام الأجهزة](#devicesizes) لتشكّل المصفوفة الكاملة من الأحجام المستخدمة لتوليد [srcset](https://developer.mozilla.org/docs/Web/API/HTMLImageElement/srcset) للصورة.
+تتيح لك `imageSizes` تحديد قائمة بعروض الصور. تُدمج هذه العروض مع مصفوفة (array) [أحجام الأجهزة](#devicesizes) لتشكّل المصفوفة الكاملة من الأحجام المستخدمة لتوليد [srcset](https://developer.mozilla.org/docs/Web/API/HTMLImageElement/srcset) للصورة.
 
 إذا لم يُقدَّم أي إعداد، تُستخدم القيمة الافتراضية أدناه:
 
@@ -702,7 +702,7 @@ module.exports = {
 }
 ```
 
-لا تُستخدم `imageSizes` إلا مع الصور التي تقدّم الخاصية [`sizes`](#sizes)، مما يدل على أن عرض الصورة أقل من العرض الكامل للشاشة. لذلك ينبغي أن تكون جميع الأحجام في `imageSizes` أصغر من أصغر حجم في `deviceSizes`.
+لا تُستخدم `imageSizes` إلا مع الصور التي تقدّم الـ prop [`sizes`](#sizes)، مما يدل على أن عرض الصورة أقل من العرض الكامل للشاشة. لذلك ينبغي أن تكون جميع الأحجام في `imageSizes` أصغر من أصغر حجم في `deviceSizes`.
 
 #### `qualities`
 
@@ -732,9 +732,9 @@ module.exports = {
 
 في المثال أعلاه، يُسمح بأربع جودات فقط: 25 و50 و75 و100.
 
-إذا لم تطابق الخاصية [`quality`](#quality) أي قيمة في هذه المصفوفة، فستُستخدم أقرب قيمة مسموح بها.
+إذا لم يطابق الـ prop [`quality`](#quality) أي قيمة في هذه المصفوفة (array)، فستُستخدم أقرب قيمة مسموح بها.
 
-وإذا طُلبت واجهة REST API مباشرةً بجودة لا تطابق أي قيمة في هذه المصفوفة، فسيُرجع الخادم استجابة 400 Bad Request.
+وإذا طُلب الـ REST API مباشرةً بجودة لا تطابق أي قيمة في هذه المصفوفة، فسيُرجع الخادم (server) استجابة (response) 400 Bad Request.
 
 #### `formats`
 
@@ -749,9 +749,9 @@ module.exports = {
 }
 ```
 
-يكتشف Next.js تلقائيًا صيغ الصور التي يدعمها المتصفح عبر ترويسة `Accept` في الطلب لتحديد أفضل صيغة للإخراج.
+يكتشف Next.js تلقائيًا صيغ الصور التي يدعمها المتصفح عبر الـ header `Accept` في الطلب (request) لتحديد أفضل صيغة للإخراج.
 
-إذا طابقت ترويسة `Accept` أكثر من صيغة من الصيغ المضبوطة، تُستخدم أول صيغة مطابقة في المصفوفة. لذلك فإن ترتيب المصفوفة مهم. وإذا لم توجد مطابقة (أو كانت الصورة المصدر متحركة)، فستُستخدم صيغة الصورة الأصلية.
+إذا طابق الـ header `Accept` أكثر من صيغة من الصيغ المضبوطة، تُستخدم أول صيغة مطابقة في المصفوفة (array). لذلك فإن ترتيب المصفوفة مهم. وإذا لم توجد مطابقة (أو كانت الصورة المصدر متحركة)، فستُستخدم صيغة الصورة الأصلية.
 
 يمكنك تفعيل دعم AVIF، وسيعود إلى الصيغة الأصلية لصورة src إذا كان المتصفح [لا يدعم AVIF](https://caniuse.com/avif):
 
@@ -763,7 +763,7 @@ module.exports = {
 }
 ```
 
-يمكنك أيضًا تفعيل صيغتي AVIF وWebP معًا. وستُفضَّل AVIF في المتصفحات التي تدعمها، مع WebP بديلًا احتياطيًا:
+يمكنك أيضًا تفعيل صيغتي AVIF وWebP معًا. وستُفضَّل AVIF في المتصفحات التي تدعمها، مع WebP كـ fallback:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -776,13 +776,13 @@ module.exports = {
 > **معلومة مفيدة**:
 >
 > - ما زلنا نوصي باستخدام WebP في معظم حالات الاستخدام.
-> - يستغرق ترميز AVIF عادةً وقتًا أطول بنسبة 50%، لكنه يضغط الصورة بحجم أصغر بنسبة 20% مقارنة بـWebP. ويعني ذلك أن أول طلب لصورة ما سيكون أبطأ عادةً، أما الطلبات اللاحقة المخزَّنة مؤقتًا فستكون أسرع.
-> - عند استخدام عدة صيغ، يخزّن Next.js كل صيغة مؤقتًا على حدة. ويعني ذلك زيادة في متطلبات التخزين مقارنة باستخدام صيغة واحدة، إذ ستُخزَّن نسختا AVIF وWebP من الصور لدعم المتصفحات المختلفة.
-> - إذا كنت تستضيف ذاتيًا مع وكيل (Proxy) أو CDN أمام Next.js، فيجب ضبط الوكيل لتمرير ترويسة `Accept`.
+> - يستغرق ترميز AVIF عادةً وقتًا أطول بنسبة 50%، لكنه يضغط الصورة بحجم أصغر بنسبة 20% مقارنة بـ WebP. ويعني ذلك أن أول طلب لصورة ما سيكون أبطأ عادةً، أما الطلبات اللاحقة المحفوظة في الـ cache فستكون أسرع.
+> - عند استخدام عدة صيغ، يعمل Next.js cache لكل صيغة على حدة. ويعني ذلك زيادة في متطلبات التخزين مقارنة باستخدام صيغة واحدة، إذ ستُخزَّن نسختا AVIF وWebP من الصور لدعم المتصفحات المختلفة.
+> - إذا كنت تستضيف ذاتيًا مع proxy أو CDN أمام Next.js، فيجب ضبط الـ proxy لتمرير الـ header `Accept`.
 
 #### `minimumCacheTTL`
 
-تتيح لك `minimumCacheTTL` ضبط مدة البقاء (Time to Live أو TTL) بالثواني للصور المحسَّنة المخزَّنة مؤقتًا. وفي كثير من الحالات يكون من الأفضل استخدام [استيراد الصور الثابتة](/docs/app/getting-started/images#local-images) الذي يُجزّئ (hash) محتوى الملف تلقائيًا ويخزّن الصورة مؤقتًا بترويسة `Cache-Control` طويلة الأمد من النوع `immutable`.
+تتيح لك `minimumCacheTTL` ضبط مدة البقاء (Time to Live أو TTL) بالثواني للصور المحسَّنة المحفوظة في الـ cache. وفي كثير من الحالات يكون من الأفضل استخدام [استيراد الصور الثابتة](/docs/app/getting-started/images#local-images) الذي يُجزّئ (hash) محتوى الملف تلقائيًا ويعمل cache للصورة بالـ header `Cache-Control` طويل الأمد من النوع `immutable`.
 
 إذا لم يُقدَّم أي إعداد، تُستخدم القيمة الافتراضية أدناه.
 
@@ -794,7 +794,7 @@ module.exports = {
 }
 ```
 
-يمكنك زيادة TTL لتقليل عدد مرات إعادة التحقق وربما خفض التكلفة:
+يمكنك زيادة TTL لتقليل عدد مرات الـ revalidation وربما خفض التكلفة:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -804,17 +804,17 @@ module.exports = {
 }
 ```
 
-يُحدَّد انتهاء صلاحية الصورة المحسَّنة (أو بالأحرى Max Age) بواسطة `minimumCacheTTL` أو ترويسة `Cache-Control` للصورة المصدر، أيهما أكبر.
+يُحدَّد انتهاء صلاحية الصورة المحسَّنة (أو بالأحرى Max Age) بواسطة `minimumCacheTTL` أو الـ header `Cache-Control` للصورة المصدر، أيهما أكبر.
 
-إذا احتجت إلى تغيير سلوك التخزين المؤقت لكل صورة على حدة، فيمكنك ضبط [`headers`](/docs/app/api-reference/config/next-config-js/headers) لتعيين ترويسة `Cache-Control` على الصورة المصدر (مثل `/some-asset.jpg`، وليس `/_next/image` نفسه).
+إذا احتجت إلى تغيير سلوك الـ caching لكل صورة على حدة، فيمكنك ضبط [`headers`](/docs/app/api-reference/config/next-config-js/headers) لتعيين الـ header `Cache-Control` على الصورة المصدر (مثل `/some-asset.jpg`، وليس `/_next/image` نفسه).
 
-لا توجد آلية لإبطال ذاكرة التخزين المؤقت حاليًا، لذا من الأفضل إبقاء `minimumCacheTTL` منخفضة. وإلا فقد تحتاج إلى تغيير الخاصية [`src`](#src) يدويًا أو حذف الملف المخزَّن مؤقتًا في `<distDir>/cache/images`.
+لا توجد آلية لإبطال الـ cache حاليًا، لذا من الأفضل إبقاء `minimumCacheTTL` منخفضة. وإلا فقد تحتاج إلى تغيير الـ prop [`src`](#src) يدويًا أو حذف الملف المحفوظ في الـ cache في `<distDir>/cache/images`.
 
 #### `disableStaticImages`
 
-تتيح لك `disableStaticImages` تعطيل استيراد الصور الثابتة.
+تتيح لك `disableStaticImages` تعطيل استيراد الصور الثابتة (static).
 
-يتيح لك السلوك الافتراضي استيراد ملفات ثابتة مثل `import icon from './icon.png'` ثم تمريرها إلى الخاصية `src`. وفي بعض الحالات قد ترغب في تعطيل هذه الميزة إذا تعارضت مع إضافات أخرى تتوقع أن يعمل الاستيراد بشكل مختلف.
+يتيح لك السلوك الافتراضي استيراد ملفات ثابتة مثل `import icon from './icon.png'` ثم تمريرها إلى الخاصية `src`. وفي بعض الحالات قد ترغب في تعطيل هذه الميزة إذا تعارضت مع plugins أخرى تتوقع أن يعمل الاستيراد بشكل مختلف.
 
 يمكنك تعطيل استيراد الصور الثابتة داخل `next.config.js`:
 
@@ -828,7 +828,7 @@ module.exports = {
 
 #### `maximumRedirects`
 
-يتبع محمّل تحسين الصور الافتراضي عمليات إعادة توجيه HTTP عند جلب الصور المحلية أو البعيدة حتى 3 مرات.
+يتبع الـ loader الافتراضي لتحسين الصور الـ HTTP redirects عند جلب الصور المحلية أو البعيدة حتى 3 مرات.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -838,9 +838,9 @@ module.exports = {
 }
 ```
 
-للتيسير عليك، لا يلزم أن تستوفي عمليات إعادة التوجيه هذه شروط [remotePatterns](#remotepatterns).
+للتيسير عليك، لا يلزم أن تستوفي هذه الـ redirects شروط [remotePatterns](#remotepatterns).
 
-يمكنك ضبط عدد عمليات إعادة التوجيه التي تُتبع عند جلب الصور. وتعيين القيمة إلى `0` يعطّل اتباع إعادة التوجيه.
+يمكنك ضبط عدد الـ redirects التي تُتبع عند جلب الصور. وتعيين القيمة إلى `0` يعطّل اتباع الـ redirects.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -852,9 +852,9 @@ module.exports = {
 
 #### `maximumDiskCacheSize`
 
-يكتب محمّل تحسين الصور الافتراضي الصور المحسَّنة على القرص حتى تُخدَم الطلبات اللاحقة بسرعة أكبر من ذاكرة التخزين المؤقت على القرص.
+يكتب الـ loader الافتراضي لتحسين الصور الصور المحسَّنة على القرص حتى تُخدَم الطلبات (request) اللاحقة بسرعة أكبر من الـ cache على القرص.
 
-يمكنك ضبط الحد الأقصى لحجم ذاكرة التخزين المؤقت على القرص بالبايت، مثلًا 500 MB:
+يمكنك ضبط الحد الأقصى لحجم الـ cache على القرص بالبايت، مثلًا 500 MB:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -864,7 +864,7 @@ module.exports = {
 }
 ```
 
-ويمكنك أيضًا تعطيل ذاكرة التخزين المؤقت على القرص بالكامل بتعيين القيمة إلى `0`.
+ويمكنك أيضًا تعطيل الـ cache على القرص بالكامل بتعيين القيمة إلى `0`.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -876,13 +876,13 @@ module.exports = {
 
 إذا لم تُضبط أي قيمة، فإن السلوك الافتراضي هو فحص مساحة القرص المتاحة حاليًا مرة واحدة عند بدء التشغيل واستخدام 50% منها.
 
-عندما تتجاوز ذاكرة التخزين المؤقت على القرص الحجم المضبوط، تُحذف الصور المحسَّنة الأقل استخدامًا مؤخرًا حتى تعود الذاكرة إلى ما دون الحد.
+عندما يتجاوز الـ cache على القرص الحجم المضبوط، تُحذف الصور المحسَّنة الأقل استخدامًا مؤخرًا حتى يعود الـ cache إلى ما دون الحد.
 
-وبدلًا من ذلك، يمكنك تنفيذ معالج تخزين مؤقت خاص بك باستخدام [`cacheHandler`](/docs/app/api-reference/config/next-config-js/incrementalCacheHandlerPath)، وسيتجاهل إعداد `maximumDiskCacheSize`.
+وبدلًا من ذلك، يمكنك تنفيذ معالج cache خاص بك باستخدام [`cacheHandler`](/docs/app/api-reference/config/next-config-js/incrementalCacheHandlerPath)، وسيتجاهل إعداد `maximumDiskCacheSize`.
 
 #### `maximumResponseBody`
 
-يجلب محمّل تحسين الصور الافتراضي الصور المصدر التي يصل حجمها إلى 50 MB.
+يجلب الـ loader الافتراضي لتحسين الصور الصور المصدر التي يصل حجمها إلى 50 MB.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -892,7 +892,7 @@ module.exports = {
 }
 ```
 
-إذا كنت تعلم أن جميع صورك المصدر صغيرة، فيمكنك حماية الخوادم محدودة الذاكرة بتقليل هذا الحد إلى قيمة أصغر مثل 5 MB.
+إذا كنت تعلم أن جميع صورك المصدر صغيرة، فيمكنك حماية الخوادم (server) محدودة الذاكرة بتقليل هذا الحد إلى قيمة أصغر مثل 5 MB.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -930,21 +930,21 @@ module.exports = {
 
 #### `dangerouslyAllowSVG`
 
-لا يغيّر Next.js حجم صور SVG ولا يضغطها أبدًا. SVG صيغة متجهية، أي أن المتصفحات تستطيع تغيير حجم الصورة دون فقدان الجودة. ولا حاجة إلى تحويلها إلى بكسلات (rasterization) على الخادم.
+لا يغيّر Next.js حجم صور SVG ولا يضغطها أبدًا. SVG صيغة متجهية، أي أن المتصفحات تستطيع تغيير حجم الصورة دون فقدان الجودة. ولا حاجة إلى تحويلها إلى بكسلات (rasterization) على الخادم (server).
 
-لدى SVG كثير من الميزات نفسها التي في HTML/CSS، بما في ذلك دعم وسوم `<script>` المضمَّنة. وتقدّم واجهة تحسين الصور (Image Optimization API) التي تستخدم [`loader`](#loader) الافتراضي الصور عبر النطاق نفسه الذي يخدم تطبيقك. وعندما يُقدَّم ملف SVG غير موثوق من أصل تطبيقك (origin)، قد يُدخل ثغرات أمنية ما لم تتوفر ترويسات [`contentDispositionType`](#contentdispositiontype) و[سياسة أمان المحتوى (CSP)](#contentsecuritypolicy) المناسبة.
+لدى SVG كثير من الميزات نفسها التي في HTML/CSS، بما في ذلك دعم وسوم `<script>` المضمَّنة (inline). ويقدّم الـ Image Optimization API الذي يستخدم الـ [`loader`](#loader) الافتراضي الصور عبر النطاق نفسه الذي يخدم تطبيقك. وعندما يُقدَّم ملف SVG غير موثوق من أصل تطبيقك (origin)، قد يُدخل ثغرات أمنية ما لم تتوفر الـ headers [`contentDispositionType`](#contentdispositiontype) و[سياسة أمان المحتوى (CSP)](#contentsecuritypolicy) المناسبة.
 
-بدلًا من استخدام `dangerouslyAllowSVG`، نوصي باستخدام الخاصية [`unoptimized`](#unoptimized) عندما تكون الخاصية [`src`](#src) ملف SVG. ويحدث ذلك تلقائيًا عندما تنتهي `src` بـ`".svg"`.
+بدلًا من استخدام `dangerouslyAllowSVG`، نوصي باستخدام الـ prop [`unoptimized`](#unoptimized) عندما يكون الـ prop [`src`](#src) ملف SVG. ويحدث ذلك تلقائيًا عندما تنتهي `src` بـ`".svg"`.
 
 ```jsx
 <Image src="/my-image.svg" unoptimized />
 ```
 
-يتجاوز هذا واجهة تحسين الصور ويقدّم SVG مباشرةً من المصدر.
+يتجاوز هذا الـ Image Optimization API ويقدّم SVG مباشرةً من المصدر.
 
-عند استخدام [`unoptimized`](#unoptimized)، لا يمرّر Next.js الصور البعيدة غير الموثوقة عبر نطاقك. ويقلل ذلك [مخاطر XSS](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS) بفضل [سياسات الأصل نفسه (same-origin policies)](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy). ويجب ألا تقدّم ملفات SVG غير موثوقة من نطاقك الخاص.
+عند استخدام [`unoptimized`](#unoptimized)، لا يعمل Next.js proxy للصور البعيدة غير الموثوقة عبر نطاقك. ويقلل ذلك [مخاطر XSS](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS) بفضل [سياسات الأصل نفسه (same-origin policies)](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy). ويجب ألا تقدّم ملفات SVG غير موثوقة من نطاقك الخاص.
 
-إذا لم تتمكن من استخدام الخاصية [`unoptimized`](#unoptimized) وكنت تفهم المخاطر، فيمكنك تفعيل تمرير SVG في واجهة تحسين الصور باستخدام `dangerouslyAllowSVG: true`. وستُمرَّر ملفات SVG عبر نطاقك دون تعديل.
+إذا لم تتمكن من استخدام الـ prop [`unoptimized`](#unoptimized) وكنت تفهم المخاطر، فيمكنك تفعيل تمرير SVG في الـ Image Optimization API باستخدام `dangerouslyAllowSVG: true`. وسيعمل Next.js proxy لملفات SVG عبر نطاقك دون تعديل.
 
 عند استخدام `dangerouslyAllowSVG`، يُنصح بشدة بالإبقاء على القيمة الافتراضية `contentDispositionType: 'attachment'` لإجبار المتصفح على تنزيل الصورة، وكذلك على القيمة الافتراضية لـ[`contentSecurityPolicy`](#contentsecuritypolicy) لمنع تنفيذ السكربتات المضمَّنة في الصورة.
 
@@ -960,9 +960,9 @@ module.exports = {
 
 #### `contentDispositionType`
 
-تتيح لك `contentDispositionType` ضبط ترويسة [`Content-Disposition`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Disposition).
+تتيح لك `contentDispositionType` ضبط الـ header [`Content-Disposition`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Disposition).
 
-القيمة الافتراضية هي `attachment`، وتُجبر المتصفح على تنزيل الصورة عند زيارتها مباشرةً. وهذا مهم بشكل خاص عندما تكون [`dangerouslyAllowSVG`](#dangerouslyallowsvg) مفعّلة (true)، لأن الواجهة قد تقدّم أي صور بعيدة أيًّا كان مصدرها.
+القيمة الافتراضية هي `attachment`، وتُجبر المتصفح على تنزيل الصورة عند زيارتها مباشرةً. وهذا مهم بشكل خاص عندما تكون [`dangerouslyAllowSVG`](#dangerouslyallowsvg) مفعّلة (true)، لأن الـ API قد يقدّم أي صور بعيدة أيًّا كان مصدرها.
 
 يمكنك اختياريًا ضبط `inline` للسماح للمتصفح بعرض الصورة عند زيارتها مباشرةً دون تنزيلها.
 
@@ -974,11 +974,11 @@ module.exports = {
 }
 ```
 
-ينطبق هذا الخيار على واجهة تحسين الصور فقط، ولا ينطبق على الصور [`unoptimized`](#unoptimized) أو الصور التي تستخدم [`loader`](#loader) مخصصًا.
+ينطبق هذا الخيار على الـ Image Optimization API فقط، ولا ينطبق على الصور [`unoptimized`](#unoptimized) أو الصور التي تستخدم [`loader`](#loader) مخصصًا.
 
 #### `contentSecurityPolicy`
 
-تتيح لك `contentSecurityPolicy` ضبط ترويسة [`Content-Security-Policy`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) للصور.
+تتيح لك `contentSecurityPolicy` ضبط الـ header [`Content-Security-Policy`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) للصور.
 
 تمنع القيمة الافتراضية ملفات SVG المقدَّمة مع [`dangerouslyAllowSVG`](#dangerouslyallowsvg) من تنفيذ السكربتات أو تضمين iframes إذا فُتحت مباشرةً دون [`contentDispositionType: 'attachment'`](#contentdispositiontype).
 
@@ -1001,17 +1001,17 @@ module.exports = {
 }
 ```
 
-ينطبق هذا الخيار على واجهة تحسين الصور فقط، ولا ينطبق على الصور [`unoptimized`](#unoptimized) أو الصور التي تستخدم [`loader`](#loader) مخصصًا.
+ينطبق هذا الخيار على الـ Image Optimization API فقط، ولا ينطبق على الصور [`unoptimized`](#unoptimized) أو الصور التي تستخدم [`loader`](#loader) مخصصًا.
 
 ### خيارات الإعداد المهملة
 
 #### `domains`
 
-> **تحذير**: أُهملت منذ Next.js 14 لصالح [`remotePatterns`](#remotepatterns) الصارمة، وذلك لحماية تطبيقك من المستخدمين الخبيثين.
+> **تحذير**: أُهملت (deprecated) منذ Next.js 14 لصالح [`remotePatterns`](#remotepatterns) الصارمة، وذلك لحماية تطبيقك من المستخدمين الخبيثين.
 
 على غرار [`remotePatterns`](#remotepatterns)، يمكن استخدام إعداد `domains` لتقديم قائمة بأسماء المضيف المسموح بها للصور الخارجية. لكن إعداد `domains` لا يدعم مطابقة الأنماط ذات البدل (wildcard) ولا يمكنه تقييد البروتوكول أو المنفذ أو المسار.
 
-وبما أن معظم خوادم الصور البعيدة مشتركة بين عدة مستأجرين (tenants)، فمن الأكثر أمانًا استخدام `remotePatterns` لضمان تحسين الصور المقصودة فقط.
+وبما أن معظم خوادم (server) الصور البعيدة مشتركة بين عدة مستأجرين (tenant)، فمن الأكثر أمانًا استخدام `remotePatterns` لضمان تحسين الصور المقصودة فقط.
 
 فيما يلي مثال على الخاصية `domains` في ملف `next.config.js`:
 
@@ -1027,7 +1027,7 @@ module.exports = {
 
 ### `getImageProps`
 
-يمكن استخدام الدالة `getImageProps` للحصول على الخصائص التي كانت ستُمرَّر إلى عنصر `<img>` الأساسي، ثم تمريرها بدلًا من ذلك إلى مكوّن آخر أو نمط أو canvas وغير ذلك.
+يمكن استخدام الدالة `getImageProps` للحصول على الـ props التي كانت ستُمرَّر إلى عنصر `<img>` الأساسي، ثم تمريرها بدلًا من ذلك إلى component آخر أو نمط أو canvas وغير ذلك.
 
 ```jsx
 import { getImageProps } from 'next/image'
@@ -1049,11 +1049,11 @@ function ImageWithCaption() {
 }
 ```
 
-ويتجنب ذلك أيضًا استدعاء `useState()` في React، مما قد يحسّن الأداء، لكن لا يمكن استخدامها مع الخاصية [`placeholder`](#placeholder) لأن العنصر النائب لن يُزال أبدًا.
+ويتجنب ذلك أيضًا استدعاء `useState()` في React، مما قد يحسّن الأداء، لكن لا يمكن استخدامها مع الـ prop [`placeholder`](#placeholder) لأن العنصر النائب لن يُزال أبدًا.
 
 ## أخطاء المتصفحات المعروفة
 
-يستخدم المكوّن `next/image` هذا [التحميل الكسول](https://caniuse.com/loading-lazy-attr) الأصلي في المتصفح، وقد يعود إلى التحميل الفوري (eager) في المتصفحات الأقدم من Safari 15.4. وعند استخدام العنصر النائب المموَّه (blur-up)، ستعود المتصفحات الأقدم من Safari 12 إلى عنصر نائب فارغ. وعند استخدام أنماط ذات `width`/`height` بقيمة `auto`، قد يحدث [انزياح في التخطيط (Layout Shift)](https://web.dev/cls/) في المتصفحات الأقدم من Safari 15 التي لا [تحافظ على نسبة العرض إلى الارتفاع](https://caniuse.com/mdn-html_elements_img_aspect_ratio_computed_from_attributes). لمزيد من التفاصيل، شاهد [فيديو MDN هذا](https://www.youtube.com/watch?v=4-d_SoCHeWE).
+يستخدم هذا الـ component `next/image` [الـ lazy loading](https://caniuse.com/loading-lazy-attr) الأصلي في المتصفح، وقد يعود إلى التحميل بأسلوب eager في المتصفحات الأقدم من Safari 15.4. وعند استخدام العنصر النائب المموَّه (blur-up)، ستعود المتصفحات الأقدم من Safari 12 إلى عنصر نائب فارغ. وعند استخدام أنماط ذات `width`/`height` بقيمة `auto`، قد يحدث [انزياح التخطيط (layout shift)](https://web.dev/cls/) في المتصفحات الأقدم من Safari 15 التي لا [تحافظ على نسبة العرض إلى الارتفاع](https://caniuse.com/mdn-html_elements_img_aspect_ratio_computed_from_attributes). لمزيد من التفاصيل، شاهد [فيديو MDN هذا](https://www.youtube.com/watch?v=4-d_SoCHeWE).
 
 - [Safari 15 - 16.3](https://bugs.webkit.org/show_bug.cgi?id=243601) يعرض حدًا رماديًا أثناء التحميل. وقد [أصلح Safari 16.4 هذه المشكلة](https://webkit.org/blog/13966/webkit-features-in-safari-16-4/#:~:text=Now%20in%20Safari%2016.4%2C%20a%20gray%20line%20no%20longer%20appears%20to%20mark%20the%20space%20where%20a%20lazy%2Dloaded%20image%20will%20appear%20once%20it%E2%80%99s%20been%20loaded.). الحلول الممكنة:
   - استخدم CSS `@supports (font: -apple-system-body) and (-webkit-appearance: none) { img[loading="lazy"] { clip-path: inset(0.6px) } }`
@@ -1066,9 +1066,9 @@ function ImageWithCaption() {
 
 ### تنسيق الصور
 
-يشبه تنسيق مكوّن Image تنسيق عنصر `<img>` العادي، لكن هناك بعض الإرشادات التي ينبغي مراعاتها:
+يشبه تنسيق الـ component Image تنسيق عنصر `<img>` العادي، لكن هناك بعض الإرشادات التي ينبغي مراعاتها:
 
-استخدم `className` أو `style`، وليس `styled-jsx`. وفي معظم الحالات، نوصي باستخدام الخاصية `className`. ويمكن أن تكون [وحدة CSS (CSS Module)](/docs/app/getting-started/css) مستوردة، أو [ورقة أنماط عامة](/docs/app/getting-started/css#global-css)، وغير ذلك.
+استخدم `className` أو `style`، وليس `styled-jsx`. وفي معظم الحالات، نوصي باستخدام الـ prop `className`. ويمكن أن يكون [CSS Module](/docs/app/getting-started/css) مستوردًا، أو [ورقة أنماط عامة](/docs/app/getting-started/css#global-css)، وغير ذلك.
 
 ```jsx
 import styles from './styles.module.css'
@@ -1078,7 +1078,7 @@ export default function MyImage() {
 }
 ```
 
-ويمكنك أيضًا استخدام الخاصية `style` لتعيين أنماط مضمَّنة (inline).
+ويمكنك أيضًا استخدام الـ prop `style` لتعيين أنماط مضمَّنة (inline).
 
 ```jsx
 export default function MyImage() {
@@ -1088,7 +1088,7 @@ export default function MyImage() {
 }
 ```
 
-عند استخدام `fill`، يجب أن يكون العنصر الأب محدد الموضع، بـ`position: relative` أو `fixed` أو `absolute`. وتستخدم الصورة نفسها `position: absolute`، لذلك يُحسب حجمها بالنسبة إلى أقرب سلف محدد الموضع.
+عند استخدام `fill`، يجب أن يكون العنصر (element) الأب (parent) محدد الموضع، بـ`position: relative` أو `fixed` أو `absolute`. وتستخدم الصورة نفسها `position: absolute`، لذلك يُحسب حجمها بالنسبة إلى أقرب سلف محدد الموضع.
 
 ```jsx
 <div style={{ position: 'relative' }}>
@@ -1096,14 +1096,14 @@ export default function MyImage() {
 </div>
 ```
 
-لا يمكنك استخدام [styled-jsx](/docs/app/guides/css-in-js) لأنه محصور في نطاق المكوّن الحالي (إلا إذا علّمت النمط بأنه `global`).
+لا يمكنك استخدام [styled-jsx](/docs/app/guides/css-in-js) لأنه محصور في نطاق الـ component الحالي (إلا إذا علّمت النمط بأنه `global`).
 
-### صور متجاوبة مع التصدير الثابت
+### صور متجاوبة مع الـ static export
 
-عند استيراد صورة ثابتة، يعيّن Next.js عرضها وارتفاعها تلقائيًا بناءً على الملف. ويمكنك جعل الصورة متجاوبة بتعيين النمط:
+عند استيراد صورة ثابتة (static)، يعيّن Next.js عرضها وارتفاعها تلقائيًا بناءً على الملف. ويمكنك جعل الصورة متجاوبة بتعيين النمط:
 
 <Image
-  alt="صورة متجاوبة تملأ عرض الحاوية الأب وارتفاعها"
+  alt="صورة متجاوبة تملأ عرض الحاوية الأب (parent) وارتفاعها"
   srcLight="/docs/light/responsive-image.png"
   srcDark="/docs/dark/responsive-image.png"
   width="1600"
@@ -1137,7 +1137,7 @@ export default function Responsive() {
 
 ### صور متجاوبة مع عنوان URL بعيد
 
-إذا كانت الصورة المصدر ديناميكية أو عنوان URL بعيدًا، فيجب عليك تقديم الخاصيتين `width` و`height` حتى يتمكن Next.js من حساب نسبة العرض إلى الارتفاع:
+إذا كانت الصورة المصدر ديناميكية (dynamic) أو عنوان URL بعيدًا، فيجب عليك تقديم الـ props `width` و`height` حتى يتمكن Next.js من حساب نسبة العرض إلى الارتفاع:
 
 ```jsx filename="components/page.js"
 import Image from 'next/image'
@@ -1161,11 +1161,11 @@ export default function Page({ photoUrl }) {
 
 جرّب بنفسك:
 
-- [عرض توضيحي لصورة متجاوبة مع منفذ العرض](https://image-component.nextjs.gallery/responsive)
+- [عرض توضيحي لصورة متجاوبة مع الـ viewport](https://image-component.nextjs.gallery/responsive)
 
 ### صورة متجاوبة مع `fill`
 
-إذا كنت لا تعرف نسبة العرض إلى الارتفاع للصورة، فيمكنك إضافة [الخاصية `fill`](#fill) مع تعيين الخاصية `objectFit` إلى `cover`. وسيجعل ذلك الصورة تملأ العرض الكامل للحاوية الأب.
+إذا كنت لا تعرف نسبة العرض إلى الارتفاع للصورة، فيمكنك إضافة [الـ prop `fill`](#fill) مع تعيين الـ prop `objectFit` إلى `cover`. وسيجعل ذلك الصورة تملأ العرض الكامل للحاوية الأب (parent).
 
 <Image
   alt="شبكة من الصور تملأ عرض الحاوية الأب"
@@ -1207,7 +1207,7 @@ export default function Fill() {
 
 ### صورة الخلفية
 
-استخدم الخاصية `fill` لجعل الصورة تغطي مساحة الشاشة بالكامل:
+استخدم الـ prop `fill` لجعل الصورة تغطي مساحة الشاشة بالكامل:
 
 <Image
   alt="صورة خلفية تأخذ العرض والارتفاع الكاملين للصفحة"
@@ -1238,11 +1238,11 @@ export default function Background() {
 }
 ```
 
-للاطلاع على أمثلة لمكوّن Image مستخدمًا مع أنماط مختلفة، راجع [العرض التوضيحي لمكوّن Image](https://image-component.nextjs.gallery).
+للاطلاع على أمثلة للـ component Image مستخدمًا مع أنماط مختلفة، راجع [العرض التوضيحي للـ component Image](https://image-component.nextjs.gallery).
 
 ### الصور البعيدة
 
-لاستخدام صورة بعيدة، ينبغي أن تكون الخاصية `src` سلسلة نصية تمثل عنوان URL.
+لاستخدام صورة بعيدة، ينبغي أن تكون الخاصية `src` سلسلة نصية (string) تمثل عنوان URL.
 
 ```jsx filename="app/page.js"
 import Image from 'next/image'
@@ -1259,9 +1259,9 @@ export default function Page() {
 }
 ```
 
-بما أن Next.js لا يملك وصولًا إلى الملفات البعيدة أثناء عملية البناء، فستحتاج إلى تقديم الخاصيتين [`width`](/docs/app/api-reference/components/image#width-and-height) و[`height`](/docs/app/api-reference/components/image#width-and-height) والخاصية الاختيارية [`blurDataURL`](/docs/app/api-reference/components/image#blurdataurl) يدويًا.
+بما أن Next.js لا يملك وصولًا إلى الملفات البعيدة أثناء عملية البناء، فستحتاج إلى تقديم الـ props [`width`](/docs/app/api-reference/components/image#width-and-height) و[`height`](/docs/app/api-reference/components/image#width-and-height) والـ prop الاختياري [`blurDataURL`](/docs/app/api-reference/components/image#blurdataurl) يدويًا.
 
-تُستخدم السمتان `width` و`height` لاستنتاج نسبة العرض إلى الارتفاع الصحيحة للصورة وتجنب انزياح التخطيط عند تحميل الصورة. و`width` و`height` _لا_ تحددان الحجم المعروض لملف الصورة.
+تُستخدم السمتان `width` و`height` لاستنتاج نسبة العرض إلى الارتفاع الصحيحة للصورة وتجنب انزياح التخطيط (layout shift) عند تحميل الصورة. و`width` و`height` _لا_ تحددان الحجم المعروض لملف الصورة.
 
 للسماح بتحسين الصور بأمان، عرّف قائمة بأنماط عناوين URL المدعومة في `next.config.js`. وكن محددًا قدر الإمكان لمنع الاستخدام الخبيث. فعلى سبيل المثال، لن يسمح الإعداد التالي إلا بالصور من حاوية AWS S3 محددة:
 
@@ -1281,9 +1281,9 @@ module.exports = {
 }
 ```
 
-### اكتشاف المظهر (Theme)
+### اكتشاف المظهر
 
-إذا أردت عرض صورة مختلفة للوضع الفاتح والوضع الداكن، فيمكنك إنشاء مكوّن جديد يغلّف مكوّنَي `<Image>` ويُظهر الصحيح منهما بناءً على استعلام وسائط CSS.
+إذا أردت عرض صورة مختلفة للوضع الفاتح والوضع الداكن، فيمكنك إنشاء component جديد يغلّف اثنين من الـ components `<Image>` ويُظهر الصحيح منهما بناءً على استعلام وسائط CSS.
 
 ```css filename="components/theme-image.module.css"
 .imgDark {
@@ -1343,9 +1343,9 @@ const ThemeImage = (props) => {
 
 - [عرض توضيحي لاكتشاف مظهر الوضع الفاتح/الداكن](https://image-component.nextjs.gallery/theme)
 
-### التوجيه الفني (Art direction)
+### التوجيه الفني
 
-إذا أردت عرض صورة مختلفة للهاتف المحمول وسطح المكتب، وهو ما يُسمى أحيانًا [التوجيه الفني](https://developer.mozilla.org/en-US/docs/Learn/HTML/Multimedia_and_embedding/Responsive_images#art_direction)، فيمكنك تقديم قيم مختلفة للخصائص `src` و`width` و`height` و`quality` إلى `getImageProps()`.
+إذا أردت عرض صورة مختلفة للهاتف المحمول وسطح المكتب، وهو ما يُسمى أحيانًا [التوجيه الفني (Art Direction)](https://developer.mozilla.org/en-US/docs/Learn/HTML/Multimedia_and_embedding/Responsive_images#art_direction)، فيمكنك تقديم قيم مختلفة للـ props `src` و`width` و`height` و`quality` إلى `getImageProps()`.
 
 ```jsx filename="app/page.js"
 import { getImageProps } from 'next/image'
@@ -1420,27 +1420,27 @@ export default function Home() {
 | ---------- | --------- |
 | `v16.1.7`  | أُضيف إعداد `maximumDiskCacheSize`. |
 | `v16.1.2`  | أُضيف إعداد `maximumResponseBody`. |
-| `v16.0.0`  | تغيّر الإعداد الافتراضي لـ`qualities` إلى `[75]`، وأُضيفت الخاصية `preload`، وأُهملت الخاصية `priority`، وأُضيف إعداد `dangerouslyAllowLocalIP`، وأُضيف إعداد `maximumRedirects`. |
+| `v16.0.0`  | تغيّر الإعداد الافتراضي لـ`qualities` إلى `[75]`، وأُضيف الـ prop `preload`، وأُهمل الـ prop `priority`، وأُضيف إعداد `dangerouslyAllowLocalIP`، وأُضيف إعداد `maximumRedirects`. |
 | `v15.3.0`  | أضافت `remotePatterns` دعم مصفوفة من كائنات `URL`. |
 | `v15.0.0`  | تغيّرت القيمة الافتراضية لإعداد `contentDispositionType` إلى `attachment`. |
 | `v14.2.23` | أُضيف إعداد `qualities`. |
-| `v14.2.15` | أُضيفت الخاصية `decoding` وأُضيف إعداد `localPatterns`. |
-| `v14.2.14` | أُضيفت الخاصية `remotePatterns.search`. |
-| `v14.2.0`  | أُضيفت الخاصية `overrideSrc`. |
+| `v14.2.15` | أُضيف الـ prop `decoding` وأُضيف إعداد `localPatterns`. |
+| `v14.2.14` | أُضيف الـ prop `remotePatterns.search`. |
+| `v14.2.0`  | أُضيف الـ prop `overrideSrc`. |
 | `v14.1.0`  | أصبح `getImageProps()` مستقرًا. |
-| `v14.0.0`  | أُهملت الخاصية `onLoadingComplete` وإعداد `domains`. |
-| `v13.4.14` | دعم الخاصية `placeholder` للقيمة `data:/image...` |
+| `v14.0.0`  | أُهمل الـ prop `onLoadingComplete` وإعداد `domains`. |
+| `v13.4.14` | دعم الـ prop `placeholder` للقيمة `data:/image...` |
 | `v13.2.0`  | أُضيف إعداد `contentDispositionType`. |
-| `v13.0.6`  | أُضيفت الخاصية `ref`. |
-| `v13.0.0`  | أُعيدت تسمية الاستيراد `next/image` إلى `next/legacy/image`، وأُعيدت تسمية الاستيراد `next/future/image` إلى `next/image`. تتوفر [أداة تعديل الشيفرة (codemod)](/docs/app/guides/upgrading/codemods#next-image-to-legacy-image) لإعادة تسمية الاستيرادات بأمان وتلقائيًا. أُزيل الغلاف `<span>`. أُزيلت الخصائص `layout` و`objectFit` و`objectPosition` و`lazyBoundary` و`lazyRoot`. أصبحت `alt` مطلوبة. تستقبل `onLoadingComplete` مرجعًا إلى عنصر `img`. أُزيل إعداد المحمّل المدمج. |
+| `v13.0.6`  | أُضيف الـ prop `ref`. |
+| `v13.0.0`  | أُعيدت تسمية الاستيراد `next/image` إلى `next/legacy/image`، وأُعيدت تسمية الاستيراد `next/future/image` إلى `next/image`. يتوفر [codemod](/docs/app/guides/upgrading/codemods#next-image-to-legacy-image) لإعادة تسمية الاستيرادات بأمان وتلقائيًا. أُزيل الـ wrapper `<span>`. أُزيلت الـ props `layout` و`objectFit` و`objectPosition` و`lazyBoundary` و`lazyRoot`. أصبحت `alt` مطلوبة. تستقبل `onLoadingComplete` مرجعًا إلى عنصر `img`. أُزيل إعداد الـ loader المدمج. |
 | `v12.3.0`  | أصبح إعدادا `remotePatterns` و`unoptimized` مستقرين. |
 | `v12.2.0`  | أُضيف إعدادا `remotePatterns` و`unoptimized` التجريبيان. أُزيلت القيمة `layout="raw"`. |
-| `v12.1.1`  | أُضيفت الخاصية `style`. أُضيف دعم تجريبي للقيمة `layout="raw"`. |
+| `v12.1.1`  | أُضيف الـ prop `style`. أُضيف دعم تجريبي للقيمة `layout="raw"`. |
 | `v12.1.0`  | أُضيف إعدادا `dangerouslyAllowSVG` و`contentSecurityPolicy`. |
-| `v12.0.9`  | أُضيفت الخاصية `lazyRoot`. |
-| `v12.0.0`  | أُضيف إعداد `formats`.<br/>أُضيف دعم AVIF.<br/>تغيّر الغلاف `<div>` إلى `<span>`. |
-| `v11.1.0`  | أُضيفت الخاصيتان `onLoadingComplete` و`lazyBoundary`. |
-| `v11.0.0`  | دعم الخاصية `src` للاستيراد الثابت.<br/>أُضيفت الخاصية `placeholder`.<br/>أُضيفت الخاصية `blurDataURL`. |
-| `v10.0.5`  | أُضيفت الخاصية `loader`. |
-| `v10.0.1`  | أُضيفت الخاصية `layout`. |
+| `v12.0.9`  | أُضيف الـ prop `lazyRoot`. |
+| `v12.0.0`  | أُضيف إعداد `formats`.<br/>أُضيف دعم AVIF.<br/>تغيّر الـ wrapper `<div>` إلى `<span>`. |
+| `v11.1.0`  | أُضيفت الـ props `onLoadingComplete` و`lazyBoundary`. |
+| `v11.0.0`  | دعم الـ prop `src` للاستيراد الثابت.<br/>أُضيف الـ prop `placeholder`.<br/>أُضيف الـ prop `blurDataURL`. |
+| `v10.0.5`  | أُضيف الـ prop `loader`. |
+| `v10.0.1`  | أُضيف الـ prop `layout`. |
 | `v10.0.0`  | أُضيف `next/image`. |

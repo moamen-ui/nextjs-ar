@@ -3,11 +3,11 @@ title: getServerSideProps
 description: اجلب البيانات عند كل طلب باستخدام `getServerSideProps`.
 ---
 
-`getServerSideProps` دالة في Next.js يمكن استخدامها لجلب البيانات وتصيير محتوى الصفحة وقت الطلب.
+`getServerSideProps` دالة (function) في Next.js يمكن استخدامها لجلب البيانات وعمل render لمحتوى الصفحة وقت الطلب (request time).
 
 ## مثال
 
-يمكنك استخدام `getServerSideProps` بتصديره من مكوّن صفحة (Page Component). يوضح المثال التالي كيف تجلب بيانات من واجهة API تابعة لجهة خارجية داخل `getServerSideProps`، وتمررها إلى الصفحة على شكل خصائص (props):
+يمكنك استخدام `getServerSideProps` بتصديره من الـ Page Component. يوضح المثال التالي كيف تجلب بيانات من API تابع لجهة خارجية داخل `getServerSideProps`، وتمررها إلى الصفحة على شكل props:
 
 ```tsx filename="pages/index.tsx" switcher
 import type { InferGetServerSidePropsType, GetServerSideProps } from 'next'
@@ -56,34 +56,34 @@ export default function Page({ repo }) {
 
 ## متى يجب أن أستخدم `getServerSideProps`؟
 
-يجب أن تستخدم `getServerSideProps` إذا كنت تحتاج إلى تصيير صفحة تعتمد على بيانات مخصَّصة للمستخدم، أو على معلومات لا يمكن معرفتها إلا وقت الطلب، مثل ترويسات `authorization` أو الموقع الجغرافي.
+يجب أن تستخدم `getServerSideProps` إذا كنت تحتاج إلى عمل render لصفحة تعتمد على بيانات مخصَّصة للمستخدم، أو على معلومات لا يمكن معرفتها إلا وقت الطلب (request time)، مثل الـ `authorization` headers أو الموقع الجغرافي.
 
-إذا لم تكن بحاجة إلى جلب البيانات وقت الطلب، أو كنت تفضّل تخزين البيانات وHTML المعروض مسبقًا في ذاكرة التخزين المؤقت، فنوصي باستخدام [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props).
+إذا لم تكن بحاجة إلى جلب البيانات وقت الطلب، أو كنت تفضّل حفظ البيانات وHTML الذي ينتجه الـ prerendering في الـ cache، فنوصي باستخدام [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props).
 
 ## السلوك
 
-- يعمل `getServerSideProps` على الخادم.
+- يعمل `getServerSideProps` على الخادم (server).
 - لا يمكن تصدير `getServerSideProps` إلا من **صفحة**.
 - يُرجع `getServerSideProps` بيانات JSON.
-- عندما يزور المستخدم صفحة، يُستخدم `getServerSideProps` لجلب البيانات وقت الطلب، وتُستخدم هذه البيانات لتصيير HTML الأولي للصفحة.
-- يمكن الاطلاع على `props` الممرَّرة إلى مكوّن الصفحة في جهة العميل ضمن HTML الأولي. وذلك لكي يتم [ترطيب (hydrate)](https://react.dev/reference/react-dom/hydrate) الصفحة بشكل صحيح. تأكد من ألا تمرر في `props` أي معلومات حساسة لا ينبغي أن تكون متاحة في جهة العميل.
-- عندما يزور المستخدم الصفحة عبر [`next/link`](/docs/pages/api-reference/components/link) أو [`next/router`](/docs/pages/api-reference/functions/use-router)، يرسل Next.js طلب API إلى الخادم، فيشغّل `getServerSideProps`.
-- لا تحتاج إلى استدعاء [مسار API (API Route)](/docs/pages/building-your-application/routing/api-routes) في Next.js لجلب البيانات عند استخدام `getServerSideProps`، لأن الدالة تعمل على الخادم. وبدلًا من ذلك، يمكنك استدعاء نظام إدارة محتوى أو قاعدة بيانات أو واجهات API أخرى تابعة لجهات خارجية مباشرةً من داخل `getServerSideProps`.
+- عندما يزور المستخدم صفحة، يُستخدم `getServerSideProps` لجلب البيانات وقت الطلب (request time)، وتُستخدم هذه البيانات لعمل render لـ HTML الأولي للصفحة.
+- يمكن الاطلاع على `props` الممرَّرة إلى الـ component الخاص بالصفحة في جهة العميل (client) ضمن HTML الأولي. وذلك لكي يجري الـ [hydration](https://react.dev/reference/react-dom/hydrate) للصفحة بشكل صحيح. تأكد من ألا تمرر في `props` أي معلومات حساسة لا ينبغي أن تكون متاحة في جهة العميل.
+- عندما يزور المستخدم الصفحة عبر [`next/link`](/docs/pages/api-reference/components/link) أو [`next/router`](/docs/pages/api-reference/functions/use-router)، يرسل Next.js طلب (request) API إلى الخادم، فيشغّل `getServerSideProps`.
+- لا تحتاج إلى استدعاء [API Route](/docs/pages/building-your-application/routing/api-routes) في Next.js لجلب البيانات عند استخدام `getServerSideProps`، لأن الدالة (function) تعمل على الخادم. وبدلًا من ذلك، يمكنك استدعاء نظام إدارة محتوى أو قاعدة بيانات أو APIs أخرى تابعة لجهات خارجية مباشرةً من داخل `getServerSideProps`.
 
 > **معلومة مفيدة**:
 >
-> - راجع [مرجع API للدالة `getServerSideProps`](/docs/pages/api-reference/functions/get-server-side-props) لمعرفة المعاملات والخصائص التي يمكن استخدامها مع `getServerSideProps`.
-> - يمكنك استخدام [أداة next-code-elimination](https://next-code-elimination.vercel.app/) للتحقق مما يزيله Next.js من حزمة جهة العميل.
+> - راجع [مرجع الـ API للدالة `getServerSideProps`](/docs/pages/api-reference/functions/get-server-side-props) لمعرفة المعاملات (parameter) والـ props التي يمكن استخدامها مع `getServerSideProps`.
+> - يمكنك استخدام [أداة next-code-elimination](https://next-code-elimination.vercel.app/) للتحقق مما يزيله Next.js من الـ bundle الخاص بجهة العميل.
 
 ## معالجة الأخطاء
 
-إذا رُمي خطأ داخل `getServerSideProps`، فسيعرض Next.js الملف `pages/500.js`. اطّلع على وثائق [صفحة 500](/docs/pages/building-your-application/routing/custom-error#500-page) لتعرف كيف تنشئها. أثناء التطوير لا يُستخدم هذا الملف، وتُعرض بدلًا منه طبقة أخطاء التطوير (development error overlay).
+إذا رُمي خطأ داخل `getServerSideProps`، فسيعرض Next.js الملف `pages/500.js`. اطّلع على وثائق [صفحة 500](/docs/pages/building-your-application/routing/custom-error#500-page) لتعرف كيف تنشئها. أثناء التطوير لا يُستخدم هذا الملف، ويُعرض بدلًا منه الـ development error overlay.
 
 ## الحالات الخاصة
 
-### التخزين المؤقت مع التصيير من جهة الخادم (SSR)
+### الـ caching مع الـ server-side rendering (SSR)
 
-يمكنك استخدام ترويسات التخزين المؤقت (`Cache-Control`) داخل `getServerSideProps` لتخزين الاستجابات الديناميكية مؤقتًا. على سبيل المثال، باستخدام [`stale-while-revalidate`](https://web.dev/stale-while-revalidate/).
+يمكنك استخدام الـ caching headers (`Cache-Control`) داخل `getServerSideProps` لعمل cache للاستجابات الديناميكية. على سبيل المثال، باستخدام [`stale-while-revalidate`](https://web.dev/stale-while-revalidate/).
 
 ```jsx
 // This value is considered fresh for ten seconds (s-maxage=10).

@@ -1,10 +1,10 @@
 ---
 title: كيف تعدّ Cypress مع Next.js
 nav_title: Cypress
-description: تعرّف على كيفية إعداد Cypress مع Next.js للاختبار الشامل (E2E) واختبار المكوّنات.
+description: تعرّف على كيفية إعداد Cypress مع Next.js للاختبار الشامل (E2E) واختبار الـ components.
 ---
 
-[Cypress](https://www.cypress.io/) هو مشغّل اختبارات يُستخدم في **الاختبار الشامل (End-to-End أو E2E)** و**اختبار المكوّنات (Component Testing)**. ستعرض لك هذه الصفحة كيفية إعداد Cypress مع Next.js وكتابة أول اختباراتك.
+[Cypress](https://www.cypress.io/) هو مشغّل اختبارات يُستخدم في **الاختبار الشامل (End-to-End أو E2E)** و**اختبار الـ components (Component Testing)**. ستعرض لك هذه الصفحة كيفية إعداد Cypress مع Next.js وكتابة أول اختباراتك.
 
 > **تحذير:**
 >
@@ -36,7 +36,7 @@ bun create next-app --example with-cypress with-cypress-app
 
 ## الإعداد اليدوي
 
-لإعداد Cypress يدويًا، ثبّت `cypress` بوصفه تبعية تطوير (dev dependency):
+لإعداد Cypress يدويًا، ثبّت `cypress` بوصفه dev dependency:
 
 ```bash package="pnpm"
 pnpm add -D cypress
@@ -86,7 +86,7 @@ yarn cypress:open
 bun run cypress:open
 ```
 
-يمكنك اختيار إعداد **الاختبار الشامل** و/أو **اختبار المكوّنات**. وسيؤدي اختيار أي منهما إلى إنشاء ملف `cypress.config.js` ومجلد `cypress` في مشروعك تلقائيًا.
+يمكنك اختيار إعداد **الاختبار الشامل** و/أو **اختبار الـ components**. وسيؤدي اختيار أي منهما إلى إنشاء ملف `cypress.config.js` ومجلد `cypress` في مشروعك تلقائيًا.
 
 ## إنشاء أول اختبار شامل بـ Cypress
 
@@ -196,28 +196,28 @@ describe('Navigation', () => {
 
 <AppOnly>
 
-### اختبار المسارات التي تحافظ عليها Cache Components
+### اختبار الـ routes التي تحافظ عليها Cache Components
 
-مع Cache Components، تبقى الصفحات السابقة مخفية في DOM بعد التنقل من جهة العميل. وما زالت الاستعلامات مثل `cy.get()` قادرة على مطابقة تلك العناصر. استخدم [`.filter(':visible')`](https://docs.cypress.io/api/commands/filter#Filter-to-visible-elements-with-the-visible-selector) لتضييق المطابقات قبل التفاعل معها أو التحقق من عددها. راجع [اختبار الواجهة المحفوظة](/docs/app/guides/preserving-ui-state#testing) لمزيد من التفاصيل.
+مع Cache Components، تبقى الصفحات السابقة مخفية في الـ DOM بعد الـ client-side navigation. وما زالت الاستعلامات مثل `cy.get()` قادرة على مطابقة تلك العناصر (element). استخدم [`.filter(':visible')`](https://docs.cypress.io/api/commands/filter#Filter-to-visible-elements-with-the-visible-selector) لتضييق المطابقات قبل التفاعل معها أو التحقق من عددها. راجع [اختبار الواجهة المحفوظة](/docs/app/guides/preserving-ui-state#testing) لمزيد من التفاصيل.
 
 </AppOnly>
 
 ### تشغيل الاختبارات الشاملة
 
-سيحاكي Cypress مستخدمًا يتنقل في تطبيقك، وهذا يتطلب أن يكون خادم Next.js قيد التشغيل. نوصي بتشغيل اختباراتك على شيفرة الإنتاج لتقترب أكثر من سلوك تطبيقك الفعلي.
+سيحاكي Cypress مستخدمًا يتنقل في تطبيقك، وهذا يتطلب أن يكون خادم (server) Next.js قيد التشغيل. نوصي بتشغيل اختباراتك على شيفرة الإنتاج لتقترب أكثر من سلوك تطبيقك الفعلي.
 
 شغّل `npm run build && npm run start` لبناء تطبيق Next.js، ثم شغّل `npm run cypress:open` في نافذة طرفية أخرى لبدء Cypress وتشغيل مجموعة الاختبارات الشاملة.
 
 > **معلومة مفيدة**:
 >
 > - يمكنك استخدام `cy.visit("/")` بدلًا من `cy.visit("http://localhost:3000/")` بإضافة `baseUrl: 'http://localhost:3000'` إلى ملف الإعداد `cypress.config.js`.
-> - وبدلًا من ذلك، يمكنك تثبيت الحزمة [`start-server-and-test`](https://www.npmjs.com/package/start-server-and-test) لتشغيل خادم الإنتاج الخاص بـ Next.js بالتزامن مع Cypress. وبعد التثبيت، أضف `"test": "start-server-and-test start http://localhost:3000 cypress"` إلى الحقل `scripts` في `package.json`. وتذكّر إعادة بناء تطبيقك بعد كل تغيير جديد.
+> - وبدلًا من ذلك، يمكنك تثبيت الـ package [`start-server-and-test`](https://www.npmjs.com/package/start-server-and-test) لتشغيل خادم الإنتاج الخاص بـ Next.js بالتزامن مع Cypress. وبعد التثبيت، أضف `"test": "start-server-and-test start http://localhost:3000 cypress"` إلى الحقل `scripts` في `package.json`. وتذكّر إعادة بناء تطبيقك بعد كل تغيير جديد.
 
-## إنشاء أول اختبار مكوّن بـ Cypress
+## إنشاء أول اختبار component بـ Cypress
 
-تبني اختبارات المكوّنات مكوّنًا محددًا وتركّبه دون الحاجة إلى تحزيم تطبيقك كله أو تشغيل خادم.
+تقوم اختبارات الـ components ببناء component محدد وعمل mount له دون الحاجة إلى عمل bundle لتطبيقك كله أو تشغيل خادم (server).
 
-اختر **Component Testing** في تطبيق Cypress، ثم اختر **Next.js** بوصفه إطار العمل الأمامي (front-end framework). وسيُنشأ مجلد `cypress/component` في مشروعك، ويُحدَّث ملف `cypress.config.js` لتفعيل اختبار المكوّنات.
+اختر **Component Testing** في تطبيق Cypress، ثم اختر **Next.js** بوصفه إطار العمل الأمامي (front-end framework). وسيُنشأ مجلد `cypress/component` في مشروعك، ويُحدَّث ملف `cypress.config.js` لتفعيل اختبار الـ components.
 
 تأكد من أن ملف `cypress.config` لديك يحتوي على الإعداد التالي:
 
@@ -247,7 +247,7 @@ module.exports = defineConfig({
 })
 ```
 
-بافتراض استخدام المكوّنات نفسها من القسم السابق، أضف اختبارًا للتحقق من أن مكوّنًا ما يصيّر المخرجات المتوقعة:
+بافتراض استخدام الـ components نفسها من القسم السابق، أضف اختبارًا للتحقق من أن component ما يعرض المخرجات المتوقعة:
 
 <AppOnly>
 
@@ -295,16 +295,16 @@ describe('<AboutPage />', () => {
 
 > **معلومة مفيدة**:
 >
-> - لا يدعم Cypress حاليًا اختبار المكوّنات لمكوّنات الخادم `async`. ونوصي باستخدام الاختبار الشامل.
-> - وبما أن اختبارات المكوّنات لا تتطلب خادم Next.js، فقد لا تعمل مباشرةً الميزات التي تعتمد على توفر خادم، مثل `<Image />`.
+> - لا يدعم Cypress حاليًا اختبار الـ components للـ Server Components `async`. ونوصي باستخدام الاختبار الشامل.
+> - وبما أن اختبارات الـ components لا تتطلب خادم Next.js، فقد لا تعمل مباشرةً الميزات التي تعتمد على توفر خادم، مثل `<Image />`.
 
-### تشغيل اختبارات المكوّنات
+### تشغيل اختبارات الـ components
 
-شغّل `npm run cypress:open` في الطرفية لبدء Cypress وتشغيل مجموعة اختبارات المكوّنات.
+شغّل `npm run cypress:open` في الطرفية لبدء Cypress وتشغيل مجموعة اختبارات الـ components.
 
 ## التكامل المستمر (CI)
 
-إلى جانب الاختبار التفاعلي، يمكنك أيضًا تشغيل Cypress دون واجهة (headless) باستخدام الأمر `cypress run`، وهو الأنسب لبيئات CI:
+إلى جانب الاختبار التفاعلي، يمكنك أيضًا تشغيل Cypress بوضع headless باستخدام الأمر `cypress run`، وهو الأنسب لبيئات CI:
 
 ```json filename="package.json"
 {

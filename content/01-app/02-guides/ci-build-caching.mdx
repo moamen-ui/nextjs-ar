@@ -1,20 +1,20 @@
 ---
-title: كيفية إعداد التخزين المؤقت للبناء في التكامل المستمر (CI)
-nav_title: التخزين المؤقت للبناء في CI
-description: تعرّف على كيفية إعداد CI لتخزين بناءات Next.js مؤقتًا
+title: كيفية إعداد الـ caching للبناء في التكامل المستمر (CI)
+nav_title: الـ caching للبناء في CI
+description: تعرّف على كيفية إعداد CI لعمل cache لبناءات Next.js
 ---
 
-لتحسين أداء البناء، يحفظ Next.js ذاكرة تخزين مؤقت في `.next/cache` تُشارَك بين البناءات.
+لتحسين أداء البناء، يحفظ Next.js الـ cache في `.next/cache` ويُشارَك بين البناءات.
 
-وللاستفادة من هذه الذاكرة في بيئات التكامل المستمر (CI)، يجب إعداد سير عمل CI لديك بحيث يحتفظ بالذاكرة المؤقتة بين البناءات بشكل صحيح.
+وللاستفادة من هذا الـ cache في بيئات التكامل المستمر، يجب إعداد سير عمل CI لديك بحيث يحتفظ بالـ cache بين البناءات بشكل صحيح.
 
 > إذا لم يكن CI لديك مُعدًّا للاحتفاظ بـ `.next/cache` بين البناءات، فقد يظهر لك الخطأ [No Cache Detected](/docs/messages/no-cache).
 
-فيما يلي بعض أمثلة إعداد التخزين المؤقت لمزوّدي CI الشائعين:
+فيما يلي بعض أمثلة إعداد الـ cache للـ providers الشائعة الخاصة بـ CI:
 
 ## Vercel
 
-يُعدّ التخزين المؤقت في Next.js تلقائيًا لك. لا يلزمك اتخاذ أي إجراء. وإذا كنت تستخدم Turborepo على Vercel، [فاعرف المزيد هنا](https://vercel.com/docs/monorepos/turborepo).
+يُعدّ الـ caching في Next.js تلقائيًا لك. لا يلزمك اتخاذ أي إجراء. وإذا كنت تستخدم Turborepo على Vercel، [فاعرف المزيد هنا](https://vercel.com/docs/monorepos/turborepo).
 
 ## CircleCI
 
@@ -29,7 +29,7 @@ steps:
         - ./.next/cache
 ```
 
-إذا لم يكن لديك المفتاح `save_cache`، فاتبع [توثيق CircleCI حول إعداد التخزين المؤقت للبناء](https://circleci.com/docs/2.0/caching/).
+إذا لم يكن لديك المفتاح `save_cache`، فاتبع [توثيق CircleCI حول إعداد الـ caching للبناء](https://circleci.com/docs/2.0/caching/).
 
 ## Travis CI
 
@@ -57,7 +57,7 @@ cache:
 
 ## Netlify CI
 
-استخدم [إضافات Netlify (Netlify Plugins)](https://www.netlify.com/products/build/plugins/) مع [`@netlify/plugin-nextjs`](https://www.npmjs.com/package/@netlify/plugin-nextjs).
+استخدم [Netlify Plugins](https://www.netlify.com/products/build/plugins/) مع [`@netlify/plugin-nextjs`](https://www.npmjs.com/package/@netlify/plugin-nextjs).
 
 ## AWS CodeBuild
 
@@ -110,7 +110,7 @@ definitions:
 
 ## Heroku
 
-باستخدام [التخزين المؤقت المخصص](https://devcenter.heroku.com/articles/nodejs-support#custom-caching) من Heroku، أضف مصفوفة `cacheDirectories` في ملف package.json في المستوى الأعلى:
+باستخدام [الـ cache المخصص](https://devcenter.heroku.com/articles/nodejs-support#custom-caching) من Heroku، أضف مصفوفة `cacheDirectories` في ملف package.json في المستوى الأعلى:
 
 ```json filename="package.json"
 {
@@ -132,7 +132,7 @@ definitions:
 
 ## Jenkins (Pipeline)
 
-باستخدام الإضافة [Job Cacher](https://www.jenkins.io/doc/pipeline/steps/jobcacher/) من Jenkins، أضف خطوة البناء التالية إلى `Jenkinsfile` في الموضع الذي تشغّل فيه عادةً `next build` أو `npm install`:
+باستخدام الـ plugin [Job Cacher](https://www.jenkins.io/doc/pipeline/steps/jobcacher/) من Jenkins، أضف خطوة البناء التالية إلى `Jenkinsfile` في الموضع الذي تشغّل فيه عادةً `next build` أو `npm install`:
 
 ```yaml
 stage("Restore npm packages") {

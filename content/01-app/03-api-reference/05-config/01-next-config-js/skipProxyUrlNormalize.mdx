@@ -1,13 +1,13 @@
 ---
 title: skipProxyUrlNormalize
-description: دع Proxy يرى الطلب الأصلي بدلًا من النسخة المطبَّعة (normalized) التي ينتجها Next.js. كان يُسمى سابقًا skipMiddlewareUrlNormalize.
+description: دع Proxy يرى الطلب (request) الأصلي بدلًا من النسخة المطبَّعة (normalized) التي ينتجها Next.js. كان يُسمى سابقًا skipMiddlewareUrlNormalize.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يتيح تفعيل `skipProxyUrlNormalize` لـ [Proxy](/docs/app/api-reference/file-conventions/proxy) أن يرى الطلب الأصلي بدلًا من النسخة المطبَّعة (normalized) التي ينتجها Next.js. ويشمل ذلك عناوين URL الداخلية ومعاملات الاستعلام والترويسات المستخدمة أثناء التنقل من جهة العميل.
+يتيح تفعيل `skipProxyUrlNormalize` لـ [Proxy](/docs/app/api-reference/file-conventions/proxy) أن يرى الطلب الأصلي بدلًا من النسخة المطبَّعة التي ينتجها Next.js. ويشمل ذلك عناوين URL الداخلية ومعاملات (parameter) الاستعلام والـ headers المستخدمة أثناء الـ client-side navigation.
 
-**لا تحتاج معظم المشاريع إلى هذا الخيار.** فهو من [رايات Proxy المتقدمة](/docs/app/api-reference/file-conventions/proxy#advanced-proxy-flags)، المخصصة لحالات توجيه معينة ولتصحيح الأخطاء.
+**لا تحتاج معظم المشاريع إلى هذا الخيار.** فهو من [خيارات Proxy المتقدمة](/docs/app/api-reference/file-conventions/proxy#advanced-proxy-flags)، المخصصة لحالات معينة من الـ routing ولتصحيح الأخطاء.
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -30,37 +30,37 @@ module.exports = nextConfig
 
 ## المرجع
 
-أثناء التنقل من جهة العميل يستخدم Next.js طلبًا داخليًا بدلًا من طلب عنوان الوجهة كتحميل كامل للمستند. وافتراضيًا يطبّع Next.js هذا الطلب قبل وصوله إلى Proxy، فيرى Proxy عنوان الوجهة نفسه في التنقل من جهة العميل وفي تحميل الصفحة الكامل.
+أثناء الـ client-side navigation يستخدم Next.js طلبًا (request) داخليًا بدلًا من طلب عنوان الوجهة كتحميل كامل للمستند. وافتراضيًا يطبّع Next.js هذا الطلب قبل وصوله إلى Proxy، فيرى Proxy عنوان الوجهة نفسه في الـ client-side navigation وفي تحميل الصفحة الكامل.
 
-ويطبّع Next.js أيضًا ما يُرجعه Proxy، فيُعدَّل أي عنوان URL تعيد كتابته أو توجّه إليه ليتطابق مع ذلك.
+ويطبّع Next.js أيضًا ما يُرجعه Proxy، فيُعدَّل أي عنوان URL تعمل له rewrite أو redirect ليتطابق مع ذلك.
 
-مع `skipProxyUrlNormalize: true` لا يجري أي من التطبيعين. يتلقى Proxy الطلب كما أُرسل، وتُرسَل الوجهات التي يعيد كتابتها أو يعيد التوجيه إليها كما كُتبت:
+مع `skipProxyUrlNormalize: true` لا يجري أي من التطبيعين. يتلقى Proxy الطلب كما أُرسل، وتُرسَل الوجهات التي يعمل لها rewrite أو redirect كما كُتبت:
 
 | الافتراضي                                                                                                                                                                              | مع `skipProxyUrlNormalize: true`        |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| يعيد `request.nextUrl` عنوان البيانات الداخلي إلى المسار (route) المقابل ويستخرج اللغة المحلية (locale)                                                                                      | يحمل اسم المسار المطلوب كما أُرسل      |
+| يعيد `request.nextUrl` عنوان البيانات الداخلي إلى الـ route المقابل ويستخرج اللغة المحلية (locale)                                                                                      | يحمل اسم المسار المطلوب كما أُرسل      |
 | `request.url` هو العنوان المطبَّع                                                                                                                                                  | هو عنوان الطلب الأصلي               |
 | يُزال معامل الاستعلام الداخلي `_rsc`                                                                                                                                                  | يُحفظ                                 |
-| تُزال ترويسات التنقل الداخلية في Next.js (`rsc` و`next-router-state-tree` و`next-router-prefetch` و`next-router-segment-prefetch` و`next-hmr-refresh`) من `request.headers` | تُحفظ                                 |
-| يُعاد تسلسل وجهات `NextResponse.rewrite()` مع معرّف البناء (build ID)                                                                                                            | تُرسَل كما كُتبت                           |
+| تُزال الـ headers الداخلية للتنقل في Next.js (`rsc` و`next-router-state-tree` و`next-router-prefetch` و`next-router-segment-prefetch` و`next-hmr-refresh`) من `request.headers` | تُحفظ                                 |
+| يُعاد عمل serialization لوجهات `NextResponse.rewrite()` مع معرّف البناء (build ID)                                                                                                            | تُرسَل كما كُتبت                           |
 | تُعاد كتابة `Location` في `NextResponse.redirect()` إلى عنوان نسبي                                                                                                                  | يُرسَل كما كُتب، مع حفظ الشرطة المائلة اللاحقة |
 | مع [`trailingSlash: true`](/docs/app/api-reference/config/next-config-js/trailingSlash) تُضاف شرطة مائلة لاحقة قبل تشغيل Proxy                                            | يمرَّر اسم المسار دون تغيير         |
 
-### الاسم البديل المهمل
+### الاسم المستعار المهمل
 
-الاسم السابق لهذا الخيار هو `skipMiddlewareUrlNormalize`، من الوقت الذي كان فيه Proxy يُسمى البرمجية الوسيطة (Middleware). وما زال يعمل ويسجّل تحذيرًا بالإهمال. أما ضبط الاسمين معًا فيرمي خطأً:
+الاسم السابق لهذا الخيار هو `skipMiddlewareUrlNormalize`، من الوقت الذي كان فيه Proxy يُسمى Middleware. وما زال يعمل ويسجّل تحذيرًا بالإهمال. أما ضبط الاسمين معًا فيرمي خطأً:
 
 ```bash filename="Terminal"
 Config options `skipProxyUrlNormalize` and `skipMiddlewareUrlNormalize` cannot be set at the same time. Please use `skipProxyUrlNormalize` instead.
 ```
 
-تعيد [أداة تعديل الشيفرة (codemod) للإصدار 16](/docs/app/guides/upgrading/codemods#160) تسميته لك.
+يعيد [الـ codemod للإصدار 16](/docs/app/guides/upgrading/codemods#160) تسميته لك.
 
 ## معلومة مفيدة
 
-- تجنّب استخدام ترويسات التنقل الداخلية لإرجاع محتوى مختلف للتنقل من جهة العميل ولتحميل الصفحة الكامل.
-- لا تحتاج إلى هذا الخيار لتقييد المسارات التي يعمل عليها Proxy. فإعداد [`matcher`](/docs/app/api-reference/file-conventions/proxy#matcher) يطابق عنوان الوجهة في الحالتين.
-- الذي يتغير هو الطلب والاستجابة اللذان يراهما Proxy فقط. أما التوجيه عبر نظام الملفات و`redirects` و`rewrites` من `next.config.js` فتعمل كما هي.
+- تجنّب استخدام الـ headers الداخلية للتنقل لإرجاع محتوى مختلف للـ client-side navigation ولتحميل الصفحة الكامل.
+- لا تحتاج إلى هذا الخيار لتقييد الـ routes التي يعمل عليها Proxy. فإعداد [`matcher`](/docs/app/api-reference/file-conventions/proxy#matcher) يطابق عنوان الوجهة في الحالتين.
+- الذي يتغير هو الطلب (request) والاستجابة (response) اللذان يراهما Proxy فقط. أما الـ routing عبر نظام الملفات و`redirects` و`rewrites` من `next.config.js` فتعمل كما هي.
 
 ## أمثلة
 
@@ -68,7 +68,7 @@ Config options `skipProxyUrlNormalize` and `skipMiddlewareUrlNormalize` cannot b
 
 <AppOnly>
 
-أثناء التنقل من جهة العميل يضيف Next.js معامل الاستعلام `_rsc` وترويسات التنقل الداخلية إلى الطلب. ومع تفعيل الخيار يستطيع Proxy قراءتها جميعًا.
+أثناء الـ client-side navigation يضيف Next.js معامل (parameter) الاستعلام `_rsc` والـ headers الداخلية للتنقل إلى الطلب (request). ومع تفعيل الخيار يستطيع Proxy قراءتها جميعًا.
 
 ```ts filename="proxy.ts" switcher
 import type { NextRequest } from 'next/server'
@@ -100,7 +100,7 @@ export default function proxy(request) {
 
 <PagesOnly>
 
-أثناء التنقل من جهة العميل يطلب Next.js عنوان `/_next/data` بدلًا من عنوان الوجهة. ومع تفعيل الخيار يرى Proxy ذلك العنوان كما أُرسل.
+أثناء الـ client-side navigation يطلب Next.js عنوان `/_next/data` بدلًا من عنوان الوجهة. ومع تفعيل الخيار يرى Proxy ذلك العنوان كما أُرسل.
 
 ```ts filename="proxy.ts" switcher
 import type { NextRequest } from 'next/server'

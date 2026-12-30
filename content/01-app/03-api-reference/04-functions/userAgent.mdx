@@ -1,11 +1,11 @@
 ---
 title: userAgent
-description: تضيف الدالة المساعدة userAgent خصائص ودوال إلى Web Request API للتعامل مع كائن وكيل المستخدم (user agent) في الطلب.
+description: تضيف الدالة المساعدة userAgent خصائص ودوال إلى Web Request API للتعامل مع كائن وكيل المستخدم في الطلب.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-تُوسّع الدالة المساعدة `userAgent` الواجهة [Web Request API](https://developer.mozilla.org/docs/Web/API/Request) بخصائص ودوال إضافية للتعامل مع كائن وكيل المستخدم (user agent) في الطلب.
+تُوسّع الدالة المساعدة `userAgent` الواجهة [Web Request API](https://developer.mozilla.org/docs/Web/API/Request) بخصائص (property) ودوال إضافية للتعامل مع كائن (object) وكيل المستخدم (user agent) في الطلب (request).
 
 ```ts filename="proxy.ts" switcher
 import { NextRequest, NextResponse, userAgent } from 'next/server'
@@ -41,39 +41,39 @@ export function proxy(request) {
 
 ## `isBot`
 
-قيمة منطقية تشير إلى ما إذا كان الطلب قادمًا من روبوت معروف.
+قيمة منطقية (boolean) تشير إلى ما إذا كان الطلب (request) قادمًا من روبوت معروف.
 
 ## `browser`
 
-كائن يحتوي على معلومات عن المتصفح المستخدم في الطلب.
+كائن (object) يحتوي على معلومات عن المتصفح المستخدم في الطلب (request).
 
-- `name`: سلسلة نصية تمثل اسم المتصفح، أو `undefined` إذا تعذّر تحديده.
+- `name`: سلسلة نصية (string) تمثل اسم المتصفح، أو `undefined` إذا تعذّر تحديده.
 - `version`: سلسلة نصية تمثل إصدار المتصفح، أو `undefined`.
 
 ## `device`
 
-كائن يحتوي على معلومات عن الجهاز المستخدم في الطلب.
+كائن (object) يحتوي على معلومات عن الجهاز المستخدم في الطلب (request).
 
-- `model`: سلسلة نصية تمثل طراز الجهاز، أو `undefined`.
+- `model`: سلسلة نصية (string) تمثل طراز الجهاز، أو `undefined`.
 - `type`: سلسلة نصية تمثل نوع الجهاز، مثل `console` أو `mobile` أو `tablet` أو `smarttv` أو `wearable` أو `embedded`، أو `undefined`.
 - `vendor`: سلسلة نصية تمثل الشركة المصنّعة للجهاز، أو `undefined`.
 
 ## `engine`
 
-كائن يحتوي على معلومات عن محرك المتصفح.
+كائن (object) يحتوي على معلومات عن محرك المتصفح.
 
-- `name`: سلسلة نصية تمثل اسم المحرك. وتشمل القيم الممكنة: `Amaya` أو `Blink` أو `EdgeHTML` أو `Flow` أو `Gecko` أو `Goanna` أو `iCab` أو `KHTML` أو `Links` أو `Lynx` أو `NetFront` أو `NetSurf` أو `Presto` أو `Tasman` أو `Trident` أو `w3m` أو `WebKit` أو `undefined`.
+- `name`: سلسلة نصية (string) تمثل اسم المحرك. وتشمل القيم الممكنة: `Amaya` أو `Blink` أو `EdgeHTML` أو `Flow` أو `Gecko` أو `Goanna` أو `iCab` أو `KHTML` أو `Links` أو `Lynx` أو `NetFront` أو `NetSurf` أو `Presto` أو `Tasman` أو `Trident` أو `w3m` أو `WebKit` أو `undefined`.
 - `version`: سلسلة نصية تمثل إصدار المحرك، أو `undefined`.
 
 ## `os`
 
-كائن يحتوي على معلومات عن نظام التشغيل.
+كائن (object) يحتوي على معلومات عن نظام التشغيل.
 
-- `name`: سلسلة نصية تمثل اسم نظام التشغيل، أو `undefined`.
+- `name`: سلسلة نصية (string) تمثل اسم نظام التشغيل، أو `undefined`.
 - `version`: سلسلة نصية تمثل إصدار نظام التشغيل، أو `undefined`.
 
 ## `cpu`
 
-كائن يحتوي على معلومات عن معمارية المعالج.
+كائن (object) يحتوي على معلومات عن معمارية المعالج.
 
-- `architecture`: سلسلة نصية تمثل معمارية المعالج. وتشمل القيم الممكنة: `68k` أو `amd64` أو `arm` أو `arm64` أو `armhf` أو `avr` أو `ia32` أو `ia64` أو `irix` أو `irix64` أو `mips` أو `mips64` أو `pa-risc` أو `ppc` أو `sparc` أو `sparc64` أو `undefined`
+- `architecture`: سلسلة نصية (string) تمثل معمارية المعالج. وتشمل القيم الممكنة: `68k` أو `amd64` أو `arm` أو `arm64` أو `armhf` أو `avr` أو `ia32` أو `ia64` أو `irix` أو `irix64` أو `mips` أو `mips64` أو `pa-risc` أو `ppc` أو `sparc` أو `sparc64` أو `undefined`

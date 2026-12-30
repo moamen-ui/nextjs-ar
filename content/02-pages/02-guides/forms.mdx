@@ -1,14 +1,14 @@
 ---
-title: كيف تنشئ النماذج باستخدام مسارات API
+title: كيف تنشئ النماذج باستخدام الـ API Routes
 nav_title: النماذج
 description: تعرّف على كيفية معالجة إرسال النماذج وتعديل البيانات باستخدام Next.js.
 ---
 
-تتيح لك النماذج إنشاء البيانات وتحديثها في تطبيقات الويب. يوفّر Next.js طريقة قوية للتعامل مع تعديل البيانات باستخدام **مسارات API (API Routes)**. سيرشدك هذا الدليل إلى كيفية معالجة إرسال النموذج على الخادم.
+تتيح لك النماذج إنشاء البيانات وتحديثها في تطبيقات الويب. يوفّر Next.js طريقة قوية للتعامل مع تعديل البيانات (mutation) باستخدام **الـ API Routes**. سيرشدك هذا الدليل إلى كيفية معالجة إرسال النموذج على الخادم (server).
 
 ## نماذج الخادم
 
-لمعالجة إرسال النماذج على الخادم، أنشئ نقطة نهاية API تعدّل البيانات بأمان.
+لمعالجة إرسال النماذج على الخادم (server)، أنشئ API endpoint يعدّل (mutate) البيانات بأمان.
 
 ```ts filename="pages/api/submit.ts" switcher
 import type { NextApiRequest, NextApiResponse } from 'next'
@@ -33,7 +33,7 @@ export default function handler(req, res) {
 }
 ```
 
-ثم استدعِ مسار API من العميل باستخدام معالج حدث:
+ثم استدعِ الـ API Route من العميل (client) باستخدام معالج الحدث (event handler):
 
 ```tsx filename="pages/index.tsx" switcher
 import { SubmitEvent } from 'react'
@@ -89,14 +89,14 @@ export default function Page() {
 
 > **معلومة مفيدة**:
 >
-> - لا تحدد مسارات API [ترويسات CORS](https://developer.mozilla.org/docs/Web/HTTP/CORS)، أي أنها تقبل الطلبات من الأصل نفسه (same-origin) فقط افتراضيًا.
-> - بما أن مسارات API تعمل على الخادم، فيمكننا استخدام القيم الحساسة (مثل مفاتيح API) عبر [متغيرات البيئة](/docs/pages/guides/environment-variables) دون كشفها للعميل. وهذا أمر بالغ الأهمية لأمان تطبيقك.
+> - لا تحدد الـ API Routes [الـ CORS headers](https://developer.mozilla.org/docs/Web/HTTP/CORS)، أي أنها تقبل الطلبات من الأصل نفسه (same-origin) فقط افتراضيًا.
+> - بما أن الـ API Routes تعمل على الخادم، فيمكننا استخدام القيم الحساسة (مثل مفاتيح API) عبر [متغيرات البيئة (environment variable)](/docs/pages/guides/environment-variables) دون كشفها للعميل. وهذا أمر بالغ الأهمية لأمان تطبيقك.
 
 ## التحقق من صحة النموذج
 
-نوصي باستخدام التحقق المدمج في HTML، مثل `required` و`type="email"`، للتحقق الأساسي من النموذج على جهة العميل.
+نوصي باستخدام التحقق المدمج في HTML، مثل `required` و`type="email"`، للتحقق الأساسي من النموذج على جهة العميل (client).
 
-وللتحقق الأكثر تقدمًا على جهة الخادم، يمكنك استخدام مكتبة للتحقق عبر المخططات (schema) مثل [Zod](https://zod.dev/) أو [Valibot](https://valibot.dev/) للتحقق من حقول النموذج قبل تعديل البيانات:
+وللتحقق الأكثر تقدمًا على جهة الخادم (server)، يمكنك استخدام مكتبة للتحقق عبر الـ schema مثل [Zod](https://zod.dev/) أو [Valibot](https://valibot.dev/) للتحقق من حقول النموذج قبل تعديل البيانات (mutation):
 
 ```ts filename="pages/api/submit.ts" switcher
 import type { NextApiRequest, NextApiResponse } from 'next'
@@ -130,7 +130,7 @@ export default async function handler(req, res) {
 
 ### معالجة الأخطاء
 
-يمكنك استخدام حالة React (state) لعرض رسالة خطأ عند فشل إرسال النموذج:
+يمكنك استخدام حالة (state) React لعرض رسالة خطأ عند فشل إرسال النموذج:
 
 ```tsx filename="pages/index.tsx" switcher
 import React, { useState, SubmitEvent } from 'react'
@@ -232,7 +232,7 @@ export default function Page() {
 
 ## عرض حالة التحميل
 
-يمكنك استخدام حالة React (state) لعرض حالة تحميل أثناء إرسال النموذج إلى الخادم:
+يمكنك استخدام حالة (state) React لعرض حالة تحميل أثناء إرسال النموذج إلى الخادم (server):
 
 ```tsx filename="pages/index.tsx" switcher
 import React, { useState, SubmitEvent } from 'react'
@@ -312,9 +312,9 @@ export default function Page() {
 }
 ```
 
-### إعادة التوجيه
+### الـ redirect
 
-إذا أردت إعادة توجيه المستخدم إلى مسار آخر بعد تعديل البيانات، فيمكنك استخدام [`redirect`](/docs/pages/building-your-application/routing/api-routes#response-helpers) للتوجيه إلى أي عنوان URL مطلق أو نسبي:
+إذا أردت تحويل المستخدم إلى route آخر بعد تعديل البيانات (mutation)، فيمكنك استخدام [`redirect`](/docs/pages/building-your-application/routing/api-routes#response-helpers) لعمل redirect إلى أي عنوان URL مطلق أو نسبي:
 
 ```ts filename="pages/api/submit.ts" switcher
 import type { NextApiRequest, NextApiResponse } from 'next'

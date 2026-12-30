@@ -1,6 +1,6 @@
 ---
 title: generateViewport
-description: مرجع API للدالة generateViewport.
+description: مرجع الـ API للدالة (function) generateViewport.
 related:
   title: الخطوات التالية
   description: اطّلع على جميع خيارات واجهة Metadata API.
@@ -10,17 +10,17 @@ related:
     - app/api-reference/config/next-config-js/cacheComponents
 ---
 
-يمكنك تخصيص منفذ العرض (viewport) الأولي للصفحة باستخدام الكائن الثابت `viewport` أو الدالة الديناميكية `generateViewport`.
+يمكنك تخصيص الـ viewport الأولي للصفحة باستخدام الكائن (object) الثابت `viewport` أو الدالة الديناميكية `generateViewport`.
 
 > **معلومة مفيدة**:
 >
-> - تصدير الكائن `viewport` والدالة `generateViewport` **مدعوم فقط في مكوّنات الخادم**.
-> - لا يمكنك تصدير الكائن `viewport` والدالة `generateViewport` معًا من مقطع المسار نفسه.
-> - إذا كنت ترحّل تصديرات `metadata`، يمكنك استخدام [أداة تعديل الشيفرة metadata-to-viewport-export](/docs/app/guides/upgrading/codemods#metadata-to-viewport-export) (codemod) لتحديث تعديلاتك.
+> - تصدير الكائن `viewport` والدالة `generateViewport` **مدعوم فقط في الـ Server Components**.
+> - لا يمكنك تصدير الكائن `viewport` والدالة `generateViewport` معًا من الـ route segment نفسه.
+> - إذا كنت ترحّل تصديرات `metadata`، يمكنك استخدام [الـ codemod metadata-to-viewport-export](/docs/app/guides/upgrading/codemods#metadata-to-viewport-export) لتحديث تعديلاتك.
 
 ## الكائن `viewport`
 
-لتحديد خيارات منفذ العرض، صدّر الكائن `viewport` من الملف `layout.jsx` أو `page.jsx`.
+لتحديد خيارات الـ viewport، صدّر الكائن `viewport` من الملف `layout.jsx` أو `page.jsx`.
 
 ```tsx filename="layout.tsx | page.tsx" switcher
 import type { Viewport } from 'next'
@@ -42,7 +42,7 @@ export default function Page() {}
 
 ## الدالة `generateViewport`
 
-يجب أن يُرجع `generateViewport` [كائن `Viewport`](#viewport-fields) يحتوي على حقل واحد أو أكثر من حقول منفذ العرض.
+يجب أن يُرجع `generateViewport` [كائن `Viewport`](#viewport-fields) يحتوي على حقل واحد أو أكثر من حقول الـ viewport.
 
 ```tsx filename="layout.tsx | page.tsx" switcher
 export function generateViewport({ params }) {
@@ -64,11 +64,11 @@ export function generateViewport({ params }) {
 
 > **معلومة مفيدة**:
 >
-> - إذا كان منفذ العرض لا يعتمد على معلومات الطلب، فيجب تعريفه باستخدام [الكائن الثابت `viewport`](#the-viewport-object) بدلًا من `generateViewport`.
+> - إذا كان الـ viewport لا يعتمد على معلومات الطلب (request)، فيجب تعريفه باستخدام [الكائن (object) الثابت `viewport`](#the-viewport-object) بدلًا من `generateViewport`.
 
 ## حقول Viewport
 
-تضبط حقول Viewport وسوم meta الخاصة بمنفذ العرض ولون المظهر (theme) ومخطط الألوان.
+تضبط حقول Viewport وسوم meta الخاصة بالـ viewport ولون المظهر (theme) ومخطط الألوان.
 
 ### `themeColor`
 
@@ -96,7 +96,7 @@ export const viewport = {
 <meta name="theme-color" content="black" />
 ```
 
-**مع السمة media**
+**مع السمة (attribute) media**
 
 ```tsx filename="layout.tsx | page.tsx" switcher
 import type { Viewport } from 'next'
@@ -123,11 +123,11 @@ export const viewport = {
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="black" />
 ```
 
-يقبل `themeColor` سلسلة نصية للون، أو واصفًا بالشكل `{ color: string, media?: string }`، أو مصفوفة من الواصفات.
+يقبل `themeColor` سلسلة نصية (string) للون، أو واصفًا بالشكل `{ color: string, media?: string }`، أو مصفوفة (array) من الواصفات.
 
 ### `width` و`initialScale` و`maximumScale` و`userScalable`
 
-يضبط Next.js القيمتين `width: 'device-width'` و`initialScale: 1` افتراضيًا. ولا يستبدل التصدير `viewport` أو القيمة المُرجعة من `generateViewport` إلا الحقول التي يوفرها. أما الحقول المحذوفة فتحتفظ بالقيم الموروثة أو الافتراضية. لإزالة التوجيه الافتراضي `initial-scale`، اضبط `initialScale: undefined`.
+يضبط Next.js القيمتين `width: 'device-width'` و`initialScale: 1` افتراضيًا. ولا يستبدل التصدير `viewport` أو القيمة المُرجعة من `generateViewport` إلا الحقول التي يوفرها. أما الحقول المحذوفة فتحتفظ بالقيم الموروثة أو الافتراضية. لإزالة الـ directive الافتراضي `initial-scale`، اضبط `initialScale: undefined`.
 
 ```tsx filename="layout.tsx | page.tsx" switcher
 import type { Viewport } from 'next'
@@ -156,7 +156,7 @@ export const viewport = {
 />
 ```
 
-يقبل Next.js حقول التخطيط هذه. راجع [مرجع `viewport`](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meta/name/viewport) لمعرفة معاني التوجيهات ودعم المتصفحات.
+يقبل Next.js حقول التخطيط هذه. راجع [مرجع `viewport`](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meta/name/viewport) لمعرفة معاني الـ directives ودعم المتصفحات.
 
 | الحقل                                          | المدخلات المقبولة                                                |
 | ---------------------------------------------- | ---------------------------------------------------------------- |
@@ -168,9 +168,9 @@ export const viewport = {
 
 ### `viewportFit`
 
-يضبط `viewportFit` التوجيه `viewport-fit` في وسم meta الخاص بمنفذ العرض.
+يضبط `viewportFit` الـ directive `viewport-fit` في وسم meta الخاص بالـ viewport.
 
-استخدم `'cover'` لملء شاشة الجهاز بالكامل. واستخدم متغيرات CSS الخاصة بـ [هوامش المنطقة الآمنة](https://developer.mozilla.org/docs/Web/CSS/env#parameters) لإبقاء المحتوى بعيدًا عن الأجزاء المقتطعة من الشاشة.
+استخدم `'cover'` لملء شاشة الجهاز بالكامل. واستخدم متغيرات (variable) CSS الخاصة بـ [هوامش المنطقة الآمنة](https://developer.mozilla.org/docs/Web/CSS/env#parameters) لإبقاء المحتوى بعيدًا عن الأجزاء المقتطعة من الشاشة.
 
 ```tsx filename="layout.tsx | page.tsx" switcher
 import type { Viewport } from 'next'
@@ -223,11 +223,11 @@ export const viewport = {
 
 ## مع Cache Components
 
-عند تفعيل [Cache Components](/docs/app/getting-started/caching)، يتبع `generateViewport` القواعد نفسها التي تتبعها بقية المكوّنات. فإذا كان منفذ العرض يقرأ بيانات وقت التشغيل (`cookies()` أو `headers()` أو `params` أو `searchParams`) أو يجلب بيانات غير مخزَّنة مؤقتًا، فإنه يُؤجَّل إلى وقت الطلب.
+عند تفعيل [Cache Components](/docs/app/getting-started/caching)، يتبع `generateViewport` القواعد نفسها التي تتبعها بقية الـ components. فإذا كان الـ viewport يقرأ بيانات وقت التشغيل (runtime) (`cookies()` أو `headers()` أو `params` أو `searchParams`) أو يجلب بيانات غير محفوظة في الـ cache، فإنه يُؤجَّل إلى وقت الطلب (request time).
 
-وعلى خلاف البيانات الوصفية، لا يمكن بثّ منفذ العرض، لأنه يؤثر في واجهة التحميل الأولي للصفحة. فإذا أُجّلت `generateViewport` إلى وقت الطلب، فستبقى الصفحة محجوبة حتى تُحَلّ.
+وعلى خلاف الـ metadata، لا يمكن عمل stream للـ viewport، لأنه يؤثر في واجهة التحميل الأولي للصفحة. فإذا أُجّلت `generateViewport` إلى وقت الطلب، فستبقى الصفحة محجوبة حتى تُحَلّ.
 
-إذا كان منفذ العرض يعتمد على بيانات خارجية لكن ليس على بيانات وقت التشغيل، فاستخدم `use cache`:
+إذا كان الـ viewport يعتمد على بيانات خارجية لكن ليس على بيانات وقت التشغيل، فاستخدم `use cache`:
 
 ```tsx filename="app/layout.tsx" highlight={2}
 export async function generateViewport() {
@@ -237,7 +237,7 @@ export async function generateViewport() {
 }
 ```
 
-وإذا كان منفذ العرض يتطلب فعلًا بيانات وقت التشغيل، فغلّف عنصر المستند `<body>` بحدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) لقبول التصيير الديناميكي بالكامل:
+وإذا كان الـ viewport يتطلب فعلًا بيانات وقت التشغيل، فغلّف عنصر المستند `<body>` بالـ [`<Suspense>` boundary](https://react.dev/reference/react/Suspense) لقبول الـ dynamic rendering بالكامل:
 
 ```tsx filename="app/layout.tsx" highlight={1,13,17}
 import { Suspense } from 'react'
@@ -261,9 +261,9 @@ export default function RootLayout({ children }) {
 }
 ```
 
-يقبل [المحتوى البديل (fallback) الفارغ](/docs/app/guides/streaming#choosing-a-fallback) لهذا الحدّ حالة تحميل أولية فارغة إلى أن يُحَلّ منفذ العرض.
+يقبل [الـ fallback الفارغ](/docs/app/guides/streaming#choosing-a-fallback) لهذا الـ Suspense boundary حالة (state) تحميل ابتدائية فارغة إلى أن يُحَلّ الـ viewport.
 
-وبدلًا من ذلك، يمكنك إخراج المقطع من التحقق من التنقل الفوري باستخدام [`instant = false`](/docs/app/api-reference/file-conventions/route-segment-config/instant). عندئذٍ يُصيَّر المسار عند كل طلب، ويبقى التنقل محجوبًا إلى أن يكتمل التصيير:
+وبدلًا من ذلك، يمكنك استثناء الـ segment من التحقق من الـ instant navigation باستخدام [`instant = false`](/docs/app/api-reference/file-conventions/route-segment-config/instant). عندئذٍ يعمل Next.js render للـ route عند كل طلب، ويبقى التنقل محجوبًا إلى أن يكتمل الـ render:
 
 ```tsx filename="app/dashboard/layout.tsx" highlight={1,3}
 import { cookies } from 'next/headers'
@@ -282,13 +282,13 @@ export default function DashboardLayout({ children }) {
 }
 ```
 
-يُخرج ضبط `instant = false` المقطع الذي يصدّره فقط من التحقق. أما المقاطع المتفرعة منه فيظل التحقق الافتراضي العام مطبَّقًا عليها. راجع [Next.js encountered runtime data in `generateViewport()`](/docs/messages/blocking-prerender-viewport-runtime) للاطلاع على جميع خيارات الإصلاح والمفاضلات بينها وكيفية الإخراج من التحقق على مستوى الشجرة الفرعية بأكملها.
+يستثني ضبط `instant = false` الـ segment الذي يصدّره فقط من التحقق. أما الـ segments المتفرعة منه فيظل التحقق الافتراضي العام مطبَّقًا عليها. راجع [Next.js encountered runtime data in `generateViewport()`](/docs/messages/blocking-prerender-viewport-runtime) للاطلاع على جميع خيارات الإصلاح والمفاضلات بينها وكيفية الاستثناء من التحقق على مستوى الشجرة الفرعية بأكملها.
 
-> **معلومة مفيدة**: استخدم [عدة تخطيطات جذرية](/docs/app/api-reference/file-conventions/layout#root-layout) لعزل منفذ العرض الديناميكي بالكامل في مسارات محددة، مع الاستمرار في السماح لبقية المسارات في تطبيقك بتوليد هيكل ثابت (static shell).
+> **معلومة مفيدة**: استخدم [عدة root layouts](/docs/app/api-reference/file-conventions/layout#root-layout) لعزل الـ viewport الديناميكي بالكامل في routes محددة، مع الاستمرار في السماح لبقية الـ routes في تطبيقك بتوليد static shell.
 
 ## الأنواع
 
-يمكنك إضافة أمان الأنواع إلى كائن منفذ العرض باستخدام النوع `Viewport`. إذا كنت تستخدم [إضافة TypeScript المدمجة](/docs/app/api-reference/config/typescript) في بيئة التطوير المتكاملة (IDE)، فلا حاجة إلى إضافة النوع يدويًا، لكن يمكنك إضافته صراحةً إن أردت.
+يمكنك إضافة أمان الأنواع إلى كائن (object) الـ viewport باستخدام النوع `Viewport`. إذا كنت تستخدم [الـ TypeScript plugin المدمج](/docs/app/api-reference/config/typescript) في الـ IDE، فلا حاجة إلى إضافة النوع يدويًا، لكن يمكنك إضافته صراحةً إن أردت.
 
 ### الكائن `viewport`
 
@@ -314,7 +314,7 @@ export function generateViewport(): Viewport {
 }
 ```
 
-#### مع خصائص المقطع
+#### مع الـ segment props
 
 ```tsx
 import type { Viewport } from 'next'

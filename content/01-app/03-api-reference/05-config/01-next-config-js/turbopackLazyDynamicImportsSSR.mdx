@@ -1,13 +1,13 @@
 ---
 title: turbopackLazyDynamicImportsSSR
-description: صرّف الاستيرادات الديناميكية عندما يصل إليها التصيير على الخادم لأول مرة أثناء التطوير.
+description: صرّف الاستيرادات الديناميكية عندما يصل إليها الـ server rendering لأول مرة أثناء التطوير.
 version: experimental
 related:
   links:
     - app/api-reference/config/next-config-js/turbopackLazyDynamicImports
 ---
 
-يؤجّل الخيار `experimental.turbopackLazyDynamicImportsSSR` تصريف الاستيرادات الديناميكية إلى أن يصل إليها التصيير على الخادم لأول مرة أثناء `next dev`. وهو مفعّل افتراضيًا. لتعطيله، اضبط الخيار على `false`:
+يؤجّل الخيار `experimental.turbopackLazyDynamicImportsSSR` تصريف الاستيرادات الديناميكية (dynamic) إلى أن يصل إليها الـ server rendering لأول مرة أثناء `next dev`. وهو مفعّل افتراضيًا. لتعطيله، اضبط الخيار على `false`:
 
 ```ts filename="next.config.ts" switcher highlight={5}
 import type { NextConfig } from 'next'
@@ -34,9 +34,9 @@ module.exports = nextConfig
 
 ## كيف يعمل
 
-يمكن لمكوّنات العميل استخدام [`lazy`](https://react.dev/reference/react/lazy) لتحميل مكوّن ديناميكيًا. عند تفعيل `turbopackLazyDynamicImportsSSR`، يصرّف Turbopack المكوّن المستورد عندما يصل إليه تصيير على الخادم لأول مرة. أما الهدف الذي لا يُصيَّر فيبقى غير مصرَّف.
+يمكن للـ Client Components استخدام [`lazy`](https://react.dev/reference/react/lazy) لتحميل component ديناميكيًا (dynamic). عند تفعيل `turbopackLazyDynamicImportsSSR`، يصرّف Turbopack الـ component المستورد عندما يصل إليه عمل render على الخادم (server) لأول مرة. أما الهدف الذي لا يعمل Next.js render له فيبقى غير مصرَّف.
 
-في المثال التالي، يصرّف Turbopack المكوّن `Preview` عندما تكون قيمة `showPreview` هي `true` أثناء التصيير على الخادم:
+في المثال التالي، يصرّف Turbopack الـ component `Preview` عندما تكون قيمة `showPreview` هي `true` أثناء الـ server rendering:
 
 ```tsx filename="app/preview.tsx" switcher
 'use client'
@@ -62,12 +62,12 @@ export function MaybePreview({ showPreview }) {
 }
 ```
 
-ينطبق الخيار أيضًا على استدعاءات `import()` في مكوّنات الخادم، وفي معالجات المسار (Route Handlers)، وفي صفحات Pages Router ومسارات API (API Routes) فيه. أما الاستيرادات الديناميكية في ملفات [Proxy](/docs/app/api-reference/file-conventions/proxy) و[instrumentation](/docs/app/api-reference/file-conventions/instrumentation) فتُصرَّف عند بدء التشغيل.
+ينطبق الخيار أيضًا على استدعاءات `import()` في الـ Server Components، وفي الـ Route Handlers، وفي صفحات Pages Router والـ API Routes فيه. أما الاستيرادات الديناميكية في ملفات [Proxy](/docs/app/api-reference/file-conventions/proxy) و[instrumentation](/docs/app/api-reference/file-conventions/instrumentation) فتُصرَّف عند بدء التشغيل.
 
 > **معلومة مفيدة**:
 >
-> - القيمة الافتراضية للخيار هي `true`، ولا يؤثر إلا في بيئة تشغيل Node.js مع Turbopack أثناء `next dev`. ولا يغيّر عمليات البناء للإنتاج.
-> - لتأجيل الاستيرادات الديناميكية من جهة العميل إلى أن يطلبها المتصفح، استخدم [`turbopackLazyDynamicImports`](/docs/app/api-reference/config/next-config-js/turbopackLazyDynamicImports).
+> - القيمة الافتراضية للخيار هي `true`، ولا يؤثر إلا في بيئة تشغيل (runtime) Node.js مع Turbopack أثناء `next dev`. ولا يغيّر عمليات البناء للإنتاج.
+> - لتأجيل الاستيرادات الديناميكية من جهة العميل (client) إلى أن يطلبها المتصفح، استخدم [`turbopackLazyDynamicImports`](/docs/app/api-reference/config/next-config-js/turbopackLazyDynamicImports).
 
 ## سجل الإصدارات
 

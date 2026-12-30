@@ -1,10 +1,10 @@
 ---
 title: route.go
-description: مرجع API لبناء نقاط نهاية API تجريبية بلغة Go باستخدام اصطلاح الملف route.go.
+description: مرجع الـ API لبناء API endpoints تجريبية بلغة Go باستخدام اصطلاح الملف route.go.
 version: experimental
 ---
 
-يعرّف `route.go` معالج مسار (Route Handler) بلغة Go (نقطة نهاية API) في App Router باستخدام واجهات الطلب والاستجابة `net/http` في Go.
+يعرّف `route.go` Route Handler بلغة Go (API endpoint) في App Router باستخدام الـ APIs الخاصة بالطلب (request) والاستجابة (response) `net/http` في Go.
 
 ```go filename="app/api/hello/route.go" highlight={10}
 package route
@@ -22,13 +22,13 @@ func GET(w http.ResponseWriter, r *http.Request) {
 
 > **معلومة مفيدة**:
 >
-> - تتطلب معالجات المسار بلغة Go الخيار `experimental.goRoutes` وTurbopack. أما Webpack فغير مدعوم.
-> - تُنفَّذ معالجات المسار بلغة Go دائمًا بشكل ديناميكي. ولا تنطبق عليها إعدادات مقطع المسار الخاصة بـ JavaScript ولا ISR ولا `generateStaticParams`.
-> - تعمل معالجات Go كملفات تنفيذية مصرَّفة. أما معالجات JavaScript وTypeScript وتصيير React وصفحات Pages Router فتواصل استخدام Node.js.
+> - تتطلب الـ Route Handlers بلغة Go الخيار `experimental.goRoutes` وTurbopack. أما Webpack فغير مدعوم.
+> - تُنفَّذ الـ Route Handlers بلغة Go دائمًا بشكل ديناميكي (dynamic). ولا تنطبق عليها إعدادات الـ route segment الخاصة بـ JavaScript ولا ISR ولا `generateStaticParams`.
+> - تعمل معالجات Go كملفات تنفيذية مصرَّفة. أما معالجات JavaScript وTypeScript والـ rendering الخاص بـ React وصفحات Pages Router فتواصل استخدام Node.js.
 
 ## الإعداد
 
-فعّل الميزة التجريبية في إعدادات Next.js:
+فعّل الميزة التجريبية (experimental) في إعدادات Next.js:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -46,59 +46,59 @@ module.exports = {
 }
 ```
 
-ثبّت Go الإصدار 1.24 أو أحدث في `PATH`، أو عيّن `TURBOPACK_GO` إلى مسار ملفه التنفيذي. وGo مطلوب لتشغيل `next dev` و`next build`. أما `next start` فيشغّل الملفات التنفيذية المصرَّفة دون مصرِّف Go. والتطبيقات التي لا تحتوي على معالجات Go لا تتطلب Go.
+ثبّت Go الإصدار 1.24 أو أحدث في `PATH`، أو عيّن `TURBOPACK_GO` إلى مسار ملفه التنفيذي. وGo مطلوب لتشغيل `next dev` و`next build`. أما `next start` فيشغّل الملفات التنفيذية المصرَّفة دون مصرِّف (compiler) Go. والتطبيقات التي لا تحتوي على معالجات Go لا تتطلب Go.
 
-لاستيراد حزم SDK مثل `nextjs.org/go/proxy`، يحتاج مشروعك إلى وحدة Go (Go module). أنشئ واحدة باستخدام `go mod init example.com/app` عند الحاجة، مع استخدام `go 1.21` أو أحدث في `go.mod`. يضيف `next dev` و`next build` المتطلَّب `nextjs.org/go` واستبدالًا محليًا يشير إلى SDK الموجود في حزمة `next` المثبتة لديك. أودِع ملف `go.mod` المحدَّث في المستودع (commit).
+لاستيراد الـ SDK packages مثل `nextjs.org/go/proxy`، يحتاج مشروعك إلى Go module. أنشئ واحدًا باستخدام `go mod init example.com/app` عند الحاجة، مع استخدام `go 1.21` أو أحدث في `go.mod`. يضيف `next dev` و`next build` المتطلَّب `nextjs.org/go` واستبدالًا محليًا يشير إلى الـ SDK الموجود في الـ package `next` المثبت لديك. اعمل commit لملف `go.mod` المحدَّث.
 
-يحدّث الأمران الاستبدال عندما يتغير مكان SDK المثبت، بما في ذلك بعد ترقيات pnpm، ويسجّلان أي تغييرات. وقد يؤدي ذلك إلى تحديث ملف `go.mod` المودَع في المستودع أثناء عمليات البناء في CI.
+يحدّث الأمران الاستبدال عندما يتغير مكان الـ SDK المثبت، بما في ذلك بعد ترقيات pnpm، ويسجّلان أي تغييرات. وقد يؤدي ذلك إلى تحديث ملف `go.mod` الذي عُمل له commit أثناء عمليات البناء في CI.
 
 ## المرجع
 
 ### طرق HTTP
 
-عرّف دوال في المستوى الأعلى بأسماء `GET` أو `POST` أو `PUT` أو `PATCH` أو `DELETE` أو `HEAD` أو `OPTIONS` في `route.go`. وتعالج كل دالة طريقة HTTP المقابلة لها، وفق اصطلاحات الطرق نفسها المتبعة في [`route.ts`](/docs/app/api-reference/file-conventions/route#http-methods).
+عرّف دوال (function) في المستوى الأعلى بأسماء `GET` أو `POST` أو `PUT` أو `PATCH` أو `DELETE` أو `HEAD` أو `OPTIONS` في `route.go`. وتعالج كل دالة طريقة HTTP (HTTP method) المقابلة لها، وفق اصطلاحات الطرق نفسها المتبعة في [`route.ts`](/docs/app/api-reference/file-conventions/route#http-methods).
 
-يجب أن تقبل كل دالة `http.ResponseWriter` و`*http.Request`، بهذا الترتيب، ولا تُرجع أي قيمة. ويتحقق مصرِّف Go من التواقيع عند تصريف المسار.
+يجب أن تقبل كل دالة `http.ResponseWriter` و`*http.Request`، بهذا الترتيب، ولا تُرجع أي قيمة. ويتحقق مصرِّف (compiler) Go من التواقيع عند تصريف الـ route.
 
 | الطريقة                                   | السلوك                                                                                                                                                  |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | طريقة لها دالة مطابقة                      | استدعاء تلك الدالة.                                                                                                                                      |
 | `HEAD` بدون دالة `HEAD`                   | استدعاء `GET` إن كانت معرَّفة، مع `r.Method == "HEAD"`. ويمنع خادم HTTP إرسال بايتات جسم الاستجابة. وإلا فإرجاع `405`.                                     |
-| `OPTIONS` بدون دالة `OPTIONS`             | إرجاع `204` مع ترويسة `Allow` مرتبة أبجديًا تسرد الطرق المدعومة، بما في ذلك `OPTIONS` والبديل الاحتياطي `HEAD` عندما تكون `GET` معرَّفة.                   |
+| `OPTIONS` بدون دالة `OPTIONS`             | إرجاع `204` مع header `Allow` مرتب أبجديًا يسرد الطرق المدعومة، بما في ذلك `OPTIONS` والبديل الاحتياطي `HEAD` عندما تكون `GET` معرَّفة.                   |
 | الطرق الأخرى بدون دالة مطابقة              | إرجاع `405`.                                                                                                                                            |
 
-فعلى سبيل المثال، يستجيب مسار يعرّف `GET` و`POST` تلقائيًا لـ `OPTIONS` بالترويسة `Allow: GET, HEAD, OPTIONS, POST`. عرّف `HEAD` أو `OPTIONS` لتجاوز تنفيذهما التلقائي.
+فعلى سبيل المثال، يستجيب route يعرّف `GET` و`POST` تلقائيًا لـ `OPTIONS` بالـ header `Allow: GET, HEAD, OPTIONS, POST`. عرّف `HEAD` أو `OPTIONS` لتجاوز تنفيذهما التلقائي.
 
 ### المعاملات
 
 #### `w http.ResponseWriter`
 
-استخدم `w` لكتابة الاستجابة باستخدام واجهات `net/http` في Go:
+استخدم `w` لكتابة الاستجابة (response) باستخدام الـ APIs الخاصة بـ `net/http` في Go:
 
-- يعيّن `w.Header()` ترويسات الاستجابة، بما في ذلك `Content-Type` و`Set-Cookie`.
+- يعيّن `w.Header()` الـ headers الخاصة بالاستجابة، بما في ذلك `Content-Type` و`Set-Cookie`.
 - يعيّن `w.WriteHeader(status)` حالة HTTP. وبدون حالة صريحة، ترسل أول كتابة لجسم الاستجابة الحالة `200`.
 - يكتب `w.Write(body)` بايتات جسم الاستجابة.
 
-عيّن الترويسات قبل استدعاء `WriteHeader` أو كتابة الجسم. واستخدم `http.Flusher` لـ[البثّ](#streaming).
+عيّن الـ headers قبل استدعاء `WriteHeader` أو كتابة الجسم. واستخدم `http.Flusher` للـ [streaming](#streaming).
 
 #### `r *http.Request`
 
-استخدم `r` لقراءة الطلب الوارد:
+استخدم `r` لقراءة الطلب (request) الوارد:
 
-| واجهة API                | السلوك                                                                    |
+| الـ API                  | السلوك                                                                    |
 | ------------------------ | ------------------------------------------------------------------------- |
-| `r.Method`               | قراءة طريقة HTTP.                                                         |
-| `r.PathValue("id")`      | قراءة معامل ديناميكي مفكوك الترميز. وتُوصَل المقاطع الشاملة (catch-all) بالشرطة المائلة `/`.     |
+| `r.Method`               | قراءة طريقة HTTP (HTTP method).                                           |
+| `r.PathValue("id")`      | قراءة معامل (parameter) ديناميكي (dynamic) مفكوك الترميز. وتُوصَل الـ catch-all segments بالشرطة المائلة `/`.     |
 | `r.URL.Query()`          | قراءة معاملات الاستعلام، بما في ذلك القيم المتكررة.                         |
-| `r.Header`, `r.Cookie()` | قراءة الترويسات وملفات تعريف الارتباط الواردة بعد معالجة proxy في Next.js. |
-| `r.Body`                 | قراءة جسم الطلب المبثوث.                                                  |
-| `r.Context().Done()`     | رصد الإلغاء عند انقطاع اتصال العميل.                                       |
+| `r.Header`, `r.Cookie()` | قراءة الـ headers والـ cookies الواردة بعد معالجة proxy في Next.js. |
+| `r.Body`                 | قراءة جسم الطلب كـ stream.                                                |
+| `r.Context().Done()`     | رصد الإلغاء عند انقطاع اتصال العميل (client).                              |
 
-في وضع التطوير وعمليات النشر ذات الاستضافة الذاتية، يختار Next.js المعالج بعد معالجة التوجيه وعمليات إعادة الكتابة و[`proxy.ts`](/docs/app/api-reference/file-conventions/proxy). ويستلم المعالج عنوان URL الوجهة النهائي، بما في ذلك استعلامه وأي `basePath`. فعلى سبيل المثال، يصل `/alias?sort=asc` المُعاد كتابته إلى `/users/123` إلى Go على أنه `/users/123?sort=asc`. وتعكس `r.URL` و`r.RequestURI` والمعاملات الديناميكية تلك الوجهة.
+في وضع التطوير وعمليات النشر المستضافة ذاتيًا، يختار Next.js المعالج بعد معالجة الـ routing والـ rewrites و[`proxy.ts`](/docs/app/api-reference/file-conventions/proxy). ويستلم المعالج عنوان URL الوجهة النهائي، بما في ذلك استعلامه وأي `basePath`. فعلى سبيل المثال، يصل `/alias?sort=asc` الذي عُمل له rewrite إلى `/users/123` إلى Go على أنه `/users/123?sort=asc`. وتعكس `r.URL` و`r.RequestURI` والمعاملات الديناميكية تلك الوجهة.
 
 ### `ParamValues`
 
-يولّد Next.js دالة مساعدة في حزمة المسار لقراءة قيم المعاملات الفردية مفكوكة الترميز:
+يولّد Next.js دالة (function) مساعدة في الـ package الخاص بالـ route لقراءة قيم المعاملات (parameter) الفردية مفكوكة الترميز:
 
 ```go filename="app/blog/[...slug]/route.go" highlight={10}
 package route
@@ -114,44 +114,44 @@ func GET(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-يُرجع `ParamValues(r, name)` قيمة من النوع `[]string`. فتُرجع قيمة واحدة لمقطع ديناميكي مفرد، وقيمًا منفردة لمقطع شامل (catch-all)، و`nil` لمعامل غير موجود.
+يُرجع `ParamValues(r, name)` قيمة من النوع `[]string`. فتُرجع قيمة واحدة لـ dynamic segment مفرد، وقيمًا منفردة لـ catch-all segment، و`nil` لمعامل غير موجود.
 
-| المسار                          | URL             | `r.PathValue("slug")` | `ParamValues(r, "slug")` |
+| الـ route                       | URL             | `r.PathValue("slug")` | `ParamValues(r, "slug")` |
 | ------------------------------- | --------------- | --------------------- | ------------------------ |
 | `app/items/[slug]/route.go`     | `/items/a`      | `"a"`                 | `[]string{"a"}`          |
 | `app/blog/[...slug]/route.go`   | `/blog/a/b`     | `"a/b"`               | `[]string{"a", "b"}`     |
 | `app/blog/[...slug]/route.go`   | `/blog/a%2Fb/c` | `"a/b/c"`             | `[]string{"a/b", "c"}`   |
 | `app/blog/[[...slug]]/route.go` | `/blog`         | `""`                  | `nil`                    |
 
-استخدم `ParamValues` عندما تحتاج إلى التمييز بين شرطة مائلة مرمَّزة داخل مقطع والفاصل بين المقاطع الشاملة.
+استخدم `ParamValues` عندما تحتاج إلى التمييز بين شرطة مائلة مرمَّزة داخل segment والفاصل بين الـ catch-all segments.
 
 ### اصطلاح المعالج
 
-كل مجلد مسار هو حزمة Go عادية، مثل `package route`. ولا يمكن أن يكون `package main`: إذ يولّد Next.js نقطة دخول البرنامج ويستورد مجلد المسار كحزمة. ويجب أن تُعلَن دوال طرق HTTP في `route.go`؛ أما الدوال المعلنة فقط في ملفات `.go` المجاورة فلا تُسجَّل كمعالجات. ويولّد Next.js شيفرة توزيع الطلبات على دوال الطرق (method dispatch) في حزمة المسار. لا تنشئ ملفات `zz_next_route_*.go` فهي محجوزة للشيفرة المولَّدة.
+كل مجلد route هو package Go عادي، مثل `package route`. ولا يمكن أن يكون `package main`: إذ يولّد Next.js نقطة دخول البرنامج ويستورد مجلد الـ route كـ package. ويجب أن يُصرَّح عن دوال (function) طرق HTTP (HTTP method) في `route.go`؛ أما الدوال المصرَّح عنها فقط في ملفات `.go` المجاورة فلا تُسجَّل كمعالجات. ويولّد Next.js شيفرة توزيع الطلبات (request) على دوال الطرق (method dispatch) في الـ package الخاص بالـ route. لا تنشئ ملفات `zz_next_route_*.go` فهي محجوزة للشيفرة المولَّدة.
 
-تُصرَّف ملفات `.go` المجاورة مع `route.go` ويجب أن تستخدم اسم الحزمة نفسه. ويمكن للمعالجات في `route.go` استدعاء الدوال المساعدة المعلنة في تلك الملفات. وتطبّق Go اختيارها المعتاد للملفات على حزمة المسار، بما في ذلك قيود البناء (build constraints) ولواحق أسماء الملفات الخاصة بالمنصات واستبعاد ملفات `_test.go`. أما الملفات التي تستبعدها Go، مثل مولّد `//go:build ignore`، فيمكن أن تستخدم أي اسم حزمة، بما في ذلك `main`. ويمكن للحزم المشتركة استخدام استيرادات الوحدات العادية، بما في ذلك حزم `internal` المرئية من مجلد المسار، مثل `<module>/internal/...` أو `<module>/app/internal/...` لمسار تحت `app`.
+تُصرَّف ملفات `.go` المجاورة مع `route.go` ويجب أن تستخدم اسم الـ package نفسه. ويمكن للمعالجات في `route.go` استدعاء الدوال المساعدة المصرَّح عنها في تلك الملفات. وتطبّق Go اختيارها المعتاد للملفات على الـ package الخاص بالـ route، بما في ذلك قيود البناء (build constraints) ولواحق أسماء الملفات الخاصة بالمنصات واستبعاد ملفات `_test.go`. أما الملفات التي تستبعدها Go، مثل مولّد `//go:build ignore`، فيمكن أن تستخدم أي اسم package، بما في ذلك `main`. ويمكن للـ packages المشتركة استخدام استيرادات الـ modules العادية، بما في ذلك الـ packages `internal` المرئية من مجلد الـ route، مثل `<module>/internal/...` أو `<module>/app/internal/...` لـ route تحت `app`.
 
-لا يحقن `go run` و`go test` المباشران الغلاف المولَّد ولا الدالة المساعدة `ParamValues`. شغّل المسار عبر Next.js لاختبار تكامله. ولا تحتاج الأقواس المعقوفة والأقواس الهلالية وغيرها من المحارف في أسماء مجلدات المسار إلى تكوين مسارات استيراد Go صالحة: فـ Next.js يصرّف حزمة المسار من مجلد افتراضي ويبلّغ عن الأخطاء وتتبعات المكدس (stack traces) بالإشارة إلى الملفات الأصلية. ولهذا السبب نفسه، فإن تضمين ملف `.go` من مجلد المسار نفسه باستخدام `go:embed` يعطي شيفرته المصدرية مسبوقة بتوجيه `//line`. والمسار الذي لا يملك `go.mod` في مجلده أو في مجلد أب ضمن المشروع يستخدم إصدار اللغة الخاص بسلسلة أدوات Go المثبتة.
+لا يحقن `go run` و`go test` المباشران الـ wrapper المولَّد ولا الدالة المساعدة `ParamValues`. شغّل الـ route عبر Next.js لاختبار تكامله. ولا تحتاج الأقواس المعقوفة والأقواس الهلالية وغيرها من المحارف في أسماء مجلدات الـ route إلى تكوين مسارات استيراد Go صالحة: فـ Next.js يصرّف الـ package الخاص بالـ route من مجلد افتراضي ويبلّغ عن الأخطاء والـ stack traces بالإشارة إلى الملفات الأصلية. ولهذا السبب نفسه، فإن تضمين ملف `.go` من مجلد الـ route نفسه باستخدام `go:embed` يعطي شيفرته المصدرية مسبوقة بـ directive `//line`. والـ route الذي لا يملك `go.mod` في مجلده أو في مجلد أب (parent) ضمن المشروع يستخدم إصدار اللغة الخاص بسلسلة أدوات Go المثبتة.
 
-يصرّف `next build` جميع مجلدات المسارات في ملف تنفيذي واحد، مع محوّل (adapter) أو بدونه، ويشغّله `next start` كعملية واحدة تخدم جميع معالجات المسار بلغة Go. والملف التنفيذي برنامج Go واحد بوحدة رئيسية واحدة، لذا يجب أن تنتمي جميع مجلدات المسارات إلى وحدة Go نفسها، أو ألا يملك أي منها `go.mod`. ويؤدي خطأ تصريف في أي مسار Go إلى فشل البناء لها جميعًا. ويبقى كل مجلد مسار حزمة منفصلة، لذا لا تتعارض الأسماء على مستوى الحزمة في مسارات مختلفة، ويمكن لكل مسار استيراد حزم `internal` نفسها كما في وضع التطوير، بما في ذلك المسارات الموجودة داخل مجلد `internal`. أما `next dev` فيصرّف كل مسار على حدة، لذا فإن أي تعديل لا يعيد تصريف إلا ذلك المسار.
+يصرّف `next build` جميع مجلدات الـ routes في ملف تنفيذي واحد، مع adapter أو بدونه، ويشغّله `next start` كعملية واحدة تخدم جميع الـ Route Handlers بلغة Go. والملف التنفيذي برنامج Go واحد بـ module رئيسي واحد، لذا يجب أن تنتمي جميع مجلدات الـ routes إلى Go module نفسه، أو ألا يملك أي منها `go.mod`. ويؤدي خطأ تصريف في أي Go route إلى فشل البناء لها جميعًا. ويبقى كل مجلد route عبارة عن package منفصل، لذا لا تتعارض الأسماء على مستوى الـ package في routes مختلفة، ويمكن لكل route استيراد الـ packages `internal` نفسها كما في وضع التطوير، بما في ذلك الـ routes الموجودة داخل مجلد `internal`. أما `next dev` فيصرّف كل route على حدة، لذا فإن أي تعديل لا يعيد تصريف إلا ذلك الـ route.
 
-ولأن جميع المسارات تتشارك عملية واحدة في الإنتاج، فإن الحالة على مستوى العملية مشتركة أيضًا. إذ تعمل تهيئة الحزم (دوال `init` والمتغيرات على مستوى الحزمة) لكل مسار عند بدء عملية خادم Go، باستخدام بيئة تشغيلها. وتُهيَّأ الحزم المشتركة مرة واحدة لكل عملية. أما التسجيلات التي يجب أن تكون فريدة لكل عملية، مثل الأنماط على `http.DefaultServeMux` أو تعريفات `flag` أو المقاييس في سجل عام، فتتعارض عندما يجريها مساران بالشكل نفسه. أبقِ هذه الحالة داخل معالجات كل مسار، أو سجّلها مرة واحدة في حزمة مشتركة. وتظهر إخفاقات التهيئة عند بدء تشغيل الخادم وتؤثر في كل مسارات Go. ويصرّف `next build` الملف التنفيذي دون تشغيل تهيئة الحزم، لذا يمكن توفير الإعدادات التي لا تُستخدم إلا أثناء التهيئة عند وقت التشغيل.
+ولأن جميع الـ routes تتشارك عملية واحدة في الإنتاج، فإن الحالة (state) على مستوى العملية مشتركة أيضًا. إذ تعمل تهيئة الـ packages، أي دوال `init` والمتغيرات (variable) على مستوى الـ package، لكل route عند بدء عملية خادم (server) Go، باستخدام بيئة تشغيلها (runtime). وتُهيَّأ الـ packages المشتركة مرة واحدة لكل عملية. أما التسجيلات التي يجب أن تكون فريدة لكل عملية، مثل الأنماط على `http.DefaultServeMux` أو تعريفات `flag` أو المقاييس في سجل عام، فتتعارض عندما يجريها اثنان من الـ routes بالشكل نفسه. أبقِ هذه الحالة داخل معالجات كل route، أو سجّلها مرة واحدة في package مشترك. وتظهر إخفاقات التهيئة عند بدء تشغيل الخادم وتؤثر في كل Go route. ويصرّف `next build` الملف التنفيذي دون تشغيل تهيئة الـ packages، لذا يمكن توفير الإعدادات التي لا تُستخدم إلا أثناء التهيئة عند وقت التشغيل.
 
-تدعم مسارات Go كلًّا من `app` و`src/app` و[مجموعات المسارات](/docs/app/api-reference/file-conventions/route-groups) و[المقاطع الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes). ولا يمكن لمعالج Go أن يشارك عنوان URL مع معالج مسار آخر أو مع صفحة.
+تدعم الـ Go routes كلًّا من `app` و`src/app` و[الـ Route Groups](/docs/app/api-reference/file-conventions/route-groups) و[الـ dynamic segments](/docs/app/api-reference/file-conventions/dynamic-routes). ولا يمكن لمعالج Go أن يشارك عنوان URL مع Route Handler آخر أو مع صفحة.
 
 ### التطوير والأخطاء
 
-يتتبع Turbopack مصادر المسار والملفات المجاورة والحزم المحلية المستوردة وبيانات الوحدة الوصفية والأصول المضمَّنة. وتؤدي التعديلات إلى إعادة التصريف. وتنتج إخفاقات المصرِّف أخطاءً بدلًا من تقديم الملف التنفيذي الناجح السابق. وإصلاح المصدر يتيح للطلبات اللاحقة التعافي.
+يتتبع Turbopack مصادر الـ route والملفات المجاورة والـ packages المحلية المستوردة والـ metadata الخاص بالـ module والأصول المضمَّنة. وتؤدي التعديلات إلى إعادة التصريف. وتنتج إخفاقات المصرِّف (compiler) أخطاءً بدلًا من تقديم الملف التنفيذي الناجح السابق. وإصلاح المصدر يتيح للطلبات (request) اللاحقة التعافي.
 
-تعيد الطلبات غير المتغيرة استخدام العملية المصرَّفة. وبعد إعادة البناء، تستخدم الطلبات الجديدة العملية البديلة بينما يمكن للطلبات الجارية أن تنتهي على العملية السابقة لمدة محدودة. وإذا خرجت عملية بشكل غير متوقع، تفشل الطلبات النشطة وتعيد الطلبات اللاحقة تشغيلها. وفي الإنتاج، تخدم عملية واحدة كل مسارات Go، لذا يؤثر خروجها فيها جميعًا. وفي وضع التطوير، يبقى إخفاق بدء التشغيل مخزَّنًا مؤقتًا حتى يتغير المصدر أو يُعاد تشغيل الخادم. وفي الإنتاج، يعيد طلب لاحق محاولة بدء التشغيل الفاشل.
+تعيد الطلبات غير المتغيرة استخدام العملية المصرَّفة. وبعد إعادة البناء، تستخدم الطلبات الجديدة العملية البديلة بينما يمكن للطلبات الجارية أن تنتهي على العملية السابقة لمدة محدودة. وإذا خرجت عملية بشكل غير متوقع، تفشل الطلبات النشطة وتعيد الطلبات اللاحقة تشغيلها. وفي الإنتاج، تخدم عملية واحدة كل Go route، لذا يؤثر خروجها فيها جميعًا. وفي وضع التطوير، يبقى إخفاق بدء التشغيل محفوظًا في الـ cache حتى يتغير المصدر أو يُعاد تشغيل الخادم (server). وفي الإنتاج، يعيد طلب لاحق محاولة بدء التشغيل الفاشل.
 
-يؤدي الذعر (panic) في المعالج إلى إجهاض اتصال HTTP الخاص به. ولا يمكن إرسال استجابة خطأ إلا إذا لم تكن ترويسات الاستجابة قد أُرسلت بالفعل.
+يؤدي الذعر (panic) في المعالج إلى إجهاض اتصال HTTP الخاص به. ولا يمكن إرسال استجابة (response) خطأ إلا إذا لم تكن الـ headers الخاصة بالاستجابة قد أُرسلت بالفعل.
 
 ## أمثلة
 
-### ملفات تعريف الارتباط (Cookies)
+### الـ Cookies
 
-اقرأ ملفات تعريف الارتباط باستخدام `r.Cookie` وعيّنها باستخدام `http.SetCookie` قبل كتابة الاستجابة:
+اقرأ الـ cookies باستخدام `r.Cookie` وعيّنها باستخدام `http.SetCookie` قبل كتابة الاستجابة (response):
 
 ```go filename="app/api/cookies/route.go" highlight={10,17}
 package route
@@ -181,11 +181,11 @@ func POST(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-لحذف ملف تعريف ارتباط، عيّن ملف تعريف ارتباط بالاسم والمسار نفسيهما مع `MaxAge` سالبة.
+لحذف cookie، عيّن cookie بالاسم والمسار نفسيهما مع `MaxAge` سالبة.
 
-### الترويسات
+### الـ Headers
 
-اقرأ ترويسات الطلب باستخدام `r.Header.Get` وعيّن ترويسات الاستجابة باستخدام `w.Header().Set`:
+اقرأ الـ headers الخاصة بالطلب (request) باستخدام `r.Header.Get` وعيّن الـ headers الخاصة بالاستجابة (response) باستخدام `w.Header().Set`:
 
 ```go filename="app/api/headers/route.go" highlight={10,11}
 package route
@@ -202,9 +202,9 @@ func GET(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-استخدم `w.Header().Add` لإلحاق عدة قيم، بما في ذلك عدة ترويسات `Set-Cookie`.
+استخدم `w.Header().Add` لإلحاق عدة قيم، بما في ذلك عدة headers `Set-Cookie`.
 
-### إعادة التوجيه
+### الـ Redirects
 
 استخدم `http.Redirect` مع الوجهة والحالة:
 
@@ -218,9 +218,9 @@ func GET(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-### مقاطع المسار الديناميكية
+### الـ dynamic route segments
 
-استخدم `r.PathValue` لقراءة [مقطع ديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes):
+استخدم `r.PathValue` لقراءة [dynamic segment](/docs/app/api-reference/file-conventions/dynamic-routes):
 
 ```go filename="app/items/[slug]/route.go" highlight={9}
 package route
@@ -235,11 +235,11 @@ func GET(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-بالنسبة إلى `/items/a`، يُرجع `r.PathValue("slug")` القيمة `"a"`. وبالنسبة إلى المسارات الشاملة (catch-all) والشاملة الاختيارية، راجع [`ParamValues`](#paramvalues).
+بالنسبة إلى `/items/a`، يُرجع `r.PathValue("slug")` القيمة `"a"`. وبالنسبة إلى الـ catch-all routes والـ optional catch-all routes، راجع [`ParamValues`](#paramvalues).
 
 ### معاملات الاستعلام في URL
 
-استخدم `r.URL.Query()` لقراءة معاملات الاستعلام. تُرجع `Get` القيمة الأولى؛ أما الفهرسة في الخريطة (map) فتُرجع جميع القيم لذلك المفتاح.
+استخدم `r.URL.Query()` لقراءة معاملات (parameter) الاستعلام. تُرجع `Get` القيمة الأولى؛ أما الفهرسة في الخريطة (map) فتُرجع جميع القيم لذلك المفتاح (key).
 
 ```go filename="app/api/search/route.go" highlight={9,12,13}
 package route
@@ -259,11 +259,11 @@ func GET(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-بالنسبة إلى `/api/search?query=hello&tag=go&tag=next`، تحتوي الاستجابة على `"query": "hello"` و`"tags": ["go", "next"]`.
+بالنسبة إلى `/api/search?query=hello&tag=go&tag=next`، تحتوي الاستجابة (response) على `"query": "hello"` و`"tags": ["go", "next"]`.
 
-### البثّ
+### الـ streaming
 
-اكتب كل جزء من الاستجابة وأرسله فورًا (flush) باستخدام `http.Flusher`. وراقب سياق الطلب لإيقاف العمل عند انقطاع اتصال العميل:
+اكتب كل chunk من الاستجابة (response) وأرسله فورًا (flush) باستخدام `http.Flusher`. وراقب الـ context الخاص بالطلب (request) لإيقاف العمل عند انقطاع اتصال العميل (client):
 
 ```go filename="app/api/stream/route.go" highlight={10,22,28}
 package route
@@ -299,11 +299,11 @@ func GET(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-قد تطبّق منصات النشر حدودها الخاصة للتخزين المؤقت المرحلي (buffering) وللمهلة.
+قد تطبّق منصات النشر حدودها الخاصة للـ buffering وللمهلة.
 
 ### جسم الطلب
 
-فكّ ترميز جسم طلب JSON باستخدام `json.NewDecoder`:
+فكّ ترميز جسم طلب (request) JSON باستخدام `json.NewDecoder`:
 
 ```go filename="app/items/route.go" highlight={13}
 package route
@@ -331,7 +331,7 @@ func POST(w http.ResponseWriter, r *http.Request) {
 
 ### جسم الطلب من نوع FormData
 
-استخدم `r.ParseMultipartForm` لقراءة بيانات النموذج متعددة الأجزاء. ويحدّ وسيطها من بيانات الملفات المحفوظة في الذاكرة؛ واستخدم `http.MaxBytesReader` لتحديد الحجم الكلي لجسم الطلب.
+استخدم `r.ParseMultipartForm` لقراءة بيانات النموذج متعددة الأجزاء. ويحدّ وسيطها (argument) من بيانات الملفات المحفوظة في الذاكرة؛ واستخدم `http.MaxBytesReader` لتحديد الحجم الكلي لجسم الطلب (request).
 
 ```go filename="app/api/form/route.go" highlight={7,12}
 package route
@@ -355,7 +355,7 @@ func POST(w http.ResponseWriter, r *http.Request) {
 
 ### CORS
 
-عيّن ترويسات CORS على الاستجابة. وعرّف `OPTIONS` صراحةً عندما تحتاج استجابة الفحص التمهيدي (preflight) إلى هذه الترويسات؛ فاستجابة `OPTIONS` التلقائية لا توفر إلا `Allow`.
+عيّن الـ headers الخاصة بـ CORS على الاستجابة (response). وعرّف `OPTIONS` صراحةً عندما تحتاج استجابة الفحص التمهيدي (preflight) إلى هذه الـ headers؛ فاستجابة `OPTIONS` التلقائية لا توفر إلا `Allow`.
 
 ```go filename="app/api/cors/route.go" highlight={9,14}
 package route
@@ -382,11 +382,11 @@ func setCORSHeaders(w http.ResponseWriter) {
 }
 ```
 
-لتعيين ترويسات CORS لعدة مسارات، استخدم [Proxy](/docs/app/api-reference/file-conventions/proxy#cors) أو [ترويسات `next.config`](/docs/app/api-reference/config/next-config-js/headers#cors).
+لتعيين الـ headers الخاصة بـ CORS لعدة routes، استخدم [Proxy](/docs/app/api-reference/file-conventions/proxy#cors) أو [الـ headers الخاصة بـ `next.config`](/docs/app/api-reference/config/next-config-js/headers#cors).
 
-### Webhooks
+### الـ Webhooks
 
-اقرأ جسم الطلب الخام قبل التحقق من توقيع webhook. فقد يغيّر فكّ ترميز JSON التمثيل الذي وقّعه المزوّد.
+اقرأ جسم الطلب (request) الخام قبل التحقق من توقيع الـ webhook. فقد يغيّر فكّ ترميز JSON التمثيل الذي وقّعه الـ provider.
 
 ```go filename="app/api/webhook/route.go" highlight={10}
 package route
@@ -413,7 +413,7 @@ func POST(w http.ResponseWriter, r *http.Request) {
 
 ### الاستجابات غير المتعلقة بواجهة المستخدم
 
-عيّن نوع المحتوى واكتب جسم الاستجابة لإرجاع XML أو أي محتوى آخر غير متعلق بواجهة المستخدم:
+عيّن نوع المحتوى واكتب جسم الاستجابة (response) لإرجاع XML أو أي محتوى آخر غير متعلق بواجهة المستخدم:
 
 ```go filename="app/rss.xml/route.go" highlight={9}
 package route
@@ -436,7 +436,7 @@ func GET(w http.ResponseWriter, r *http.Request) {
 
 ### مشاركة منطق الاستجابة
 
-يمكن لدوال الطرق استدعاء دالة مساعدة غير مصدَّرة مع تعيين حالات استجابة مختلفة:
+يمكن لدوال (function) الطرق استدعاء دالة مساعدة غير مصدَّرة مع تعيين حالات استجابة (response) مختلفة:
 
 ```go filename="app/users/[id]/route.go" highlight={9,13}
 package route
@@ -460,37 +460,37 @@ func writeUser(w http.ResponseWriter, r *http.Request, status int) {
 }
 ```
 
-### خيارات إعداد المقطع
+### خيارات إعداد الـ segment
 
-مثل التصدير [`maxDuration`](/docs/app/api-reference/file-conventions/route-segment-config/maxDuration) في `route.ts`، يمكن لـ `route.go` أن يعلن `MaxDuration` على مستوى الحزمة:
+مثل التصدير [`maxDuration`](/docs/app/api-reference/file-conventions/route-segment-config/maxDuration) في `route.ts`، يمكن لـ `route.go` أن يصرّح عن `MaxDuration` على مستوى الـ package:
 
 ```go filename="app/api/route.go"
 const MaxDuration = 30
 ```
 
-`MaxDuration` عدد صحيح موجب حرفي بالثواني، يُعلَن كـ `const` أو `var`، بلا نوع أو بنوع عدد صحيح مثل `int`. أما النوع `time.Duration` فيسبب خطأ في البناء، لأن Go تقرأ `30` هناك على أنها 30 نانوثانية. ويُقرأ الملف `route.go` نفسه فقط، وبشكل ثابت: فالاستدعاءات والإشارات إلى قيم أخرى والعمليات الحسابية وقراءات البيئة كلها أخطاء بناء. والخيار المهمل `preferredRegion` غير مدعوم.
+`MaxDuration` عدد صحيح موجب حرفي بالثواني، يُصرَّح عنه كـ `const` أو `var`، بلا نوع (type) أو بنوع عدد صحيح مثل `int`. أما النوع `time.Duration` فيسبب خطأ في البناء، لأن Go تقرأ `30` هناك على أنها 30 نانوثانية. ويُقرأ الملف `route.go` نفسه فقط، وبشكل ثابت (static): فالاستدعاءات والإشارات إلى قيم أخرى والعمليات الحسابية وقراءات البيئة كلها أخطاء بناء. والخيار المهمل (deprecated) `preferredRegion` غير مدعوم.
 
-تُنفَّذ معالجات المسار بلغة Go دائمًا بشكل ديناميكي. ولا تضبط تصديرات JavaScript مثل `dynamic` و`revalidate` و`fetchCache` و`runtime` معالجات Go. وISR و`generateStaticParams` وإجراءات الخادم (Server Actions) وتنفيذ React غير مدعومة في مسارات Go.
+تُنفَّذ الـ Route Handlers بلغة Go دائمًا بشكل ديناميكي (dynamic). ولا تضبط تصديرات JavaScript مثل `dynamic` و`revalidate` و`fetchCache` و`runtime` معالجات Go. وISR و`generateStaticParams` والـ Server Actions وتنفيذ React غير مدعومة في الـ Go routes.
 
 ## النشر
 
-للاستضافة الذاتية، استخدم `next build` و`next start` مع Turbopack. انسخ مخرجات `.next` كاملة عند نقل ناتج البناء إلى موقع آخر بنظام التشغيل وبنية المعالج (architecture) نفسيهما، مع الحفاظ على أذونات التنفيذ تحت `.next/server`. ولكل واصف أصلي (native descriptor) ملف تتبّع `.native.json.nft.json` يسرد الملف التنفيذي المشترك.
+للاستضافة الذاتية (self-hosting)، استخدم `next build` و`next start` مع Turbopack. انسخ مخرجات `.next` كاملة عند نقل ناتج البناء إلى موقع آخر بنظام التشغيل وبنية المعالج (architecture) نفسيهما، مع الحفاظ على أذونات التنفيذ تحت `.next/server`. ولكل واصف أصلي (native descriptor) ملف trace `.native.json.nft.json` يسرد الملف التنفيذي المشترك.
 
-يعمل [`output: 'standalone'`](/docs/app/api-reference/config/next-config-js/output) على نسخ الملف التنفيذي المشترك لـ Go إلى `.next/standalone` مع أذوناته، لذا فإن `node .next/standalone/server.js` يخدم مسارات Go دون سلسلة أدوات Go. ويستهدف الناتج المستقل (standalone) نظام التشغيل وبنية المعالج لجهاز البناء.
+يعمل [`output: 'standalone'`](/docs/app/api-reference/config/next-config-js/output) على نسخ الملف التنفيذي المشترك لـ Go إلى `.next/standalone` مع أذوناته، لذا فإن `node .next/standalone/server.js` يخدم الـ Go routes دون سلسلة أدوات Go. ويستهدف الناتج المستقل (standalone) نظام التشغيل وبنية المعالج لجهاز البناء.
 
-ليس لمعالجات المسار بلغة Go وضع عرض مسبق وقت البناء، لذا لا يمكنها إنتاج ملفات استجابة ثابتة لـ [`output: 'export'`](/docs/app/guides/static-exports#route-handlers).
+ليس للـ Route Handlers بلغة Go وضع prerendering وقت البناء (build time)، لذا لا يمكنها إنتاج ملفات استجابة (response) ثابتة (static) لـ [`output: 'export'`](/docs/app/guides/static-exports#route-handlers).
 
-تتطلب عمليات النشر عبر المحوّلات (adapters) محوّلًا يدعم `runtime: 'go'`. وتصرّف عمليات بناء المحوّل كل معالجات المسار بلغة Go في ملف تنفيذي واحد، وتتشارك كل مخرجات مسارات Go قيمة `filePath` الخاصة به. وتختار المنصة المخرَج لكل طلب عبر الترويسة `x-matched-path`، حتى لو كان لكل مخرَج عمليته الخاصة. ولا تستطيع الطلبات اختيار معالج مصرَّف آخر عبر مسارها (pathname). ويجب على المنصة تعيين `x-matched-path` وإزالة أي قيمة أرسلها العميل؛ وإلا استطاع العميل اختيار أي مخرَج Go. ومع `next start`، يوجّه Next.js كل طلب، ويستبدل أي `x-matched-path` أرسله العميل بعنوان المسار (path) الدقيق للمسار المختار، ويصادق على الطلب لدى عملية Go. راجع [مخرجات محوّل Go](/docs/app/api-reference/adapters/output-types#app-routes-outputsapproutes) و[استدعاء نقاط دخول Go](/docs/app/api-reference/adapters/invoking-entrypoints#go-runtime-runtime-go) للاطلاع على التحزيم وعقد خادم HTTP. وتتولى منصات النشر التوجيه وعمليات إعادة الكتابة وتنفيذ proxy. أما العمل الذي يجري بعد اكتمال الاستجابة فلا ضمان لاكتماله.
+تتطلب عمليات النشر عبر الـ adapters وجود adapter يدعم `runtime: 'go'`. وتصرّف عمليات بناء الـ adapter كل الـ Route Handlers بلغة Go في ملف تنفيذي واحد، وتتشارك كل مخرجات الـ Go routes قيمة `filePath` الخاصة به. وتختار المنصة المخرَج لكل طلب (request) عبر الـ header `x-matched-path`، حتى لو كان لكل مخرَج عمليته الخاصة. ولا تستطيع الطلبات اختيار معالج مصرَّف آخر عبر مسارها (pathname). ويجب على المنصة تعيين `x-matched-path` وإزالة أي قيمة أرسلها العميل (client)؛ وإلا استطاع العميل اختيار أي مخرَج Go. ومع `next start`، يوجّه Next.js كل طلب، ويستبدل أي `x-matched-path` أرسله العميل بعنوان المسار (path) الدقيق للـ route المختار، ويصادق على الطلب لدى عملية Go. راجع [مخرجات الـ adapter الخاصة بـ Go](/docs/app/api-reference/adapters/output-types#app-routes-outputsapproutes) و[استدعاء نقاط دخول Go](/docs/app/api-reference/adapters/invoking-entrypoints#go-runtime-runtime-go) للاطلاع على التحزيم وعقد خادم (server) HTTP. وتتولى منصات النشر الـ routing والـ rewrites وتنفيذ proxy. أما العمل الذي يجري بعد اكتمال الاستجابة فلا ضمان لاكتماله.
 
 ## قيود البناء ووقت التشغيل
 
 - ترقيات WebSocket وملحقات HTTP (trailers) غير مدعومة.
-- ترفض عمليات بناء المحوّل مسار Go لا يمكن للترويسة `x-matched-path` اختياره هو بعينه، مثل `app/index/docs/route.go` الذي يُقرأ على أنه `/docs`، أو مسار يحتوي على `?` أو `#`، أو مجلد حرفي مثل `%5Bid%5D` بجوار المسار `[id]` الذي يمثّله هذا الترميز. ويرفض كل بناء إنتاجي اسم مجلد ينتهي بمسافة أو يحتوي على محرف تحكم. ويحذّر `next dev` من الحالتين.
-- لا تُتتبَّع قراءات الملفات وقت التشغيل. استخدم `go:embed` للأصول المرفقة بمعالجات Go.
-- تقرأ معالجات Go بيئة العملية. ولا ينطبق عليها تضمين متغيرات البيئة في `next.config`.
+- ترفض عمليات بناء الـ adapter Go route لا يمكن للـ header `x-matched-path` اختياره هو بعينه، مثل `app/index/docs/route.go` الذي يُقرأ على أنه `/docs`، أو مسار يحتوي على `?` أو `#`، أو مجلد حرفي مثل `%5Bid%5D` بجوار الـ route `[id]` الذي يمثّله هذا الترميز. ويرفض كل بناء إنتاجي اسم مجلد ينتهي بمسافة أو يحتوي على محرف تحكم. ويحذّر `next dev` من الحالتين.
+- لا تُتتبَّع قراءات الملفات وقت التشغيل (runtime). استخدم `go:embed` للأصول المرفقة بمعالجات Go.
+- تقرأ معالجات Go بيئة العملية. ولا ينطبق عليها تضمين متغيرات البيئة (environment variable) في `next.config`.
 - تستهدف عمليات بناء Go نظام التشغيل وبنية المعالج الخاصين بمضيف البناء مع تعطيل CGO. ويجب أن تطابق بيئة البناء بيئة التشغيل عند النشر.
-- يجب أن تُبنى التبعيات مع تعطيل CGO وأن تكون منزَّلة بالفعل في ذاكرة الوحدات المؤقتة (module cache) لسلسلة الأدوات المحددة. ولا تنزّل عمليات البناء التبعيات ولا تعدّل `go.sum`؛ إذ لا يدير Next.js سوى مدخلات SDK الخاصة بـ Go في `go.mod`.
-- مساحات عمل Go (workspaces) واستبدالات الوحدات ذات الإصدار واستبدالات المجلدات خارج `turbopack.root` وتضمين التبعيات في المشروع (vendoring) والروابط الرمزية للمصدر والتصريف المتقاطع (cross-compilation) غير مدعومة. أما استبدالات المجلدات داخله، مثل ربط `nextjs.org/go`، فمدعومة.
-- تفعّل الميزة التجريبية نفسها [`proxy.go`](/docs/app/api-reference/file-conventions/proxy-go). أما مسارات API بلغة Go في Pages و`page.go` و`layout.go` فغير مدعومة.
+- يجب أن تُبنى الـ dependencies مع تعطيل CGO وأن تكون منزَّلة بالفعل في الـ module cache لسلسلة الأدوات المحددة. ولا تنزّل عمليات البناء الـ dependencies ولا تعدّل `go.sum`؛ إذ لا يدير Next.js سوى مدخلات الـ SDK الخاصة بـ Go في `go.mod`.
+- مساحات عمل Go (workspaces) واستبدالات الـ modules ذات الإصدار واستبدالات المجلدات خارج `turbopack.root` وتضمين الـ dependencies في المشروع (vendoring) والروابط الرمزية للمصدر والتصريف المتقاطع (cross-compilation) غير مدعومة. أما استبدالات المجلدات داخله، مثل ربط `nextjs.org/go`، فمدعومة.
+- تفعّل الميزة التجريبية (experimental) نفسها [`proxy.go`](/docs/app/api-reference/file-conventions/proxy-go). أما الـ API Routes بلغة Go في Pages و`page.go` و`layout.go` فغير مدعومة.
 
-تدعم مسارات Go ذاكرة نظام الملفات المؤقتة في Turbopack وذاكرة البناء المؤقتة في Go. ويمكن إعادة استخدام الملفات التنفيذية غير المتغيرة عبر عمليات الخادم أو البناء. ويؤدي تغيّر الملفات المصدرية أو التبعيات أو الأصول المضمَّنة أو الأغلفة المولَّدة أو إعدادات سلسلة الأدوات أو أهداف التصريف إلى إبطال الذاكرة المؤقتة.
+تدعم الـ Go routes الـ filesystem cache الخاص بـ Turbopack والـ build cache الخاص بـ Go. ويمكن إعادة استخدام الملفات التنفيذية غير المتغيرة عبر عمليات الخادم (server) أو البناء. ويؤدي تغيّر الملفات المصدرية أو الـ dependencies أو الأصول المضمَّنة أو الـ wrappers المولَّدة أو إعدادات سلسلة الأدوات أو أهداف التصريف إلى إبطال الـ cache.

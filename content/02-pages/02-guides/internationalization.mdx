@@ -1,25 +1,25 @@
 ---
-title: كيف تطبّق التدويل (internationalization) في Next.js
+title: كيف تطبّق التدويل في Next.js
 nav_title: التدويل
-description: يوفّر Next.js دعمًا مدمجًا للتوجيه المدوَّل واكتشاف اللغة. اعرف المزيد هنا.
+description: يوفّر Next.js دعمًا مدمجًا للـ routing المدوَّل واكتشاف اللغة. اعرف المزيد هنا.
 ---
 
 <details>
   <summary>أمثلة</summary>
 
-- [توجيه i18n](https://github.com/vercel/next.js/tree/canary/examples/i18n-routing-pages)
+- [i18n routing](https://github.com/vercel/next.js/tree/canary/examples/i18n-routing-pages)
 
 </details>
 
-يوفّر Next.js دعمًا مدمجًا للتوجيه المدوَّل ([i18n](https://en.wikipedia.org/wiki/Internationalization_and_localization#Naming)) منذ الإصدار `v10.0.0`. يمكنك تقديم قائمة باللغات المحلية (locales) واللغة المحلية الافتراضية واللغات المحلية الخاصة بنطاقات معينة، وسيتولى Next.js التوجيه تلقائيًا.
+يوفّر Next.js دعمًا مدمجًا للـ routing المدوَّل ([i18n](https://en.wikipedia.org/wiki/Internationalization_and_localization#Naming)) منذ الإصدار `v10.0.0`. يمكنك تقديم قائمة باللغات المحلية (locale) واللغة المحلية الافتراضية واللغات المحلية الخاصة بنطاقات معينة، وسيتولى Next.js الـ routing تلقائيًا.
 
-الغرض الحالي من دعم توجيه i18n هو استكمال حلول مكتبات i18n الموجودة مثل [`react-intl`](https://formatjs.io/docs/getting-started/installation) و[`react-i18next`](https://react.i18next.com/) و[`next-i18next`](https://github.com/i18next/next-i18next) و[`lingui`](https://lingui.dev/) و[`rosetta`](https://github.com/lukeed/rosetta) و[`next-intl`](https://github.com/amannn/next-intl) و[`next-translate`](https://github.com/aralroca/next-translate) و[`next-multilingual`](https://github.com/Avansai/next-multilingual) و[`tolgee`](https://tolgee.io/integrations/next) و[`paraglide-next`](https://inlang.com/m/osslbuzt/paraglide-next-i18n) و[`next-intlayer`](https://intlayer.org/doc/environment/nextjs/next-with-page-router) و[`gt-react`](https://generaltranslation.com/en/docs/react) وغيرها، وذلك بتبسيط المسارات وتحليل اللغة المحلية.
+الغرض الحالي من دعم الـ i18n routing هو استكمال حلول مكتبات i18n الموجودة مثل [`react-intl`](https://formatjs.io/docs/getting-started/installation) و[`react-i18next`](https://react.i18next.com/) و[`next-i18next`](https://github.com/i18next/next-i18next) و[`lingui`](https://lingui.dev/) و[`rosetta`](https://github.com/lukeed/rosetta) و[`next-intl`](https://github.com/amannn/next-intl) و[`next-translate`](https://github.com/aralroca/next-translate) و[`next-multilingual`](https://github.com/Avansai/next-multilingual) و[`tolgee`](https://tolgee.io/integrations/next) و[`paraglide-next`](https://inlang.com/m/osslbuzt/paraglide-next-i18n) و[`next-intlayer`](https://intlayer.org/doc/environment/nextjs/next-with-page-router) و[`gt-react`](https://generaltranslation.com/en/docs/react) وغيرها، وذلك بتبسيط الـ routes وتحليل اللغة المحلية.
 
 ## البدء
 
 للبدء، أضف إعداد `i18n` إلى ملف `next.config.js`.
 
-اللغات المحلية هي [معرّفات اللغة المحلية في UTS (UTS Locale Identifiers)](https://www.unicode.org/reports/tr35/tr35-59/tr35.html#Identifiers)، وهي صيغة موحّدة لتعريف اللغات المحلية.
+اللغات المحلية (locale) هي [معرّفات اللغة المحلية في UTS (UTS Locale Identifiers)](https://www.unicode.org/reports/tr35/tr35-59/tr35.html#Identifiers)، وهي صيغة موحّدة لتعريف اللغات المحلية.
 
 يتكون معرّف اللغة المحلية عادةً من اللغة والمنطقة والنص الكتابي، تفصل بينها شرطة: `language-region-script`. المنطقة والنص الكتابي اختياريان. مثال:
 
@@ -27,8 +27,8 @@ description: يوفّر Next.js دعمًا مدمجًا للتوجيه المد�
 - `nl-NL` - الهولندية كما يُتحدَّث بها في هولندا
 - `nl` - الهولندية دون منطقة محددة
 
-إذا كانت اللغة المحلية للمستخدم `nl-BE` ولم تكن مدرجة في إعداداتك، فسيُعاد توجيهه إلى `nl` إن كانت متاحة، وإلا فإلى اللغة المحلية الافتراضية.
-وإذا كنت لا تنوي دعم جميع مناطق بلد ما، فمن الممارسات الجيدة إدراج لغات محلية على مستوى البلد لتكون بدائل احتياطية.
+إذا كانت اللغة المحلية للمستخدم `nl-BE` ولم تكن مدرجة في إعداداتك، فسيُحوَّل إلى `nl` إن كانت متاحة، وإلا فإلى اللغة المحلية الافتراضية.
+وإذا كنت لا تنوي دعم جميع مناطق بلد ما، فمن الممارسات الجيدة إدراج لغات محلية على مستوى البلد لتكون fallbacks.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -65,11 +65,11 @@ module.exports = {
 
 ## استراتيجيات اللغة المحلية
 
-هناك استراتيجيتان للتعامل مع اللغة المحلية: التوجيه بالمسار الفرعي (Sub-path Routing) والتوجيه بالنطاق (Domain Routing).
+هناك استراتيجيتان للتعامل مع اللغة المحلية (locale): الـ Sub-path Routing والـ Domain Routing.
 
-### التوجيه بالمسار الفرعي (Sub-path Routing)
+### الـ Sub-path Routing
 
-يضع التوجيه بالمسار الفرعي اللغة المحلية في مسار عنوان URL.
+يضع الـ Sub-path Routing اللغة المحلية (locale) في مسار عنوان URL.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -80,7 +80,7 @@ module.exports = {
 }
 ```
 
-مع الإعداد أعلاه ستتوفر `en-US` و`fr` و`nl-NL` للتوجيه إليها، وتكون `en-US` هي اللغة المحلية الافتراضية. وإذا كان لديك `pages/blog.js`، فستتوفر عناوين URL التالية:
+مع الإعداد أعلاه ستتوفر `en-US` و`fr` و`nl-NL` لعمل routing إليها، وتكون `en-US` هي اللغة المحلية الافتراضية. وإذا كان لديك `pages/blog.js`، فستتوفر عناوين URL التالية:
 
 - `/blog`
 - `/fr/blog`
@@ -88,9 +88,9 @@ module.exports = {
 
 لا تحمل اللغة المحلية الافتراضية بادئة.
 
-### التوجيه بالنطاق (Domain Routing)
+### الـ Domain Routing
 
-باستخدام التوجيه بالنطاق يمكنك ضبط اللغات المحلية لتُقدَّم من نطاقات مختلفة:
+باستخدام الـ domain routing يمكنك ضبط اللغات المحلية (locale) لتُقدَّم من نطاقات مختلفة:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -131,20 +131,20 @@ module.exports = {
 
 ## الاكتشاف التلقائي للغة المحلية
 
-عندما يزور المستخدم جذر التطبيق (وهو عادةً `/`)، يحاول Next.js اكتشاف اللغة المحلية التي يفضّلها المستخدم تلقائيًا بناءً على ترويسة [`Accept-Language`](https://developer.mozilla.org/docs/Web/HTTP/Headers/Accept-Language) والنطاق الحالي.
+عندما يزور المستخدم جذر التطبيق (وهو عادةً `/`)، يحاول Next.js اكتشاف اللغة المحلية (locale) التي يفضّلها المستخدم تلقائيًا بناءً على الـ header [`Accept-Language`](https://developer.mozilla.org/docs/Web/HTTP/Headers/Accept-Language) والنطاق الحالي.
 
-إذا اكتُشفت لغة محلية غير الافتراضية، فسيُعاد توجيه المستخدم إلى أحد الخيارين:
+إذا اكتُشفت لغة محلية غير الافتراضية، فسيُحوَّل المستخدم إلى أحد الخيارين:
 
-- **عند استخدام التوجيه بالمسار الفرعي:** المسار الذي تسبقه اللغة المحلية
-- **عند استخدام التوجيه بالنطاق:** النطاق الذي تكون هذه اللغة المحلية هي الافتراضية فيه
+- **عند استخدام الـ Sub-path Routing:** المسار الذي تسبقه اللغة المحلية
+- **عند استخدام الـ Domain Routing:** النطاق الذي تكون هذه اللغة المحلية هي الافتراضية فيه
 
-عند استخدام التوجيه بالنطاق، إذا زار مستخدم ترويسته `Accept-Language` هي `fr;q=0.9` النطاق `example.com`، فسيُعاد توجيهه إلى `example.fr` لأن هذا النطاق يتعامل مع اللغة المحلية `fr` افتراضيًا.
+عند استخدام الـ Domain Routing، إذا زار مستخدم يحمل الـ header `Accept-Language` بقيمة `fr;q=0.9` النطاق `example.com`، فسيُحوَّل إلى `example.fr` لأن هذا النطاق يتعامل مع اللغة المحلية `fr` افتراضيًا.
 
-وعند استخدام التوجيه بالمسار الفرعي، سيُعاد توجيه المستخدم إلى `/fr`.
+وعند استخدام الـ Sub-path Routing، سيُحوَّل المستخدم إلى `/fr`.
 
 ### إضافة بادئة إلى اللغة المحلية الافتراضية
 
-مع Next.js 12 و[Proxy](/docs/pages/api-reference/file-conventions/proxy)، يمكننا إضافة بادئة إلى اللغة المحلية الافتراضية عبر [حل بديل](https://github.com/vercel/next.js/discussions/18419).
+مع Next.js 12 و[Proxy](/docs/pages/api-reference/file-conventions/proxy)، يمكننا إضافة بادئة إلى اللغة المحلية (locale) الافتراضية عبر [حل بديل](https://github.com/vercel/next.js/discussions/18419).
 
 على سبيل المثال، هذا ملف `next.config.js` يدعم بضع لغات. لاحظ أن اللغة المحلية `"default"` أُضيفت عن قصد.
 
@@ -159,7 +159,7 @@ module.exports = {
 }
 ```
 
-بعد ذلك، يمكننا استخدام [Proxy](/docs/pages/api-reference/file-conventions/proxy) لإضافة قواعد توجيه مخصصة:
+بعد ذلك، يمكننا استخدام [Proxy](/docs/pages/api-reference/file-conventions/proxy) لإضافة قواعد routing مخصصة:
 
 ```ts filename="proxy.ts"
 import { NextRequest, NextResponse } from 'next/server'
@@ -185,11 +185,11 @@ export async function proxy(req: NextRequest) {
 }
 ```
 
-يتخطى ملف [Proxy](/docs/pages/api-reference/file-conventions/proxy) هذا إضافة البادئة الافتراضية إلى [مسارات API (API Routes)](/docs/pages/building-your-application/routing/api-routes) وملفات [public](/docs/pages/api-reference/file-conventions/public-folder) مثل الخطوط أو الصور. وإذا وصل طلب إلى اللغة المحلية الافتراضية، فنعيد التوجيه إلى بادئتنا `/en`.
+يتخطى ملف [Proxy](/docs/pages/api-reference/file-conventions/proxy) هذا إضافة البادئة الافتراضية إلى [الـ API Routes](/docs/pages/building-your-application/routing/api-routes) وملفات [public](/docs/pages/api-reference/file-conventions/public-folder) مثل الخطوط أو الصور. وإذا وصل طلب (request) إلى اللغة المحلية الافتراضية، فنعمل redirect إلى بادئتنا `/en`.
 
 ### تعطيل الاكتشاف التلقائي للغة المحلية
 
-يمكن تعطيل الاكتشاف التلقائي للغة المحلية بما يلي:
+يمكن تعطيل الاكتشاف التلقائي للغة المحلية (locale) بما يلي:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -199,25 +199,25 @@ module.exports = {
 }
 ```
 
-عندما تُضبط `localeDetection` على `false`، لن يعيد Next.js التوجيه تلقائيًا بناءً على اللغة المحلية التي يفضّلها المستخدم، وسيوفّر فقط معلومات اللغة المحلية المكتشفة من النطاق المرتبط باللغة أو من مسار اللغة كما هو موضح أعلاه.
+عندما تُضبط `localeDetection` على `false`، لن يعمل Next.js redirect تلقائيًا بناءً على اللغة المحلية التي يفضّلها المستخدم، وسيوفّر فقط معلومات اللغة المحلية المكتشفة من النطاق المرتبط باللغة أو من مسار اللغة كما هو موضح أعلاه.
 
 ## الوصول إلى معلومات اللغة المحلية
 
-يمكنك الوصول إلى معلومات اللغة المحلية عبر موجّه Next.js. على سبيل المثال، عند استخدام الخطّاف [`useRouter()`](/docs/pages/api-reference/functions/use-router) تتوفر الخصائص التالية:
+يمكنك الوصول إلى معلومات اللغة المحلية عبر الـ router في Next.js. على سبيل المثال، عند استخدام الـ hook [`useRouter()`](/docs/pages/api-reference/functions/use-router) تتوفر الخصائص (property) التالية:
 
 - `locale` تحتوي على اللغة المحلية النشطة حاليًا.
 - `locales` تحتوي على جميع اللغات المحلية المضبوطة.
 - `defaultLocale` تحتوي على اللغة المحلية الافتراضية المضبوطة.
 
-عند [العرض المسبق (prerendering)](/docs/pages/building-your-application/rendering/static-site-generation) للصفحات باستخدام `getStaticProps` أو `getServerSideProps`، تُوفَّر معلومات اللغة المحلية في [السياق (context)](/docs/pages/building-your-application/data-fetching/get-static-props) الممرَّر إلى الدالة.
+عند عمل [prerender](/docs/pages/building-your-application/rendering/static-site-generation) للصفحات باستخدام `getStaticProps` أو `getServerSideProps`، تُوفَّر معلومات اللغة المحلية في [الـ context](/docs/pages/building-your-application/data-fetching/get-static-props) الذي يُمرَّر إلى الدالة (function).
 
-وعند استخدام `getStaticPaths`، تُوفَّر اللغات المحلية المضبوطة في معامل السياق (context) الخاص بالدالة تحت `locales`، واللغة المحلية الافتراضية المضبوطة تحت `defaultLocale`.
+وعند استخدام `getStaticPaths`، تُوفَّر اللغات المحلية المضبوطة في معامل (parameter) الـ context الخاص بالدالة تحت `locales`، واللغة المحلية الافتراضية المضبوطة تحت `defaultLocale`.
 
 ## الانتقال بين اللغات المحلية
 
 يمكنك استخدام `next/link` أو `next/router` للانتقال بين اللغات المحلية.
 
-مع `next/link`، يمكن تمرير الخاصية `locale` للانتقال إلى لغة محلية مختلفة عن اللغة النشطة حاليًا. وإذا لم تُمرَّر الخاصية `locale`، فتُستخدم اللغة المحلية `locale` النشطة حاليًا أثناء الانتقالات على جهة العميل. على سبيل المثال:
+مع `next/link`، يمكن تمرير الـ prop `locale` للانتقال إلى لغة محلية (locale) مختلفة عن اللغة النشطة حاليًا. وإذا لم يُمرَّر الـ prop `locale`، فتُستخدم اللغة المحلية `locale` النشطة حاليًا أثناء الـ client-side transitions. على سبيل المثال:
 
 ```jsx
 import Link from 'next/link'
@@ -251,7 +251,7 @@ export default function IndexPage(props) {
 }
 ```
 
-لاحظ أنه لتبديل `locale` وحدها مع الحفاظ على جميع معلومات التوجيه، مثل قيم الاستعلام في [المسار الديناميكي](/docs/pages/building-your-application/routing/dynamic-routes) أو قيم الاستعلام المخفية في href، يمكنك تمرير المعامل `href` ككائن:
+لاحظ أنه لتبديل `locale` وحدها مع الحفاظ على جميع معلومات الـ routing، مثل قيم الاستعلام في [الـ dynamic route](/docs/pages/building-your-application/routing/dynamic-routes) أو قيم الاستعلام المخفية في href، يمكنك تمرير المعامل `href` ككائن (object):
 
 ```jsx
 import { useRouter } from 'next/router'
@@ -263,7 +263,7 @@ router.push({ pathname, query }, asPath, { locale: nextLocale })
 
 راجع [هنا](/docs/pages/api-reference/functions/use-router#with-url-object) لمزيد من المعلومات عن بنية الكائن في `router.push`.
 
-وإذا كان لديك `href` يتضمن اللغة المحلية أصلًا، فيمكنك إلغاء المعالجة التلقائية لبادئة اللغة المحلية:
+وإذا كان لديك `href` يتضمن اللغة المحلية أصلًا، فيمكنك استثناء ذلك من المعالجة التلقائية لبادئة اللغة المحلية:
 
 ```jsx
 import Link from 'next/link'
@@ -277,25 +277,25 @@ export default function IndexPage(props) {
 }
 ```
 
-## الاستفادة من ملف تعريف الارتباط `NEXT_LOCALE`
+## الاستفادة من الـ cookie `NEXT_LOCALE`
 
-يتيح Next.js ضبط ملف تعريف ارتباط (cookie) بالصيغة `NEXT_LOCALE=the-locale`، وله الأولوية على ترويسة accept-language. يمكن ضبط ملف تعريف الارتباط هذا باستخدام مبدّل اللغة، وعندما يعود المستخدم إلى الموقع ستُستخدم اللغة المحلية المحددة فيه عند إعادة التوجيه من `/` إلى موقع اللغة المحلية الصحيح.
+يتيح Next.js ضبط الـ cookie بالصيغة `NEXT_LOCALE=the-locale`، وله الأولوية على الـ header accept-language. يمكن ضبط هذا الـ cookie باستخدام مبدّل اللغة، وعندما يعود المستخدم إلى الموقع ستُستخدم اللغة المحلية (locale) المحددة فيه عند عمل redirect من `/` إلى موقع اللغة المحلية الصحيح.
 
-على سبيل المثال، إذا كان المستخدم يفضّل اللغة المحلية `fr` في ترويسة accept-language لكن ضُبط ملف تعريف الارتباط `NEXT_LOCALE=en`، فعند زيارة `/` سيُعاد توجيه المستخدم إلى موقع اللغة المحلية `en` إلى أن يُزال ملف تعريف الارتباط أو تنتهي صلاحيته.
+على سبيل المثال، إذا كان المستخدم يفضّل اللغة المحلية `fr` في الـ header accept-language لكن ضُبط الـ cookie `NEXT_LOCALE=en`، فعند زيارة `/` سيُحوَّل المستخدم إلى موقع اللغة المحلية `en` إلى أن يُزال الـ cookie أو تنتهي صلاحيته.
 
 ## تحسين محركات البحث
 
-بما أن Next.js يعرف اللغة التي يزور بها المستخدم الصفحة، فسيضيف تلقائيًا السمة `lang` إلى الوسم `<html>`.
+بما أن Next.js يعرف اللغة التي يزور بها المستخدم الصفحة، فسيضيف تلقائيًا السمة (attribute) `lang` إلى الوسم `<html>`.
 
 لا يعرف Next.js شيئًا عن نسخ الصفحة المختلفة، لذا فإضافة وسوم `hreflang` الوصفية تقع عليك باستخدام [`next/head`](/docs/pages/api-reference/components/head). يمكنك معرفة المزيد عن `hreflang` في [توثيق Google Webmasters](https://support.google.com/webmasters/answer/189077).
 
-## كيف يعمل هذا مع التوليد الثابت؟
+## كيف يعمل هذا مع الـ Static Generation؟
 
-> لاحظ أن التوجيه المدوَّل لا يتكامل مع [`output: 'export'`](/docs/pages/guides/static-exports) لأنه لا يستفيد من طبقة التوجيه في Next.js. أما تطبيقات Next.js الهجينة التي لا تستخدم `output: 'export'` فهي مدعومة بالكامل.
+> لاحظ أن الـ routing المدوَّل لا يتكامل مع [`output: 'export'`](/docs/pages/guides/static-exports) لأنه لا يستفيد من طبقة الـ routing في Next.js. أما تطبيقات Next.js الهجينة التي لا تستخدم `output: 'export'` فهي مدعومة بالكامل.
 
-### المسارات الديناميكية وصفحات `getStaticProps`
+### الـ Dynamic Routes وصفحات `getStaticProps`
 
-بالنسبة للصفحات التي تستخدم `getStaticProps` مع [المسارات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes)، يجب أن يُرجع [`getStaticPaths`](/docs/pages/building-your-application/data-fetching/get-static-paths) جميع نسخ اللغات المحلية للصفحة المراد عرضها مسبقًا. وإلى جانب الكائن `params` الذي تُرجعه لـ `paths`، يمكنك أيضًا إرجاع الحقل `locale` لتحديد اللغة المحلية التي تريد تصييرها. على سبيل المثال:
+بالنسبة للصفحات التي تستخدم `getStaticProps` مع [الـ dynamic routes](/docs/pages/building-your-application/routing/dynamic-routes)، يجب أن يُرجع [`getStaticPaths`](/docs/pages/building-your-application/data-fetching/get-static-paths) جميع نسخ اللغات المحلية للصفحة المراد عمل prerender لها. وإلى جانب الكائن (object) `params` الذي تُرجعه لـ `paths`، يمكنك أيضًا إرجاع الحقل `locale` لتحديد اللغة المحلية التي تريد عمل render لها. على سبيل المثال:
 
 ```jsx filename="pages/blog/[slug].js"
 export const getStaticPaths = ({ locales }) => {
@@ -310,19 +310,19 @@ export const getStaticPaths = ({ locales }) => {
 }
 ```
 
-أما بالنسبة للصفحات [المحسَّنة تحسينًا ثابتًا تلقائيًا](/docs/pages/building-your-application/rendering/automatic-static-optimization) وصفحات `getStaticProps` غير الديناميكية، **فستُولَّد نسخة من الصفحة لكل لغة محلية**. من المهم مراعاة ذلك لأنه قد يزيد أوقات البناء بحسب عدد اللغات المحلية المضبوطة داخل `getStaticProps`.
+أما بالنسبة للصفحات [المحسَّنة تحسينًا ثابتًا (static) تلقائيًا](/docs/pages/building-your-application/rendering/automatic-static-optimization) وصفحات `getStaticProps` غير الديناميكية، **فستُولَّد نسخة من الصفحة لكل لغة محلية**. من المهم مراعاة ذلك لأنه قد يزيد أوقات البناء بحسب عدد اللغات المحلية المضبوطة داخل `getStaticProps`.
 
 على سبيل المثال، إذا كان لديك 50 لغة محلية مضبوطة مع 10 صفحات غير ديناميكية تستخدم `getStaticProps`، فهذا يعني أن `getStaticProps` سيُستدعى 500 مرة. وستُولَّد 50 نسخة من الصفحات العشر في كل عملية بناء.
 
-لتقليل وقت بناء الصفحات الديناميكية التي تستخدم `getStaticProps`، استخدم [وضع `fallback`](/docs/pages/api-reference/functions/get-static-paths#fallback-true). يتيح لك هذا إرجاع أكثر المسارات واللغات المحلية شيوعًا فقط من `getStaticPaths` لعرضها مسبقًا أثناء البناء. بعد ذلك سيبني Next.js بقية الصفحات وقت التشغيل عند طلبها.
+لتقليل وقت بناء الصفحات الديناميكية التي تستخدم `getStaticProps`، استخدم [وضع `fallback`](/docs/pages/api-reference/functions/get-static-paths#fallback-true). يتيح لك هذا إرجاع أكثر المسارات واللغات المحلية شيوعًا فقط من `getStaticPaths` لعمل prerender لها أثناء البناء. بعد ذلك سيبني Next.js بقية الصفحات وقت التشغيل (runtime) عند طلبها.
 
 ### الصفحات المحسَّنة تحسينًا ثابتًا تلقائيًا
 
-بالنسبة للصفحات [المحسَّنة تحسينًا ثابتًا تلقائيًا](/docs/pages/building-your-application/rendering/automatic-static-optimization)، ستُولَّد نسخة من الصفحة لكل لغة محلية.
+بالنسبة للصفحات [المحسَّنة تحسينًا ثابتًا (static) تلقائيًا](/docs/pages/building-your-application/rendering/automatic-static-optimization)، ستُولَّد نسخة من الصفحة لكل لغة محلية.
 
 ### صفحات getStaticProps غير الديناميكية
 
-بالنسبة لصفحات `getStaticProps` غير الديناميكية، تُولَّد نسخة لكل لغة محلية كما سبق. ويُستدعى `getStaticProps` مع كل `locale` يجري تصييرها. وإذا أردت استبعاد لغة محلية معينة من العرض المسبق، فيمكنك إرجاع `notFound: true` من `getStaticProps` ولن تُولَّد هذه النسخة من الصفحة.
+بالنسبة لصفحات `getStaticProps` غير الديناميكية، تُولَّد نسخة لكل لغة محلية كما سبق. ويُستدعى `getStaticProps` مع كل `locale` يجري عمل render له. وإذا أردت استبعاد لغة محلية معينة من الـ prerendering، فيمكنك إرجاع `notFound: true` من `getStaticProps` ولن تُولَّد هذه النسخة من الصفحة.
 
 ```js
 export async function getStaticProps({ locale }) {
@@ -349,7 +349,7 @@ export async function getStaticProps({ locale }) {
 
 ## حدود إعداد i18n
 
-- `locales`: 100 لغة محلية كحد أقصى
+- `locales`: 100 لغة محلية (locale) كحد أقصى
 - `domains`: 100 عنصر نطاق للغات المحلية كحد أقصى
 
-> **معلومة مفيدة**: أُضيفت هذه الحدود في البداية لمنع [مشكلات الأداء المحتملة وقت البناء](#dynamic-routes-and-getstaticprops-pages). ويمكنك تجاوز هذه الحدود بتوجيه مخصص باستخدام [Proxy](/docs/pages/api-reference/file-conventions/proxy) في Next.js 12.
+> **معلومة مفيدة**: أُضيفت هذه الحدود في البداية لمنع [مشكلات الأداء المحتملة وقت البناء (build time)](#dynamic-routes-and-getstaticprops-pages). ويمكنك تجاوز هذه الحدود بـ routing مخصص باستخدام [Proxy](/docs/pages/api-reference/file-conventions/proxy) في Next.js 12.

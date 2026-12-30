@@ -22,23 +22,23 @@ description: دعم المتصفحات وميزات JavaScript التي يدعم
 
 ## Polyfills
 
-نحقن [ملفات polyfill شائعة الاستخدام](https://github.com/vercel/next.js/blob/canary/packages/next-polyfill-nomodule/src/index.js)، منها:
+نحقن [polyfills شائعة الاستخدام](https://github.com/vercel/next.js/blob/canary/packages/next-polyfill-nomodule/src/index.js)، منها:
 
 - [**fetch()**](https://developer.mozilla.org/docs/Web/API/Fetch_API) — تحلّ محل: `whatwg-fetch` و`unfetch`.
-- [**URL**](https://developer.mozilla.org/docs/Web/API/URL) — تحلّ محل: [حزمة `url` (واجهة Node.js API)](https://nodejs.org/api/url.html).
+- [**URL**](https://developer.mozilla.org/docs/Web/API/URL) — تحلّ محل: [الـ package `url` (Node.js API)](https://nodejs.org/api/url.html).
 - [**Object.assign()**](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Object/assign) — تحلّ محل: `object-assign` و`object.assign` و`core-js/object/assign`.
 
-إذا كانت أي من تبعياتك تتضمن ملفات polyfill هذه، فستُزال تلقائيًا من نسخة الإنتاج لتجنّب التكرار.
+إذا كانت أي من الـ dependencies تتضمن هذه الـ polyfills، فستُزال تلقائيًا من نسخة الإنتاج لتجنّب التكرار.
 
-وإضافةً إلى ذلك، ولتقليل حجم الحزمة، لن يحمّل Next.js ملفات polyfill هذه إلا للمتصفحات التي تحتاج إليها. ولن تنزّل غالبية حركة الويب في العالم هذه الملفات.
+وإضافةً إلى ذلك، ولتقليل حجم الـ bundle، لن يحمّل Next.js هذه الـ polyfills إلا للمتصفحات التي تحتاج إليها. ولن تنزّل غالبية حركة الويب في العالم هذه الـ polyfills.
 
-### ملفات polyfill مخصصة
+### الـ polyfills المخصصة
 
-إذا كانت شيفرتك أو أي من تبعيات npm الخارجية تتطلب ميزات لا تدعمها المتصفحات المستهدفة (مثل IE 11)، فعليك إضافة ملفات polyfill بنفسك.
+إذا كانت شيفرتك أو أي من الـ dependencies الخارجية من npm تتطلب ميزات لا تدعمها المتصفحات المستهدفة (مثل IE 11)، فعليك إضافة الـ polyfills بنفسك.
 
 #### في App Router
 
-لتضمين ملفات polyfill، يمكنك استيرادها في [ملف `instrumentation-client.js`](/docs/app/api-reference/file-conventions/instrumentation-client).
+لتضمين الـ polyfills، يمكنك استيرادها في [ملف `instrumentation-client.js`](/docs/app/api-reference/file-conventions/instrumentation-client).
 
 ```ts filename="instrumentation-client.ts"
 import './polyfills'
@@ -46,7 +46,7 @@ import './polyfills'
 
 #### في Pages Router
 
-في هذه الحالة، عليك إضافة استيراد في المستوى الأعلى لـ**ملف polyfill المحدد** الذي تحتاج إليه في [`<App>` المخصص](/docs/pages/building-your-application/routing/custom-app) أو في المكوّن نفسه.
+في هذه الحالة، عليك إضافة استيراد في المستوى الأعلى للـ **polyfill المحدد** الذي تحتاج إليه في [`<App>` المخصص](/docs/pages/building-your-application/routing/custom-app) أو في الـ component نفسه.
 
 ```tsx filename="pages/_app.tsx" switcher
 import './polyfills'
@@ -66,9 +66,9 @@ export default function MyApp({ Component, pageProps }) {
 }
 ```
 
-#### تحميل ملفات polyfill شرطيًا
+#### تحميل الـ polyfills شرطيًا
 
-أفضل نهج هو عزل الميزات غير المدعومة في أجزاء محددة من الواجهة، وتحميل ملف polyfill شرطيًا عند الحاجة.
+أفضل نهج هو عزل الميزات غير المدعومة في أجزاء محددة من الواجهة، وتحميل الـ polyfill شرطيًا عند الحاجة.
 
 ```ts filename="hooks/analytics.ts" switcher
 import { useCallback } from 'react'
@@ -109,11 +109,11 @@ export const useAnalytics = () => {
 يتيح لك Next.js استخدام أحدث ميزات JavaScript دون إعداد. وإضافةً إلى [ميزات ES6](https://github.com/lukehoban/es6features)، يدعم Next.js أيضًا:
 
 - [Async/await](https://github.com/tc39/ecmascript-asyncawait) (ES2017)
-- [خصائص Object Rest/Spread](https://github.com/tc39/proposal-object-rest-spread) (ES2018)
+- [خصائص (property) Object Rest/Spread](https://github.com/tc39/proposal-object-rest-spread) (ES2018)
 - [الاستيراد الديناميكي `import()`](https://github.com/tc39/proposal-dynamic-import) (ES2020)
 - [التسلسل الاختياري (Optional Chaining)](https://github.com/tc39/proposal-optional-chaining) (ES2020)
 - [الدمج بالقيمة الفارغة (Nullish Coalescing)](https://github.com/tc39/proposal-nullish-coalescing) (ES2020)
-- [حقول الأصناف (Class Fields)](https://github.com/tc39/proposal-class-fields) و[الخصائص الساكنة (Static Properties)](https://github.com/tc39/proposal-static-class-features) (ES2022)
+- [حقول الأصناف (Class Fields)](https://github.com/tc39/proposal-class-fields) و[الخصائص الثابتة (Static Properties)](https://github.com/tc39/proposal-static-class-features) (ES2022)
 - والمزيد!
 
 ### ميزات TypeScript

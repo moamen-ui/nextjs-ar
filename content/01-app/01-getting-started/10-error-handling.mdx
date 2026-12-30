@@ -2,8 +2,8 @@
 title: معالجة الأخطاء
 description: تعلّم كيف تعرض الأخطاء المتوقعة وتعالج الاستثناءات غير الملتقطة.
 related:
-  title: مرجع API
-  description: اعرف المزيد عن الميزات المذكورة في هذه الصفحة بقراءة مرجع API.
+  title: مرجع الـ API
+  description: اعرف المزيد عن الميزات المذكورة في هذه الصفحة بقراءة مرجع الـ API.
   links:
     - app/api-reference/functions/redirect
     - app/api-reference/file-conventions/error
@@ -16,11 +16,11 @@ related:
 
 ## معالجة الأخطاء المتوقعة
 
-الأخطاء المتوقعة هي التي قد تحدث أثناء التشغيل العادي للتطبيق، مثل الأخطاء الناتجة عن [التحقق من النماذج من جهة الخادم](/docs/app/guides/forms) أو عن الطلبات الفاشلة. يجب معالجة هذه الأخطاء صراحةً وإرجاعها إلى العميل.
+الأخطاء المتوقعة هي التي قد تحدث أثناء التشغيل العادي للتطبيق، مثل الأخطاء الناتجة عن [التحقق من النماذج من جهة الخادم (server)](/docs/app/guides/forms) أو عن الطلبات (request) الفاشلة. يجب معالجة هذه الأخطاء صراحةً وإرجاعها إلى العميل (client).
 
-### دوال الخادم
+### الـ Server Functions
 
-يمكنك استخدام الخطّاف (Hook) [`useActionState`](https://react.dev/reference/react/useActionState) لمعالجة الأخطاء المتوقعة في [دوال الخادم (Server Functions)](https://react.dev/reference/rsc/server-functions).
+يمكنك استخدام الـ Hook [`useActionState`](https://react.dev/reference/react/useActionState) لمعالجة الأخطاء المتوقعة في [الـ Server Functions](https://react.dev/reference/rsc/server-functions).
 
 لهذه الأخطاء، تجنّب استخدام كتل `try`/`catch` ورمي الأخطاء. بدلًا من ذلك، مثّل الأخطاء المتوقعة على أنها قيم مُرجعة.
 
@@ -62,7 +62,7 @@ export async function createPost(prevState, formData) {
 }
 ```
 
-يمكنك تمرير الإجراء إلى الخطّاف `useActionState` واستخدام `state` المُرجَعة لعرض رسالة الخطأ.
+يمكنك تمرير الـ action إلى الـ Hook `useActionState` واستخدام `state` المُرجَعة لعرض رسالة الخطأ.
 
 ```tsx filename="app/ui/form.tsx" highlight={11,19} switcher
 'use client'
@@ -116,9 +116,9 @@ export function Form() {
 }
 ```
 
-### مكوّنات الخادم
+### الـ Server Components
 
-عند جلب البيانات داخل مكوّن خادم (Server Component)، يمكنك استخدام الاستجابة لتصيير رسالة خطأ شرطيًا أو لـ[`redirect`](/docs/app/api-reference/functions/redirect).
+عند جلب البيانات داخل الـ Server Component، يمكنك استخدام الاستجابة (response) لعرض رسالة خطأ شرطيًا أو لعمل [`redirect`](/docs/app/api-reference/functions/redirect).
 
 ```tsx filename="app/page.tsx" switcher
 export default async function Page() {
@@ -148,7 +148,7 @@ export default async function Page() {
 
 ### غير موجود
 
-يمكنك استدعاء الدالة [`notFound`](/docs/app/api-reference/functions/not-found) داخل مقطع مسار (route segment) واستخدام الملف [`not-found.js`](/docs/app/api-reference/file-conventions/not-found) لعرض واجهة 404.
+يمكنك استدعاء الدالة [`notFound`](/docs/app/api-reference/functions/not-found) داخل الـ route segment واستخدام الملف [`not-found.js`](/docs/app/api-reference/file-conventions/not-found) لعرض واجهة 404.
 
 ```tsx filename="app/blog/[slug]/page.tsx" switcher
 import { notFound } from 'next/navigation'
@@ -200,13 +200,13 @@ export default function NotFound() {
 
 ## معالجة الاستثناءات غير الملتقطة
 
-الاستثناءات غير الملتقطة هي أخطاء غير متوقعة تدل على أخطاء برمجية أو مشكلات ما كان ينبغي أن تحدث في التدفق العادي لتطبيقك. يجب معالجتها برمي الأخطاء، لتلتقطها بعد ذلك حدود الخطأ (Error Boundaries).
+الاستثناءات غير الملتقطة هي أخطاء غير متوقعة تدل على أخطاء برمجية أو مشكلات ما كان ينبغي أن تحدث في التدفق العادي لتطبيقك. يجب معالجتها برمي الأخطاء، لتلتقطها بعد ذلك الـ Error Boundaries.
 
-### حدود الخطأ المتداخلة
+### الـ Error Boundaries المتداخلة
 
-يستخدم Next.js حدود الخطأ لمعالجة الاستثناءات غير الملتقطة. تلتقط حدود الخطأ الأخطاء في مكوّناتها الأبناء وتعرض واجهة بديلة (fallback UI) بدلًا من شجرة المكوّنات التي تعطّلت.
+يستخدم Next.js الـ Error Boundaries لمعالجة الاستثناءات غير الملتقطة. تلتقط الـ Error Boundaries الأخطاء في الـ components الأبناء (child) التابعة لها وتعرض واجهة fallback بدلًا من شجرة (tree) الـ components التي تعطّلت.
 
-أنشئ حدّ خطأ بإضافة ملف [`error.js`](/docs/app/api-reference/file-conventions/error) داخل مقطع مسار وتصدير مكوّن React:
+أنشئ Error Boundary بإضافة ملف [`error.js`](/docs/app/api-reference/file-conventions/error) داخل الـ route segment وتصدير React component:
 
 ```tsx filename="app/dashboard/error.tsx" switcher
 'use client' // Error boundaries must be Client Components
@@ -268,17 +268,17 @@ export default function ErrorPage({ error, retry }) {
 }
 ```
 
-تصعد الأخطاء إلى أقرب حدّ خطأ أب. وهذا يتيح معالجة دقيقة للأخطاء بوضع ملفات `error.tsx` في مستويات مختلفة من [التسلسل الهرمي للمسارات](/docs/app/getting-started/project-structure#component-hierarchy).
+تصعد الأخطاء إلى أقرب Error Boundary أب (parent). وهذا يتيح معالجة دقيقة للأخطاء بوضع ملفات `error.tsx` في مستويات مختلفة من [التسلسل الهرمي للـ routes](/docs/app/getting-started/project-structure#component-hierarchy).
 
 <Image
-  alt="التسلسل الهرمي لمكوّنات الأخطاء المتداخلة"
+  alt="التسلسل الهرمي للـ components الخاصة بالأخطاء المتداخلة"
   srcLight="/docs/light/nested-error-component-hierarchy.png"
   srcDark="/docs/dark/nested-error-component-hierarchy.png"
   width="1600"
   height="687"
 />
 
-وللتعافي من الأخطاء على مستوى المكوّن، تتيح لك الدالة [`catchError`](/docs/app/api-reference/functions/catchError) إنشاء حدود خطأ يمكنها تغليف أي جزء من شجرة المكوّنات:
+وللتعافي من الأخطاء على مستوى الـ component، تتيح لك الدالة [`catchError`](/docs/app/api-reference/functions/catchError) إنشاء Error Boundaries يمكنها تغليف أي جزء من شجرة الـ components:
 
 ```tsx filename="app/custom-error-boundary.tsx" switcher
 'use client'
@@ -320,7 +320,7 @@ function ErrorFallback(props, { error, retry }) {
 export default catchError(ErrorFallback)
 ```
 
-ثم استخدم المكوّن المُرجَع كغلاف في أي تخطيط (layout) أو صفحة:
+ثم استخدم الـ component المُرجَع كـ wrapper في أي layout أو صفحة:
 
 ```tsx filename="app/some-component.tsx" switcher
 import ErrorBoundary from './custom-error-boundary'
@@ -338,9 +338,9 @@ export default function Component({ children }) {
 }
 ```
 
-لا تلتقط حدود الخطأ الأخطاء داخل معالجات الأحداث. فهي مصمّمة لالتقاط الأخطاء [أثناء التصيير](https://react.dev/reference/react/Component#static-getderivedstatefromerror) لعرض **واجهة بديلة** بدلًا من تعطّل التطبيق كله.
+لا تلتقط الـ Error Boundaries الأخطاء داخل معالجات الأحداث (event handler). فهي مصمّمة لالتقاط الأخطاء [أثناء الـ render](https://react.dev/reference/react/Component#static-getderivedstatefromerror) لعرض **واجهة fallback** بدلًا من تعطّل التطبيق كله.
 
-وعمومًا، لا تعالج حدود الخطأ الأخطاء في معالجات الأحداث أو الشيفرة غير المتزامنة لأنها تعمل بعد التصيير.
+وعمومًا، لا تعالج الـ Error Boundaries الأخطاء في معالجات الأحداث أو الشيفرة غير المتزامنة (asynchronous) لأنها تعمل بعد الـ render.
 
 ولمعالجة هذه الحالات، التقط الخطأ يدويًا وخزّنه باستخدام `useState` أو `useReducer`، ثم حدّث واجهة المستخدم لإبلاغ المستخدم.
 
@@ -373,7 +373,7 @@ export function Button() {
 }
 ```
 
-لاحظ أن الأخطاء غير المعالجة داخل `startTransition` من `useTransition` تصعد إلى أقرب حدّ خطأ.
+لاحظ أن الأخطاء غير المعالجة داخل `startTransition` من `useTransition` تصعد إلى أقرب Error Boundary.
 
 ```tsx
 'use client'
@@ -398,7 +398,7 @@ export function Button() {
 
 ### الأخطاء العامة
 
-ومع أن ذلك أقل شيوعًا، يمكنك معالجة الأخطاء في التخطيط الجذر (root layout) باستخدام الملف [`global-error.js`](/docs/app/api-reference/file-conventions/error#global-error) الموجود في المجلد الجذر `app`، حتى عند استخدام [التدويل](/docs/app/guides/internationalization). يجب أن تعرّف واجهة الخطأ العامة وسمي `<html>` و`<body>` الخاصين بها، لأنها تحلّ محل التخطيط الجذر أو القالب (template) عندما تكون نشطة.
+ومع أن ذلك أقل شيوعًا، يمكنك معالجة الأخطاء في الـ root layout باستخدام الملف [`global-error.js`](/docs/app/api-reference/file-conventions/error#global-error) الموجود في المجلد الجذر `app`، حتى عند استخدام [التدويل (internationalization)](/docs/app/guides/internationalization). يجب أن تعرّف واجهة الخطأ العامة وسمي `<html>` و`<body>` الخاصين بها، لأنها تحلّ محل الـ root layout أو الـ template عندما تكون نشطة.
 
 ```tsx filename="app/global-error.tsx" switcher
 'use client' // Error boundaries must be Client Components

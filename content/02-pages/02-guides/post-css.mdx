@@ -1,7 +1,7 @@
 ---
 title: كيف تهيّئ PostCSS في Next.js
 nav_title: PostCSS
-description: وسّع إعدادات PostCSS والإضافات التي يضيفها Next.js بإعداداتك وإضافاتك الخاصة.
+description: وسّع إعدادات PostCSS والـ plugins التي يضيفها Next.js بإعداداتك والـ plugins الخاصة بك.
 ---
 
 ## السلوك الافتراضي
@@ -29,7 +29,7 @@ description: وسّع إعدادات PostCSS والإضافات التي يضي�
 
 يمكنك أيضًا تفعيل دعم IE11 لـ [CSS Grid Layout](https://developer.mozilla.org/docs/Web/CSS/grid)
 في مشروعك بالكامل عبر ضبط autoprefixer بالإعداد الموضح أدناه (مطوي).
-راجع ["تخصيص الإضافات"](#customizing-plugins) أدناه للمزيد من المعلومات.
+راجع ["تخصيص الـ plugins"](#customizing-plugins) أدناه للمزيد من المعلومات.
 
 <details>
   <summary>انقر لعرض الإعداد الذي يفعّل CSS Grid Layout</summary>
@@ -57,7 +57,7 @@ description: وسّع إعدادات PostCSS والإضافات التي يضي�
 
 </details>
 
-لا تُصرَّف متغيرات CSS لأنه [لا يمكن فعل ذلك بأمان](https://github.com/MadLittleMods/postcss-css-variables#caveats).
+لا تُصرَّف متغيرات (variable) CSS لأنه [لا يمكن فعل ذلك بأمان](https://github.com/MadLittleMods/postcss-css-variables#caveats).
 وإذا كان لا بد من استخدام المتغيرات، ففكّر في استخدام شيء مثل [متغيرات Sass](https://sass-lang.com/documentation/variables) التي يزيلها [Sass](https://sass-lang.com/) أثناء التصريف.
 
 ## تخصيص المتصفحات المستهدفة
@@ -74,17 +74,17 @@ description: وسّع إعدادات PostCSS والإضافات التي يضي�
 
 يمكنك استخدام أداة [browsersl.ist](https://browsersl.ist/?q=%3E0.3%25%2C+not+ie+11%2C+not+dead%2C+not+op_mini+all) لترى بصريًا المتصفحات التي تستهدفها.
 
-## وحدات CSS (CSS Modules)
+## CSS Modules
 
-لا حاجة إلى أي إعداد لدعم وحدات CSS. ولتفعيل وحدات CSS لملف ما، غيّر امتداد الملف إلى `.module.css`.
+لا حاجة إلى أي إعداد لدعم CSS Modules. ولتفعيل CSS Modules لملف ما، غيّر امتداد الملف إلى `.module.css`.
 
-يمكنك معرفة المزيد عن [دعم Next.js لوحدات CSS هنا](/docs/app/getting-started/css).
+يمكنك معرفة المزيد عن [دعم Next.js لـ CSS Modules هنا](/docs/app/getting-started/css).
 
-## تخصيص الإضافات
+## تخصيص الـ plugins
 
 > **تحذير**: عندما تعرّف ملف إعداد PostCSS مخصصًا، يعطّل Next.js **بالكامل** [السلوك الافتراضي](#default-behavior).
 > احرص على ضبط جميع الميزات التي تحتاج إلى تصريفها يدويًا، بما في ذلك [Autoprefixer](https://github.com/postcss/autoprefixer).
-> كما يجب أن تثبّت يدويًا أي إضافات (plugins) واردة في إعدادك المخصص، أي `npm install postcss-flexbugs-fixes postcss-preset-env`.
+> كما يجب أن تثبّت يدويًا أي plugins واردة في إعدادك المخصص، أي `npm install postcss-flexbugs-fixes postcss-preset-env`.
 
 لتخصيص إعدادات PostCSS، أنشئ ملف `postcss.config.json` في جذر مشروعك.
 
@@ -112,7 +112,7 @@ description: وسّع إعدادات PostCSS والإضافات التي يضي�
 
 > **معلومة مفيدة**: يسمح Next.js أيضًا بتسمية الملف `.postcssrc.json`، أو بقراءة الإعدادات من المفتاح `postcss` في `package.json`.
 
-ويمكن أيضًا ضبط PostCSS بملف `postcss.config.js`، وهو مفيد عندما تريد تضمين الإضافات بشروط بحسب البيئة:
+ويمكن أيضًا ضبط PostCSS بملف `postcss.config.js`، وهو مفيد عندما تريد تضمين الـ plugins بشروط بحسب البيئة:
 
 ```js filename="postcss.config.js"
 module.exports = {
@@ -141,9 +141,9 @@ module.exports = {
 
 > **معلومة مفيدة**: يسمح Next.js أيضًا بتسمية الملف `.postcssrc.js`.
 
-**لا تستخدم `require()`** لاستيراد إضافات PostCSS. يجب تمرير الإضافات كسلاسل نصية.
+**لا تستخدم `require()`** لاستيراد الـ PostCSS Plugins. يجب تمرير الـ plugins كسلاسل نصية (string).
 
-> **معلومة مفيدة**: إذا كان `postcss.config.js` لديك يحتاج إلى دعم أدوات أخرى غير Next.js في المشروع نفسه، فعليك استخدام الصيغة المتوافقة القائمة على الكائنات بدلًا من ذلك:
+> **معلومة مفيدة**: إذا كان `postcss.config.js` لديك يحتاج إلى دعم أدوات أخرى غير Next.js في المشروع نفسه، فعليك استخدام الصيغة المتوافقة القائمة على الكائنات (object) بدلًا من ذلك:
 >
 > ```js
 > module.exports = {

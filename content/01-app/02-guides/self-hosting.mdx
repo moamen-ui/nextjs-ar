@@ -1,42 +1,42 @@
 ---
 title: كيفية استضافة تطبيق Next.js ذاتيًا
 nav_title: الاستضافة الذاتية
-description: تعلّم كيف تستضيف تطبيق Next.js ذاتيًا على خادم Node.js أو صورة Docker أو ملفات HTML ثابتة (التصدير الثابت).
+description: تعلّم كيف تستضيف تطبيق Next.js ذاتيًا على خادم (server) Node.js أو صورة Docker أو ملفات HTML ثابتة (الـ static exports).
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
 عند [نشر](/docs/app/getting-started/deploying) تطبيق Next.js، قد ترغب في ضبط طريقة معالجة الميزات المختلفة بحسب بنيتك التحتية.
 
-> **🎥 شاهد:** اعرف المزيد عن الاستضافة الذاتية لـ Next.js ← [YouTube (45 دقيقة)](https://www.youtube.com/watch?v=sIVL4JMqRfc).
+> **🎥 شاهد:** اعرف المزيد عن الاستضافة الذاتية (self-hosting) لـ Next.js ← [YouTube (45 دقيقة)](https://www.youtube.com/watch?v=sIVL4JMqRfc).
 
-## الوكيل العكسي
+## الـ Reverse Proxy
 
-عند الاستضافة الذاتية، يُنصح باستخدام وكيل عكسي (reverse proxy) مثل nginx أمام خادم Next.js بدلًا من تعريضه مباشرةً للإنترنت. يستطيع الوكيل العكسي التعامل مع الطلبات المشوّهة، وهجمات الاتصال البطيء، وحدود حجم الحمولة، وتحديد معدل الطلبات، وغيرها من المسائل الأمنية، فيخفف هذه المهام عن خادم Next.js. وهذا يتيح للخادم تخصيص موارده للتصيير بدلًا من التحقق من الطلبات.
+عند الاستضافة الذاتية (self-hosting)، يُنصح باستخدام reverse proxy مثل nginx أمام خادم (server) Next.js بدلًا من تعريضه مباشرةً للإنترنت. يستطيع الـ reverse proxy التعامل مع الطلبات (request) المشوّهة، وهجمات الاتصال البطيء، وحدود حجم الحمولة، وتحديد معدل الطلبات، وغيرها من المسائل الأمنية، فيخفف هذه المهام عن خادم Next.js. وهذا يتيح للخادم تخصيص موارده للـ rendering بدلًا من التحقق من الطلبات.
 
 ## تحسين الصور
 
-يعمل [تحسين الصور](/docs/app/api-reference/components/image) عبر `next/image` في الاستضافة الذاتية دون أي إعداد عند النشر باستخدام `next start`. وإذا كنت تفضّل خدمة منفصلة لتحسين الصور، فيمكنك [ضبط محمّل صور (image loader)](/docs/app/api-reference/components/image#loader).
+يعمل [تحسين الصور](/docs/app/api-reference/components/image) عبر `next/image` دون أي إعداد في التطبيقات المستضافة ذاتيًا عند النشر باستخدام `next start`. وإذا كنت تفضّل خدمة منفصلة لتحسين الصور، فيمكنك [ضبط image loader](/docs/app/api-reference/components/image#loader).
 
-يمكن استخدام تحسين الصور مع [التصدير الثابت (static export)](/docs/app/guides/static-exports#image-optimization) بتعريف محمّل صور مخصص في `next.config.js`. لاحظ أن الصور تُحسَّن وقت التشغيل لا أثناء البناء.
+يمكن استخدام تحسين الصور مع [الـ static export](/docs/app/guides/static-exports#image-optimization) بتعريف image loader مخصص في `next.config.js`. لاحظ أن الصور تُحسَّن وقت التشغيل (runtime) لا أثناء البناء.
 
 > **معلومة مفيدة**:
 >
 > - في أنظمة Linux المعتمدة على glibc، قد يتطلب تحسين الصور [إعدادًا إضافيًا](https://sharp.pixelplumbing.com/install#linux-memory-allocator) لمنع الاستهلاك المفرط للذاكرة.
-> - اعرف المزيد عن [سلوك التخزين المؤقت للصور المحسَّنة](/docs/app/api-reference/components/image#minimumcachettl) وكيفية ضبط TTL.
+> - اعرف المزيد عن [سلوك الـ caching للصور المحسَّنة](/docs/app/api-reference/components/image#minimumcachettl) وكيفية ضبط TTL.
 > - يمكنك أيضًا [تعطيل تحسين الصور](/docs/app/api-reference/components/image#unoptimized) مع الاحتفاظ ببقية مزايا `next/image` إن أردت. مثلًا، إذا كنت تحسّن الصور بنفسك على نحو منفصل.
 
-## الوكيل (Proxy)
+## Proxy
 
-يعمل [الوكيل (Proxy)](/docs/app/api-reference/file-conventions/proxy) في الاستضافة الذاتية دون أي إعداد عند النشر باستخدام `next start`. ولأنه يحتاج إلى الوصول إلى الطلب الوارد، فهو غير مدعوم عند استخدام [التصدير الثابت](/docs/app/guides/static-exports).
+يعمل [Proxy](/docs/app/api-reference/file-conventions/proxy) دون أي إعداد في التطبيقات المستضافة ذاتيًا عند النشر باستخدام `next start`. ولأنه يحتاج إلى الوصول إلى الطلب (request) الوارد، فهو غير مدعوم عند استخدام [الـ static export](/docs/app/guides/static-exports).
 
-إذا كنت تريد إضافة منطق (أو استخدام حزمة خارجية) يتطلب جميع واجهات Node.js البرمجية، فقد تتمكن من نقل هذا المنطق إلى [تخطيط (layout)](/docs/app/api-reference/file-conventions/layout) بوصفه [مكوّن خادم (Server Component)](/docs/app/getting-started/server-and-client-components). ومن أمثلة ذلك فحص [الترويسات](/docs/app/api-reference/functions/headers) و[إعادة التوجيه](/docs/app/api-reference/functions/redirect). ويمكنك أيضًا استخدام الترويسات أو ملفات تعريف الارتباط (cookies) أو معاملات الاستعلام لتنفيذ [إعادة التوجيه](/docs/app/api-reference/config/next-config-js/redirects#header-cookie-and-query-matching) أو [إعادة الكتابة (rewrite)](/docs/app/api-reference/config/next-config-js/rewrites#header-cookie-and-query-matching) عبر `next.config.js`. وإذا لم ينفع ذلك، فيمكنك أيضًا استخدام [خادم مخصص](/docs/pages/guides/custom-server).
+إذا كنت تريد إضافة منطق (أو استخدام package خارجي) يتطلب جميع الـ APIs الخاصة بـ Node.js، فقد تتمكن من نقل هذا المنطق إلى [layout](/docs/app/api-reference/file-conventions/layout) بوصفه [Server Component](/docs/app/getting-started/server-and-client-components). ومن أمثلة ذلك فحص [الـ headers](/docs/app/api-reference/functions/headers) و[عمل redirect](/docs/app/api-reference/functions/redirect). ويمكنك أيضًا استخدام الـ headers أو الـ cookies أو معاملات (parameter) الاستعلام لعمل [redirect](/docs/app/api-reference/config/next-config-js/redirects#header-cookie-and-query-matching) أو [rewrite](/docs/app/api-reference/config/next-config-js/rewrites#header-cookie-and-query-matching) عبر `next.config.js`. وإذا لم ينفع ذلك، فيمكنك أيضًا استخدام [خادم (server) مخصص](/docs/pages/guides/custom-server).
 
 ## متغيرات البيئة
 
-يدعم Next.js متغيرات البيئة وقت البناء ووقت التشغيل معًا.
+يدعم Next.js متغيرات البيئة (environment variable) وقت البناء (build time) ووقت التشغيل (runtime) معًا.
 
-**افتراضيًا، تتوفر متغيرات البيئة على الخادم فقط**. ولكي تكشف متغير بيئة للمتصفح، يجب أن تسبقه البادئة `NEXT_PUBLIC_`. لكن هذه المتغيرات العامة تُضمَّن مباشرةً في حزمة JavaScript أثناء `next build`.
+**افتراضيًا، تتوفر متغيرات البيئة على الخادم (server) فقط**. ولكي تكشف متغير بيئة للمتصفح، يجب أن تسبقه البادئة `NEXT_PUBLIC_`. لكن هذه المتغيرات العامة تُضمَّن مباشرةً في الـ JavaScript bundle أثناء `next build`.
 
 <PagesOnly>
 
@@ -46,7 +46,7 @@ description: تعلّم كيف تستضيف تطبيق Next.js ذاتيًا عل
 
 <AppOnly>
 
-يمكنك قراءة متغيرات البيئة على الخادم بأمان أثناء التصيير الديناميكي.
+يمكنك قراءة متغيرات البيئة على الخادم بأمان أثناء الـ dynamic rendering.
 
 ```tsx filename="app/page.tsx" switcher
 import { connection } from 'next/server'
@@ -82,39 +82,39 @@ export default async function Component() {
 >
 > - يمكنك تشغيل شيفرة عند بدء تشغيل الخادم باستخدام [الدالة `register`](/docs/app/guides/instrumentation).
 
-## التخزين المؤقت وISR
+## الـ caching وISR
 
-يستطيع Next.js تخزين الاستجابات والصفحات الثابتة المولَّدة ونواتج البناء وغيرها من الأصول الثابتة مثل الصور والخطوط والسكربتات في ذاكرة التخزين المؤقت.
+يستطيع Next.js حفظ الاستجابات (response) والصفحات الثابتة (static) المولَّدة ونواتج البناء وغيرها من الأصول الثابتة مثل الصور والخطوط والسكربتات في الـ cache.
 
-يستخدم التخزين المؤقت للصفحات وإعادة التحقق منها (مع [إعادة التوليد الثابت التدريجي (Incremental Static Regeneration)](/docs/app/guides/incremental-static-regeneration)) **ذاكرة التخزين المؤقت نفسها لخادم Next.js**. وافتراضيًا تُحفظ هذه الذاكرة على نظام الملفات المحلي (على القرص) لكل نسخة من خادم Next.js.
+يستخدم الـ caching والـ revalidation للصفحات (مع [Incremental Static Regeneration](/docs/app/guides/incremental-static-regeneration)) **الـ cache نفسه في خادم (server) Next.js**. وافتراضيًا يُحفظ هذا الـ cache على نظام الملفات المحلي (على القرص) لكل نسخة من خادم Next.js.
 
-يعمل هذا تلقائيًا مع نسخة واحدة مستضافة ذاتيًا من `next start` ولها قرص محلي دائم. وإذا شغّلت عدة نسخ أو استخدمت حوسبة مؤقتة، فراجع [ضبط التخزين المؤقت](#configuring-caching). وإذا كنت تستخدم CDN أو وكيلًا عكسيًا، فتحقق من [ترويسات التخزين المؤقت التي يضبطها Next.js](#automatic-caching).
+يعمل هذا تلقائيًا مع نسخة واحدة مستضافة ذاتيًا من `next start` ولها قرص محلي دائم. وإذا شغّلت عدة نسخ أو استخدمت حوسبة مؤقتة، فراجع [ضبط الـ caching](#configuring-caching). وإذا كنت تستخدم الـ CDN أو reverse proxy، فتحقق من [الـ cache headers التي يضبطها Next.js](#automatic-caching).
 
 <AppOnly>
 
-راجع أيضًا [تنسيق ذاكرة التخزين المؤقت بين عدة نسخ](#multi-instance-cache-coordination) و[الاستخدام مع شبكات CDN](#usage-with-cdns).
+راجع أيضًا [تنسيق الـ cache بين عدة نسخ](#multi-instance-cache-coordination) و[الاستخدام مع شبكات CDN](#usage-with-cdns).
 
 </AppOnly>
 
-يمكنك ضبط موقع ذاكرة التخزين المؤقت في Next.js إذا أردت حفظ الصفحات والبيانات المخزّنة مؤقتًا في تخزين دائم، أو مشاركة الذاكرة بين عدة حاويات أو نسخ من تطبيق Next.js.
+يمكنك ضبط موقع الـ cache في Next.js إذا أردت إبقاء الصفحات والبيانات المحفوظة في الـ cache في تخزين دائم، أو مشاركة الـ cache بين عدة حاويات أو نسخ من تطبيق Next.js.
 
-### التخزين المؤقت التلقائي
+### الـ caching التلقائي
 
-- يضبط Next.js الترويسة `Cache-Control` على `public, max-age=31536000, immutable` للأصول غير القابلة للتغيير فعلًا، ولا يمكن تجاوز ذلك. تحتوي أسماء هذه الملفات غير القابلة للتغيير على تجزئة SHA، لذا يمكن تخزينها مؤقتًا بأمان إلى أجل غير محدد. ومن أمثلتها [استيراد الصور الثابتة](/docs/app/getting-started/images#local-images). ويمكنك [ضبط TTL](/docs/app/api-reference/components/image#minimumcachettl) للصور.
-- تضبط إعادة التوليد الثابت التدريجي (ISR) الترويسة `Cache-Control` على `s-maxage: <revalidate in getStaticProps>, stale-while-revalidate`. ويُعرَّف وقت إعادة التحقق هذا بالثواني في [الدالة `getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props). وإذا ضبطت `revalidate: false`، فستكون مدة التخزين المؤقت الافتراضية سنة واحدة. ولكي تستفيد من ذلك على مستوى CDN، يجب أن يحترم CDN أو الوكيل العكسي هذه التوجيهات وتنوّع مفاتيح التخزين المؤقت ([التخزين المؤقت في CDN](/docs/app/guides/cdn-caching))؛ وإلا فقد تتجاوز الاستجابات التخزين المؤقت في CDN، أو قد تُقدَّم نسخ قديمة أو غير مطابقة أثناء التنقل من جهة العميل.
-- تضبط الصفحات المصيَّرة ديناميكيًا الترويسة `Cache-Control` على `private, no-cache, no-store, max-age=0, must-revalidate` لمنع تخزين البيانات الخاصة بالمستخدم مؤقتًا. وينطبق هذا على App Router وPages Router معًا، ويشمل أيضًا [Draft Mode](/docs/app/guides/draft-mode).
+- يضبط Next.js الـ header `Cache-Control` على `public, max-age=31536000, immutable` للأصول immutable فعلًا، ولا يمكن تجاوز ذلك. تحتوي أسماء هذه الملفات الـ immutable على تجزئة SHA، لذا يمكن حفظها في الـ cache بأمان إلى أجل غير محدد. ومن أمثلتها [استيراد الصور الثابتة](/docs/app/getting-started/images#local-images). ويمكنك [ضبط TTL](/docs/app/api-reference/components/image#minimumcachettl) للصور.
+- يضبط Incremental Static Regeneration (ISR) الـ header `Cache-Control` على `s-maxage: <revalidate in getStaticProps>, stale-while-revalidate`. ويُعرَّف وقت الـ revalidation هذا بالثواني في [الدالة `getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props). وإذا ضبطت `revalidate: false`، فستكون مدة الـ cache الافتراضية سنة واحدة. ولكي تستفيد من ذلك على مستوى الـ CDN، يجب أن يحترم الـ CDN أو الـ reverse proxy هذه الـ directives وتنوّع مفاتيح (key) الـ cache ([الـ caching في الـ CDN](/docs/app/guides/cdn-caching))؛ وإلا فقد تتجاوز الاستجابات (response) الـ caching في الـ CDN، أو قد تُقدَّم نسخ قديمة (stale) أو غير مطابقة أثناء الـ client-side navigation.
+- تضبط الصفحات التي ينتجها الـ dynamic rendering الـ header `Cache-Control` على `private, no-cache, no-store, max-age=0, must-revalidate` لمنع حفظ البيانات الخاصة بالمستخدم في الـ cache. وينطبق هذا على App Router وPages Router معًا، ويشمل أيضًا [Draft Mode](/docs/app/guides/draft-mode).
 
 ### الأصول الثابتة
 
-إذا أردت استضافة الأصول الثابتة على نطاق مختلف أو على CDN، فيمكنك استخدام [الإعداد](/docs/app/api-reference/config/next-config-js/assetPrefix) `assetPrefix` في `next.config.js`. وسيستخدم Next.js بادئة الأصول هذه عند جلب ملفات JavaScript أو CSS. لكن فصل أصولك إلى نطاق مختلف له عيب، وهو الوقت الإضافي المستهلك في حل DNS وTLS.
+إذا أردت استضافة الأصول الثابتة على نطاق مختلف أو على الـ CDN، فيمكنك استخدام [الإعداد](/docs/app/api-reference/config/next-config-js/assetPrefix) `assetPrefix` في `next.config.js`. وسيستخدم Next.js بادئة الأصول هذه عند جلب ملفات JavaScript أو CSS. لكن فصل أصولك إلى نطاق مختلف له عيب، وهو الوقت الإضافي المستهلك في حل DNS وTLS.
 
 [اعرف المزيد عن `assetPrefix`](/docs/app/api-reference/config/next-config-js/assetPrefix).
 
-### ضبط التخزين المؤقت
+### ضبط الـ caching
 
-افتراضيًا، تُحفظ أصول التخزين المؤقت المولَّدة في الذاكرة (الحجم الافتراضي 50 ميغابايت) وعلى القرص. وفي منصات الحوسبة المؤقتة (وهي شائعة في الإعدادات بلا خادم (serverless))، يكون القرص المحلي غالبًا غير دائم أو غير متاح، فتكون هذه الذاكرة قصيرة العمر فعليًا وخاصة بكل نسخة. وإذا كنت تستضيف Next.js على منصة لتنسيق الحاويات مثل Kubernetes، فسيحتفظ كل pod بنسخة من ذاكرة التخزين المؤقت. ولمنع عرض بيانات قديمة، لأن الذاكرة غير مشتركة بين الـ pods افتراضيًا، يمكنك ضبط ذاكرة Next.js المؤقتة لتوفير معالج تخزين مؤقت (cache handler) وتعطيل التخزين المؤقت في الذاكرة.
+افتراضيًا، تُحفظ أصول الـ cache المولَّدة في الذاكرة (الحجم الافتراضي 50 ميغابايت) وعلى القرص. وفي منصات الحوسبة المؤقتة (وهي شائعة في إعدادات الـ serverless)، يكون القرص المحلي غالبًا غير دائم أو غير متاح، فيكون هذا الـ cache قصير العمر فعليًا وخاصًا بكل نسخة. وإذا كنت تستضيف Next.js على منصة لتنسيق الحاويات مثل Kubernetes، فسيحتفظ كل pod بنسخة من الـ cache. ولمنع عرض بيانات قديمة (stale)، لأن الـ cache غير مشترك بين الـ pods افتراضيًا، يمكنك ضبط الـ cache في Next.js لتوفير cache handler وتعطيل الـ caching في الذاكرة.
 
-لضبط موقع ذاكرة التخزين المؤقت عند الاستضافة الذاتية، عيّن معالجًا مخصصًا في ملف `next.config.js`:
+لضبط موقع الـ cache عند الاستضافة الذاتية (self-hosting)، عيّن معالجًا مخصصًا في ملف `next.config.js`:
 
 ```jsx filename="next.config.js"
 module.exports = {
@@ -123,23 +123,23 @@ module.exports = {
 }
 ```
 
-يُصدِّر ملف المعالج صنفًا ينفّذ `get` و`set` و`revalidateTag` و`resetRequestCache`. راجع [`cacheHandler`](/docs/app/api-reference/config/next-config-js/incrementalCacheHandlerPath) لمعرفة توقيع كل دالة، و[مثال `cacheHandler` مع Redis](https://github.com/vercel/next.js/tree/canary/examples/cache-handler-redis) لتنفيذ يعمل فعليًا.
+يُصدِّر ملف المعالج صنفًا (class) ينفّذ `get` و`set` و`revalidateTag` و`resetRequestCache`. راجع [`cacheHandler`](/docs/app/api-reference/config/next-config-js/incrementalCacheHandlerPath) لمعرفة توقيع كل منها، و[مثال `cacheHandler` مع Redis](https://github.com/vercel/next.js/tree/canary/examples/cache-handler-redis) لتنفيذ يعمل فعليًا.
 
 في عمليات النشر الإنتاجية، يجب أن يفي المعالج بما يلي:
 
-- **تخزين الإدخالات في مكان تصل إليه كل نسخة**، مثل [Redis](https://github.com/vercel/next.js/tree/canary/examples/cache-handler-redis) أو AWS S3. فالتخزين داخل العملية نفسها، مثل `Map`، يجعل لكل pod من جديد نسخته الخاصة من ذاكرة التخزين المؤقت.
+- **تخزين الإدخالات في مكان تصل إليه كل نسخة**، مثل [Redis](https://github.com/vercel/next.js/tree/canary/examples/cache-handler-redis) أو AWS S3. فالتخزين داخل العملية نفسها، مثل `Map`، يجعل لكل pod من جديد نسخته الخاصة من الـ cache.
 - **وضع حدّ لحجم المخزن.** استخدم TTL أو إخلاءً قائمًا على الحجم لإزالة الإدخالات الخاصة بالمسارات ومفاتيح `fetch` التي لم تعد تُطلب.
-- **تسلسل الإدخالات (serialize).** يلزم ذلك لأي مخزن خارج العملية. فقد يحتوي الإدخال على قيم من النوع `Buffer` (مثل `rscData`) و`Map` (مثل `segmentData`) لا تستطيع `JSON.stringify`/`JSON.parse` تسلسلها أو استرجاعها بمفردها. وعدم معالجة هذا التسلسل يؤدي إلى أخطاء مثل `segmentData.get is not a function` أو `failed to pipe response` في طلبات التنقل من جهة العميل أو الجلب المسبق (RSC).
-- **فهرسة الإدخالات بحسب الوسم.** تحمل إدخالات `APP_PAGE` و`APP_ROUTE` و`PAGES` وسومها في ترويسة الاستجابة `x-next-cache-tags` (`data.headers`)، بينما يحمل `ctx.tags` وسوم إدخالات `fetch`. احتفظ بالفهرس في المخزن المشترك، كي يُبطل استدعاء `revalidateTag` على نسخة واحدة الإدخال على كل النسخ.
+- **عمل serialize للإدخالات.** يلزم ذلك لأي مخزن خارج العملية. فقد يحتوي الإدخال على قيم من النوع `Buffer` (مثل `rscData`) و`Map` (مثل `segmentData`) لا تستطيع `JSON.stringify`/`JSON.parse` عمل serialize لها أو استرجاعها بمفردها. وعدم معالجة هذا الـ serialization يؤدي إلى أخطاء مثل `segmentData.get is not a function` أو `failed to pipe response` في طلبات (request) الـ client-side navigation أو الـ prefetch (RSC).
+- **فهرسة الإدخالات بحسب الوسم.** تحمل إدخالات `APP_PAGE` و`APP_ROUTE` و`PAGES` وسومها في الـ response header `x-next-cache-tags` (`data.headers`)، بينما يحمل `ctx.tags` وسوم إدخالات `fetch`. احتفظ بالفهرس في المخزن المشترك، كي يُبطل استدعاء `revalidateTag` على نسخة واحدة الإدخال على كل النسخ.
 - **معالجة أخطاء التخزين**، مثل انتهاء المهلة وانقطاع الاتصالات.
 
 > **معلومة مفيدة**:
 >
-> - `revalidatePath` طبقة مساعدة فوق وسوم التخزين المؤقت. فاستدعاء `revalidatePath` يستدعي الدالة `revalidateTag` بوسم افتراضي خاص بالصفحة المعطاة.
-> - إذا كنت تضبط واجهات خلفية للتوجيهات `'use cache'`، فاستخدم [`cacheHandlers`](/docs/app/api-reference/config/next-config-js/cacheHandlers).
+> - `revalidatePath` طبقة مساعدة فوق وسوم الـ cache. فاستدعاء `revalidatePath` يستدعي الدالة `revalidateTag` بوسم افتراضي خاص بالصفحة المعطاة.
+> - إذا كنت تضبط backends للـ directives `'use cache'`، فاستخدم [`cacheHandlers`](/docs/app/api-reference/config/next-config-js/cacheHandlers).
 > - تُدرَج معالجات Redis المجتمعية الموجهة للإنتاج (مهلات GET، والدمج في الذاكرة، وتنسيق الوسوم بين عدة نسخ) في [README مثال Redis](https://github.com/vercel/next.js/blob/canary/examples/cache-handler-redis/README.md#production-community-handlers)، ومنها [`@trieb.work/nextjs-turbo-redis-cache`](https://github.com/trieb-work/nextjs-turbo-redis-cache) و[`@mrjasonroy/cache-components-cache-handler`](https://github.com/mrjasonroy/cache-components-cache-handler).
 
-## ذاكرة البناء المؤقتة
+## الـ Build Cache
 
 يولّد Next.js معرّفًا أثناء `next build` لتحديد أي إصدار من تطبيقك يُقدَّم. وينبغي استخدام البناء نفسه لتشغيل عدة حاويات.
 
@@ -158,13 +158,13 @@ module.exports = {
 
 ## عمليات النشر على عدة خوادم
 
-عند تشغيل Next.js على عدة نسخ من الخادم (مثل حاويات خلف موازِن أحمال)، هناك اعتبارات إضافية لضمان سلوك متسق.
+عند تشغيل Next.js على عدة نسخ من الخادم (server)، مثل حاويات خلف موازِن أحمال، هناك اعتبارات إضافية لضمان سلوك متسق.
 
-### مفتاح تشفير دوال الخادم
+### مفتاح تشفير الـ Server Functions
 
-يشفّر Next.js متغيرات الإغلاق (closure) الخاصة بـ[دالة الخادم (Server Function)](/docs/app/getting-started/mutating-data) قبل إرسالها إلى العميل. وافتراضيًا يُولَّد مفتاح تشفير فريد لكل بناء.
+يشفّر Next.js متغيرات (variable) الـ closure في [الـ Server Function](/docs/app/getting-started/mutating-data) قبل إرسالها إلى العميل (client). وافتراضيًا يُولَّد مفتاح (key) تشفير فريد لكل بناء.
 
-عند تشغيل عدة نسخ من الخادم، يجب أن تستخدم كل النسخ مفتاح التشفير نفسه. وإلا فلن تستطيع نسخة فك تشفير دالة خادم شفّرتها نسخة أخرى، مما يسبب أخطاء "Failed to find Server Action".
+عند تشغيل عدة نسخ من الخادم (server)، يجب أن تستخدم كل النسخ مفتاح التشفير نفسه. وإلا فلن تستطيع نسخة فك تشفير Server Function شفّرته نسخة أخرى، مما يسبب أخطاء "Failed to find Server Action".
 
 اضبط مفتاح تشفير ثابتًا باستخدام متغير البيئة `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`. يجب أن يكون المفتاح قيمة مرمَّزة بصيغة base64 بطول مفتاح AES صالح (16 أو 24 أو 32 بايت). ويولّد Next.js مفاتيح بطول 32 بايت افتراضيًا.
 
@@ -172,31 +172,31 @@ module.exports = {
 NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=your-generated-key next build
 ```
 
-يُضمَّن المفتاح في ناتج البناء ويُستخدم تلقائيًا وقت التشغيل. اعرف المزيد في [دليل أمان البيانات](/docs/app/guides/data-security#overwriting-encryption-keys-advanced).
+يُضمَّن المفتاح في ناتج البناء ويُستخدم تلقائيًا وقت التشغيل (runtime). اعرف المزيد في [دليل أمان البيانات](/docs/app/guides/data-security#overwriting-encryption-keys-advanced).
 
 ### معرّف النشر
 
-اضبط [`deploymentId`](/docs/app/api-reference/config/next-config-js/deploymentId) لتفعيل الحماية من تباين الإصدارات أثناء عمليات النشر المتدرجة. وهذا يضمن أن يحصل العملاء دائمًا على الأصول من إصدار نشر متسق.
+اضبط [`deploymentId`](/docs/app/api-reference/config/next-config-js/deploymentId) لتفعيل الحماية من تباين الإصدارات (version skew) أثناء عمليات النشر المتدرجة. وهذا يضمن أن يحصل العملاء (client) دائمًا على الأصول من إصدار نشر متسق.
 
-### ذاكرة التخزين المؤقت المشتركة
+### الـ cache المشترك
 
-افتراضيًا يستخدم Next.js ذاكرة تخزين مؤقت في الذاكرة غير مشتركة بين النسخ. ولسلوك تخزين مؤقت متسق، استخدم [`'use cache: remote'`](/docs/app/api-reference/directives/use-cache-remote) مع [معالج تخزين مؤقت مخصص](/docs/app/api-reference/config/next-config-js/cacheHandlers) يحفظ البيانات في تخزين خارجي.
+افتراضيًا يستخدم Next.js cache موجودًا في الذاكرة وغير مشترك بين النسخ. ولسلوك caching متسق، استخدم [`'use cache: remote'`](/docs/app/api-reference/directives/use-cache-remote) مع [cache handler مخصص](/docs/app/api-reference/config/next-config-js/cacheHandlers) يحفظ البيانات في تخزين خارجي.
 
 ## تباين الإصدارات
 
-عند الاستضافة الذاتية على عدة نسخ أو إجراء عمليات نشر متدرجة، قد يسبب [تباين الإصدارات (version skew)](/docs/app/glossary#version-skew) ما يلي:
+عند الاستضافة الذاتية (self-hosting) على عدة نسخ أو إجراء عمليات نشر متدرجة، قد يسبب [تباين الإصدارات (version skew)](/docs/app/glossary#version-skew) ما يلي:
 
-- **أصول مفقودة**: يطلب العميل ملفات JavaScript أو CSS لم تعد موجودة على الخادم
-- **عدم تطابق دوال الخادم**: يستدعي العميل دالة خادم باستخدام معرّف من بناء سابق لم يعد الخادم يتعرف عليه
-- **فشل التنقل**: بيانات الصفحة المجلوبة مسبقًا من نشر قديم غير متوافقة مع الخادم الجديد
+- **أصول مفقودة**: يطلب العميل (client) ملفات JavaScript أو CSS لم تعد موجودة على الخادم (server)
+- **عدم تطابق الـ Server Functions**: يستدعي العميل Server Function باستخدام معرّف من بناء سابق لم يعد الخادم يتعرف عليه
+- **فشل التنقل**: بيانات الصفحة التي جلبها الـ prefetching من نشر قديم غير متوافقة مع الخادم الجديد
 
 يستخدم Next.js [`deploymentId`](/docs/app/api-reference/config/next-config-js/deploymentId) لاكتشاف تباين الإصدارات ومعالجته. وعند ضبط معرّف نشر:
 
-- تتضمن الأصول الثابتة معامل الاستعلام `?dpl=<deploymentId>`
-- تتضمن طلبات التنقل من جهة العميل الترويسة `x-deployment-id`
+- تتضمن الأصول الثابتة معامل (parameter) الاستعلام `?dpl=<deploymentId>`
+- تتضمن طلبات (request) الـ client-side navigation الـ header `x-deployment-id`
 - يقارن الخادم معرّف النشر لدى العميل بمعرّفه الخاص
 
-وإذا اكتُشف عدم تطابق، يُجري Next.js تنقلًا كاملًا (hard navigation، أي إعادة تحميل الصفحة بالكامل) بدلًا من التنقل من جهة العميل. وهذا يضمن أن يجلب العميل الأصول من إصدار نشر متسق.
+وإذا اكتُشف عدم تطابق، يُطلق Next.js الـ hard navigation (أي إعادة تحميل الصفحة بالكامل) بدلًا من الـ client-side navigation. وهذا يضمن أن يجلب العميل الأصول من إصدار نشر متسق.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -204,19 +204,19 @@ module.exports = {
 }
 ```
 
-> **معلومة مفيدة**: عند إعادة تحميل التطبيق، قد تُفقد حالة التطبيق إذا لم يكن مصمَّمًا لتبقى بين تنقلات الصفحات. فحالة عنوان URL أو التخزين المحلي (local storage) ستبقى، أما حالة المكوّن مثل `useState` فستُفقد.
+> **معلومة مفيدة**: عند إعادة تحميل التطبيق، قد تُفقد حالة (state) التطبيق إذا لم يكن مصمَّمًا لتبقى بين تنقلات الصفحات. فحالة عنوان URL أو التخزين المحلي (local storage) ستبقى، أما حالة الـ component مثل `useState` فستُفقد.
 
-### الأصول غير القابلة للتغيير
+### الأصول الـ immutable
 
-عند استخدام [أصول ثابتة غير قابلة للتغيير](/docs/app/api-reference/config/next-config-js/supportsImmutableAssets) يصبح منع تباين الإصدارات أسهل بكثير:
+عند استخدام [أصول ثابتة immutable](/docs/app/api-reference/config/next-config-js/supportsImmutableAssets) يصبح منع تباين الإصدارات (version skew) أسهل بكثير:
 
-يمكن مشاركة الأصول بين عمليات النشر، فإذا واصلت إضافتها إلى مجلد الملفات الثابتة الحالي (أو حاوية CDN)، فلن يحدث تباين في الإصدارات (دون الحاجة إلى تتبّع معرّفات النشر في الوكيل العكسي أو إجراء عمليات نشر أزرق-أخضر).
+يمكن مشاركة الأصول بين عمليات النشر، فإذا واصلت إضافتها إلى مجلد الملفات الثابتة الحالي (أو حاوية CDN)، فلن يحدث تباين في الإصدارات (دون الحاجة إلى تتبّع معرّفات النشر في الـ reverse proxy أو إجراء عمليات نشر أزرق-أخضر).
 
 <AppOnly>
 
-## البثّ وSuspense
+## الـ streaming وSuspense
 
-يدعم App Router في Next.js [البثّ (streaming) للاستجابات](/docs/app/api-reference/file-conventions/loading) عند الاستضافة الذاتية. وإذا كنت تستخدم nginx أو وكيلًا مشابهًا، فستحتاج إلى ضبطه لتعطيل التخزين المؤقت للمخرجات (buffering) كي يعمل البثّ.
+يدعم App Router في Next.js [استجابات (response) الـ streaming](/docs/app/api-reference/file-conventions/loading) عند الاستضافة الذاتية (self-hosting). وإذا كنت تستخدم nginx أو proxy مشابهًا، فستحتاج إلى ضبطه لتعطيل buffering كي يعمل الـ streaming.
 
 على سبيل المثال، يمكنك تعطيل buffering في nginx بضبط `X-Accel-Buffering` على `no`:
 
@@ -238,33 +238,33 @@ module.exports = {
 }
 ```
 
-وإلى جانب nginx، تأكد من أن بنيتك التحتية بأكملها تدعم البثّ من طرف إلى طرف:
+وإلى جانب nginx، تأكد من أن بنيتك التحتية بأكملها تدعم الـ streaming من طرف إلى طرف:
 
-- يجب أن تدعم **موازنات الأحمال** ترميز النقل المجزأ (chunked transfer encoding) أو بثّ HTTP/2. فبعض موازنات الأحمال السحابية (مثل AWS ALB مع تكامل Lambda) قد تخزّن الاستجابات مؤقتًا افتراضيًا.
-- يجب أن تمرّر **خوادم الوكيل العكسي** الواقعة بين موازن الأحمال وNext.js الاستجابات المجزأة دون تخزينها مؤقتًا.
-- إذا كنت تستخدم [العرض المسبق الجزئي (Partial Prerendering)](/docs/app/guides/ppr-platform-guide)، فدعم البثّ مطلوب. وبدونه يُسلَّم الهيكل الثابت (static shell) والمحتوى الديناميكي معًا بعد اكتمال التصيير الكامل، مما يلغي ميزة PPR في زمن وصول أول بايت.
+- يجب أن تدعم **موازنات الأحمال** ترميز النقل المجزأ (chunked transfer encoding) أو الـ streaming عبر HTTP/2. فبعض موازنات الأحمال السحابية (مثل AWS ALB مع تكامل Lambda) قد تعمل buffering للاستجابات افتراضيًا.
+- يجب أن تمرّر **الـ reverse proxies** الواقعة بين موازن الأحمال وNext.js الاستجابات المجزأة دون buffering.
+- إذا كنت تستخدم [Partial Prerendering](/docs/app/guides/ppr-platform-guide)، فدعم الـ streaming مطلوب. وبدونه يُسلَّم الـ static shell والمحتوى الديناميكي (dynamic) معًا بعد اكتمال الـ render الكامل، مما يلغي ميزة PPR في زمن وصول أول بايت.
 
-## تنسيق ذاكرة التخزين المؤقت بين عدة نسخ
+## تنسيق الـ cache بين عدة نسخ
 
-إضافةً إلى [إعدادات الخوادم المتعددة](/docs/app/guides/self-hosting#multi-server-deployments) المذكورة أعلاه (مفتاح التشفير، ومعرّف النشر، وذاكرة التخزين المؤقت المشتركة)، تحتاج عمليات نشر App Router على عدة نسخ إلى تنسيق وسوم التخزين المؤقت.
+إضافةً إلى [إعدادات الخوادم (server) المتعددة](/docs/app/guides/self-hosting#multi-server-deployments) المذكورة أعلاه (مفتاح التشفير، ومعرّف النشر، والـ cache المشترك)، تحتاج عمليات نشر App Router على عدة نسخ إلى تنسيق وسوم الـ cache.
 
-افتراضيًا، يؤدي استدعاء [`revalidateTag()`](/docs/app/api-reference/functions/revalidateTag) على نسخة واحدة إلى إبطال الذاكرة المؤقتة على تلك النسخة فقط. وتواصل النسخ الأخرى تقديم محتوى قديم إلى أن تكتشف الإبطال بنفسها.
+افتراضيًا، يؤدي استدعاء [`revalidateTag()`](/docs/app/api-reference/functions/revalidateTag) على نسخة واحدة إلى إبطال الـ cache على تلك النسخة فقط. وتواصل النسخ الأخرى تقديم محتوى قديم (stale) إلى أن تكتشف الإبطال بنفسها.
 
-ولتنسيق إبطال الوسوم بين النسخ، نفّذ الدالة [`refreshTags()`](/docs/app/api-reference/config/next-config-js/cacheHandlers#refreshtags) في [معالج التخزين المؤقت المخصص](/docs/app/api-reference/config/next-config-js/cacheHandlers). تُستدعى هذه الدالة قبل كل طلب، وينبغي أن تزامن حالة الوسوم من التخزين المشترك (مثل Redis) كي تعرف جميع النسخ بعمليات الإبطال سريعًا.
+ولتنسيق إبطال الوسوم بين النسخ، نفّذ الدالة [`refreshTags()`](/docs/app/api-reference/config/next-config-js/cacheHandlers#refreshtags) في [الـ cache handler المخصص](/docs/app/api-reference/config/next-config-js/cacheHandlers). تُستدعى هذه الدالة قبل كل طلب (request)، وينبغي أن تزامن حالة (state) الوسوم من التخزين المشترك (مثل Redis) كي تعرف جميع النسخ بعمليات الإبطال سريعًا.
 
-وللاطلاع على شرح مفصل لبنية الوسوم، راجع [كيف تعمل إعادة التحقق](/docs/app/guides/how-revalidation-works).
+وللاطلاع على شرح مفصل لبنية الوسوم، راجع [كيف تعمل الـ revalidation](/docs/app/guides/how-revalidation-works).
 
 ## Cache Components
 
-يعمل [Cache Components](/docs/app/getting-started/caching) افتراضيًا مع Next.js وليس ميزة خاصة بـ CDN فقط. ويشمل ذلك النشر كخادم Node.js (عبر `next start`) وعند استخدامه مع حاوية Docker.
+يعمل [Cache Components](/docs/app/getting-started/caching) افتراضيًا مع Next.js وليس ميزة خاصة بالـ CDN فقط. ويشمل ذلك النشر كخادم (server) Node.js (عبر `next start`) وعند استخدامه مع حاوية Docker.
 
 ## الاستخدام مع شبكات CDN
 
-عند استخدام CDN أمام تطبيق Next.js، ستتضمن الصفحة ترويسة الاستجابة `Cache-Control: private` عند الوصول إلى واجهات برمجية ديناميكية. وهذا يضمن أن صفحة HTML الناتجة موسومة بأنها غير قابلة للتخزين المؤقت. وإذا كانت الصفحة معروضة مسبقًا بالكامل بوصفها ثابتة، فستتضمن `Cache-Control: public` للسماح بتخزينها مؤقتًا على CDN.
+عند استخدام الـ CDN أمام تطبيق Next.js، ستتضمن الصفحة الـ response header `Cache-Control: private` عند الوصول إلى الـ APIs الديناميكية (dynamic). وهذا يضمن أن صفحة HTML الناتجة موسومة بأنها غير قابلة للحفظ في الـ cache. وإذا أنتج الـ prerendering الصفحة كاملةً بوصفها ثابتة (static)، فستتضمن `Cache-Control: public` للسماح بحفظها في الـ cache على الـ CDN.
 
-وإذا لم تكن بحاجة إلى مزيج من المكوّنات الثابتة والديناميكية، فيمكنك جعل المسار بأكمله ثابتًا وتخزين HTML الناتج مؤقتًا على CDN. وهذا التحسين الثابت التلقائي (Automatic Static Optimization) هو السلوك الافتراضي عند تشغيل `next build` إذا لم تُستخدم واجهات برمجية ديناميكية.
+وإذا لم تكن بحاجة إلى مزيج من الـ components الثابتة والديناميكية، فيمكنك جعل الـ route بأكمله ثابتًا وحفظ HTML الناتج في الـ cache على الـ CDN. وهذا التحسين الثابت التلقائي (Automatic Static Optimization) هو السلوك الافتراضي عند تشغيل `next build` إذا لم تُستخدم الـ APIs الديناميكية.
 
-للاطلاع على إرشادات مفصلة عن سلوك التخزين المؤقت في CDN والتدهور السلس وتنوّع ذاكرة التخزين المؤقت، راجع [التخزين المؤقت في CDN](/docs/app/guides/cdn-caching). ولمعرفة دعم العرض المسبق الجزئي (Partial Prerendering) على المنصات المختلفة، راجع [دليل PPR للمنصات](/docs/app/guides/ppr-platform-guide) و[واجهة Deployment Adapter البرمجية](/docs/app/api-reference/config/next-config-js/adapterPath).
+للاطلاع على إرشادات مفصلة عن سلوك الـ caching في الـ CDN والتدهور السلس وتنوّع الـ cache، راجع [الـ caching في الـ CDN](/docs/app/guides/cdn-caching). ولمعرفة دعم Partial Prerendering على المنصات المختلفة، راجع [دليل PPR للمنصات](/docs/app/guides/ppr-platform-guide) و[الـ Deployment Adapter API](/docs/app/api-reference/config/next-config-js/adapterPath).
 
 </AppOnly>
 
@@ -272,11 +272,11 @@ module.exports = {
 
 ## `after`
 
-يُدعم [`after`](/docs/app/api-reference/functions/after) دعمًا كاملًا عند الاستضافة الذاتية باستخدام `next start`.
+يُدعم [`after`](/docs/app/api-reference/functions/after) دعمًا كاملًا عند الاستضافة الذاتية (self-hosting) باستخدام `next start`.
 
-عند إيقاف الخادم، تأكد من إيقاف تشغيل سلس بإرسال إحدى الإشارتين `SIGINT` أو `SIGTERM` والانتظار. وسينهي خادم Next.js الطلبات الجارية وينفّذ أي دوال رد نداء (callbacks) معلّقة مُرّرت إلى `after()` قبل الخروج. وينبغي أن تتيح المنصات مهلة استنزاف (drain) قابلة للضبط (يوصى بـ 10 إلى 30 ثانية) لضمان اكتمال كل الأعمال الخلفية.
+عند إيقاف الخادم (server)، تأكد من إيقاف تشغيل سلس بإرسال إحدى الإشارتين `SIGINT` أو `SIGTERM` والانتظار. وسينهي خادم Next.js الطلبات (request) الجارية وينفّذ أي callbacks معلّقة مُرّرت إلى `after()` قبل الخروج. وينبغي أن تتيح المنصات مهلة استنزاف (drain) قابلة للضبط (يوصى بـ 10 إلى 30 ثانية) لضمان اكتمال كل الأعمال الخلفية.
 
-تُفقد دوال رد النداء التي ما زالت قيد التنفيذ عند انتهاء مهلة الاستنزاف. وللأعمال التي يجب أن تكتمل، راجع [المهام الخلفية](/docs/app/guides/background-jobs).
+تُفقد الـ callbacks التي ما زالت قيد التنفيذ عند انتهاء مهلة الاستنزاف. وللأعمال التي يجب أن تكتمل، راجع [المهام الخلفية](/docs/app/guides/background-jobs).
 
 </AppOnly>
 
@@ -284,9 +284,9 @@ module.exports = {
 
 ## إيقاف التشغيل السلس يدويًا
 
-عند الاستضافة الذاتية، قد ترغب في تشغيل شيفرة عند إيقاف الخادم بإحدى الإشارتين `SIGTERM` أو `SIGINT`.
+عند الاستضافة الذاتية (self-hosting)، قد ترغب في تشغيل شيفرة عند إيقاف الخادم (server) بإحدى الإشارتين `SIGTERM` أو `SIGINT`.
 
-يمكنك ضبط متغير البيئة `NEXT_MANUAL_SIG_HANDLE` على `true` ثم تسجيل معالج لتلك الإشارة داخل ملف `_document.js`. وستحتاج إلى تسجيل متغير البيئة مباشرةً في سكربت `package.json`، لا في ملف `.env`.
+يمكنك ضبط متغير البيئة `NEXT_MANUAL_SIG_HANDLE` على `true` ثم تسجيل معالج لتلك الإشارة داخل ملف `_document.js`. وستحتاج إلى تسجيل متغير البيئة (environment variable) مباشرةً في سكربت `package.json`، لا في ملف `.env`.
 
 > **معلومة مفيدة**: المعالجة اليدوية للإشارات غير متاحة في `next dev`.
 

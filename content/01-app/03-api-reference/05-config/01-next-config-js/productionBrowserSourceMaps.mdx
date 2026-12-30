@@ -1,13 +1,13 @@
 ---
 title: productionBrowserSourceMaps
-description: يفعّل توليد خرائط المصدر (source maps) للمتصفح أثناء بناء الإنتاج.
+description: يفعّل توليد الـ source maps للمتصفح أثناء بناء الإنتاج.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-خرائط المصدر مفعّلة افتراضيًا أثناء التطوير. أما أثناء بناءات الإنتاج فهي معطّلة لمنع تسريب شيفرتك المصدرية إلى العميل، ما لم تفعّلها صراحةً بواسطة راية الإعداد.
+الـ source maps مفعّلة افتراضيًا أثناء التطوير. أما أثناء بناءات الإنتاج فهي معطّلة لمنع تسريب شيفرتك المصدرية إلى العميل (client)، ما لم تفعّلها صراحةً بواسطة خيار الإعداد.
 
-يوفّر Next.js راية إعداد يمكنك استخدامها لتفعيل توليد خرائط المصدر للمتصفح أثناء بناء الإنتاج:
+يوفّر Next.js خيار إعداد يمكنك استخدامه لتفعيل توليد الـ source maps للمتصفح أثناء بناء الإنتاج:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -15,7 +15,7 @@ module.exports = {
 }
 ```
 
-عند تفعيل الخيار `productionBrowserSourceMaps`، تُخرَج خرائط المصدر في المجلد نفسه الذي توجد فيه ملفات JavaScript. وسيقدّم Next.js هذه الملفات تلقائيًا عند طلبها.
+عند تفعيل الخيار `productionBrowserSourceMaps`، تُخرَج الـ source maps في المجلد نفسه الذي توجد فيه ملفات JavaScript. وسيقدّم Next.js هذه الملفات تلقائيًا عند طلبها.
 
-- إضافة خرائط المصدر قد تزيد زمن `next build`
+- إضافة الـ source maps قد تزيد زمن `next build`
 - تزيد استهلاك الذاكرة أثناء `next build`

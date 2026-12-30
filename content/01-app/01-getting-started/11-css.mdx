@@ -21,11 +21,11 @@ related:
 
 ## Tailwind CSS
 
-[Tailwind CSS](https://tailwindcss.com/) هو إطار عمل CSS يقوم على الأصناف الأدواتية (utility-first)، ويوفّر أصنافًا أدواتية منخفضة المستوى لبناء تصاميم مخصصة.
+[Tailwind CSS](https://tailwindcss.com/) هو إطار عمل (framework) CSS يقوم على الأصناف (class) الأدواتية (utility-first)، ويوفّر أصنافًا أدواتية منخفضة المستوى لبناء تصاميم مخصصة.
 
 <AppOnly>
 
-ثبّت Tailwind CSS ومحمّل Turbopack (loader) الخاص به:
+ثبّت Tailwind CSS والـ loader الخاص به لـ Turbopack:
 
 ```bash package="pnpm"
 pnpm add -D tailwindcss @tailwindcss/turbopack
@@ -43,7 +43,7 @@ yarn add -D tailwindcss @tailwindcss/turbopack
 bun add -D tailwindcss @tailwindcss/turbopack
 ```
 
-أضف المحمّل إلى [`turbopack.rules`](/docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders) في ملف `next.config` الخاص بك:
+أضف الـ loader إلى [`turbopack.rules`](/docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders) في ملف `next.config`:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -76,7 +76,7 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-إذا كنت تبني باستخدام webpack (`--webpack`) أو Rspack، فثبّت `@tailwindcss/postcss` بدلًا من `@tailwindcss/turbopack`، وتخطَّ عنصر `turbopack.rules`، وأضف إضافة PostCSS إلى ملف `postcss.config.mjs`:
+إذا كنت تبني باستخدام webpack (`--webpack`) أو Rspack، فثبّت `@tailwindcss/postcss` بدلًا من `@tailwindcss/turbopack`، وتخطَّ عنصر `turbopack.rules`، وأضف الـ plugin الخاص بـ PostCSS إلى ملف `postcss.config.mjs`:
 
 ```js filename="postcss.config.mjs"
 export default {
@@ -94,7 +94,7 @@ export default {
 @import 'tailwindcss';
 ```
 
-استورد ملف CSS في التخطيط الجذر (root layout):
+استورد ملف CSS في الـ root layout:
 
 ```tsx filename="app/layout.tsx" switcher
 import './globals.css'
@@ -150,7 +150,7 @@ export default function Page() {
 
 <PagesOnly>
 
-ثبّت Tailwind CSS ومحمّل Turbopack (loader) الخاص به:
+ثبّت Tailwind CSS والـ loader الخاص به لـ Turbopack:
 
 ```bash package="pnpm"
 pnpm add -D tailwindcss @tailwindcss/turbopack
@@ -168,7 +168,7 @@ yarn add -D tailwindcss @tailwindcss/turbopack
 bun add -D tailwindcss @tailwindcss/turbopack
 ```
 
-أضف المحمّل إلى [`turbopack.rules`](/docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders) في ملف `next.config` الخاص بك:
+أضف الـ loader إلى [`turbopack.rules`](/docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders) في ملف `next.config`:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -201,7 +201,7 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-إذا كنت تبني باستخدام webpack (`--webpack`) أو Rspack، فثبّت `@tailwindcss/postcss` بدلًا من `@tailwindcss/turbopack`، وتخطَّ عنصر `turbopack.rules`، وأضف إضافة PostCSS إلى ملف `postcss.config.mjs`:
+إذا كنت تبني باستخدام webpack (`--webpack`) أو Rspack، فثبّت `@tailwindcss/postcss` بدلًا من `@tailwindcss/turbopack`، وتخطَّ عنصر `turbopack.rules`، وأضف الـ plugin الخاص بـ PostCSS إلى ملف `postcss.config.mjs`:
 
 ```js filename="postcss.config.mjs"
 export default {
@@ -257,11 +257,11 @@ export default function Home() {
 
 ## CSS Modules
 
-تحصر CSS Modules نطاق CSS محليًا بتوليد أسماء أصناف فريدة. وهذا يتيح لك استخدام الصنف نفسه في ملفات مختلفة دون القلق من تعارض الأسماء.
+تحصر CSS Modules نطاق CSS محليًا بتوليد أسماء أصناف (class) فريدة. وهذا يتيح لك استخدام الصنف نفسه في ملفات مختلفة دون القلق من تعارض الأسماء.
 
 <AppOnly>
 
-للبدء في استخدام CSS Modules، أنشئ ملفًا جديدًا بالامتداد `.module.css` واستورده في أي مكوّن داخل المجلد `app`:
+للبدء في استخدام CSS Modules، أنشئ ملفًا جديدًا بالامتداد `.module.css` واستورده في أي component داخل المجلد `app`:
 
 ```css filename="app/blog/blog.module.css"
 .blog {
@@ -289,7 +289,7 @@ export default function Page() {
 
 <PagesOnly>
 
-للبدء في استخدام CSS Modules، أنشئ ملفًا جديدًا بالامتداد `.module.css` واستورده في أي مكوّن داخل المجلد `pages`:
+للبدء في استخدام CSS Modules، أنشئ ملفًا جديدًا بالامتداد `.module.css` واستورده في أي component داخل المجلد `pages`:
 
 ```css filename="styles/blog.module.css"
 .blog {
@@ -321,7 +321,7 @@ export default function Page() {
 
 <AppOnly>
 
-أنشئ ملف `app/global.css` واستورده في التخطيط الجذر لتطبيق الأنماط على **كل مسار** في تطبيقك:
+أنشئ ملف `app/global.css` واستورده في الـ root layout لتطبيق الأنماط على **كل route** في تطبيقك:
 
 ```css filename="app/global.css"
 body {
@@ -361,13 +361,13 @@ export default function RootLayout({ children }) {
 }
 ```
 
-> **معلومة مفيدة**: يمكن استيراد الأنماط العامة في أي تخطيط أو صفحة أو مكوّن داخل المجلد `app`. ومع ذلك، بما أن Next.js يستخدم دعم React المدمج لأوراق الأنماط ليتكامل مع Suspense، فإن هذا لا يزيل أوراق الأنماط حاليًا أثناء التنقل بين المسارات، وقد يؤدي ذلك إلى تعارضات. نوصي باستخدام الأنماط العامة لـ CSS العام _حقًا_ (مثل الأنماط الأساسية في Tailwind)، واستخدام [Tailwind CSS](#tailwind-css) لتنسيق المكوّنات، و[CSS Modules](#css-modules) لـ CSS مخصص ومحصور النطاق عند الحاجة.
+> **معلومة مفيدة**: يمكن استيراد الأنماط العامة في أي layout أو صفحة أو component داخل المجلد `app`. ومع ذلك، بما أن Next.js يستخدم دعم React المدمج لأوراق الأنماط ليتكامل مع Suspense، فإن هذا لا يزيل أوراق الأنماط حاليًا أثناء التنقل بين الـ routes، وقد يؤدي ذلك إلى تعارضات. نوصي باستخدام الأنماط العامة لـ CSS العام _حقًا_ (مثل الأنماط الأساسية في Tailwind)، واستخدام [Tailwind CSS](#tailwind-css) لتنسيق الـ components، و[CSS Modules](#css-modules) لـ CSS مخصص ومحصور النطاق عند الحاجة.
 
 </AppOnly>
 
 <PagesOnly>
 
-استورد ورقة الأنماط في الملف `pages/_app.js` لتطبيق الأنماط على **كل مسار** في تطبيقك:
+استورد ورقة الأنماط في الملف `pages/_app.js` لتطبيق الأنماط على **كل route** في تطبيقك:
 
 ```jsx filename="pages/_app.js"
 import '@/styles/global.css'
@@ -385,7 +385,7 @@ export default function MyApp({ Component, pageProps }) {
 
 <AppOnly>
 
-يمكن استيراد أوراق الأنماط المنشورة بواسطة حزم خارجية في أي مكان داخل المجلد `app`، بما في ذلك المكوّنات المتجاورة (colocated):
+يمكن استيراد أوراق الأنماط المنشورة بواسطة الـ packages الخارجية في أي مكان داخل المجلد `app`، بما في ذلك الـ components المتجاورة (colocated):
 
 ```tsx filename="app/layout.tsx" switcher
 import 'bootstrap/dist/css/bootstrap.css'
@@ -437,7 +437,7 @@ export default function MyApp({ Component, pageProps }) {
 }
 ```
 
-ولاستيراد CSS يتطلبه مكوّن من جهة خارجية، يمكنك فعل ذلك في مكوّنك. على سبيل المثال:
+ولاستيراد CSS يتطلبه component من جهة خارجية، يمكنك فعل ذلك في الـ component. على سبيل المثال:
 
 ```jsx filename="components/example-dialog.js"
 import { useState } from 'react'
@@ -469,7 +469,7 @@ function ExampleDialog(props) {
 
 ## الترتيب والدمج
 
-يحسّن Next.js ملفات CSS أثناء عمليات بناء الإنتاج بتقسيم أوراق الأنماط إلى أجزاء (chunking) ودمجها تلقائيًا. ويعتمد **ترتيب CSS** على **ترتيب استيراد الأنماط في شيفرتك**.
+يحسّن Next.js ملفات CSS أثناء عمليات بناء الإنتاج بتقسيم أوراق الأنماط إلى chunks ودمجها تلقائيًا. ويعتمد **ترتيب CSS** على **ترتيب استيراد الأنماط في شيفرتك**.
 
 على سبيل المثال، سيُرتَّب `base-button.module.css` قبل `page.module.css` لأن `<BaseButton>` يُستورد قبل `page.module.css`:
 
@@ -513,22 +513,22 @@ export function BaseButton() {
 
 - حاول حصر استيرادات CSS في ملف دخول واحد بـ JavaScript أو TypeScript
 - استورد الأنماط العامة وأوراق أنماط Tailwind في جذر تطبيقك.
-- **استخدم Tailwind CSS** لمعظم احتياجات التنسيق لأنه يغطي أنماط التصميم الشائعة بأصناف أدواتية.
-- استخدم CSS Modules للأنماط الخاصة بالمكوّن عندما لا تكفي أدوات Tailwind.
-- استخدم اصطلاح تسمية ثابتًا لوحدات CSS الخاصة بك. على سبيل المثال، استخدم `<name>.module.css` بدلًا من `<name>.tsx`.
-- استخرج الأنماط المشتركة إلى مكوّنات مشتركة لتجنب الاستيرادات المكررة.
-- عطّل أدوات التدقيق (linters) أو المنسّقات التي ترتّب الاستيرادات تلقائيًا مثل [`sort-imports`](https://eslint.org/docs/latest/rules/sort-imports) في ESLint.
-- يمكنك استخدام الخيار [`cssChunking`](/docs/app/api-reference/config/next-config-js/cssChunking) في `next.config.js` للتحكم في كيفية تقسيم CSS إلى أجزاء.
+- **استخدم Tailwind CSS** لمعظم احتياجات التنسيق لأنه يغطي أنماط التصميم الشائعة بأصناف (class) أدواتية.
+- استخدم CSS Modules للأنماط الخاصة بالـ component عندما لا تكفي أدوات Tailwind.
+- استخدم اصطلاح تسمية ثابتًا لـ CSS modules. على سبيل المثال، استخدم `<name>.module.css` بدلًا من `<name>.tsx`.
+- استخرج الأنماط المشتركة إلى components مشتركة لتجنب الاستيرادات المكررة.
+- عطّل الـ linters أو المنسّقات التي ترتّب الاستيرادات تلقائيًا مثل [`sort-imports`](https://eslint.org/docs/latest/rules/sort-imports) في ESLint.
+- يمكنك استخدام الخيار [`cssChunking`](/docs/app/api-reference/config/next-config-js/cssChunking) في `next.config.js` للتحكم في كيفية تقسيم CSS إلى chunks.
 
 ## التطوير مقابل الإنتاج
 
 - في التطوير (`next dev`)، تُطبَّق تحديثات CSS فورًا مع [Fast Refresh](/docs/architecture/fast-refresh).
-- في الإنتاج (`next build`)، تُدمج كل ملفات CSS تلقائيًا في **عدة ملفات `.css` مصغّرة ومقسّمة الشيفرة** (code-split)، لضمان تحميل الحد الأدنى من CSS للمسار.
+- في الإنتاج (`next build`)، تُدمج كل ملفات CSS تلقائيًا في **عدة ملفات `.css` مصغّرة ومقسّمة بـ code splitting**، لضمان تحميل الحد الأدنى من CSS للـ route.
 - لا يزال CSS يُحمَّل مع تعطيل JavaScript في الإنتاج، لكن JavaScript مطلوبة في التطوير لـ Fast Refresh.
 - قد يختلف ترتيب CSS في التطوير، لذا احرص دائمًا على فحص البناء (`next build`) للتحقق من الترتيب النهائي لـ CSS.
 
 <AppOnly>
 
-تُربط أوراق الأنماط المستوردة في `<head>` ضمن HTML المصيَّر على الخادم، ولذلك يطبّقها المتصفح قبل أول رسم (first paint). راجع [منع الوميض قبل الترطيب](/docs/app/guides/preventing-flash-before-hydration#stylesheets-and-fonts) لمعرفة كيف يتجنب Next.js وميض المحتوى غير المنسّق (FOUC).
+تُربط أوراق الأنماط المستوردة في `<head>` ضمن HTML الناتج عن الـ server rendering، ولذلك يطبّقها المتصفح قبل أول رسم (first paint). راجع [منع الوميض قبل الـ hydration](/docs/app/guides/preventing-flash-before-hydration#stylesheets-and-fonts) لمعرفة كيف يتجنب Next.js وميض المحتوى غير المنسّق (FOUC).
 
 </AppOnly>

@@ -1,14 +1,14 @@
 ---
 title: serverComponentsHmrCache
-description: اضبط ما إذا كانت استجابات fetch في مكوّنات الخادم تُخزَّن مؤقتًا عبر طلبات التحديث الناتجة عن HMR.
+description: اضبط ما إذا كانت استجابات fetch في الـ Server Components تُحفظ في الـ cache عبر طلبات التحديث الناتجة عن HMR.
 version: experimental
 ---
 
-يتيح لك الخيار التجريبي `serverComponentsHmrCache` تخزين استجابات `fetch` مؤقتًا في مكوّنات الخادم (Server Components) عبر عمليات التحديث بالاستبدال الفوري للوحدات (Hot Module Replacement أو HMR) في بيئة التطوير المحلية. ينتج عن ذلك استجابات أسرع وتكلفة أقل لاستدعاءات API المدفوعة.
+يتيح لك الخيار التجريبي (experimental) `serverComponentsHmrCache` حفظ استجابات (response) `fetch` في الـ cache داخل الـ Server Components عبر عمليات تحديث Hot Module Replacement (HMR) في بيئة التطوير المحلية. ينتج عن ذلك استجابات أسرع وتكلفة أقل لاستدعاءات API المدفوعة.
 
-افتراضيًا تُطبَّق ذاكرة HMR المؤقتة على جميع طلبات `fetch`، بما فيها الطلبات التي تستخدم الخيار `cache: 'no-store'`. أي أن الطلبات غير المخزّنة مؤقتًا لن تعرض بيانات حديثة بين عمليات تحديث HMR. غير أن الذاكرة المؤقتة تُمسح عند التنقل أو عند إعادة تحميل الصفحة بالكامل.
+افتراضيًا يُطبَّق الـ HMR cache على جميع طلبات (request) `fetch`، بما فيها الطلبات التي تستخدم الخيار `cache: 'no-store'`. أي أن الطلبات غير المحفوظة في الـ cache لن تعرض بيانات حديثة بين عمليات تحديث HMR. غير أن الـ cache يُمسح عند التنقل أو عند إعادة تحميل الصفحة بالكامل.
 
-يمكنك تعطيل ذاكرة HMR المؤقتة بضبط `serverComponentsHmrCache` على `false` في ملف `next.config.js`:
+يمكنك تعطيل الـ HMR cache بضبط `serverComponentsHmrCache` على `false` في ملف `next.config.js`:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -33,4 +33,4 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-> **معلومة مفيدة**: لتحسين قابلية المراقبة (observability) نوصي باستخدام الخيار [`logging.fetches`](/docs/app/api-reference/config/next-config-js/logging)، الذي يسجّل في وحدة التحكم أثناء التطوير حالات العثور في ذاكرة `fetch` المؤقتة (hit) وعدم العثور (miss).
+> **معلومة مفيدة**: لتحسين الـ observability نوصي باستخدام الخيار [`logging.fetches`](/docs/app/api-reference/config/next-config-js/logging)، الذي يسجّل في وحدة التحكم (console) أثناء التطوير الـ cache hits والـ cache misses الخاصة بـ `fetch`.

@@ -1,6 +1,6 @@
 ---
 title: forbidden.js
-description: مرجع API لملف forbidden.js الخاص.
+description: مرجع الـ API لملف forbidden.js الخاص.
 related:
   links:
     - app/api-reference/functions/forbidden
@@ -9,7 +9,7 @@ version: experimental
 
 يعرض ملف **forbidden** واجهة المستخدم عند استدعاء الدالة [`forbidden`](/docs/app/api-reference/functions/forbidden).
 
-قبل بدء البثّ، يُرجع Next.js رمز الحالة `403`. وبعد بدء البثّ يبقى رمز الحالة `200` وتُصيَّر واجهة forbidden ضمن الاستجابة. يحقن Next.js الوسم `<meta name="robots" content="noindex" />` في الحالتين. راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes) للتفاصيل.
+قبل بدء الـ streaming، يُرجع Next.js رمز الحالة `403`. وبعد بدء الـ streaming يبقى رمز الحالة `200` وتُعرض واجهة forbidden ضمن الاستجابة (response). يحقن Next.js الوسم `<meta name="robots" content="noindex" />` في الحالتين. راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes) للتفاصيل.
 
 ```tsx filename="app/forbidden.tsx" switcher
 import Link from 'next/link'
@@ -41,11 +41,11 @@ export default function Forbidden() {
 
 ## المرجع
 
-### الخصائص
+### الـ props
 
-لا تقبل مكوّنات `forbidden.js` أي خصائص (props).
+لا تقبل الـ components الخاصة بـ `forbidden.js` أي props.
 
-> **معلومة مفيدة**: يرسل Next.js كل ملف `forbidden.js` مع كل مسار (route) تحت مقطعه، حتى عندما لا يُستدعى `forbidden()` أبدًا، ويحمّل مكوّنات العميل (Client Components) التي يستوردها في تلك الصفحات. فضّل استخدام مكوّنات الخادم (Server Components) و[`<Link>`](/docs/app/api-reference/components/link) هناك بدلًا من واجهة المستخدم التفاعلية.
+> **معلومة مفيدة**: يرسل Next.js كل ملف `forbidden.js` مع كل route تحت الـ segment الخاص به، حتى عندما لا يُستدعى `forbidden()` أبدًا، ويحمّل الـ Client Components التي يستوردها في تلك الصفحات. فضّل استخدام الـ Server Components والـ component [`<Link>`](/docs/app/api-reference/components/link) هناك بدلًا من واجهة المستخدم التفاعلية.
 
 ## سجل الإصدارات
 

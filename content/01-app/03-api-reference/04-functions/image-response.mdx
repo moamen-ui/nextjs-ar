@@ -1,6 +1,6 @@
 ---
 title: ImageResponse
-description: مرجع API للمُنشئ ImageResponse.
+description: مرجع الـ API للمُنشئ ImageResponse.
 ---
 
 يتيح لك المُنشئ `ImageResponse` توليد صور ديناميكية باستخدام JSX وCSS. وهذا مفيد لتوليد صور وسائل التواصل الاجتماعي، مثل صور Open Graph وبطاقات Twitter وغيرها.
@@ -9,7 +9,7 @@ description: مرجع API للمُنشئ ImageResponse.
 
 ### المعاملات
 
-المعاملات التالية متاحة للمُنشئ `ImageResponse`:
+المعاملات (parameter) التالية متاحة للمُنشئ `ImageResponse`:
 
 ```jsx
 import { ImageResponse } from 'next/og'
@@ -37,28 +37,28 @@ new ImageResponse(
 )
 ```
 
-المصيِّر الافتراضي هو `resvg`. أما المصيِّر `sharp` فمتاح فقط في بيئة تشغيل Node.js، ويتطلب تثبيت الحزمة `sharp`، ويعود إلى `resvg` عند عدم توفرها. ويستخدم Edge Runtime دائمًا `resvg`. لا تستخدم `sharp` عندما تكون مصادر الصور خاضعة لتحكم المستخدم، لأنه يحوّل ملفات SVG غير الموثوقة إلى صور نقطية عبر مكتبات أصلية (native). وفيما عدا ذلك، يصح التبديل إلى `sharp` عندما تحتاج إلى مطابقة مخرجاته، التي قد تختلف قليلًا عن مخرجات `resvg`.
+الـ renderer الافتراضي هو `resvg`. أما الـ renderer `sharp` فمتاح فقط في بيئة تشغيل (runtime) Node.js، ويتطلب تثبيت الـ package `sharp`، ويعود إلى `resvg` عند عدم توفره. ويستخدم Edge Runtime دائمًا `resvg`. لا تستخدم `sharp` عندما تكون مصادر الصور خاضعة لتحكم المستخدم، لأنه يحوّل ملفات SVG غير الموثوقة إلى صور نقطية عبر مكتبات أصلية (native). وفيما عدا ذلك، يصح التبديل إلى `sharp` عندما تحتاج إلى مطابقة مخرجاته، التي قد تختلف قليلًا عن مخرجات `resvg`.
 
 > تتوفر أمثلة في [Vercel OG Playground](https://og-playground.vercel.app/).
 
 ### ميزات HTML وCSS المدعومة
 
-يدعم `ImageResponse` خصائص CSS الشائعة، ومنها flexbox والتموضع المطلق، والخطوط المخصصة، والتفاف النص، والتوسيط، والصور المتداخلة.
+يدعم `ImageResponse` خصائص (property) CSS الشائعة، ومنها flexbox والتموضع المطلق، والخطوط المخصصة، والتفاف النص، والتوسيط، والصور المتداخلة (nested).
 
 يرجى الرجوع إلى [توثيق Satori](https://github.com/vercel/satori#css) للاطلاع على قائمة ميزات HTML وCSS المدعومة.
 
 ## السلوك
 
 - يستخدم `ImageResponse` كلًّا من [@vercel/og](https://vercel.com/docs/og-image-generation) و[Satori](https://github.com/vercel/satori) وResvg لتحويل HTML وCSS إلى PNG.
-- لا يُدعم سوى flexbox ومجموعة جزئية من خصائص CSS. ولن تعمل التخطيطات المتقدمة (مثل `display: grid`).
-- الحد الأقصى لحجم الحزمة هو `500KB`. ويشمل حجم الحزمة شيفرة JSX وCSS والخطوط والصور وأي أصول أخرى. وإذا تجاوزت الحد، ففكّر في تقليل حجم الأصول أو في جلبها في وقت التشغيل.
+- لا يُدعم سوى flexbox ومجموعة جزئية من خصائص (property) CSS. ولن تعمل التخطيطات المتقدمة (مثل `display: grid`).
+- الحد الأقصى لحجم الـ bundle هو `500KB`. ويشمل حجم الـ bundle شيفرة JSX وCSS والخطوط والصور وأي أصول أخرى. وإذا تجاوزت الحد، ففكّر في تقليل حجم الأصول أو في جلبها في وقت التشغيل (runtime).
 - لا تُدعم سوى صيغ الخطوط `ttf` و`otf` و`woff`. ولتحقيق أقصى سرعة في تحليل الخطوط، يُفضَّل `ttf` أو `otf` على `woff`.
 
 ## أمثلة
 
-### معالجات المسار (Route Handlers)
+### الـ Route Handlers
 
-يمكن استخدام `ImageResponse` في معالجات المسار لتوليد الصور ديناميكيًا في وقت الطلب.
+يمكن استخدام `ImageResponse` في الـ Route Handlers لتوليد الصور ديناميكيًا في وقت الطلب (request time).
 
 ```jsx filename="app/api/route.js"
 import { ImageResponse } from 'next/og'
@@ -112,9 +112,9 @@ export async function GET() {
 }
 ```
 
-### البيانات الوصفية المعتمدة على الملفات
+### الـ metadata المعتمد على الملفات
 
-يمكنك استخدام `ImageResponse` في الملف [`opengraph-image.tsx`](/docs/app/api-reference/file-conventions/metadata/opengraph-image) لتوليد صور Open Graph وقت البناء أو ديناميكيًا في وقت الطلب.
+يمكنك استخدام `ImageResponse` في الملف [`opengraph-image.tsx`](/docs/app/api-reference/file-conventions/metadata/opengraph-image) لتوليد صور Open Graph وقت البناء (build time) أو ديناميكيًا في وقت الطلب (request time).
 
 ```tsx filename="app/opengraph-image.tsx"
 import { ImageResponse } from 'next/og'
@@ -157,7 +157,7 @@ export default async function Image() {
 
 ### الخطوط المخصصة
 
-يمكنك استخدام خطوط مخصصة في `ImageResponse` بتوفير مصفوفة `fonts` ضمن الخيارات. لا يعتمد الخط على بيانات الطلب، لذا اقرأه مرة واحدة على مستوى الوحدة (module scope). راجع [القيم المتوقعة](/docs/app/getting-started/caching#predictable-values).
+يمكنك استخدام خطوط مخصصة في `ImageResponse` بتوفير مصفوفة (array) `fonts` ضمن الخيارات. لا يعتمد الخط على بيانات الطلب (request)، لذا اقرأه مرة واحدة في الـ module scope. راجع [القيم المتوقعة](/docs/app/getting-started/caching#predictable-values).
 
 ```tsx filename="app/opengraph-image.tsx"
 import { ImageResponse } from 'next/og'
@@ -207,4 +207,4 @@ export default async function Image() {
 | --------- | ----------------------------------------------------- |
 | `v14.0.0` | نُقل `ImageResponse` من `next/server` إلى `next/og`   |
 | `v13.3.0` | يمكن استيراد `ImageResponse` من `next/server`.        |
-| `v13.0.0` | أُضيف `ImageResponse` عبر الحزمة `@vercel/og`.    |
+| `v13.0.0` | أُضيف `ImageResponse` عبر الـ package `@vercel/og`. |

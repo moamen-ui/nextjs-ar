@@ -1,20 +1,20 @@
 ---
 title: useLinkStatus
-description: مرجع API للخطّاف useLinkStatus.
+description: مرجع الـ API للـ Hook useLinkStatus.
 related:
   title: الخطوات التالية
-  description: اعرف المزيد عن الميزات المذكورة في هذه الصفحة بقراءة مرجع API.
+  description: اعرف المزيد عن الميزات المذكورة في هذه الصفحة بقراءة مرجع الـ API.
   links:
     - app/api-reference/components/link
     - app/api-reference/file-conventions/loading
 ---
 
-يتيح لك الخطّاف (Hook) `useLinkStatus` تتبّع حالة **الانتظار** (pending) لرابط `<Link>`. استخدمه لتقديم استجابة بصرية خفيفة داخل السطر، مثل تأثير لمعان فوق الرابط الذي نقرت عليه، إلى أن يكتمل التنقل. ويُفضَّل استخدام المحتوى البديل (fallback) على مستوى المسار مع `loading.js`، والجلب المسبق (prefetching) للحصول على انتقالات فورية.
+يتيح لك الـ Hook `useLinkStatus` تتبّع حالة (state) **الانتظار** (pending) لرابط `<Link>`. استخدمه لتقديم استجابة بصرية خفيفة مضمّنة (inline)، مثل تأثير لمعان فوق الرابط الذي نقرت عليه، إلى أن يكتمل التنقل. ويُفضَّل استخدام الـ fallbacks على مستوى الـ route مع `loading.js`، والـ prefetching للحصول على انتقالات فورية.
 
 يكون `useLinkStatus` مفيدًا عندما:
 
-- يكون [الجلب المسبق](/docs/app/getting-started/linking-and-navigating#prefetching) معطّلًا أو جاريًا، أي أن التنقل محجوب.
-- يكون المسار الوجهة ديناميكيًا **ولا** يتضمن ملف [`loading.js`](/docs/app/api-reference/file-conventions/loading) الذي يتيح تنقلًا فوريًا.
+- يكون [الـ prefetching](/docs/app/getting-started/linking-and-navigating#prefetching) معطّلًا أو جاريًا، أي أن التنقل محجوب.
+- يكون الـ route الوجهة ديناميكيًا (dynamic) **ولا** يتضمن ملف [`loading.js`](/docs/app/api-reference/file-conventions/loading) الذي يتيح instant navigation.
 
 ```tsx filename="app/hint.tsx" switcher
 'use client'
@@ -66,21 +66,21 @@ export default function Header() {
 
 > **معلومة مفيدة**:
 >
-> - يجب استخدام `useLinkStatus` داخل مكوّن يقع تحت المكوّن `Link` في الشجرة
-> - يكون الخطّاف أكثر فائدة عند ضبط `prefetch={false}` على المكوّن `Link`
-> - إذا كان المسار المرتبط قد جُلب مسبقًا، فستُتخطى حالة الانتظار
+> - يجب استخدام `useLinkStatus` داخل component يقع تحت الـ component `Link` في الشجرة (tree)
+> - يكون الـ Hook أكثر فائدة عند ضبط `prefetch={false}` على الـ component `Link`
+> - إذا كان الـ route المرتبط قد جلبه الـ prefetching، فستُتخطى حالة الانتظار
 > - عند النقر على عدة روابط بتتابع سريع، تُعرض حالة الانتظار للرابط الأخير فقط
-> - هذا الخطّاف غير مدعوم في Pages Router ويُرجع دائمًا `{ pending: false }`
-> - قد تتسبب المؤشرات داخل السطر بسهولة في انزياح التخطيط (layout shift). فضّل عنصر تلميح ثابت الحجم يُصيَّر دائمًا وبدّل شفافيته (opacity)، أو استخدم حركة (animation).
+> - هذا الـ Hook غير مدعوم في Pages Router ويُرجع دائمًا `{ pending: false }`
+> - قد تتسبب المؤشرات المضمّنة بسهولة في انزياح التخطيط (layout shift). فضّل عنصر (element) تلميح ثابت الحجم يُعرَض دائمًا وبدّل شفافيته (opacity)، أو استخدم حركة (animation).
 
 ## قد لا تحتاج إلى `useLinkStatus`
 
-قبل إضافة استجابة بصرية داخل السطر، فكّر فيما إذا كان:
+قبل إضافة استجابة بصرية مضمّنة (inline)، فكّر فيما إذا كان:
 
-- المسار الوجهة ثابتًا ومجلوبًا مسبقًا في بيئة الإنتاج، ولذلك قد تُتخطى مرحلة الانتظار.
-- للمسار ملف `loading.js`، مما يتيح انتقالات فورية مع محتوى بديل على مستوى المسار.
+- الـ route الوجهة ثابتًا (static)، ويجلبه الـ prefetching في بيئة الإنتاج، ولذلك قد تُتخطى مرحلة الانتظار.
+- للـ route ملف `loading.js`، مما يتيح انتقالات فورية مع fallback على مستوى الـ route.
 
-التنقل عادةً سريع. استخدم `useLinkStatus` كحلّ سريع مؤقت عندما تكتشف انتقالًا بطيئًا، ثم عالج السبب الجذري بالجلب المسبق أو بمحتوى بديل عبر `loading.js`.
+التنقل عادةً سريع. استخدم `useLinkStatus` كحلّ سريع مؤقت عندما تكتشف انتقالًا بطيئًا، ثم عالج السبب الجذري بالـ prefetching أو بـ fallback عبر `loading.js`.
 
 ## المعاملات
 
@@ -88,11 +88,11 @@ export default function Header() {
 const { pending } = useLinkStatus()
 ```
 
-لا يقبل `useLinkStatus` أي معاملات.
+لا يقبل `useLinkStatus` أي معاملات (parameter).
 
 ## القيمة المُرجعة
 
-يُرجع `useLinkStatus` كائنًا له خاصية واحدة:
+يُرجع `useLinkStatus` كائنًا (object) له خاصية (property) واحدة:
 
 | الخاصية | النوع   | الوصف                                        |
 | ------- | ------- | -------------------------------------------- |
@@ -100,9 +100,9 @@ const { pending } = useLinkStatus()
 
 ## مثال
 
-### تلميح الرابط داخل السطر
+### تلميح الرابط المضمّن
 
-أضف تلميحًا خفيفًا وثابت الحجم لا يؤثر في التخطيط، لتأكيد النقر عندما لا يكون الجلب المسبق قد اكتمل.
+أضف تلميحًا خفيفًا وثابت الحجم لا يؤثر في التخطيط، لتأكيد النقر عندما لا يكون الـ prefetching قد اكتمل.
 
 ```tsx filename="app/components/loading-indicator.tsx" switcher
 'use client'
@@ -196,7 +196,7 @@ export default function Layout({ children }) {
 
 ## التعامل بسلاسة مع التنقل السريع
 
-إذا كان التنقل إلى مسار جديد سريعًا، فقد يرى المستخدمون وميضًا غير ضروري للتلميح. إحدى طرق تحسين تجربة المستخدم وعرض التلميح فقط حين يستغرق التنقل وقتًا هي إضافة تأخير ابتدائي للحركة (مثل 100ms) وبدء الحركة بحالة غير مرئية (مثل `opacity: 0`).
+إذا كان التنقل إلى route جديد سريعًا، فقد يرى المستخدمون وميضًا غير ضروري للتلميح. إحدى طرق تحسين تجربة المستخدم وعرض التلميح فقط حين يستغرق التنقل وقتًا هي إضافة تأخير ابتدائي للحركة (مثل 100ms) وبدء الحركة بحالة غير مرئية (مثل `opacity: 0`).
 
 ```css filename="app/styles/global.css"
 .link-hint {

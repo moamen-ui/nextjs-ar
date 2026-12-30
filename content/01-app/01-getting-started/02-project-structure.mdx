@@ -10,10 +10,10 @@ description: تعرّف على اصطلاحات المجلدات والملفا�
 
 ### المجلدات ذات المستوى الأعلى
 
-تُستخدم المجلدات ذات المستوى الأعلى لتنظيم شيفرة تطبيقك وأصوله الثابتة.
+تُستخدم المجلدات ذات المستوى الأعلى لتنظيم شيفرة تطبيقك وأصوله الثابتة (static).
 
 <Image
-  alt="من مقاطع المسار (route segments) إلى مقاطع عنوان URL"
+  alt="من الـ route segments إلى الـ segments في عنوان URL"
   srcLight="/docs/light/top-level-folders.png"
   srcDark="/docs/dark/top-level-folders.png"
   width="1600"
@@ -29,15 +29,15 @@ description: تعرّف على اصطلاحات المجلدات والملفا�
 
 ### الملفات ذات المستوى الأعلى
 
-تُستخدم الملفات ذات المستوى الأعلى لإعداد تطبيقك، وإدارة التبعيات، وتشغيل الوكيل (Proxy)، ودمج أدوات المراقبة، وتعريف متغيرات البيئة.
+تُستخدم الملفات ذات المستوى الأعلى لإعداد تطبيقك، وإدارة الـ dependencies، وتشغيل الـ proxy، ودمج أدوات المراقبة، وتعريف متغيرات البيئة (environment variable).
 
 |                                                                              |                                                                                    |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | **Next.js**                                                                  |                                                                                    |
 | [`next.config.js`](/docs/app/api-reference/config/next-config-js)            | ملف الإعداد الخاص بـ Next.js                                                       |
-| [`package.json`](/docs/app/getting-started/installation#manual-installation) | تبعيات المشروع وسكربتاته                                                           |
-| [`instrumentation.ts`](/docs/app/guides/instrumentation)                     | ملف OpenTelemetry والرصد (Instrumentation)                                         |
-| [`proxy.ts`](/docs/app/api-reference/file-conventions/proxy)                 | وكيل الطلبات في Next.js                                                            |
+| [`package.json`](/docs/app/getting-started/installation#manual-installation) | الـ dependencies والسكربتات الخاصة بالمشروع                                                           |
+| [`instrumentation.ts`](/docs/app/guides/instrumentation)                     | ملف OpenTelemetry والـ instrumentation                                         |
+| [`proxy.ts`](/docs/app/api-reference/file-conventions/proxy)                 | الـ proxy للطلبات في Next.js                                                            |
 | [`.env`](/docs/app/guides/environment-variables)                             | متغيرات البيئة (لا ينبغي تتبعها بواسطة نظام التحكم في الإصدارات)                    |
 | [`.env.local`](/docs/app/guides/environment-variables)                       | متغيرات البيئة المحلية (لا ينبغي تتبعها بواسطة نظام التحكم في الإصدارات)            |
 | [`.env.production`](/docs/app/guides/environment-variables)                  | متغيرات بيئة الإنتاج (لا ينبغي تتبعها بواسطة نظام التحكم في الإصدارات)              |
@@ -50,37 +50,37 @@ description: تعرّف على اصطلاحات المجلدات والملفا�
 
 <AppOnly>
 
-### ملفات التوجيه
+### ملفات الـ routing
 
-أضف `page` لإتاحة مسار (route)، و`layout` لواجهة مشتركة مثل رأس الصفحة أو شريط التنقل أو التذييل، و`loading` للهياكل المؤقتة (skeletons)، و`error` لحدود الخطأ (Error Boundaries)، و`route` لواجهات API.
+أضف `page` لإتاحة route، و`layout` لواجهة مشتركة مثل رأس الصفحة أو شريط التنقل أو التذييل، و`loading` للـ skeletons، و`error` للـ Error Boundaries، و`route` للـ APIs.
 
 |                                                                               |                     |                              |
 | ----------------------------------------------------------------------------- | ------------------- | ---------------------------- |
-| [`layout`](/docs/app/api-reference/file-conventions/layout)                   | `.js` `.jsx` `.tsx` | التخطيط                      |
+| [`layout`](/docs/app/api-reference/file-conventions/layout)                   | `.js` `.jsx` `.tsx` | الـ layout                      |
 | [`page`](/docs/app/api-reference/file-conventions/page)                       | `.js` `.jsx` `.tsx` | الصفحة                       |
 | [`loading`](/docs/app/api-reference/file-conventions/loading)                 | `.js` `.jsx` `.tsx` | واجهة التحميل                |
 | [`not-found`](/docs/app/api-reference/file-conventions/not-found)             | `.js` `.jsx` `.tsx` | واجهة "غير موجود"            |
 | [`error`](/docs/app/api-reference/file-conventions/error)                     | `.js` `.jsx` `.tsx` | واجهة الخطأ                  |
 | [`global-error`](/docs/app/api-reference/file-conventions/error#global-error) | `.js` `.jsx` `.tsx` | واجهة الخطأ العامة           |
-| [`route`](/docs/app/api-reference/file-conventions/route)                     | `.js` `.ts`         | نقطة نهاية API               |
-| [`template`](/docs/app/api-reference/file-conventions/template)               | `.js` `.jsx` `.tsx` | تخطيط يُعاد تصييره           |
-| [`default`](/docs/app/api-reference/file-conventions/default)                 | `.js` `.jsx` `.tsx` | صفحة بديلة للمسار المتوازي   |
+| [`route`](/docs/app/api-reference/file-conventions/route)                     | `.js` `.ts`         | endpoint للـ API               |
+| [`template`](/docs/app/api-reference/file-conventions/template)               | `.js` `.jsx` `.tsx` | layout يعمل re-render           |
+| [`default`](/docs/app/api-reference/file-conventions/default)                 | `.js` `.jsx` `.tsx` | صفحة fallback للـ parallel route   |
 
-### المسارات المتداخلة
+### الـ routes المتداخلة
 
-تعرّف المجلدات مقاطع عنوان URL. وعندما تتداخل المجلدات تتداخل المقاطع. وتغلّف التخطيطات في أي مستوى المقاطع الأبناء. ويصبح المسار عامًا عندما يوجد ملف `page` أو `route`.
+تعرّف المجلدات الـ URL segments. وعندما تتداخل المجلدات تتداخل الـ segments. وتغلّف الـ layouts في أي مستوى الـ segments الأبناء (child). ويصبح الـ route عامًا عندما يوجد ملف `page` أو `route`.
 
 | المسار                      | نمط عنوان URL   | ملاحظات                       |
 | --------------------------- | --------------- | ----------------------------- |
-| `app/layout.tsx`            | —               | التخطيط الجذر يغلّف جميع المسارات |
+| `app/layout.tsx`            | —               | الـ root layout يغلّف جميع الـ routes |
 | `app/blog/layout.tsx`       | —               | يغلّف `/blog` وكل ما يتفرع منه |
-| `app/page.tsx`              | `/`             | مسار عام                      |
-| `app/blog/page.tsx`         | `/blog`         | مسار عام                      |
-| `app/blog/authors/page.tsx` | `/blog/authors` | مسار عام                      |
+| `app/page.tsx`              | `/`             | route عام                      |
+| `app/blog/page.tsx`         | `/blog`         | route عام                      |
+| `app/blog/authors/page.tsx` | `/blog/authors` | route عام                      |
 
-### المسارات الديناميكية
+### الـ dynamic routes
 
-اجعل المقاطع متغيرة باستخدام الأقواس المربعة. استخدم `[segment]` لمعامل واحد، و`[...segment]` لالتقاط كل المقاطع (catch-all)، و`[[...segment]]` للالتقاط الشامل الاختياري. يمكنك الوصول إلى القيم عبر الخاصية [`params`](/docs/app/api-reference/file-conventions/page#params-optional).
+اجعل الـ segments متغيرة باستخدام الأقواس المربعة. استخدم `[segment]` لمعامل (parameter) واحد، و`[...segment]` للـ catch-all، و`[[...segment]]` للـ optional catch-all. يمكنك الوصول إلى القيم عبر الـ prop [`params`](/docs/app/api-reference/file-conventions/page#params-optional).
 
 | المسار                          | نمط عنوان URL                                                        |
 | ------------------------------- | -------------------------------------------------------------------- |
@@ -88,32 +88,32 @@ description: تعرّف على اصطلاحات المجلدات والملفا�
 | `app/shop/[...slug]/page.tsx`   | `/shop/clothing`, `/shop/clothing/shirts`                            |
 | `app/docs/[[...slug]]/page.tsx` | `/docs`, `/docs/layouts-and-pages`, `/docs/api-reference/use-router` |
 
-### مجموعات المسارات والمجلدات الخاصة
+### الـ route groups والمجلدات الخاصة
 
-نظّم الشيفرة دون تغيير عناوين URL باستخدام مجموعات المسارات [`(group)`](/docs/app/api-reference/file-conventions/route-groups#convention)، وضع الملفات غير القابلة للتوجيه بجوار شيفرتك في مجلدات خاصة [`_folder`](#private-folders).
+نظّم الشيفرة دون تغيير عناوين URL باستخدام الـ route groups [`(group)`](/docs/app/api-reference/file-conventions/route-groups#convention)، وضع الملفات التي ليست routes بجوار شيفرتك في مجلدات خاصة [`_folder`](#private-folders).
 
 | المسار                          | نمط عنوان URL | ملاحظات                                   |
 | ------------------------------- | ----------- | ----------------------------------------- |
 | `app/(marketing)/page.tsx`      | `/`         | تُحذف المجموعة من عنوان URL               |
-| `app/(shop)/cart/page.tsx`      | `/cart`     | مشاركة التخطيطات داخل `(shop)`            |
-| `app/blog/_components/Post.tsx` | —           | غير قابل للتوجيه؛ مكان آمن لأدوات الواجهة |
-| `app/blog/_lib/data.ts`         | —           | غير قابل للتوجيه؛ مكان آمن للأدوات المساعدة |
+| `app/(shop)/cart/page.tsx`      | `/cart`     | مشاركة الـ layouts داخل `(shop)`            |
+| `app/blog/_components/Post.tsx` | —           | ليس route؛ مكان آمن لأدوات الواجهة      |
+| `app/blog/_lib/data.ts`         | —           | ليس route؛ مكان آمن للأدوات المساعدة     |
 
-### المسارات المتوازية والمسارات الاعتراضية
+### الـ parallel routes والـ intercepting routes
 
-تناسب هذه الميزات أنماط واجهة محددة، مثل التخطيطات القائمة على الفتحات (slots) أو توجيه النوافذ المنبثقة.
+تناسب هذه الميزات أنماط واجهة محددة، مثل الـ layouts القائمة على الـ slots أو الـ routing للـ modals.
 
-استخدم `@slot` للفتحات المسمّاة التي يصيّرها تخطيط أب. واستخدم أنماط الاعتراض لتصيير مسار آخر داخل التخطيط الحالي دون تغيير عنوان URL، مثل عرض تفاصيل عنصر في نافذة منبثقة فوق قائمة.
+استخدم `@slot` للـ slots المسمّاة التي يعمل الـ layout الأب (parent) render لها. واستخدم أنماط الاعتراض لعمل render لـ route آخر داخل الـ layout الحالي دون تغيير عنوان URL، مثل عرض تفاصيل عنصر في modal فوق قائمة.
 
 | النمط (التوثيق)                                                                             | المعنى               | حالة الاستخدام النموذجية                 |
 | ------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------- |
-| [`@folder`](/docs/app/api-reference/file-conventions/parallel-routes#slots)                 | فتحة مسمّاة          | شريط جانبي + المحتوى الرئيسي             |
-| [`(.)folder`](/docs/app/api-reference/file-conventions/intercepting-routes#convention)      | اعتراض المستوى نفسه  | معاينة مسار شقيق في نافذة منبثقة         |
-| [`(..)folder`](/docs/app/api-reference/file-conventions/intercepting-routes#convention)     | اعتراض المستوى الأب  | فتح مسار ابن للأب في طبقة علوية          |
-| [`(..)(..)folder`](/docs/app/api-reference/file-conventions/intercepting-routes#convention) | اعتراض مستويين       | طبقة علوية متداخلة بعمق                  |
-| [`(...)folder`](/docs/app/api-reference/file-conventions/intercepting-routes#convention)    | اعتراض من الجذر      | عرض أي مسار داخل العرض الحالي         |
+| [`@folder`](/docs/app/api-reference/file-conventions/parallel-routes#slots)                 | slot مسمّى          | شريط جانبي + المحتوى الرئيسي             |
+| [`(.)folder`](/docs/app/api-reference/file-conventions/intercepting-routes#convention)      | اعتراض المستوى نفسه  | معاينة route شقيق (sibling) في modal         |
+| [`(..)folder`](/docs/app/api-reference/file-conventions/intercepting-routes#convention)     | اعتراض المستوى الأب  | فتح route ابن (child) للأب في overlay          |
+| [`(..)(..)folder`](/docs/app/api-reference/file-conventions/intercepting-routes#convention) | اعتراض مستويين       | overlay متداخل (nested) بعمق                  |
+| [`(...)folder`](/docs/app/api-reference/file-conventions/intercepting-routes#convention)    | اعتراض من الجذر      | عرض أي route داخل العرض الحالي         |
 
-### اصطلاحات ملفات البيانات الوصفية
+### اصطلاحات ملفات الـ metadata
 
 #### أيقونات التطبيق
 
@@ -134,7 +134,7 @@ description: تعرّف على اصطلاحات المجلدات والملفا�
 | [`twitter-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image#twitter-image)                          | `.jpg` `.jpeg` `.png` `.gif` | ملف صورة Twitter           |
 | [`twitter-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image#generate-images-using-code-js-ts-tsx)   | `.js` `.ts` `.tsx`           | صورة Twitter مولَّدة       |
 
-#### تحسين محركات البحث (SEO)
+#### تحسين محركات البحث
 
 |                                                                                                              |             |                       |
 | ------------------------------------------------------------------------------------------------------------ | ----------- | --------------------- |
@@ -157,29 +157,29 @@ description: تعرّف على اصطلاحات المجلدات والملفا�
 | [`404`](/docs/pages/building-your-application/routing/custom-error#404-page)                                | `.js` `.jsx` `.tsx` | صفحة الخطأ 404    |
 | [`500`](/docs/pages/building-your-application/routing/custom-error#500-page)                                | `.js` `.jsx` `.tsx` | صفحة الخطأ 500    |
 
-### المسارات
+### الـ routes
 
 |                                                                                                |                     |             |
 | ---------------------------------------------------------------------------------------------- | ------------------- | ----------- |
 | **اصطلاح المجلدات**                                                                            |                     |             |
 | [`index`](/docs/pages/building-your-application/routing/pages-and-layouts#index-routes)        | `.js` `.jsx` `.tsx` | الصفحة الرئيسية |
-| [`folder/index`](/docs/pages/building-your-application/routing/pages-and-layouts#index-routes) | `.js` `.jsx` `.tsx` | صفحة متداخلة |
+| [`folder/index`](/docs/pages/building-your-application/routing/pages-and-layouts#index-routes) | `.js` `.jsx` `.tsx` | صفحة متداخلة (nested) |
 | **اصطلاح الملفات**                                                                             |                     |             |
 | [`index`](/docs/pages/building-your-application/routing/pages-and-layouts#index-routes)        | `.js` `.jsx` `.tsx` | الصفحة الرئيسية |
 | [`file`](/docs/pages/building-your-application/routing/pages-and-layouts)                      | `.js` `.jsx` `.tsx` | صفحة متداخلة |
 
-### المسارات الديناميكية
+### الـ dynamic routes
 
 |                                                                                                                   |                     |                                  |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------- |
 | **اصطلاح المجلدات**                                                                                               |                     |                                  |
-| [`[folder]/index`](/docs/pages/building-your-application/routing/dynamic-routes)                                  | `.js` `.jsx` `.tsx` | مقطع مسار ديناميكي               |
-| [`[...folder]/index`](/docs/pages/building-your-application/routing/dynamic-routes#catch-all-segments)            | `.js` `.jsx` `.tsx` | مقطع مسار شامل (catch-all) |
-| [`[[...folder]]/index`](/docs/pages/building-your-application/routing/dynamic-routes#optional-catch-all-segments) | `.js` `.jsx` `.tsx` | مقطع مسار شامل اختياري |
+| [`[folder]/index`](/docs/pages/building-your-application/routing/dynamic-routes)                                  | `.js` `.jsx` `.tsx` | dynamic route segment               |
+| [`[...folder]/index`](/docs/pages/building-your-application/routing/dynamic-routes#catch-all-segments)            | `.js` `.jsx` `.tsx` | catch-all route segment |
+| [`[[...folder]]/index`](/docs/pages/building-your-application/routing/dynamic-routes#optional-catch-all-segments) | `.js` `.jsx` `.tsx` | optional catch-all route segment |
 | **اصطلاح الملفات**                                                                                                |                     |                                  |
-| [`[file]`](/docs/pages/building-your-application/routing/dynamic-routes)                                          | `.js` `.jsx` `.tsx` | مقطع مسار ديناميكي               |
-| [`[...file]`](/docs/pages/building-your-application/routing/dynamic-routes#catch-all-segments)                    | `.js` `.jsx` `.tsx` | مقطع مسار شامل (catch-all) |
-| [`[[...file]]`](/docs/pages/building-your-application/routing/dynamic-routes#optional-catch-all-segments)         | `.js` `.jsx` `.tsx` | مقطع مسار شامل اختياري |
+| [`[file]`](/docs/pages/building-your-application/routing/dynamic-routes)                                          | `.js` `.jsx` `.tsx` | dynamic route segment               |
+| [`[...file]`](/docs/pages/building-your-application/routing/dynamic-routes#catch-all-segments)                    | `.js` `.jsx` `.tsx` | catch-all route segment |
+| [`[[...file]]`](/docs/pages/building-your-application/routing/dynamic-routes#optional-catch-all-segments)         | `.js` `.jsx` `.tsx` | optional catch-all route segment |
 
 </PagesOnly>
 
@@ -189,63 +189,63 @@ description: تعرّف على اصطلاحات المجلدات والملفا�
 
 **لا يفرض** Next.js طريقة محددة لتنظيم ملفات مشروعك ووضعها متجاورة (colocation). لكنه يوفر عدة ميزات تساعدك على تنظيم مشروعك.
 
-### التسلسل الهرمي للمكوّنات
+### التسلسل الهرمي للـ components
 
-تُصيَّر المكوّنات المعرّفة في الملفات الخاصة وفق تسلسل هرمي محدد:
+يعمل Next.js render للـ components المعرّفة في الملفات الخاصة وفق تسلسل هرمي محدد:
 
 - `layout.js`
 - `template.js`
-- `error.js` (حدّ الخطأ (Error Boundary) في React)
-- `loading.js` (حدّ Suspense في React)
-- `not-found.js` (حدّ الخطأ في React لواجهة "غير موجود")
-- `page.js` أو `layout.js` متداخل
+- `error.js` (الـ Error Boundary في React)
+- `loading.js` (الـ Suspense boundary في React)
+- `not-found.js` (الـ Error Boundary في React لواجهة "غير موجود")
+- `page.js` أو `layout.js` متداخل (nested)
 
 <Image
-  alt="التسلسل الهرمي للمكوّنات في اصطلاحات الملفات"
+  alt="التسلسل الهرمي للـ components في اصطلاحات الملفات"
   srcLight="/docs/light/file-conventions-component-hierarchy.png"
   srcDark="/docs/dark/file-conventions-component-hierarchy.png"
   width="1600"
   height="643"
 />
 
-تُصيَّر المكوّنات تعاوديًا في المسارات المتداخلة، أي أن مكوّنات مقطع المسار تتداخل **داخل** مكوّنات المقطع الأب.
+يعمل Next.js render للـ components تعاوديًا في الـ routes المتداخلة، أي أن components الـ route segment تتداخل **داخل** components الـ segment الأب (parent).
 
 <Image
-  alt="التسلسل الهرمي للمكوّنات في اصطلاحات الملفات المتداخلة"
+  alt="التسلسل الهرمي للـ components في اصطلاحات الملفات المتداخلة"
   srcLight="/docs/light/nested-file-conventions-component-hierarchy.png"
   srcDark="/docs/dark/nested-file-conventions-component-hierarchy.png"
   width="1600"
   height="863"
 />
 
-### وضع الملفات متجاورة (Colocation)
+### وضع الملفات متجاورة
 
-في المجلد `app`، تعرّف المجلدات المتداخلة بنية المسارات. يمثل كل مجلد مقطع مسار يقابله مقطع في مسار عنوان URL.
+في المجلد `app`، تعرّف المجلدات المتداخلة (nested) بنية الـ routes. يمثل كل مجلد route segment يقابله segment في مسار عنوان URL.
 
-لكن مع أن بنية المسار تُعرَّف عبر المجلدات، فإن المسار **لا يكون متاحًا للعامة** حتى يُضاف ملف `page.js` أو `route.js` إلى مقطع المسار.
+لكن مع أن بنية الـ route تُعرَّف عبر المجلدات، فإن الـ route **لا يكون متاحًا للعامة** حتى يُضاف ملف `page.js` أو `route.js` إلى الـ route segment.
 
 <Image
-  alt="رسم يوضح أن المسار لا يكون متاحًا للعامة حتى يُضاف ملف page.js أو route.js إلى مقطع المسار."
+  alt="رسم يوضح أن الـ route لا يكون متاحًا للعامة حتى يُضاف ملف page.js أو route.js إلى الـ route segment."
   srcLight="/docs/light/project-organization-not-routable.png"
   srcDark="/docs/dark/project-organization-not-routable.png"
   width="1600"
   height="444"
 />
 
-وحتى عندما يصبح المسار متاحًا للعامة، لا يُرسَل إلى العميل سوى **المحتوى المُرجَع** من `page.js` أو `route.js`.
+وحتى عندما يصبح الـ route متاحًا للعامة، لا يُرسَل إلى العميل (client) سوى **المحتوى المُرجَع** من `page.js` أو `route.js`.
 
 <Image
-  alt="رسم يوضح كيف تجعل ملفات page.js وroute.js المسارات متاحة للعامة."
+  alt="رسم يوضح كيف تجعل ملفات page.js وroute.js الـ routes متاحة للعامة."
   srcLight="/docs/light/project-organization-routable.png"
   srcDark="/docs/dark/project-organization-routable.png"
   width="1600"
   height="687"
 />
 
-وهذا يعني أنه يمكن وضع **ملفات المشروع** **متجاورة بأمان** داخل مقاطع المسار في المجلد `app` دون أن تصبح قابلة للتوجيه عن غير قصد.
+وهذا يعني أنه يمكن وضع **ملفات المشروع** **متجاورة بأمان** داخل الـ route segments في المجلد `app` دون أن تصبح routes عن غير قصد.
 
 <Image
-  alt="رسم يوضح أن ملفات المشروع المتجاورة لا تكون قابلة للتوجيه حتى عندما يحتوي المقطع على ملف page.js أو route.js."
+  alt="رسم يوضح أن ملفات المشروع المتجاورة لا تكون routes حتى عندما يحتوي الـ segment على ملف page.js أو route.js."
   srcLight="/docs/light/project-organization-colocation.png"
   srcDark="/docs/dark/project-organization-colocation.png"
   width="1600"
@@ -258,7 +258,7 @@ description: تعرّف على اصطلاحات المجلدات والملفا�
 
 يمكن إنشاء مجلدات خاصة بإضافة شرطة سفلية في بداية اسم المجلد: `_folderName`
 
-يشير ذلك إلى أن المجلد تفصيل تنفيذي خاص ولا ينبغي أن يأخذه نظام التوجيه في الحسبان، وبذلك **يُستبعَد المجلد وجميع مجلداته الفرعية** من التوجيه.
+يشير ذلك إلى أن المجلد تفصيل تنفيذي خاص ولا ينبغي أن يأخذه نظام الـ routing في الحسبان، وبذلك **يُستبعَد المجلد وجميع مجلداته الفرعية** من الـ routing.
 
 <Image
   alt="مثال على بنية مجلدات تستخدم مجلدات خاصة"
@@ -270,37 +270,37 @@ description: تعرّف على اصطلاحات المجلدات والملفا�
 
 بما أنه يمكن [وضع الملفات متجاورة بأمان افتراضيًا](#colocation) في المجلد `app`، فإن المجلدات الخاصة ليست مطلوبة لذلك. لكنها قد تفيد في:
 
-- فصل منطق الواجهة عن منطق التوجيه.
+- فصل منطق الواجهة عن منطق الـ routing.
 - تنظيم الملفات الداخلية بشكل متسق عبر المشروع ومنظومة Next.js.
 - فرز الملفات وتجميعها في محررات الشيفرة.
 - تجنب تعارضات التسمية المحتملة مع اصطلاحات ملفات Next.js المستقبلية.
 
 > **معلومة مفيدة**:
 >
-> - مع أن هذا ليس اصطلاحًا في إطار العمل، يمكنك أيضًا التفكير في وسم الملفات الموجودة خارج المجلدات الخاصة بأنها "خاصة" باستخدام نمط الشرطة السفلية نفسه.
-> - يمكنك إنشاء مقاطع عنوان URL تبدأ بشرطة سفلية بإضافة `%5F` (الصيغة المرمّزة لشرطة سفلية في عنوان URL) في بداية اسم المجلد: `%5FfolderName`.
+> - مع أن هذا ليس اصطلاحًا في إطار العمل (framework)، يمكنك أيضًا التفكير في وسم الملفات الموجودة خارج المجلدات الخاصة بأنها "خاصة" باستخدام نمط الشرطة السفلية نفسه.
+> - يمكنك إنشاء URL segments تبدأ بشرطة سفلية بإضافة `%5F` (الصيغة المرمّزة لشرطة سفلية في عنوان URL) في بداية اسم المجلد: `%5FfolderName`.
 > - إن لم تستخدم المجلدات الخاصة، فمن المفيد أن تعرف [اصطلاحات الملفات ذات الدلالة الخاصة](/docs/app/getting-started/project-structure#routing-files) في Next.js لتجنب تعارضات التسمية غير المتوقعة.
 
-### مجموعات المسارات
+### الـ route groups
 
-يمكن إنشاء مجموعات المسارات بتغليف المجلد بين قوسين: `(folderName)`
+يمكن إنشاء الـ route groups بتغليف المجلد بين قوسين: `(folderName)`
 
-يشير ذلك إلى أن المجلد لأغراض تنظيمية ويجب **ألا يُضمَّن** في مسار عنوان URL الخاص بالمسار.
+يشير ذلك إلى أن المجلد لأغراض تنظيمية ويجب **ألا يُضمَّن** في مسار عنوان URL الخاص بالـ route.
 
 <Image
-  alt="مثال على بنية مجلدات تستخدم مجموعات المسارات"
+  alt="مثال على بنية مجلدات تستخدم الـ route groups"
   srcLight="/docs/light/project-organization-route-groups.png"
   srcDark="/docs/dark/project-organization-route-groups.png"
   width="1600"
   height="849"
 />
 
-تفيد مجموعات المسارات في:
+تفيد الـ route groups في:
 
-- تنظيم المسارات بحسب قسم الموقع أو الغرض أو الفريق، مثل صفحات التسويق وصفحات الإدارة وغيرها.
-- تمكين التخطيطات المتداخلة في مستوى مقطع المسار نفسه:
-  - [إنشاء عدة تخطيطات متداخلة في المقطع نفسه، بما في ذلك عدة تخطيطات جذرية](#creating-multiple-root-layouts)
-  - [إضافة تخطيط إلى مجموعة فرعية من المسارات في مقطع مشترك](#opting-specific-segments-into-a-layout)
+- تنظيم الـ routes بحسب قسم الموقع أو الغرض أو الفريق، مثل صفحات التسويق وصفحات الإدارة وغيرها.
+- تمكين الـ layouts المتداخلة (nested) في مستوى الـ route segment نفسه:
+  - [إنشاء عدة layouts متداخلة في الـ segment نفسه، بما في ذلك عدة root layouts](#creating-multiple-root-layouts)
+  - [إضافة layout إلى مجموعة فرعية من الـ routes في segment مشترك](#opting-specific-segments-into-a-layout)
 
 ### المجلد `src`
 
@@ -318,11 +318,11 @@ description: تعرّف على اصطلاحات المجلدات والملفا�
 
 يقدّم القسم التالي نظرة عامة موجزة جدًا على الاستراتيجيات الشائعة. أبسط ما يمكن استخلاصه هو أن تختار استراتيجية تناسبك وتناسب فريقك وأن تلتزم بها في أنحاء المشروع.
 
-> **معلومة مفيدة**: نستخدم في أمثلتنا أدناه المجلدين `components` و`lib` كأسماء توضيحية عامة، وليس لتسميتهما أي دلالة خاصة في إطار العمل، وقد تستخدم مشاريعك مجلدات أخرى مثل `ui` و`utils` و`hooks` و`styles` وغيرها.
+> **معلومة مفيدة**: نستخدم في أمثلتنا أدناه المجلدين `components` و`lib` كأسماء توضيحية عامة، وليس لتسميتهما أي دلالة خاصة في إطار العمل (framework)، وقد تستخدم مشاريعك مجلدات أخرى مثل `ui` و`utils` و`hooks` و`styles` وغيرها.
 
 ### تخزين ملفات المشروع خارج `app`
 
-تخزّن هذه الاستراتيجية كل شيفرة التطبيق في مجلدات مشتركة في **جذر مشروعك** وتُبقي المجلد `app` للتوجيه فقط.
+تخزّن هذه الاستراتيجية كل شيفرة التطبيق في مجلدات مشتركة في **جذر مشروعك** وتُبقي المجلد `app` للـ routing فقط.
 
 <Image
   alt="مثال على بنية مجلدات مع ملفات المشروع خارج app"
@@ -344,58 +344,58 @@ description: تعرّف على اصطلاحات المجلدات والملفا�
   height="849"
 />
 
-### تقسيم ملفات المشروع بحسب الميزة أو المسار
+### تقسيم ملفات المشروع بحسب الميزة أو الـ route
 
-تخزّن هذه الاستراتيجية شيفرة التطبيق المشتركة على مستوى التطبيق كله في جذر المجلد `app` و**تقسّم** الشيفرة الأكثر تخصصًا على مقاطع المسار التي تستخدمها.
+تخزّن هذه الاستراتيجية شيفرة التطبيق المشتركة على مستوى التطبيق كله في جذر المجلد `app` و**تقسّم** الشيفرة الأكثر تخصصًا على الـ route segments التي تستخدمها.
 
 <Image
-  alt="مثال على بنية مجلدات مع ملفات المشروع مقسّمة بحسب الميزة أو المسار"
+  alt="مثال على بنية مجلدات مع ملفات المشروع مقسّمة بحسب الميزة أو الـ route"
   srcLight="/docs/light/project-organization-app-root-split.png"
   srcDark="/docs/dark/project-organization-app-root-split.png"
   width="1600"
   height="1011"
 />
 
-### تنظيم المسارات دون التأثير في مسار عنوان URL
+### تنظيم الـ routes دون التأثير في مسار عنوان URL
 
-لتنظيم المسارات دون التأثير في عنوان URL، أنشئ مجموعة تجمع المسارات المترابطة معًا. تُحذف المجلدات الموضوعة بين قوسين من عنوان URL (مثل `(marketing)` أو `(shop)`).
+لتنظيم الـ routes دون التأثير في عنوان URL، أنشئ مجموعة تجمع الـ routes المترابطة معًا. تُحذف المجلدات الموضوعة بين قوسين من عنوان URL (مثل `(marketing)` أو `(shop)`).
 
 <Image
-  alt="تنظيم المسارات باستخدام مجموعات المسارات"
+  alt="تنظيم الـ routes باستخدام الـ route groups"
   srcLight="/docs/light/route-group-organisation.png"
   srcDark="/docs/dark/route-group-organisation.png"
   width="1600"
   height="930"
 />
 
-مع أن المسارات داخل `(marketing)` و`(shop)` تتشارك التسلسل الهرمي نفسه لعنوان URL، يمكنك إنشاء تخطيط مختلف لكل مجموعة بإضافة ملف `layout.js` داخل مجلداتها. وتتداخل هذه التخطيطات داخل تخطيط التطبيق الحالي.
+مع أن الـ routes داخل `(marketing)` و`(shop)` تتشارك التسلسل الهرمي نفسه لعنوان URL، يمكنك إنشاء layout مختلف لكل مجموعة بإضافة ملف `layout.js` داخل مجلداتها. وتتداخل هذه الـ layouts داخل layout التطبيق الحالي.
 
 <Image
-  alt="مجموعات المسارات مع تخطيطات متعددة"
+  alt="الـ route groups مع layouts متعددة"
   srcLight="/docs/light/route-group-multiple-layouts.png"
   srcDark="/docs/dark/route-group-multiple-layouts.png"
   width="1600"
   height="768"
 />
 
-### إدراج مقاطع محددة في تخطيط
+### إدراج segments محددة في layout
 
-لإدراج مسارات محددة في تخطيط، أنشئ مجموعة مسارات جديدة (مثل `(shop)`) وانقل المسارات التي تتشارك التخطيط نفسه إلى المجموعة (مثل `account` و`cart`). أما المسارات خارج المجموعة فلن تتشارك التخطيط (مثل `checkout`).
+لإدراج routes محددة في layout، أنشئ route group جديدًا (مثل `(shop)`) وانقل الـ routes التي تتشارك الـ layout نفسه إلى المجموعة (مثل `account` و`cart`). أما الـ routes خارج المجموعة فلن تتشارك الـ layout (مثل `checkout`).
 
 <Image
-  alt="مجموعات المسارات مع تخطيطات اختيارية الانضمام"
+  alt="الـ route groups مع layouts اختيارية الانضمام"
   srcLight="/docs/light/route-group-opt-in-layouts.png"
   srcDark="/docs/dark/route-group-opt-in-layouts.png"
   width="1600"
   height="930"
 />
 
-### تطبيق هياكل التحميل المؤقتة على مسار محدد
+### تطبيق الـ loading skeletons على route محدد
 
-لتطبيق [هيكل تحميل مؤقت (loading skeleton)](/docs/app/api-reference/file-conventions/loading) عبر ملف `loading.js` على مسار محدد، أنشئ مجموعة مسارات جديدة (مثل `/(overview)`) ثم انقل الملف `loading.tsx` إلى داخل مجموعة المسارات هذه.
+لتطبيق [الـ loading skeleton](/docs/app/api-reference/file-conventions/loading) عبر ملف `loading.js` على route محدد، أنشئ route group جديدًا (مثل `/(overview)`) ثم انقل الملف `loading.tsx` إلى داخل الـ route group هذا.
 
 <Image
-  alt="بنية مجلدات تُظهر ملفي loading.tsx وpage.tsx داخل مجموعة المسارات"
+  alt="بنية مجلدات تُظهر ملفي loading.tsx وpage.tsx داخل الـ route group"
   srcLight="/docs/light/route-group-loading.png"
   srcDark="/docs/dark/route-group-loading.png"
   width="1600"
@@ -404,18 +404,18 @@ description: تعرّف على اصطلاحات المجلدات والملفا�
 
 الآن سيُطبَّق الملف `loading.tsx` على صفحة dashboard → overview فقط بدلًا من جميع صفحات dashboard، ودون التأثير في بنية مسار عنوان URL.
 
-### إنشاء عدة تخطيطات جذرية
+### إنشاء عدة root layouts
 
-لإنشاء عدة [تخطيطات جذرية](/docs/app/api-reference/file-conventions/layout#root-layout)، احذف الملف `layout.js` ذا المستوى الأعلى، وأضف ملف `layout.js` داخل كل مجموعة مسارات. يفيد ذلك في تقسيم التطبيق إلى أقسام تختلف واجهتها أو تجربتها اختلافًا كاملًا. ويجب إضافة الوسمين `<html>` و`<body>` إلى كل تخطيط جذر.
+لإنشاء عدة [root layouts](/docs/app/api-reference/file-conventions/layout#root-layout)، احذف الملف `layout.js` ذا المستوى الأعلى، وأضف ملف `layout.js` داخل كل route group. يفيد ذلك في تقسيم التطبيق إلى أقسام تختلف واجهتها أو تجربتها اختلافًا كاملًا. ويجب إضافة الوسمين `<html>` و`<body>` إلى كل root layout.
 
 <Image
-  alt="مجموعات المسارات مع عدة تخطيطات جذرية"
+  alt="الـ route groups مع عدة root layouts"
   srcLight="/docs/light/route-group-multiple-root-layouts.png"
   srcDark="/docs/dark/route-group-multiple-root-layouts.png"
   width="1600"
   height="687"
 />
 
-في المثال أعلاه، لكل من `(marketing)` و`(shop)` تخطيطه الجذر الخاص.
+في المثال أعلاه، لكل من `(marketing)` و`(shop)` root layout الخاص به.
 
 </AppOnly>

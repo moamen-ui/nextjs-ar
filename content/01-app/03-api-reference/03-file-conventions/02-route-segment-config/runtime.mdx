@@ -1,9 +1,9 @@
 ---
 title: runtime
-description: مرجع API للخيار runtime في إعداد مقطع المسار.
+description: مرجع الـ API للخيار runtime في إعداد الـ route segment.
 ---
 
-يتيح لك الخيار `runtime` اختيار بيئة تشغيل JavaScript المستخدمة في تصيير مسارك.
+يتيح لك الخيار `runtime` اختيار بيئة تشغيل (runtime) JavaScript المستخدمة في عمل render للـ route.
 
 ```tsx filename="layout.tsx | page.tsx | route.ts" switcher
 export const runtime = 'nodejs'
@@ -20,6 +20,6 @@ export const runtime = 'nodejs'
 
 > **معلومة مفيدة**:
 >
-> - Edge Runtime مهمل. أزل التصدير `runtime` من ملفات المسارات لديك. راجع [إهمال Edge Runtime](/docs/messages/edge-runtime-deprecated).
-> - عند تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، أزل التصدير `runtime`، بما في ذلك `runtime = 'nodejs'`. يستخدم Cache Components بيئة تشغيل Node.js الافتراضية ولا يدعم إعداد مقطع المسار `runtime`. راجع [الترحيل إلى Cache Components](/docs/app/guides/migrating-to-cache-components#runtime--edge).
-> - لا يمكن استخدام هذا الخيار في [الوكيل (Proxy)](/docs/app/api-reference/file-conventions/proxy).
+> - Edge Runtime مهمل (deprecated). أزل التصدير `runtime` من ملفات الـ route لديك. راجع [إهمال Edge Runtime](/docs/messages/edge-runtime-deprecated).
+> - عند تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، أزل التصدير `runtime`، بما في ذلك `runtime = 'nodejs'`. يستخدم Cache Components بيئة تشغيل Node.js الافتراضية ولا يدعم إعداد الـ route segment `runtime`. راجع [الانتقال إلى Cache Components](/docs/app/guides/migrating-to-cache-components#runtime--edge).
+> - لا يمكن استخدام هذا الخيار في [Proxy](/docs/app/api-reference/file-conventions/proxy).

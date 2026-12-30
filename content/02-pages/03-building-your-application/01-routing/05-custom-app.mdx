@@ -1,11 +1,11 @@
 ---
 title: التطبيق المخصص
-description: تحكّم في تهيئة الصفحات وأضف تخطيطًا يبقى ثابتًا في جميع الصفحات، عبر تجاوز المكوّن App الافتراضي الذي يستخدمه Next.js.
+description: تحكّم في تهيئة الصفحات وأضف layout يبقى ثابتًا في جميع الصفحات، عبر تجاوز الـ component App الافتراضي الذي يستخدمه Next.js.
 ---
 
-يستخدم Next.js المكوّن `App` لتهيئة الصفحات. يمكنك تجاوزه للتحكم في تهيئة الصفحات ولتنفيذ ما يلي:
+يستخدم Next.js الـ component `App` لتهيئة الصفحات. يمكنك تجاوزه للتحكم في تهيئة الصفحات ولتنفيذ ما يلي:
 
-- إنشاء تخطيط مشترك بين الصفحات عند التنقل
+- إنشاء layout مشترك بين الصفحات عند التنقل
 - حقن بيانات إضافية في الصفحات
 - [إضافة CSS عام](/docs/app/getting-started/css)
 
@@ -27,20 +27,20 @@ export default function MyApp({ Component, pageProps }) {
 }
 ```
 
-الخاصية `Component` هي `page` النشطة، لذا عندما تتنقل بين المسارات، يتغير `Component` إلى `page` الجديدة. وبالتالي فإن أي خصائص (props) ترسلها إلى `Component` ستستقبلها `page`.
+الـ prop `Component` هو `page` النشط، لذا عندما تتنقل بين الـ routes، يتغير `Component` إلى `page` الجديد. وبالتالي فإن أي props ترسلها إلى `Component` سيستقبلها `page`.
 
-`pageProps` كائن يحتوي على الخصائص الأولية التي حُمِّلت مسبقًا لصفحتك بواسطة إحدى [دوال جلب البيانات](/docs/pages/building-your-application/data-fetching) لدينا، وإلا فهو كائن فارغ.
+`pageProps` كائن (object) يحتوي على الـ props الأولية التي حُمِّلت مسبقًا لصفحتك بواسطة إحدى [دوال جلب البيانات](/docs/pages/building-your-application/data-fetching) لدينا، وإلا فهو كائن فارغ.
 
 > **معلومة مفيدة**:
 >
-> - إذا كان تطبيقك قيد التشغيل وأضفت `App` مخصصًا، فستحتاج إلى إعادة تشغيل خادم التطوير. ويلزم ذلك فقط إذا لم يكن `pages/_app.js` موجودًا من قبل.
+> - إذا كان تطبيقك قيد التشغيل وأضفت `App` مخصصًا، فستحتاج إلى إعادة تشغيل خادم (server) التطوير. ويلزم ذلك فقط إذا لم يكن `pages/_app.js` موجودًا من قبل.
 > - لا يدعم `App` [دوال جلب البيانات](/docs/pages/building-your-application/data-fetching) في Next.js مثل [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) أو [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props).
 
 ## `getInitialProps` مع `App`
 
 يؤدي استخدام [`getInitialProps`](/docs/pages/api-reference/functions/get-initial-props) في `App` إلى تعطيل [التحسين الثابت التلقائي (Automatic Static Optimization)](/docs/pages/building-your-application/rendering/automatic-static-optimization) للصفحات التي لا تستخدم [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props).
 
-**لا نوصي باستخدام هذا النمط.** بدلًا من ذلك، فكّر في [اعتماد](/docs/app/guides/migrating/app-router-migration) App Router تدريجيًا، فهو يتيح لك جلب البيانات للصفحات والتخطيطات بسهولة أكبر.
+**لا نوصي باستخدام هذا النمط.** بدلًا من ذلك، فكّر في [اعتماد](/docs/app/guides/migrating/app-router-migration) App Router تدريجيًا، فهو يتيح لك جلب البيانات للصفحات والـ layouts بسهولة أكبر.
 
 ```tsx filename="pages/_app.tsx" switcher
 import App, { AppContext, AppInitialProps, AppProps } from 'next/app'

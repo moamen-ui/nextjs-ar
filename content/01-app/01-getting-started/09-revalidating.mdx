@@ -1,9 +1,9 @@
 ---
-title: إعادة التحقق
-description: تعلّم كيف تعيد التحقق من البيانات المخزّنة مؤقتًا باستخدام استراتيجيات مبنية على الوقت وأخرى عند الطلب.
+title: الـ revalidation
+description: تعلّم كيف تعمل revalidate للبيانات المحفوظة في الـ cache باستخدام استراتيجيات مبنية على الوقت وأخرى عند الطلب.
 related:
-  title: مرجع API
-  description: اعرف المزيد عن واجهات API المذكورة في هذه الصفحة.
+  title: مرجع الـ API
+  description: اعرف المزيد عن الـ APIs المذكورة في هذه الصفحة.
   links:
     - app/api-reference/functions/cacheLife
     - app/api-reference/functions/cacheTag
@@ -12,16 +12,16 @@ related:
     - app/api-reference/functions/revalidatePath
 ---
 
-> تتناول هذه الصفحة إعادة التحقق باستخدام [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، وتُفعَّل بضبط [`cacheComponents: true`](/docs/app/api-reference/config/next-config-js/cacheComponents) في ملف `next.config.ts`. وإذا كنت لا تستخدم Cache Components، فراجع دليل [التخزين المؤقت وإعادة التحقق (النموذج السابق)](/docs/app/guides/caching-without-cache-components).
+> تتناول هذه الصفحة الـ revalidation باستخدام [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، وتُفعَّل بضبط [`cacheComponents: true`](/docs/app/api-reference/config/next-config-js/cacheComponents) في ملف `next.config.ts`. وإذا كنت لا تستخدم Cache Components، فراجع دليل [الـ caching والـ revalidation (النموذج السابق)](/docs/app/guides/caching-without-cache-components).
 
-إعادة التحقق (revalidation) هي عملية تحديث البيانات المخزّنة مؤقتًا. فهي تتيح لك الاستمرار في تقديم استجابات مخزّنة مؤقتًا وسريعة مع ضمان بقاء المحتوى حديثًا. وهناك استراتيجيتان:
+الـ revalidation هو عملية تحديث البيانات المحفوظة في الـ cache. فهو يتيح لك الاستمرار في تقديم استجابات (response) سريعة محفوظة في الـ cache مع ضمان بقاء المحتوى حديثًا. وهناك استراتيجيتان:
 
-- **إعادة التحقق المبنية على الوقت**: تحديث البيانات المخزّنة مؤقتًا تلقائيًا بعد مدة محددة باستخدام [`cacheLife`](#cachelife).
-- **إعادة التحقق عند الطلب**: إبطال البيانات المخزّنة مؤقتًا يدويًا بعد التعديل باستخدام [`revalidateTag`](#revalidatetag) أو [`updateTag`](#updatetag) أو [`revalidatePath`](#revalidatepath).
+- **الـ revalidation المبني على الوقت**: تحديث البيانات المحفوظة في الـ cache تلقائيًا بعد مدة محددة باستخدام [`cacheLife`](#cachelife).
+- **الـ revalidation عند الطلب**: إبطال البيانات المحفوظة في الـ cache يدويًا بعد تعديل البيانات (mutation) باستخدام [`revalidateTag`](#revalidatetag) أو [`updateTag`](#updatetag) أو [`revalidatePath`](#revalidatepath).
 
 ## `cacheLife`
 
-يتحكم [`cacheLife`](/docs/app/api-reference/functions/cacheLife) في المدة التي تبقى فيها البيانات المخزّنة مؤقتًا صالحة. استخدمه داخل نطاق [`use cache`](/docs/app/api-reference/directives/use-cache) لضبط مدة صلاحية ذاكرة التخزين المؤقت.
+يتحكم [`cacheLife`](/docs/app/api-reference/functions/cacheLife) في المدة التي تبقى فيها البيانات المحفوظة في الـ cache صالحة. استخدمه داخل نطاق [`use cache`](/docs/app/api-reference/directives/use-cache) لضبط مدة صلاحية الـ cache.
 
 ```tsx filename="app/lib/data.ts" highlight={1,4,5}
 import { cacheLife } from 'next/cache'
@@ -33,9 +33,9 @@ export async function getProducts() {
 }
 ```
 
-يقبل `cacheLife` اسم ملف إعداد التخزين المؤقت (profile) أو كائن إعدادات مخصصًا:
+يقبل `cacheLife` اسم الـ cache profile أو كائن (object) إعدادات مخصصًا:
 
-| ملف الإعداد | `stale` | `revalidate` | `expire` |
+| الـ cache profile | `stale` | `revalidate` | `expire` |
 | --------- | ------- | ------------ | -------- |
 | `default` | 5 دقائق | 15 دقيقة | أبدًا |
 | `seconds` | 30 ثانية | ثانية واحدة | 60 ثانية |
@@ -56,13 +56,13 @@ cacheLife({
 })
 ```
 
-> **معلومة مفيدة**: تُعدّ ذاكرة التخزين المؤقت "قصيرة العمر" عندما تستخدم ملف الإعداد `seconds` أو `revalidate: 0` أو `expire` أقل من 5 دقائق. وتُستبعد ذاكرات التخزين المؤقت قصيرة العمر تلقائيًا من العرض المسبق وتصبح فجوات ديناميكية (dynamic holes) بدلًا من ذلك. راجع [سلوك العرض المسبق](/docs/app/api-reference/functions/cacheLife#prerendering-behavior) للتفاصيل.
+> **معلومة مفيدة**: يُعدّ الـ cache "قصير العمر" عندما يستخدم الـ cache profile `seconds` أو `revalidate: 0` أو `expire` أقل من 5 دقائق. وتُستبعد الـ caches قصيرة العمر تلقائيًا من الـ prerenders وتصبح dynamic holes بدلًا من ذلك. راجع [سلوك الـ prerendering](/docs/app/api-reference/functions/cacheLife#prerendering-behavior) للتفاصيل.
 
-راجع [مرجع `cacheLife`](/docs/app/api-reference/functions/cacheLife) لمعرفة كل ملفات الإعداد وخيارات الإعدادات المخصصة.
+راجع [مرجع الـ API لـ `cacheLife`](/docs/app/api-reference/functions/cacheLife) لمعرفة كل الـ cache profiles وخيارات الإعدادات المخصصة.
 
 ## `cacheTag`
 
-يتيح لك [`cacheTag`](/docs/app/api-reference/functions/cacheTag) وسم البيانات المخزّنة مؤقتًا ليمكن إبطالها عند الطلب. استخدمه داخل نطاق [`use cache`](/docs/app/api-reference/directives/use-cache):
+يتيح لك [`cacheTag`](/docs/app/api-reference/functions/cacheTag) وسم البيانات المحفوظة في الـ cache ليمكن إبطالها عند الطلب. استخدمه داخل نطاق [`use cache`](/docs/app/api-reference/directives/use-cache):
 
 ```tsx filename="app/lib/data.ts" switcher
 import { cacheTag } from 'next/cache'
@@ -84,13 +84,13 @@ export async function getProducts() {
 }
 ```
 
-وبعد الوسم، أبطل ذاكرة التخزين المؤقت باستخدام [`revalidateTag`](#revalidatetag) أو [`updateTag`](#updatetag).
+وبعد الوسم، أبطل الـ cache باستخدام [`revalidateTag`](#revalidatetag) أو [`updateTag`](#updatetag).
 
-راجع [مرجع `cacheTag`](/docs/app/api-reference/functions/cacheTag) لمعرفة المزيد.
+راجع [مرجع الـ API لـ `cacheTag`](/docs/app/api-reference/functions/cacheTag) لمعرفة المزيد.
 
 ## `revalidateTag`
 
-يبطل `revalidateTag` مع ملف الإعداد `'max'` الموصى به إدخالات ذاكرة التخزين المؤقت بحسب الوسم وفق أسلوب stale-while-revalidate. يُقدَّم المحتوى القديم (stale) فورًا بينما يُحمَّل المحتوى الحديث في الخلفية. وهذا مثالي للمحتوى الذي يكون فيه تأخر بسيط في التحديث مقبولًا، مثل مقالات المدونة أو فهارس المنتجات.
+يبطل `revalidateTag` الـ cache entries بحسب الوسم وفق أسلوب stale-while-revalidate عند استخدامه مع الـ cache profile `'max'` الموصى به. يُقدَّم المحتوى القديم (stale) فورًا بينما يُحمَّل المحتوى الحديث في الخلفية. وهذا مثالي للمحتوى الذي يكون فيه تأخر بسيط في التحديث مقبولًا، مثل مقالات المدونة أو فهارس المنتجات.
 
 ```tsx filename="app/lib/actions.ts" highlight={1,5} switcher
 import { revalidateTag } from 'next/cache'
@@ -110,17 +110,17 @@ export async function updateUser(id) {
 }
 ```
 
-يمكنك إعادة استخدام الوسم نفسه في عدة دوال لإعادة التحقق منها كلها دفعة واحدة. استدعِ `revalidateTag` في [إجراء خادم (Server Action)](/docs/app/getting-started/mutating-data) أو [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route).
+يمكنك إعادة استخدام الوسم نفسه في عدة دوال (function) لعمل revalidate لها كلها دفعة واحدة. استدعِ `revalidateTag` في [الـ Server Action](/docs/app/getting-started/mutating-data) أو [الـ Route Handler](/docs/app/api-reference/file-conventions/route).
 
-> **معلومة مفيدة**: يحدد الوسيط الثاني المدة التي يمكن فيها تقديم المحتوى القديم بينما يُولَّد المحتوى الحديث في الخلفية. وبعد انتهائها، تُحجب الطلبات اللاحقة حتى يصبح المحتوى الحديث جاهزًا. واستخدام `'max'` يمنح أطول نافذة للمحتوى القديم.
+> **معلومة مفيدة**: يحدد الوسيط الثاني (argument) المدة التي يمكن فيها تقديم المحتوى القديم بينما يُولَّد المحتوى الحديث في الخلفية. وبعد انتهائها، تُحجب الطلبات (request) اللاحقة حتى يصبح المحتوى الحديث جاهزًا. واستخدام `'max'` يمنح أطول نافذة للمحتوى القديم.
 
-راجع [مرجع `revalidateTag`](/docs/app/api-reference/functions/revalidateTag) لمعرفة المزيد.
+راجع [مرجع الـ API لـ `revalidateTag`](/docs/app/api-reference/functions/revalidateTag) لمعرفة المزيد.
 
 ## `updateTag`
 
-يُنهي `updateTag` صلاحية البيانات المخزّنة مؤقتًا فورًا للحالات التي يقرأ فيها المستخدم ما كتبه للتو (read-your-own-writes)، إذ يرى المستخدم تغييره مباشرةً بدلًا من محتوى قديم. وعلى خلاف `revalidateTag`، لا يمكن استخدامه إلا في [إجراءات الخادم](/docs/app/guides/server-actions).
+يُنهي `updateTag` صلاحية البيانات المحفوظة في الـ cache فورًا للحالات التي يقرأ فيها المستخدم ما كتبه للتو (read-your-own-writes)، إذ يرى المستخدم تغييره مباشرةً بدلًا من محتوى قديم (stale). وعلى خلاف `revalidateTag`، لا يمكن استخدامه إلا في [الـ Server Actions](/docs/app/guides/server-actions).
 
-> **معلومة مفيدة**: يحدّث `updateTag` أيضًا المسار المستدعي ويبطل إدخالات ذاكرة العميل المؤقتة. راجع [سلوك ذاكرة العميل المؤقتة](/docs/app/api-reference/functions/updateTag#client-cache-behavior) لمعرفة النطاق والمقارنة مع `revalidateTag`.
+> **معلومة مفيدة**: يحدّث `updateTag` أيضًا الـ route المستدعي ويبطل الـ cache entries في الـ Client Cache. راجع [سلوك الـ Client Cache](/docs/app/api-reference/functions/updateTag#client-cache-behavior) لمعرفة النطاق والمقارنة مع `revalidateTag`.
 
 ```tsx filename="app/lib/actions.ts" highlight={1,12} switcher
 import { updateTag } from 'next/cache'
@@ -158,15 +158,15 @@ export async function createPost(formData) {
 
 |              | `updateTag`                                   | `revalidateTag(tag, 'max')`          |
 | ------------ | --------------------------------------------- | ------------------------------------ |
-| **المكان** | إجراءات الخادم فقط | إجراءات الخادم ومعالجات المسار |
-| **السلوك** | ينهي صلاحية ذاكرة التخزين المؤقت فورًا | stale-while-revalidate |
+| **المكان** | الـ Server Actions فقط | الـ Server Actions والـ Route Handlers |
+| **السلوك** | ينهي صلاحية الـ cache فورًا | stale-while-revalidate |
 | **حالة الاستخدام** | قراءة المستخدم ما كتبه للتو (يرى تغييره) | تحديث في الخلفية (تأخر بسيط مقبول) |
 
-راجع [مرجع `updateTag`](/docs/app/api-reference/functions/updateTag) لمعرفة المزيد.
+راجع [مرجع الـ API لـ `updateTag`](/docs/app/api-reference/functions/updateTag) لمعرفة المزيد.
 
 ## `revalidatePath`
 
-يبطل `revalidatePath` كل البيانات المخزّنة مؤقتًا لمسار محدد. استخدمه عندما تريد إعادة التحقق من مسار دون معرفة الوسوم المرتبطة به.
+يبطل `revalidatePath` كل البيانات المحفوظة في الـ cache لـ route محدد. استخدمه عندما تريد عمل revalidate لـ route دون معرفة الوسوم المرتبطة به.
 
 ```tsx filename="app/lib/actions.ts" highlight={1,5} switcher
 import { revalidatePath } from 'next/cache'
@@ -186,14 +186,14 @@ export async function updateUser(id) {
 }
 ```
 
-> **معلومة مفيدة**: فضّل إعادة التحقق المبنية على الوسوم (`revalidateTag`/`updateTag`) على المبنية على المسارات متى أمكن. فالوسوم تستهدف البيانات المخزّنة مؤقتًا على الخادم بدقة أكبر وتتجنب الإفراط في إبطالها. أما [إبطال ذاكرة العميل المؤقتة](/docs/app/api-reference/functions/cacheLife#client-cache-behavior) فنطاقه أوسع.
+> **معلومة مفيدة**: فضّل الـ revalidation المبني على الوسوم (`revalidateTag`/`updateTag`) على المبني على المسارات متى أمكن. فالوسوم تستهدف البيانات المحفوظة في الـ cache على الخادم (server) بدقة أكبر وتتجنب الإفراط في إبطالها. أما [إبطال الـ Client Cache](/docs/app/api-reference/functions/cacheLife#client-cache-behavior) فنطاقه أوسع.
 
-راجع [مرجع `revalidatePath`](/docs/app/api-reference/functions/revalidatePath) لمعرفة المزيد.
+راجع [مرجع الـ API لـ `revalidatePath`](/docs/app/api-reference/functions/revalidatePath) لمعرفة المزيد.
 
-## ماذا يجب أن أخزّن مؤقتًا؟
+## ماذا يجب أن أحفظ في الـ cache؟
 
-خزّن مؤقتًا البيانات التي لا تعتمد على [بيانات وقت التشغيل](/docs/app/getting-started/caching#working-with-runtime-apis) والتي لا مانع لديك من تقديمها من ذاكرة التخزين المؤقت لفترة من الزمن. استخدم `use cache` مع `cacheLife` لوصف هذا السلوك.
+احفظ في الـ cache البيانات التي لا تعتمد على [بيانات وقت التشغيل (runtime)](/docs/app/getting-started/caching#working-with-runtime-apis) والتي لا مانع لديك من تقديمها من الـ cache لفترة من الزمن. استخدم `use cache` مع `cacheLife` لوصف هذا السلوك.
 
-وعندما لا يحتاج المحتوى إلى إعادة تحقق مبنية على الوقت، مثل البيانات القادمة من نظام إدارة المحتوى (CMS)، فاستخدم [`cacheTag`](#cachetag) مع [`cacheLife`](#cachelife) طويل مثل `max` لإبقائه في الهيكل الثابت (static shell). واضبط مصدر المحتوى ليُطلق webhook أو إشعارًا آخر يستدعي [`revalidateTag`](#revalidatetag) عند تغيّر المحتوى. وهذا يقلل إعادة التحقق غير الضرورية المبنية على الوقت للمحتوى الذي لم يتغير.
+وعندما لا يحتاج المحتوى إلى revalidation مبني على الوقت، مثل البيانات القادمة من نظام إدارة المحتوى (CMS)، فاستخدم [`cacheTag`](#cachetag) مع [`cacheLife`](#cachelife) طويل مثل `max` لإبقائه في الـ static shell. واضبط مصدر المحتوى ليُطلق webhook أو إشعارًا آخر يستدعي [`revalidateTag`](#revalidatetag) عند تغيّر المحتوى. وهذا يقلل عمليات الـ revalidation غير الضرورية المبنية على الوقت للمحتوى الذي لم يتغير.
 
-> **معلومة مفيدة**: في البيئات بلا خادم (serverless)، قد لا تستمر إدخالات ذاكرة التخزين المؤقت الموجودة في الذاكرة عبر عمليات إعادة التحقق. راجع [اعتبارات التخزين المؤقت وقت التشغيل](/docs/app/api-reference/directives/use-cache#runtime-caching-considerations) للتفاصيل.
+> **معلومة مفيدة**: في بيئات serverless، قد لا تستمر الـ cache entries الموجودة في الذاكرة عبر عمليات الـ revalidation. راجع [اعتبارات الـ caching وقت التشغيل](/docs/app/api-reference/directives/use-cache#runtime-caching-considerations) للتفاصيل.

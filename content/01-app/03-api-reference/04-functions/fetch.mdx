@@ -1,13 +1,13 @@
 ---
 title: fetch
-description: مرجع API للدالة fetch الموسَّعة.
+description: مرجع الـ API للدالة fetch الموسَّعة.
 ---
 
-يوسّع Next.js [واجهة `fetch()` الخاصة بالويب](https://developer.mozilla.org/docs/Web/API/Fetch_API) ليتيح لكل طلب على الخادم أن يحدد دلالات التخزين المؤقت الدائم وإعادة التحقق (revalidation) الخاصة به.
+يوسّع Next.js [واجهة `fetch()` الخاصة بالويب](https://developer.mozilla.org/docs/Web/API/Fetch_API) ليتيح لكل طلب (request) على الخادم (server) أن يحدد دلالات الـ caching الدائم والـ revalidation الخاصة به.
 
-في المتصفح، يشير الخيار `cache` إلى كيفية تفاعل طلب الجلب مع ذاكرة HTTP المؤقتة في _المتصفح_. أما مع هذا التوسيع، فيشير `cache` إلى كيفية تفاعل طلب جلب _من جهة الخادم_ مع ذاكرة التخزين المؤقت الدائمة في إطار العمل.
+في المتصفح، يشير الخيار `cache` إلى كيفية تفاعل طلب fetch مع الـ HTTP cache في _المتصفح_. أما مع هذا التوسيع، فيشير `cache` إلى كيفية تفاعل طلب fetch _من جهة الخادم_ مع الـ cache الدائم في إطار العمل (framework).
 
-يمكنك استدعاء `fetch` باستخدام `async` و`await` مباشرةً داخل مكوّنات الخادم.
+يمكنك استدعاء `fetch` باستخدام `async` و`await` مباشرةً داخل الـ Server Components.
 
 ```tsx filename="app/page.tsx" switcher
 export default async function Page() {
@@ -43,19 +43,19 @@ export default async function Page() {
 
 ### `options.cache`
 
-يضبط كيفية تفاعل الطلب مع [التخزين المؤقت](/docs/app/getting-started/caching) في Next.js.
+يضبط كيفية تفاعل الطلب مع [الـ caching](/docs/app/getting-started/caching) في Next.js.
 
 ```ts
 fetch(`https://...`, { cache: 'force-cache' | 'no-store' })
 ```
 
-- **`auto no cache`** (الافتراضي): يجلب Next.js المورد من الخادم البعيد في كل طلب أثناء التطوير، لكنه يجلبه مرة واحدة أثناء `next build` لأن المسار سيُعرض عرضًا مسبقًا ثابتًا. وإذا رُصدت [واجهات وقت الطلب (Request-time APIs)](/docs/app/glossary#request-time-apis) في المسار، يجلب Next.js المورد في كل طلب.
-- **`no-store`**: يجلب Next.js المورد من الخادم البعيد في كل طلب، حتى لو لم تُرصد واجهات وقت الطلب في المسار. ومع [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، هذا هو السلوك الافتراضي أصلًا لـ `fetch` الواقعة خارج نطاق [`use cache`](/docs/app/api-reference/directives/use-cache)، فلا حاجة إلى ضبطه.
-- **`force-cache`**: يبحث Next.js عن طلب مطابق في ذاكرة التخزين المؤقت على الخادم. يتطابق الطلب بحسب عنوان URL وطريقة HTTP (method) والترويسات والمحتوى (body)، لذا تُخزَّن الطلبات التي تختلف في أي منها تخزينًا مؤقتًا منفصلًا.
-  - إذا وُجد طلب مطابق وكان حديثًا، فسيُرجَع من ذاكرة التخزين المؤقت.
-  - وإذا لم يوجد طلب مطابق أو كان المطابق قديمًا (stale)، يجلب Next.js المورد من الخادم البعيد ويحدّث ذاكرة التخزين المؤقت بالمورد الذي نزّله. ولا تُخزَّن إلا الاستجابات التي رمز حالة HTTP فيها `200`.
+- **`auto no cache`** (الافتراضي): يجلب Next.js المورد من الخادم (server) البعيد في كل طلب أثناء التطوير، لكنه يجلبه مرة واحدة أثناء `next build` لأن Next.js سيعمل prerender للـ route بشكل ثابت (static). وإذا رُصدت [الـ APIs الخاصة بوقت الطلب (request time)](/docs/app/glossary#request-time-apis) في الـ route، يجلب Next.js المورد في كل طلب.
+- **`no-store`**: يجلب Next.js المورد من الخادم البعيد في كل طلب، حتى لو لم تُرصد الـ APIs الخاصة بوقت الطلب في الـ route. ومع [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، هذا هو السلوك الافتراضي أصلًا لـ `fetch` الواقعة خارج نطاق [`use cache`](/docs/app/api-reference/directives/use-cache)، فلا حاجة إلى ضبطه.
+- **`force-cache`**: يبحث Next.js عن طلب مطابق في الـ cache على الخادم. يتطابق الطلب بحسب عنوان URL وطريقة HTTP (HTTP method) والـ headers والمحتوى (body)، لذا تُحفظ الطلبات التي تختلف في أي منها في الـ cache بشكل منفصل.
+  - إذا وُجد طلب مطابق وكان حديثًا، فسيُرجَع من الـ cache.
+  - وإذا لم يوجد طلب مطابق أو كان المطابق قديمًا (stale)، يجلب Next.js المورد من الخادم البعيد ويحدّث الـ cache بالمورد الذي نزّله. ولا تُخزَّن إلا الاستجابات التي رمز حالة HTTP فيها `200`.
 
-> **معلومة مفيدة**: التخزين المؤقت اختياري (opt-in). اضبط `cache: 'force-cache'` لتخزين أي طلب مؤقتًا، بما في ذلك `POST` والطلبات التي ترسل ترويسات `authorization` أو `cookie`. أما [وضع المسودة (Draft Mode)](/docs/app/guides/draft-mode) فيتجاوز ذاكرة التخزين المؤقت كليًا (لا قراءة ولا كتابة).
+> **معلومة مفيدة**: يجب تفعيل الـ caching صراحةً. اضبط `cache: 'force-cache'` لحفظ أي طلب في الـ cache، بما في ذلك `POST` والطلبات التي ترسل الـ headers `authorization` أو `cookie`. أما [وضع المسودة (Draft Mode)](/docs/app/guides/draft-mode) فيتجاوز الـ cache كليًا (لا قراءة ولا كتابة).
 
 ### `options.next.revalidate`
 
@@ -63,16 +63,16 @@ fetch(`https://...`, { cache: 'force-cache' | 'no-store' })
 fetch(`https://...`, { next: { revalidate: false | 0 | number } })
 ```
 
-يحدد مدة بقاء المورد في ذاكرة التخزين المؤقت (بالثواني).
+يحدد مدة بقاء المورد في الـ cache (بالثواني).
 
-- **`false`** - يخزّن المورد مؤقتًا إلى أجل غير محدد. وهو مكافئ دلاليًا لـ `revalidate: Infinity`. وقد تُزيل ذاكرة HTTP المؤقتة الموارد الأقدم بمرور الوقت.
-- **`0`** - يمنع تخزين المورد مؤقتًا.
-- **`number`** - (بالثواني) يحدد أن مدة بقاء المورد في ذاكرة التخزين المؤقت لا تتجاوز `n` ثانية.
+- **`false`** - يحفظ المورد في الـ cache إلى أجل غير محدد. وهو مكافئ دلاليًا لـ `revalidate: Infinity`. وقد يُزيل الـ HTTP cache الموارد الأقدم بمرور الوقت.
+- **`0`** - يمنع حفظ المورد في الـ cache.
+- **`number`** - (بالثواني) يحدد أن مدة بقاء المورد في الـ cache لا تتجاوز `n` ثانية.
 
 > **معلومة مفيدة**:
 >
-> - إذا ضبط طلب `fetch()` منفرد قيمة `revalidate` أقل من [قيمة `revalidate` الافتراضية](/docs/app/guides/caching-without-cache-components#route-segment-config-revalidate) للمسار، فستقصر فترة إعادة التحقق للمسار كله.
-> - إذا كان لطلبَي جلب بعنوان URL نفسه في المسار نفسه قيمتا `revalidate` مختلفتان، فستُستخدم القيمة الأقل.
+> - إذا ضبط طلب `fetch()` منفرد قيمة `revalidate` أقل من [قيمة `revalidate` الافتراضية](/docs/app/guides/caching-without-cache-components#route-segment-config-revalidate) للـ route، فستقصر فترة الـ revalidation للـ route كله.
+> - إذا كان لطلبَي (request) fetch بعنوان URL نفسه في الـ route نفسه قيمتا `revalidate` مختلفتان، فستُستخدم القيمة الأقل.
 > - الخيارات المتعارضة مثل `{ revalidate: 3600, cache: 'no-store' }` غير مسموح بها، وسيُتجاهل الخياران كلاهما، وتُطبع في وضع التطوير رسالة تحذير في الطرفية.
 
 ### `options.next.tags`
@@ -81,36 +81,36 @@ fetch(`https://...`, { next: { revalidate: false | 0 | number } })
 fetch(`https://...`, { next: { tags: ['collection'] } })
 ```
 
-يحدد وسوم ذاكرة التخزين المؤقت لمورد ما. يمكن بعد ذلك إعادة التحقق من البيانات عند الطلب باستخدام [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag). الحد الأقصى لطول الوسم المخصص 256 حرفًا، والحد الأقصى لعدد الوسوم 128.
+يحدد وسوم الـ cache لمورد ما. يمكن بعد ذلك عمل revalidate للبيانات عند الطلب باستخدام [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag). الحد الأقصى لطول الوسم المخصص 256 حرفًا، والحد الأقصى لعدد الوسوم 128.
 
-## حفظ النتائج (Memoization)
+## الـ memoization
 
-تُحفظ نتائج طلبات `fetch` التي تستخدم `GET` بعنوان URL نفسه والخيارات نفسها تلقائيًا ([memoized](/docs/app/glossary#memoization)) أثناء مرحلة تصيير واحدة على الخادم. فإذا استدعيت `fetch` نفسه في عدة مكوّنات خادم وتخطيطات (layouts) وصفحات و`generateStaticParams` و`generateViewport`، فإن Next.js ينفّذها مرة واحدة فقط ويشارك النتيجة. وهذا منفصل عن [التخزين المؤقت](/docs/app/getting-started/caching) الدائم: فحفظ النتائج يدوم لمرحلة تصيير واحدة فقط، بينما تبقى الاستجابات المخزّنة مؤقتًا متاحة من طلب إلى آخر.
+تخضع طلبات `fetch` التي تستخدم `GET` بعنوان URL نفسه والخيارات نفسها تلقائيًا لـ [memoization](/docs/app/glossary#memoization) أثناء مرحلة render واحدة على الخادم (server). فإذا استدعيت `fetch` نفسه في عدة Server Components والـ layouts والصفحات و`generateStaticParams` و`generateViewport`، فإن Next.js ينفّذها مرة واحدة فقط ويشارك النتيجة. وهذا منفصل عن [الـ caching](/docs/app/getting-started/caching) الدائم: فالـ memoization يدوم لمرحلة render واحدة فقط، بينما تبقى الاستجابات المحفوظة في الـ cache متاحة من طلب (request) إلى آخر.
 
-لتعطيل حفظ النتائج، مرّر إشارة [`AbortController`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController) إلى `fetch`:
+لتعطيل الـ memoization، مرّر إشارة [`AbortController`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController) إلى `fetch`:
 
 ```js
 const { signal } = new AbortController()
 fetch(url, { signal })
 ```
 
-> **معلومة مفيدة**: لا ينطبق حفظ النتائج في [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route)، لأنها ليست جزءًا من شجرة مكوّنات React.
+> **معلومة مفيدة**: لا ينطبق الـ memoization في [الـ Route Handlers](/docs/app/api-reference/file-conventions/route)، لأنها ليست جزءًا من شجرة (tree) الـ components في React.
 
 ## استكشاف الأخطاء وإصلاحها
 
 ### القيمة الافتراضية `auto no cache` و`cache: 'no-store'` لا تعرضان بيانات حديثة في التطوير
 
-يخزّن Next.js استجابات `fetch` في مكوّنات الخادم مؤقتًا عبر الاستبدال الفوري للوحدات (HMR) في التطوير المحلي، للحصول على استجابات أسرع وتقليل تكلفة استدعاءات واجهات API المدفوعة.
+يعمل Next.js cache لاستجابات `fetch` في الـ Server Components عبر الـ HMR في التطوير المحلي، للحصول على استجابات أسرع وتقليل تكلفة استدعاءات الـ APIs المدفوعة.
 
-افتراضيًا، تنطبق [ذاكرة HMR المؤقتة](/docs/app/api-reference/config/next-config-js/serverComponentsHmrCache) على جميع طلبات الجلب، بما فيها تلك التي تستخدم الخيار الافتراضي `auto no cache` والخيار `cache: 'no-store'`. وهذا يعني أن الطلبات غير المخزّنة مؤقتًا لن تعرض بيانات حديثة بين تحديثات HMR. لكن الذاكرة المؤقتة تُمسح عند التنقل أو عند إعادة تحميل الصفحة بالكامل.
+افتراضيًا، تنطبق [الـ HMR cache](/docs/app/api-reference/config/next-config-js/serverComponentsHmrCache) على جميع طلبات (request) fetch، بما فيها تلك التي تستخدم الخيار الافتراضي `auto no cache` والخيار `cache: 'no-store'`. وهذا يعني أن الطلبات غير المحفوظة في الـ cache لن تعرض بيانات حديثة بين تحديثات الـ HMR. لكن الـ cache يُمسح عند التنقل أو عند إعادة تحميل الصفحة بالكامل.
 
 راجع توثيق [`serverComponentsHmrCache`](/docs/app/api-reference/config/next-config-js/serverComponentsHmrCache) لمزيد من المعلومات.
 
-### التحديث الإجباري (Hard refresh) والتخزين المؤقت في التطوير
+### التحديث الإجباري والـ caching في التطوير
 
-في وضع التطوير، إذا تضمّن الطلب الترويسة `cache-control: no-cache`، فتُتجاهل الخيارات `options.cache` و`options.next.revalidate` و`options.next.tags`، ويُلبَّى طلب `fetch` من المصدر.
+في وضع التطوير، إذا تضمّن الطلب (request) الـ header `cache-control: no-cache`، فتُتجاهل الخيارات `options.cache` و`options.next.revalidate` و`options.next.tags`، ويُلبَّى طلب `fetch` من المصدر.
 
-تضيف المتصفحات عادةً `cache-control: no-cache` عند تعطيل ذاكرة التخزين المؤقت في أدوات المطوّر أو عند التحديث الإجباري.
+تضيف المتصفحات عادةً `cache-control: no-cache` عند تعطيل الـ cache في أدوات المطوّر أو عند التحديث الإجباري (hard refresh).
 
 ## سجل الإصدارات
 

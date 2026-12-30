@@ -1,9 +1,9 @@
 ---
 title: useSearchParams
-description: مرجع API لخطّاف useSearchParams في Pages Router.
+description: مرجع الـ API للـ hook useSearchParams في Pages Router.
 ---
 
-`useSearchParams` خطّاف يتيح لك قراءة **سلسلة الاستعلام** (query string) في عنوان URL الحالي.
+`useSearchParams` هو hook يتيح لك قراءة **سلسلة الاستعلام** (query string) في عنوان URL الحالي.
 
 يُرجع `useSearchParams` نسخة **للقراءة فقط** من الواجهة [`URLSearchParams`](https://developer.mozilla.org/docs/Web/API/URLSearchParams).
 
@@ -51,15 +51,15 @@ export default function Dashboard() {
 const searchParams = useSearchParams()
 ```
 
-لا يقبل `useSearchParams` أي معاملات.
+لا يقبل `useSearchParams` أي معاملات (parameter).
 
 ## القيمة المُرجعة
 
-يُرجع `useSearchParams` نسخة **للقراءة فقط** من الواجهة [`URLSearchParams`](https://developer.mozilla.org/docs/Web/API/URLSearchParams)، أو `null` أثناء [العرض المسبق](#behavior-during-prerendering).
+يُرجع `useSearchParams` نسخة **للقراءة فقط** من الواجهة [`URLSearchParams`](https://developer.mozilla.org/docs/Web/API/URLSearchParams)، أو `null` أثناء الـ [prerendering](#behavior-during-prerendering).
 
-تتضمن الواجهة دوال مساعدة لقراءة سلسلة الاستعلام في عنوان URL:
+تتضمن الواجهة (interface) دوال مساعدة لقراءة سلسلة الاستعلام في عنوان URL:
 
-- [`URLSearchParams.get()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/get): تُرجع أول قيمة مرتبطة بمعامل البحث. على سبيل المثال:
+- [`URLSearchParams.get()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/get): تُرجع أول قيمة مرتبطة بمعامل (parameter) البحث. على سبيل المثال:
 
   | عنوان URL            | `searchParams.get("a")`                                                                                         |
   | -------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -68,7 +68,7 @@ const searchParams = useSearchParams()
   | `/dashboard?b=3`     | `null`                                                                                                          |
   | `/dashboard?a=1&a=2` | `'1'` _- استخدم [`getAll()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/getAll) للحصول على جميع القيم_ |
 
-- [`URLSearchParams.has()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/has): تُرجع قيمة منطقية تشير إلى ما إذا كان المعامل المحدد موجودًا. على سبيل المثال:
+- [`URLSearchParams.has()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/has): تُرجع قيمة منطقية (boolean) تشير إلى ما إذا كان المعامل المحدد موجودًا. على سبيل المثال:
 
   | عنوان URL        | `searchParams.has("a")` |
   | ---------------- | ----------------------- |
@@ -77,15 +77,15 @@ const searchParams = useSearchParams()
 
 - اعرف المزيد عن الدوال الأخرى **للقراءة فقط** في [`URLSearchParams`](https://developer.mozilla.org/docs/Web/API/URLSearchParams)، ومنها [`getAll()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/getAll) و[`keys()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/keys) و[`values()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/values) و[`entries()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/entries) و[`forEach()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/forEach) و[`toString()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/toString).
 
-> **معلومة مفيدة**: `useSearchParams` هو [خطّاف React](https://react.dev/learn#using-hooks) ولا يمكن استخدامه مع الأصناف (classes).
+> **معلومة مفيدة**: `useSearchParams` هو [React Hook](https://react.dev/learn#using-hooks) ولا يمكن استخدامه مع الأصناف (class).
 
 ## السلوك
 
-### السلوك أثناء العرض المسبق
+### السلوك أثناء الـ prerendering
 
-بالنسبة إلى الصفحات [المحسَّنة بشكل ثابت](/docs/pages/building-your-application/rendering/automatic-static-optimization) (التي لا تستخدم `getServerSideProps`)، يُرجع `useSearchParams` القيمة `null` أثناء العرض المسبق. وبعد الترطيب (hydration)، تُحدَّث القيمة إلى معاملات البحث الفعلية.
+بالنسبة إلى الصفحات [المحسَّنة بشكل ثابت (static)](/docs/pages/building-your-application/rendering/automatic-static-optimization) (التي لا تستخدم `getServerSideProps`)، يُرجع `useSearchParams` القيمة `null` أثناء الـ prerendering. وبعد الـ hydration، تُحدَّث القيمة إلى معاملات (parameter) البحث الفعلية.
 
-والسبب أنه لا يمكن معرفة معاملات البحث أثناء التوليد الثابت لأنها تعتمد على الطلب.
+والسبب أنه لا يمكن معرفة معاملات البحث أثناء الـ static generation لأنها تعتمد على الطلب (request).
 
 ```tsx filename="pages/dashboard.tsx" switcher
 import { useSearchParams } from 'next/navigation'
@@ -125,7 +125,7 @@ export default function Dashboard() {
 
 ### الاستخدام مع `getServerSideProps`
 
-عند استخدام [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props)، تُصيَّر الصفحة على الخادم عند كل طلب، ويُرجع `useSearchParams` معاملات البحث الفعلية فورًا:
+عند استخدام [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props)، يعمل الخادم (server) render للصفحة عند كل طلب (request)، ويُرجع `useSearchParams` معاملات (parameter) البحث الفعلية فورًا:
 
 ```tsx filename="pages/dashboard.tsx" switcher
 import { useSearchParams } from 'next/navigation'
@@ -179,7 +179,7 @@ export async function getServerSideProps() {
 
 ### تحديث معاملات البحث
 
-يمكنك استخدام خطّاف [`useRouter`](/docs/pages/api-reference/functions/use-router) لتحديث معاملات البحث:
+يمكنك استخدام الـ hook [`useRouter`](/docs/pages/api-reference/functions/use-router) لتحديث معاملات البحث:
 
 ```tsx filename="pages/dashboard.tsx" switcher
 import { useRouter } from 'next/router'
@@ -269,9 +269,9 @@ export default function Dashboard() {
 }
 ```
 
-### مشاركة المكوّنات مع App Router
+### مشاركة الـ components مع App Router
 
-يعمل `useSearchParams` من `next/navigation` في كلٍّ من Pages Router وApp Router. وهذا يتيح لك إنشاء مكوّنات مشتركة تعمل في أيٍّ من السياقين:
+يعمل `useSearchParams` من `next/navigation` في كلٍّ من Pages Router وApp Router. وهذا يتيح لك إنشاء components مشتركة تعمل في أيٍّ من السياقين:
 
 ```tsx filename="components/search-bar.tsx" switcher
 import { useSearchParams } from 'next/navigation'
@@ -309,7 +309,7 @@ export function SearchBar() {
 }
 ```
 
-> **معلومة مفيدة**: عند استخدام هذا المكوّن في App Router، غلّفه بحدّ `<Suspense>` لدعم [العرض المسبق](/docs/app/api-reference/functions/use-search-params#prerendering).
+> **معلومة مفيدة**: عند استخدام هذا الـ component في App Router، غلّفه بحدّ `<Suspense>` لدعم الـ [prerendering](/docs/app/api-reference/functions/use-search-params#prerendering).
 
 ## سجل الإصدارات
 

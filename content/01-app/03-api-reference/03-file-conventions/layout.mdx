@@ -1,9 +1,9 @@
 ---
 title: layout.js
-description: مرجع API لملف layout.js.
+description: مرجع الـ API لملف layout.js.
 ---
 
-يُستخدم الملف `layout` لتعريف تخطيط (layout) في تطبيق Next.js.
+يُستخدم الملف `layout` لتعريف layout في تطبيق Next.js.
 
 ```tsx filename="app/dashboard/layout.tsx" switcher
 export default function DashboardLayout({
@@ -21,9 +21,9 @@ export default function DashboardLayout({ children }) {
 }
 ```
 
-في [التسلسل الهرمي للمكوّنات](/docs/app/getting-started/project-structure#component-hierarchy)، يُعد `layout.js` المكوّن الخارجي الأعلى في مقطع المسار (route segment). فهو يغلّف `template.js` و`error.js` و`loading.js` و`not-found.js` و`page.js`.
+في [التسلسل الهرمي للـ components](/docs/app/getting-started/project-structure#component-hierarchy)، يُعد `layout.js` الـ component الخارجي الأعلى في الـ route segment. فهو يغلّف `template.js` و`error.js` و`loading.js` و`not-found.js` و`page.js`.
 
-**التخطيط الجذر (root layout)** هو التخطيط الأعلى في المجلد الجذر `app`. ويُستخدم لتعريف الوسمين `<html>` و`<body>` وغيرهما من عناصر الواجهة المشتركة في التطبيق كله.
+**الـ root layout** هو الـ layout الأعلى في المجلد الجذر `app`. ويُستخدم لتعريف الوسمين `<html>` و`<body>` وغيرهما من عناصر الواجهة المشتركة في التطبيق كله.
 
 ```tsx filename="app/layout.tsx" switcher
 export default function RootLayout({
@@ -51,15 +51,15 @@ export default function RootLayout({ children }) {
 
 ## المرجع
 
-### الخصائص
+### الـ props
 
 #### `children` (مطلوبة)
 
-ينبغي أن تقبل مكوّنات التخطيط الخاصية `children` وتستخدمها. أثناء التصيير، تُملأ `children` بمقاطع المسار التي يغلّفها التخطيط. وستكون في الغالب مكوّن [تخطيط](/docs/app/api-reference/file-conventions/layout) ابن (إن وُجد) أو [صفحة](/docs/app/api-reference/file-conventions/page)، لكنها قد تكون أيضًا ملفات خاصة أخرى مثل [Loading](/docs/app/api-reference/file-conventions/loading) أو [Error](/docs/app/getting-started/error-handling) عند الاقتضاء.
+ينبغي أن تقبل الـ layout components الـ prop `children` وتستخدمه. أثناء الـ render، تُملأ `children` بالـ route segments التي يغلّفها الـ layout. وستكون في الغالب الـ component الخاص بالـ [layout](/docs/app/api-reference/file-conventions/layout) الابن (child) (إن وُجد) أو [صفحة](/docs/app/api-reference/file-conventions/page)، لكنها قد تكون أيضًا ملفات خاصة أخرى مثل [Loading](/docs/app/api-reference/file-conventions/loading) أو [Error](/docs/app/getting-started/error-handling) عند الاقتضاء.
 
 #### `params` (اختياري)
 
-وعد (promise) يُحَلّ إلى كائن يحتوي على كائن [معاملات المسار الديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes) من المقطع الجذر نزولًا إلى ذلك التخطيط.
+promise يُحَلّ إلى كائن (object) يحتوي على كائن [معاملات (parameter) الـ dynamic route](/docs/app/api-reference/file-conventions/dynamic-routes) من الـ segment الجذر نزولًا إلى ذلك الـ layout.
 
 ```tsx filename="app/dashboard/[team]/layout.tsx" switcher
 export default async function Layout({
@@ -79,18 +79,18 @@ export default async function Layout({ children, params }) {
 }
 ```
 
-| مثال على المسار                   | URL            | `params`                           |
+| مثال على الـ route                | URL            | `params`                           |
 | --------------------------------- | -------------- | ---------------------------------- |
 | `app/dashboard/[team]/layout.js`  | `/dashboard/1` | `Promise<{ team: '1' }>`           |
 | `app/shop/[tag]/[item]/layout.js` | `/shop/1/2`    | `Promise<{ tag: '1', item: '2' }>` |
 | `app/blog/[...slug]/layout.js`    | `/blog/1/2`    | `Promise<{ slug: ['1', '2'] }>`    |
 
-- بما أن الخاصية `params` وعد (promise)، يجب أن تستخدم `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) في React للوصول إلى القيم.
-  - في الإصدار 14 وما قبله، كانت `params` خاصية متزامنة. ولتسهيل التوافق مع الإصدارات السابقة، لا يزال بإمكانك الوصول إليها بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا في المستقبل.
+- بما أن الـ prop `params` هو promise، يجب أن تستخدم `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) في React للوصول إلى القيم.
+  - في الإصدار 14 وما قبله، كان الـ prop `params` متزامنًا (synchronous). ولتسهيل التوافق مع الإصدارات السابقة، لا يزال بإمكانك الوصول إليه بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا (deprecated) في المستقبل.
 
-### مساعد خصائص التخطيط (Layout Props Helper)
+### الـ Layout Props Helper
 
-يمكنك كتابة أنواع التخطيطات باستخدام `LayoutProps` للحصول على `params` ذات أنواع صارمة وعلى الفتحات المسمّاة (named slots) المستنتجة من بنية مجلداتك. و`LayoutProps` مساعد متاح عالميًا.
+يمكنك كتابة أنواع (type) الـ layouts باستخدام `LayoutProps` للحصول على `params` ذات أنواع صارمة وعلى الـ slots المسمّاة المستنتجة من بنية مجلداتك. و`LayoutProps` مساعد متاح عالميًا.
 
 ```tsx filename="app/dashboard/layout.tsx"
 export default function Layout(props: LayoutProps<'/dashboard'>) {
@@ -108,11 +108,11 @@ export default function Layout(props: LayoutProps<'/dashboard'>) {
 >
 > - تُولَّد الأنواع أثناء `next dev` أو `next build` أو `next typegen`.
 > - بعد توليد الأنواع، يصبح المساعد `LayoutProps` متاحًا عالميًا ولا يحتاج إلى استيراد.
-> - لا يتضمن نص المسار الحرفي مجلدات [مجموعات المسارات](/docs/app/api-reference/file-conventions/route-groups). اكتب نوع التخطيط في `app/(marketing)/layout.tsx` على أنه `LayoutProps<'/'>`، والتخطيط في `app/dashboard/(details)/layout.tsx` على أنه `LayoutProps<'/dashboard'>`.
+> - لا يتضمن نص الـ route الحرفي مجلدات [الـ route groups](/docs/app/api-reference/file-conventions/route-groups). اكتب نوع الـ layout في `app/(marketing)/layout.tsx` على أنه `LayoutProps<'/'>`، والـ layout في `app/dashboard/(details)/layout.tsx` على أنه `LayoutProps<'/dashboard'>`.
 
-### التخطيط الجذر (Root Layout)
+### الـ Root Layout
 
-**يجب** أن يتضمن المجلد `app` **تخطيطًا جذرًا**، وهو التخطيط الأعلى في المجلد الجذر `app`. وعادةً يكون التخطيط الجذر هو `app/layout.js`.
+**يجب** أن يتضمن المجلد `app` **root layout**، وهو الـ layout الأعلى في المجلد الجذر `app`. وعادةً يكون الـ root layout هو `app/layout.js`.
 
 ```tsx filename="app/layout.tsx" switcher
 export default function RootLayout({
@@ -138,23 +138,23 @@ export default function RootLayout({ children }) {
 }
 ```
 
-- **يجب** أن يعرّف التخطيط الجذر الوسمين `<html>` و`<body>`.
-  - **لا** ينبغي أن تضيف يدويًا وسوم `<head>` مثل `<title>` و`<meta>` إلى التخطيطات الجذرية. بدلًا من ذلك، استخدم [Metadata API](/docs/app/getting-started/metadata-and-og-images) الذي يعالج تلقائيًا المتطلبات المتقدمة مثل البثّ وإزالة تكرار عناصر `<head>`.
-- يمكنك إنشاء **عدة تخطيطات جذرية**. فأي تخطيط لا يوجد فوقه `layout.js` هو تخطيط جذر. وهناك طريقتان شائعتان:
-  - استخدام [مجموعات المسارات](/docs/app/api-reference/file-conventions/route-groups) مثل `app/(shop)/layout.js` و`app/(marketing)/layout.js`
-  - حذف `app/layout.js` بحيث يصبح كل من التخطيطات في المجلدات الفرعية مثل `app/dashboard/layout.js` و`app/blog/layout.js` تخطيطًا جذرًا لمجلده.
-  - سيؤدي التنقل **بين عدة تخطيطات جذرية** إلى **تحميل كامل للصفحة** (بخلاف التنقل من جهة العميل).
-- يمكن أن يكون التخطيط الجذر تحت **مقطع ديناميكي**، كما في حالة تنفيذ [التدويل](/docs/app/guides/internationalization) باستخدام `app/[lang]/layout.js`. والمقاطع الديناميكية الواقعة قبل التخطيط الجذر هي **معاملات الجذر (root parameters)** ويمكن قراءتها من أي مكوّن خادم (Server Component) عبر [`next/root-params`](/docs/app/api-reference/functions/next-root-params).
+- **يجب** أن يعرّف الـ root layout الوسمين `<html>` و`<body>`.
+  - **لا** ينبغي أن تضيف يدويًا وسوم `<head>` مثل `<title>` و`<meta>` إلى الـ root layouts. بدلًا من ذلك، استخدم [Metadata API](/docs/app/getting-started/metadata-and-og-images) الذي يعالج تلقائيًا المتطلبات المتقدمة مثل الـ streaming وإزالة تكرار عناصر `<head>`.
+- يمكنك إنشاء **عدة root layouts**. فأي layout لا يوجد فوقه `layout.js` هو root layout. وهناك طريقتان شائعتان:
+  - استخدام [الـ route groups](/docs/app/api-reference/file-conventions/route-groups) مثل `app/(shop)/layout.js` و`app/(marketing)/layout.js`
+  - حذف `app/layout.js` بحيث يصبح كل من الـ layouts في المجلدات الفرعية مثل `app/dashboard/layout.js` و`app/blog/layout.js` root layout لمجلده.
+  - سيؤدي التنقل **بين عدة root layouts** إلى **تحميل كامل للصفحة** (بخلاف الـ client-side navigation).
+- يمكن أن يكون الـ root layout تحت **dynamic segment**، كما في حالة تنفيذ [التدويل (internationalization)](/docs/app/guides/internationalization) باستخدام `app/[lang]/layout.js`. والـ dynamic segments الواقعة قبل الـ root layout هي **root parameters** ويمكن قراءتها من أي Server Component عبر [`next/root-params`](/docs/app/api-reference/functions/next-root-params).
 
 ## محاذير
 
-### كائن الطلب (Request Object)
+### كائن الطلب
 
-تُخزَّن التخطيطات مؤقتًا في العميل أثناء التنقل لتجنّب طلبات الخادم غير الضرورية.
+تُحفظ الـ layouts في الـ cache في العميل (client) أثناء التنقل لتجنّب طلبات (request) الخادم (server) غير الضرورية.
 
-لا يُعاد تصيير [التخطيطات](/docs/app/api-reference/file-conventions/layout). إذ يمكن تخزينها مؤقتًا وإعادة استخدامها لتجنّب العمليات الحسابية غير الضرورية عند التنقل بين الصفحات. ومن خلال منع التخطيطات من الوصول إلى الطلب الخام، يستطيع Next.js منع تنفيذ شيفرة مستخدم قد تكون بطيئة أو مكلفة داخل التخطيط قد تضر بالأداء.
+لا تعمل [الـ layouts](/docs/app/api-reference/file-conventions/layout) re-render. إذ يمكن حفظها في الـ cache وإعادة استخدامها لتجنّب العمليات الحسابية غير الضرورية عند التنقل بين الصفحات. ومن خلال منع الـ layouts من الوصول إلى الطلب الخام، يستطيع Next.js منع تنفيذ شيفرة مستخدم قد تكون بطيئة أو مكلفة داخل الـ layout قد تضر بالأداء.
 
-للوصول إلى كائن الطلب، يمكنك استخدام واجهتي [`headers`](/docs/app/api-reference/functions/headers) و[`cookies`](/docs/app/api-reference/functions/cookies) في [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) ودوال الخادم.
+للوصول إلى كائن (object) الطلب، يمكنك استخدام الـ APIs [`headers`](/docs/app/api-reference/functions/headers) و[`cookies`](/docs/app/api-reference/functions/cookies) في [الـ Server Components](/docs/app/getting-started/server-and-client-components) والـ Server Functions.
 
 ```tsx filename="app/shop/layout.tsx" switcher
 import { cookies } from 'next/headers'
@@ -176,11 +176,11 @@ export default async function Layout({ children }) {
 }
 ```
 
-### معاملات الاستعلام (Query params)
+### معاملات الاستعلام
 
-لا يُعاد تصيير التخطيطات عند التنقل، لذا لا يمكنها الوصول إلى معاملات البحث (search params)، وإلا لأصبحت قديمة (stale).
+لا تعمل الـ layouts re-render عند التنقل، لذا لا يمكنها الوصول إلى معاملات (parameter) البحث، وإلا لأصبحت قديمة (stale).
 
-للوصول إلى معاملات الاستعلام المحدّثة، يمكنك استخدام الخاصية [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) في الصفحة، أو قراءتها داخل مكوّن عميل (Client Component) باستخدام الخطّاف [`useSearchParams`](/docs/app/api-reference/functions/use-search-params). ولأن مكوّنات العميل يُعاد تصييرها عند التنقل، فإنها تصل إلى أحدث معاملات الاستعلام.
+للوصول إلى معاملات الاستعلام المحدّثة، يمكنك استخدام الـ prop [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) في الصفحة، أو قراءتها داخل Client Component باستخدام الـ hook [`useSearchParams`](/docs/app/api-reference/functions/use-search-params). ولأن الـ Client Components تعمل re-render عند التنقل، فإنها تصل إلى أحدث معاملات الاستعلام.
 
 ```tsx filename="app/ui/search.tsx" switcher
 'use client'
@@ -236,11 +236,11 @@ export default function Layout({ children }) {
 }
 ```
 
-### اسم المسار (Pathname)
+### اسم المسار
 
-لا يُعاد تصيير التخطيطات عند التنقل، لذا لا يمكنها الوصول إلى اسم المسار (pathname)، وإلا لأصبح قديمًا.
+لا تعمل الـ layouts re-render عند التنقل، لذا لا يمكنها الوصول إلى اسم المسار (pathname)، وإلا لأصبح قديمًا (stale).
 
-للوصول إلى اسم المسار الحالي، يمكنك قراءته داخل مكوّن عميل باستخدام الخطّاف [`usePathname`](/docs/app/api-reference/functions/use-pathname). ولأن مكوّنات العميل يُعاد تصييرها أثناء التنقل، فإنها تصل إلى أحدث اسم مسار.
+للوصول إلى اسم المسار الحالي، يمكنك قراءته داخل Client Component باستخدام الـ hook [`usePathname`](/docs/app/api-reference/functions/use-pathname). ولأن الـ Client Components تعمل re-render أثناء التنقل، فإنها تصل إلى أحدث اسم مسار.
 
 ```tsx filename="app/ui/breadcrumbs.tsx" switcher
 'use client'
@@ -316,17 +316,17 @@ export default function Layout({ children }) {
 
 ### التفاعل مع `loading.js`
 
-لأن `loading.js` يقع تحت `layout.js` في [التسلسل الهرمي للمكوّنات](/docs/app/getting-started/project-structure#component-hierarchy)، فلا يمكنه إظهار محتوى بديل (fallback) للوصول إلى بيانات غير مخزّنة مؤقتًا أو بيانات وقت التشغيل في التخطيط نفسه، مثل استدعاء [`cookies()`](/docs/app/api-reference/functions/cookies) أو [`headers()`](/docs/app/api-reference/functions/headers) أو إجراء عمليات جلب (fetch) غير مخزّنة مؤقتًا.
+لأن `loading.js` يقع تحت `layout.js` في [التسلسل الهرمي للـ components](/docs/app/getting-started/project-structure#component-hierarchy)، فلا يمكنه إظهار fallback للوصول إلى بيانات غير محفوظة في الـ cache أو بيانات وقت التشغيل (runtime) في الـ layout نفسه، مثل استدعاء [`cookies()`](/docs/app/api-reference/functions/cookies) أو [`headers()`](/docs/app/api-reference/functions/headers) أو إجراء استدعاءات fetch غير محفوظة في الـ cache.
 
 ويعتمد السلوك على ما إذا كانت [Cache Components](/docs/app/getting-started/caching) مفعّلة:
 
-- **بدون Cache Components:** سيُحجب التنقل إلى أن ينتهي التخطيط من التصيير، ولن يظهر المحتوى البديل لـ `loading.js`.
-- **مع Cache Components:** يُعامَل `loading.js` على أنه حدّ `<Suspense>` عادي وليس علامة خاصة للجلب المسبق. ويجب تغليف الوصول إلى البيانات غير المخزّنة مؤقتًا أو بيانات وقت التشغيل في التخطيط صراحةً بحدّ `<Suspense>` خاص به، وإلا فسيرشدك Next.js بخطأ أثناء البناء. ويُبَثّ الهيكل الثابت (static shell) فورًا، ثم يحلّ المحتوى غير المخزّن مؤقتًا محلّ المحتوى البديل عند اكتماله.
+- **بدون Cache Components:** سيُحجب التنقل إلى أن ينتهي الـ layout من عمل render، ولن يظهر الـ fallback الخاص بـ `loading.js`.
+- **مع Cache Components:** يُعامَل `loading.js` على أنه `<Suspense>` boundary عادي وليس علامة خاصة للـ prefetch. ويجب تغليف الوصول إلى البيانات غير المحفوظة في الـ cache أو بيانات وقت التشغيل في الـ layout صراحةً بـ `<Suspense>` boundary خاص به، وإلا فسيرشدك Next.js بخطأ في وقت البناء (build time). ويعمل الـ static shell stream فورًا، ثم يحلّ المحتوى غير المحفوظ في الـ cache محلّ الـ fallback عند اكتماله.
 
-وفي الحالتين، لضمان تنقل فوري، افعل أحد الأمرين:
+وفي الحالتين، لضمان الـ instant navigation، افعل أحد الأمرين:
 
-- غلّف الوصول إلى بيانات وقت التشغيل في تخطيطك بحدّ `<Suspense>` خاص به مع محتوى بديل.
-- انقل جلب البيانات غير المخزّنة مؤقتًا من `layout.js` إلى `page.js` حيث يستطيع `loading.js` إظهار محتوى بديل.
+- غلّف الوصول إلى بيانات وقت التشغيل في الـ layout بـ `<Suspense>` boundary خاص به مع fallback.
+- انقل جلب البيانات غير المحفوظة في الـ cache من `layout.js` إلى `page.js` حيث يستطيع `loading.js` إظهار fallback.
 
 ```tsx filename="app/dashboard/layout.tsx" switcher highlight={8-10}
 import { Suspense } from 'react'
@@ -364,7 +364,7 @@ export default function Layout({ children }) {
 
 ### جلب البيانات
 
-لا تستطيع التخطيطات تمرير البيانات إلى `children`. لكن يمكنك جلب البيانات نفسها في المسار أكثر من مرة، واستخدام [`cache`](https://react.dev/reference/react/cache) في React لإزالة تكرار الطلبات دون التأثير على الأداء.
+لا تستطيع الـ layouts تمرير البيانات إلى `children`. لكن يمكنك جلب البيانات نفسها في الـ route أكثر من مرة، واستخدام [`cache`](https://react.dev/reference/react/cache) في React لإزالة تكرار الطلبات (request) دون التأثير على الأداء.
 
 وبدلًا من ذلك، عند استخدام [`fetch`](/docs/app/api-reference/functions/fetch) في Next.js، تُزال تكرارات الطلبات تلقائيًا.
 
@@ -443,9 +443,9 @@ export default async function Page() {
 }
 ```
 
-### الوصول إلى المقاطع الفرعية
+### الوصول إلى الـ segments الأبناء
 
-لا تستطيع التخطيطات الوصول إلى مقاطع المسار الواقعة تحتها. وللوصول إلى جميع مقاطع المسار، يمكنك استخدام [`useSelectedLayoutSegment`](/docs/app/api-reference/functions/use-selected-layout-segment) أو [`useSelectedLayoutSegments`](/docs/app/api-reference/functions/use-selected-layout-segments) في مكوّن عميل.
+لا تستطيع الـ layouts الوصول إلى الـ route segments الواقعة تحتها. وللوصول إلى جميع الـ route segments، يمكنك استخدام [`useSelectedLayoutSegment`](/docs/app/api-reference/functions/use-selected-layout-segment) أو [`useSelectedLayoutSegments`](/docs/app/api-reference/functions/use-selected-layout-segments) في Client Component.
 
 ```tsx filename="app/ui/nav-link.tsx" switcher
 'use client'
@@ -540,9 +540,9 @@ export default async function Layout({ children }) {
 
 ## أمثلة
 
-### البيانات الوصفية (Metadata)
+### الـ metadata
 
-يمكنك تعديل عناصر HTML في `<head>` مثل `title` و`meta` باستخدام [الكائن `metadata`](/docs/app/api-reference/functions/generate-metadata#the-metadata-object) أو [الدالة `generateMetadata`](/docs/app/api-reference/functions/generate-metadata#generatemetadata-function).
+يمكنك تعديل عناصر (element) HTML في `<head>` مثل `title` و`meta` باستخدام [الكائن `metadata`](/docs/app/api-reference/functions/generate-metadata#the-metadata-object) أو [الدالة `generateMetadata`](/docs/app/api-reference/functions/generate-metadata#generatemetadata-function).
 
 ```tsx filename="app/layout.tsx" switcher
 import type { Metadata } from 'next'
@@ -566,13 +566,13 @@ export default function Layout({ children }) {
 }
 ```
 
-> **معلومة مفيدة**: **لا** ينبغي أن تضيف يدويًا وسوم `<head>` مثل `<title>` و`<meta>` إلى التخطيطات الجذرية. بدلًا من ذلك، استخدم [واجهات Metadata API](/docs/app/api-reference/functions/generate-metadata) التي تعالج تلقائيًا المتطلبات المتقدمة مثل البثّ وإزالة تكرار عناصر `<head>`.
+> **معلومة مفيدة**: **لا** ينبغي أن تضيف يدويًا وسوم `<head>` مثل `<title>` و`<meta>` إلى الـ root layouts. بدلًا من ذلك، استخدم [الـ Metadata APIs](/docs/app/api-reference/functions/generate-metadata) التي تعالج تلقائيًا المتطلبات المتقدمة مثل الـ streaming وإزالة تكرار عناصر `<head>`.
 
 ### روابط التنقل النشطة
 
-يمكنك استخدام الخطّاف [`usePathname`](/docs/app/api-reference/functions/use-pathname) لتحديد ما إذا كان رابط التنقل نشطًا.
+يمكنك استخدام الـ hook [`usePathname`](/docs/app/api-reference/functions/use-pathname) لتحديد ما إذا كان رابط التنقل نشطًا.
 
-بما أن `usePathname` خطّاف خاص بالعميل، تحتاج إلى استخراج روابط التنقل إلى مكوّن عميل، يمكن استيراده في تخطيطك:
+بما أن `usePathname` hook خاص بالعميل (client)، تحتاج إلى استخراج روابط التنقل إلى Client Component، يمكن استيراده في الـ layout:
 
 ```tsx filename="app/ui/nav-links.tsx" switcher
 'use client'
@@ -658,7 +658,7 @@ export default function Layout({ children }) {
 
 ### عرض المحتوى بناءً على `params`
 
-باستخدام [مقاطع المسار الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes)، يمكنك عرض محتوى معين أو جلبه بناءً على الخاصية `params`.
+باستخدام [الـ dynamic route segments](/docs/app/api-reference/file-conventions/dynamic-routes)، يمكنك عرض محتوى معين أو جلبه بناءً على الـ prop `params`.
 
 ```tsx filename="app/dashboard/layout.tsx" switcher
 export default async function DashboardLayout({
@@ -696,9 +696,9 @@ export default async function DashboardLayout({ children, params }) {
 }
 ```
 
-### قراءة `params` في مكوّنات العميل
+### قراءة `params` في الـ Client Components
 
-لاستخدام `params` في مكوّن عميل (لا يمكن أن يكون `async`)، يمكنك استخدام الدالة [`use`](https://react.dev/reference/react/use) في React لقراءة الوعد:
+لاستخدام `params` في Client Component (لا يمكن أن يكون `async`)، يمكنك استخدام الدالة [`use`](https://react.dev/reference/react/use) في React لقراءة الـ promise:
 
 ```tsx filename="app/page.tsx" switcher
 'use client'
@@ -728,5 +728,5 @@ export default function Page({ params }) {
 
 | الإصدار      | التغييرات                                                                                          |
 | ------------ | -------------------------------------------------------------------------------------------------- |
-| `v15.0.0-RC` | أصبحت `params` وعدًا (promise). تتوفر [أداة تعديل الشيفرة (codemod)](/docs/app/guides/upgrading/codemods#150).      |
+| `v15.0.0-RC` | أصبح `params` promise. يتوفر [codemod](/docs/app/guides/upgrading/codemods#150).      |
 | `v13.0.0`    | تم تقديم `layout`.                                                                                 |

@@ -1,6 +1,6 @@
 ---
 title: robots.txt
-description: مرجع API لملف robots.txt.
+description: مرجع الـ API لملف robots.txt.
 ---
 
 أضف أو ولّد ملف `robots.txt` يطابق [معيار استبعاد الروبوتات (Robots Exclusion Standard)](https://en.wikipedia.org/wiki/Robots.txt#Standard) في **جذر** المجلد `app` لتخبر زواحف محركات البحث بعناوين URL التي يمكنها الوصول إليها في موقعك.
@@ -19,7 +19,7 @@ Sitemap: https://acme.com/sitemap.xml
 
 أضف ملف `robots.js` أو `robots.ts` يُرجع [كائن `Robots`](#robots-object).
 
-> **معلومة مفيدة**: `robots.js` هو معالج مسار (Route Handler) خاص يُخزَّن مؤقتًا افتراضيًا ما لم يستخدم [إحدى واجهات وقت الطلب](/docs/app/glossary#request-time-apis) أو خيار [الإعداد الديناميكي](/docs/app/guides/caching-without-cache-components#dynamic).
+> **معلومة مفيدة**: `robots.js` هو Route Handler خاص يُحفظ في الـ cache افتراضيًا ما لم يستخدم [إحدى الـ APIs الخاصة بوقت الطلب (request time)](/docs/app/glossary#request-time-apis) أو خيار [الإعداد الديناميكي](/docs/app/guides/caching-without-cache-components#dynamic).
 
 ```ts filename="app/robots.ts" switcher
 import type { MetadataRoute } from 'next'
@@ -59,9 +59,9 @@ Disallow: /private/
 Sitemap: https://acme.com/sitemap.xml
 ```
 
-### تخصيص وكلاء مستخدم (user agents) محددين
+### تخصيص وكلاء مستخدم محددين
 
-يمكنك تخصيص طريقة زحف كل روبوت بحث إلى موقعك بتمرير مصفوفة من وكلاء المستخدم إلى الخاصية `rules`. على سبيل المثال:
+يمكنك تخصيص طريقة زحف كل روبوت بحث إلى موقعك بتمرير مصفوفة (array) من وكلاء المستخدم (user agent) إلى الخاصية `rules`. على سبيل المثال:
 
 ```ts filename="app/robots.ts" switcher
 import type { MetadataRoute } from 'next'
@@ -119,9 +119,9 @@ Disallow: /
 Sitemap: https://acme.com/sitemap.xml
 ```
 
-### التوجيهات غير القياسية
+### الـ directives غير القياسية
 
-تدعم بعض محركات البحث توجيهات ليست جزءًا من [معيار استبعاد الروبوتات](https://en.wikipedia.org/wiki/Robots.txt#Standard)، مثل `Request-Rate` (Seznam) أو `Clean-param` (Yandex). مرّر هذه التوجيهات عبر الحقل `other` في القاعدة. تحافظ المفاتيح على حالة أحرفها، وتُصدر القيم من نوع المصفوفة سطرًا واحدًا لكل عنصر، ضمن كتلة `User-Agent` الخاصة بالقاعدة.
+تدعم بعض محركات البحث directives ليست جزءًا من [معيار استبعاد الروبوتات](https://en.wikipedia.org/wiki/Robots.txt#Standard)، مثل `Request-Rate` (Seznam) أو `Clean-param` (Yandex). مرّر هذه الـ directives عبر الحقل `other` في القاعدة. تحافظ المفاتيح (key) على حالة أحرفها، وتُصدر القيم من نوع المصفوفة (array) سطرًا واحدًا لكل عنصر، ضمن كتلة `User-Agent` الخاصة بالقاعدة.
 
 ```ts filename="app/robots.ts" switcher
 import type { MetadataRoute } from 'next'
@@ -170,7 +170,7 @@ Allow: /
 Request-Rate: 10/1m
 ```
 
-> **معلومة مفيدة**: تُمرَّر القيم في `other` كما هي حرفيًا. لا يتحقق Next.js من أسماء التوجيهات أو قيمها، لذا ارجع إلى وثائق محرك البحث المستهدف لمعرفة الصياغة الدقيقة.
+> **معلومة مفيدة**: تُمرَّر القيم في `other` كما هي حرفيًا. لا يتحقق Next.js من أسماء الـ directives أو قيمها، لذا ارجع إلى وثائق محرك البحث المستهدف لمعرفة الصياغة (syntax) الدقيقة.
 
 ### كائن Robots
 
@@ -200,5 +200,5 @@ type Robots = {
 
 | الإصدار   | التغييرات                                                    |
 | --------- | ---------------------------------------------------------- |
-| `v16.3.0` | أُضيف الحقل `other` للتوجيهات غير القياسية الخاصة بكل وكيل. |
+| `v16.3.0` | أُضيف الحقل `other` للـ directives غير القياسية الخاصة بكل وكيل. |
 | `v13.3.0` | أُضيف `robots`. |

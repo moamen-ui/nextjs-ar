@@ -1,7 +1,7 @@
 ---
-title: التخزين المؤقت في نظام الملفات في Turbopack
+title: الـ FileSystem Caching في Turbopack
 nav_title: turbopackFileSystemCache
-description: تعرّف على كيفية تفعيل التخزين المؤقت في نظام الملفات (FileSystem Caching) وضبطه في عمليات بناء Turbopack
+description: تعرّف على كيفية تفعيل الـ FileSystem Caching وضبطه في عمليات بناء Turbopack
 related:
   links:
     - app/api-reference/config/next-config-js/turbopackGc
@@ -10,9 +10,9 @@ related:
 
 ## الاستخدام
 
-تتيح ذاكرة نظام الملفات المؤقتة (FileSystem Cache) في Turbopack تقليل العمل المكرر عبر أوامر `next dev` أو `next build`. وعند تفعيلها يحفظ Turbopack البيانات ويستعيدها ضمن المجلد `.next` بين عمليات التشغيل، مما يسرّع كثيرًا عمليات البناء وجلسات التطوير اللاحقة.
+يتيح الـ FileSystem Cache في Turbopack تقليل العمل المكرر عبر أوامر `next dev` أو `next build`. وعند تفعيله يحفظ Turbopack البيانات ويستعيدها ضمن المجلد `.next` بين عمليات التشغيل، مما يسرّع كثيرًا عمليات البناء والـ dev sessions اللاحقة.
 
-يتحكم في الذاكرة المؤقتة خياران، أحدهما لـ `next dev` والآخر لـ `next build`. وكلاهما مفعّل افتراضيًا:
+يتحكم في الـ cache خياران، أحدهما لـ `next dev` والآخر لـ `next build`. وكلاهما مفعّل افتراضيًا:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -41,29 +41,29 @@ module.exports = nextConfig
 
 ## الخيارات
 
-- **`turbopackFileSystemCacheForDev`** (الافتراضي: `true`): يخزّن عمل Turbopack مؤقتًا لـ `next dev` في `.next/dev/cache/turbopack`. وإعادة تشغيل خادم التطوير تعيد استخدام التصريف السابق.
-- **`turbopackFileSystemCacheForBuild`** (الافتراضي: `true`): يخزّن عمل Turbopack مؤقتًا لـ `next build` في `.next/cache/turbopack`. وتبدأ عمليات البناء اللاحقة بذاكرة مؤقتة جاهزة (warm). راجع [بيئات البناء](#build-environments).
+- **`turbopackFileSystemCacheForDev`** (الافتراضي: `true`): يعمل cache لعمل Turbopack الخاص بـ `next dev` في `.next/dev/cache/turbopack`. وإعادة تشغيل خادم (server) التطوير تعيد استخدام التصريف السابق.
+- **`turbopackFileSystemCacheForBuild`** (الافتراضي: `true`): يعمل cache لعمل Turbopack الخاص بـ `next build` في `.next/cache/turbopack`. وتبدأ عمليات البناء اللاحقة بـ cache جاهز (warm). راجع [بيئات البناء](#build-environments).
 
 اضبط أيًّا من الخيارين على `false` لإلغاء التفعيل.
 
 ## بيئات البناء
 
-توجد ذاكرة البناء المؤقتة في `.next/cache`. ولا تصبح عمليات البناء أسرع إلا إذا استُعيد هذا المجلد قبل كل عملية بناء.
+يوجد الـ cache الخاص بالبناء في `.next/cache`. ولا تصبح عمليات البناء أسرع إلا إذا استُعيد هذا المجلد قبل كل عملية بناء.
 
-- **عمليات البناء في الاستضافة الذاتية**: أعد استخدام مجلد العمل نفسه بين عمليات البناء. أما عمليات البناء داخل الحاويات فتبدأ من طبقة نظيفة ولا تنقل `.next/cache` معها ما لم تخزّنه مؤقتًا أو تربطه (mount) صراحةً.
-- **مزوّدو CI**: [اضبط التخزين المؤقت للبناء](/docs/app/guides/ci-build-caching) للمجلد `.next/cache`.
+- **عمليات البناء في الاستضافة الذاتية**: أعد استخدام مجلد العمل نفسه بين عمليات البناء. أما عمليات البناء داخل الحاويات فتبدأ من طبقة نظيفة ولا تنقل `.next/cache` معها ما لم تعمل له cache أو mount صراحةً.
+- **مزوّدو CI**: [اضبط الـ caching للبناء](/docs/app/guides/ci-build-caching) للمجلد `.next/cache`.
 
-إذا كانت بيئة البناء لديك لا تحتفظ بـ `.next/cache` أبدًا، فاضبط `turbopackFileSystemCacheForBuild: false` لتجنّب كتابة ذاكرة مؤقتة لن تُقرأ.
+إذا كانت بيئة البناء لديك لا تحتفظ بـ `.next/cache` أبدًا، فاضبط `turbopackFileSystemCacheForBuild: false` لتجنّب كتابة cache لن يُقرأ.
 
 ## أشجار عمل Git
 
-لكل [شجرة عمل git (worktree)](https://git-scm.com/docs/git-worktree) مجلد `.next` خاص بها، لذا تبدأ شجرة العمل الجديدة عادةً بذاكرة مؤقتة باردة (cold). فعّل [`turbopackSeedCacheFromWorktree`](/docs/app/api-reference/config/next-config-js/turbopackSeedCacheFromWorktree) لتهيئة ذاكرة شجرة العمل الجديدة من أحدث ذاكرة مؤقتة استُخدمت في نسخة عمل (checkout) أخرى من المستودع نفسه.
+لكل [شجرة عمل git (worktree)](https://git-scm.com/docs/git-worktree) مجلد `.next` خاص بها، لذا تبدأ شجرة العمل الجديدة عادةً بـ cache بارد (cold). فعّل [`turbopackSeedCacheFromWorktree`](/docs/app/api-reference/config/next-config-js/turbopackSeedCacheFromWorktree) لتهيئة الـ cache الخاص بشجرة العمل الجديدة من أحدث cache استُخدم في نسخة عمل (checkout) أخرى من المستودع نفسه.
 
 ## سجل الإصدارات
 
 | الإصدار   | التغييرات                                                        |
 | --------- | -------------------------------------------------------------- |
-| `v16.3.0` | التخزين المؤقت في نظام الملفات مفعّل افتراضيًا لعمليات البناء            |
-| `v16.1.0` | التخزين المؤقت في نظام الملفات مفعّل افتراضيًا للتطوير       |
-| `v16.0.0` | إصدار تجريبي (Beta) برايتين منفصلتين للبناء والتطوير             |
-| `v15.5.0` | أُطلق التخزين المؤقت الدائم بصورة تجريبية في إصدارات canary |
+| `v16.3.0` | الـ FileSystem caching مفعّل افتراضيًا لعمليات البناء            |
+| `v16.1.0` | الـ FileSystem caching مفعّل افتراضيًا للتطوير       |
+| `v16.0.0` | إصدار تجريبي (Beta) بخيارين منفصلين للبناء والتطوير             |
+| `v15.5.0` | أُطلق الـ caching الدائم بصورة تجريبية (experimental) في إصدارات canary |

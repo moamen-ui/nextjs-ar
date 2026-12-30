@@ -1,6 +1,6 @@
 ---
 title: catchError
-description: مرجع API للدالة catchError.
+description: مرجع الـ API للدالة catchError.
 related:
   title: اعرف المزيد عن معالجة الأخطاء
   links:
@@ -10,15 +10,15 @@ related:
 
 <AppOnly>
 
-تنشئ الدالة `catchError` مكوّنًا يلفّ مكوّناته الأبناء داخل حدّ خطأ (Error Boundary). وهي بديل برمجي لاصطلاح الملف [`error.js`](/docs/app/api-reference/file-conventions/error)، وتتيح لك التعافي من الأخطاء على مستوى المكوّن في أي موضع من شجرة المكوّنات.
+تنشئ الدالة `catchError` component يلفّ الـ children الخاصة به داخل Error Boundary. وهي بديل برمجي لاصطلاح الملف [`error.js`](/docs/app/api-reference/file-conventions/error)، وتتيح لك التعافي من الأخطاء على مستوى الـ component في أي موضع من شجرة (tree) الـ components.
 
-مقارنةً بحدّ الخطأ المخصص في React، صُمّمت `catchError` لتعمل مع Next.js مباشرةً دون إعداد إضافي:
+مقارنةً بـ Error Boundary مخصص في React، صُمّمت `catchError` لتعمل مع Next.js مباشرةً دون إعداد إضافي:
 
-- **تعافٍ مدمج من الأخطاء** — يعيد [`retry()`](/docs/app/api-reference/file-conventions/error#retry) تصيير الصفحة داخل [انتقال (Transition)](https://react.dev/reference/react/startTransition)، مع الحفاظ على حالة مكوّنات العميل الواقعة خارج حدّ الخطأ.
-- **تكامل يراعي إطار العمل** — تعمل واجهات مثل `redirect()` و`notFound()` برمي أخطاء خاصة داخليًا. ويتعامل `catchError` مع هذه الأخطاء بسلاسة، فلا يلتقطها حدّ الخطأ لديك عن غير قصد.
-- **معالجة التنقل من جهة العميل** — تُمسح حالة الخطأ تلقائيًا عند التنقل من جهة العميل إلى مسار آخر.
+- **تعافٍ مدمج من الأخطاء** — يعمل [`retry()`](/docs/app/api-reference/file-conventions/error#retry) re-render للصفحة داخل [Transition](https://react.dev/reference/react/startTransition)، مع الحفاظ على حالة (state) الـ Client Components الواقعة خارج الـ Error Boundary.
+- **تكامل يراعي إطار العمل (framework)** — تعمل الـ APIs مثل `redirect()` و`notFound()` برمي أخطاء خاصة داخليًا. ويتعامل `catchError` مع هذه الأخطاء بسلاسة، فلا يلتقطها الـ Error Boundary لديك عن غير قصد.
+- **معالجة الـ client-side navigation** — تُمسح حالة الخطأ تلقائيًا عند عمل client-side navigation إلى route مختلف.
 
-يمكن استدعاء `catchError` من [مكوّنات العميل](/docs/app/getting-started/server-and-client-components).
+يمكن استدعاء `catchError` من [الـ Client Components](/docs/app/getting-started/server-and-client-components).
 
 ```tsx filename="app/custom-error-boundary.tsx" switcher
 'use client'
@@ -64,12 +64,12 @@ export default catchError(ErrorFallback)
 
 <PagesOnly>
 
-تنشئ الدالة `catchError` مكوّنًا يلفّ مكوّناته الأبناء داخل حدّ خطأ. وهي بديل برمجي لكتابة [صنف حدّ خطأ مخصص في React](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary)، وتتيح لك التعافي من الأخطاء على مستوى المكوّن في أي موضع من شجرة المكوّنات.
+تنشئ الدالة `catchError` component يلفّ الـ children الخاصة به داخل Error Boundary. وهي بديل برمجي لكتابة [صنف (class) Error Boundary مخصص في React](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary)، وتتيح لك التعافي من الأخطاء على مستوى الـ component في أي موضع من شجرة الـ components.
 
-مقارنةً بحدّ الخطأ المخصص في React، صُمّمت `catchError` لتعمل مع Next.js مباشرةً دون إعداد إضافي:
+مقارنةً بـ Error Boundary مخصص في React، صُمّمت `catchError` لتعمل مع Next.js مباشرةً دون إعداد إضافي:
 
-- **تعافٍ مدمج من الأخطاء** — يعيد `reset()` تصيير المكوّنات الأبناء لحدّ الخطأ، فيتمكن المستخدمون من التعافي من الأخطاء دون إعادة تحميل الصفحة بالكامل.
-- **معالجة التنقل من جهة العميل** — تُمسح حالة الخطأ تلقائيًا عند التنقل من جهة العميل إلى مسار آخر.
+- **تعافٍ مدمج من الأخطاء** — يعمل `reset()` re-render للـ children الخاصة بالـ Error Boundary، فيتمكن المستخدمون من التعافي من الأخطاء دون إعادة تحميل الصفحة بالكامل.
+- **معالجة الـ client-side navigation** — تُمسح حالة الخطأ تلقائيًا عند عمل client-side navigation إلى route مختلف.
 
 ```tsx filename="components/custom-error-boundary.tsx" switcher
 import { catchError, type ErrorInfo } from 'next/error'
@@ -113,7 +113,7 @@ export default catchError(ErrorFallback)
 
 ### المعاملات
 
-يقبل `catchError` وسيطًا واحدًا:
+يقبل `catchError` وسيطًا (argument) واحدًا:
 
 ```ts
 const ErrorWrapper = catchError(fallback)
@@ -121,20 +121,20 @@ const ErrorWrapper = catchError(fallback)
 
 #### `fallback`
 
-دالة تصيّر واجهة الخطأ عند التقاط خطأ. تتلقى وسيطين:
+دالة (function) تعرض واجهة الخطأ عند التقاط خطأ. تتلقى وسيطين (argument):
 
-- `props` — الخصائص الممرَّرة إلى المكوّن الغلاف (باستثناء `children`).
-- `errorInfo` — كائن يحتوي على معلومات عن الخطأ:
+- `props` — الـ props الممرَّرة إلى الـ wrapper component (باستثناء `children`).
+- `errorInfo` — كائن (object) يحتوي على معلومات عن الخطأ:
 
 <AppOnly>
 
 | الخاصية | النوع        | الوصف                                                                                                                                           |
 | -------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `error`  | `unknown`    | القيمة التي رُميت. قلّص نوعها (narrow)، مثلًا باستخدام `instanceof Error`، قبل قراءة خصائص مثل `message`.                                        |
-| `retry`  | `() => void` | تعيد جلب المكوّنات الأبناء لحدّ الخطأ وتصييرها. وإذا نجحت، يُستبدل المحتوى البديل (fallback) بالنتيجة المُعاد تصييرها.                           |
-| `reset`  | `() => void` | تعيد ضبط حالة الخطأ وتعيد التصيير دون إعادة الجلب. استخدم [`retry()`](/docs/app/api-reference/file-conventions/error#retry) في معظم الحالات.   |
+| `retry`  | `() => void` | تعيد جلب الـ children الخاصة بالـ Error Boundary وتعمل re-render لها. وإذا نجحت، يُستبدل الـ fallback بالنتيجة بعد الـ re-render.                |
+| `reset`  | `() => void` | تعيد ضبط حالة (state) الخطأ وتعمل re-render دون إعادة الجلب. استخدم [`retry()`](/docs/app/api-reference/file-conventions/error#retry) في معظم الحالات. |
 
-يجب أن تكون الدالة `fallback` مكوّن عميل (أو معرَّفة في وحدة تحتوي على `'use client'`).
+يجب أن تكون الدالة `fallback` Client Component (أو معرَّفة في module يحتوي على `'use client'`).
 
 </AppOnly>
 
@@ -142,24 +142,24 @@ const ErrorWrapper = catchError(fallback)
 
 | الخاصية | النوع        | الوصف                                                                                                         |
 | -------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
-| `error`  | `unknown`    | القيمة التي رُميت. قلّص نوعها (narrow)، مثلًا باستخدام `instanceof Error`، قبل قراءة خصائص مثل `message`.      |
-| `reset`  | `() => void` | تعيد ضبط حالة الخطأ وتعيد تصيير المكوّنات الأبناء لحدّ الخطأ.                                                 |
+| `error`  | `unknown`    | القيمة التي رُميت. قلّص نوعها، مثلًا باستخدام `instanceof Error`، قبل قراءة خصائص مثل `message`.               |
+| `reset`  | `() => void` | تعيد ضبط حالة الخطأ وتعمل re-render للـ children الخاصة بالـ Error Boundary.                                  |
 
 </PagesOnly>
 
 ### القيمة المُرجعة
 
-يُرجع `catchError` مكوّن React يقوم بما يلي:
+يُرجع `catchError` React component يقوم بما يلي:
 
-- يقبل الخصائص نفسها الموجودة في الوسيط الأول للدالة `fallback`، إضافةً إلى `children`.
-- يلفّ `children` داخل حدّ خطأ.
-- يصيّر `fallback` عند التقاط خطأ في `children`.
+- يقبل الـ props نفسها الموجودة في الوسيط (argument) الأول للدالة `fallback`، إضافةً إلى `children`.
+- يلفّ `children` داخل Error Boundary.
+- يعرض `fallback` عند التقاط خطأ في `children`.
 
 ## أمثلة
 
 ### الاستخدام الأساسي
 
-عرّف دالة `fallback` واستخدم المكوّن المُرجَع لتغليف أجزاء من واجهتك:
+عرّف دالة `fallback` واستخدم الـ component المُرجَع لتغليف أجزاء من واجهتك:
 
 <AppOnly>
 
@@ -205,9 +205,9 @@ export default function Component({ children }) {
 
 <AppOnly>
 
-استخدم `retry()` لتتيح للمستخدم التعافي من الخطأ. وعند استدعائه، تعيد الدالة جلب المكوّنات الأبناء لحدّ الخطأ وتصييرها. وإذا نجحت، يُستبدل المحتوى البديل بالنتيجة المُعاد تصييرها.
+استخدم `retry()` لتتيح للمستخدم التعافي من الخطأ. وعند استدعائه، تعيد الدالة (function) جلب الـ children الخاصة بالـ Error Boundary وتعمل re-render لها. وإذا نجحت، يُستبدل الـ fallback بالنتيجة بعد الـ re-render.
 
-استخدم `retry()` بدلًا من `reset()` في معظم الحالات. فالدالة `reset()` تكتفي بمسح حالة الخطأ وإعادة التصيير دون إعادة الجلب، أي أنها لن تتعافى من أخطاء مكوّنات الخادم.
+استخدم `retry()` بدلًا من `reset()` في معظم الحالات. فالدالة `reset()` تكتفي بمسح حالة (state) الخطأ وعمل re-render دون إعادة الجلب، أي أنها لن تتعافى من أخطاء الـ Server Components.
 
 ```tsx filename="app/custom-error-boundary.tsx" switcher
 'use client'
@@ -253,7 +253,7 @@ export default catchError(ErrorFallback)
 
 <PagesOnly>
 
-استخدم `reset()` لتتيح للمستخدم التعافي من الخطأ. وعند استدعائه، تمسح الدالة حالة الخطأ وتعيد تصيير المكوّنات الأبناء لحدّ الخطأ.
+استخدم `reset()` لتتيح للمستخدم التعافي من الخطأ. وعند استدعائه، تمسح الدالة حالة الخطأ وتعمل re-render للـ children الخاصة بالـ Error Boundary.
 
 ```tsx filename="components/custom-error-boundary.tsx" switcher
 import { catchError, type ErrorInfo } from 'next/error'
@@ -293,11 +293,11 @@ export default catchError(ErrorFallback)
 
 <AppOnly>
 
-### محتوى بديل للخطأ مُصيَّر على الخادم
+### الـ error fallback بالـ server rendering
 
-يمكنك تمرير محتوى مُصيَّر على الخادم بوصفه خاصية لعرض واجهة بديلة قائمة على البيانات. ويعمل ذلك بتصيير مكوّن خادم على شكل خاصية من النوع `React.ReactNode` تعرضها الدالة `fallback` عند التقاط خطأ.
+يمكنك تمرير محتوى يُنتجه الـ server rendering بوصفه prop لعرض واجهة fallback قائمة على البيانات. ويعمل ذلك بعمل render لـ Server Component على شكل prop من النوع `React.ReactNode` تعرضه الدالة `fallback` عند التقاط خطأ.
 
-> **معلومة مفيدة**: يصيّر هذا النمط المحتوى البديل سلفًا (eagerly) مع كل تصيير للصفحة، حتى عندما لا يحدث خطأ. وفي معظم الحالات يكفي محتوى بديل أبسط من جهة العميل.
+> **معلومة مفيدة**: يعمل هذا النمط render للـ fallback بأسلوب eager مع كل render للصفحة، حتى عندما لا يحدث خطأ. وفي معظم الحالات يكفي fallback أبسط من جهة العميل (client).
 
 ```tsx filename="app/error-boundary.tsx" switcher
 'use client'
@@ -354,15 +354,15 @@ export default function Component({ children }) {
 
 > **معلومة مفيدة**:
 >
-> - على خلاف اصطلاح الملف `error.js` المحصور في مقاطع المسار (route segments)، يمكن استخدام `catchError` لتغليف أي جزء من شجرة المكوّنات من أجل التعافي من الأخطاء على مستوى المكوّن.
-> - تتلقى الدالة `fallback` الخصائص الممرَّرة إلى المكوّن الغلاف، مما يسهّل إنشاء واجهات أخطاء قابلة لإعادة الاستخدام بإعدادات مختلفة.
-> - لا حاجة إلى تغليف التصدير الافتراضي في `error.js` بالدالة `catchError`. فاصطلاح الملف [`error.js`](/docs/app/api-reference/file-conventions/error) يصيّر محتواه أصلًا داخل حدّ خطأ مدمج يوفره Next.js.
+> - على خلاف اصطلاح الملف `error.js` المحصور في الـ route segments، يمكن استخدام `catchError` لتغليف أي جزء من شجرة (tree) الـ components من أجل التعافي من الأخطاء على مستوى الـ component.
+> - تتلقى الدالة `fallback` الـ props الممرَّرة إلى الـ wrapper component، مما يسهّل إنشاء واجهات أخطاء قابلة لإعادة الاستخدام بإعدادات مختلفة.
+> - لا حاجة إلى تغليف التصدير الافتراضي في `error.js` بالدالة `catchError`. فاصطلاح الملف [`error.js`](/docs/app/api-reference/file-conventions/error) يعرض محتواه أصلًا داخل Error Boundary مدمج يوفره Next.js.
 
 </AppOnly>
 
 <PagesOnly>
 
-> **معلومة مفيدة**: تتلقى الدالة `fallback` الخصائص الممرَّرة إلى المكوّن الغلاف، مما يسهّل إنشاء واجهات أخطاء قابلة لإعادة الاستخدام بإعدادات مختلفة.
+> **معلومة مفيدة**: تتلقى الدالة `fallback` الـ props الممرَّرة إلى الـ wrapper component، مما يسهّل إنشاء واجهات أخطاء قابلة لإعادة الاستخدام بإعدادات مختلفة.
 
 </PagesOnly>
 

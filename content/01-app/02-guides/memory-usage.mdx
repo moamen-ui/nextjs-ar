@@ -8,11 +8,11 @@ description: حسّن الذاكرة التي يستخدمها تطبيقك في
 
 لنستعرض بعض الاستراتيجيات والتقنيات لتحسين الذاكرة ومعالجة مشكلات الذاكرة الشائعة في Next.js.
 
-## قلّل عدد التبعيات
+## قلّل عدد الـ dependencies
 
-التطبيقات التي تحتوي على عدد كبير من التبعيات (dependencies) تستهلك ذاكرة أكبر.
+التطبيقات التي تحتوي على عدد كبير من الـ dependencies تستهلك ذاكرة أكبر.
 
-يمكن أن يساعدك [Bundle Analyzer](/docs/app/guides/package-bundling) على فحص التبعيات الكبيرة في تطبيقك، التي قد تتمكن من إزالتها لتحسين الأداء واستخدام الذاكرة.
+يمكن أن يساعدك [Bundle Analyzer](/docs/app/guides/package-bundling) على فحص الـ dependencies الكبيرة في تطبيقك، التي قد تتمكن من إزالتها لتحسين الأداء واستخدام الذاكرة.
 
 ## جرّب `experimental.webpackMemoryOptimizations`
 
@@ -22,15 +22,15 @@ description: حسّن الذاكرة التي يستخدمها تطبيقك في
 
 ## شغّل `next build` مع `--experimental-debug-memory-usage`
 
-بدءًا من `14.2.0`، يمكنك تشغيل `next build --experimental-debug-memory-usage` لتشغيل البناء في وضع يطبع فيه Next.js معلومات عن استخدام الذاكرة بشكل مستمر طوال البناء، مثل استخدام الكومة (heap) وإحصاءات جمع المهملات (garbage collection). كما تُلتقط لقطات للكومة تلقائيًا عندما يقترب استخدام الذاكرة من الحد المضبوط.
+بدءًا من `14.2.0`، يمكنك تشغيل `next build --experimental-debug-memory-usage` لتشغيل البناء في وضع يطبع فيه Next.js معلومات عن استخدام الذاكرة بشكل مستمر طوال البناء، مثل استخدام الـ heap وإحصاءات جمع المهملات (garbage collection). كما تُلتقط لقطات للـ heap تلقائيًا عندما يقترب استخدام الذاكرة من الحد المضبوط.
 
 > **معلومة مفيدة**: هذه الميزة غير متوافقة مع خيار عامل بناء Webpack (build worker)، الذي يُفعَّل تلقائيًا ما لم يكن لديك إعداد webpack مخصص.
 
-## سجّل ملف تعريف للكومة
+## سجّل ملف تعريف للـ heap
 
-للبحث عن مشكلات الذاكرة، يمكنك تسجيل ملف تعريف للكومة (heap profile) من Node.js وتحميله في Chrome DevTools لتحديد المصادر المحتملة لتسرّب الذاكرة.
+للبحث عن مشكلات الذاكرة، يمكنك تسجيل ملف تعريف للـ heap من Node.js وتحميله في Chrome DevTools لتحديد المصادر المحتملة لتسرّب الذاكرة.
 
-في الطرفية (terminal)، مرّر الراية `--heap-prof` إلى Node.js عند بدء بناء Next.js:
+في الطرفية (terminal)، مرّر خيار سطر الأوامر (flag) `--heap-prof` إلى Node.js عند بدء بناء Next.js:
 
 ```sh
 node --heap-prof node_modules/next/dist/bin/next build
@@ -40,20 +40,20 @@ node --heap-prof node_modules/next/dist/bin/next build
 
 في Chrome DevTools، يمكنك فتح تبويب Memory والنقر على الزر "Load Profile" لعرض الملف بصريًا.
 
-## حلّل لقطة للكومة
+## حلّل لقطة للـ heap
 
 يمكنك استخدام أداة فحص (inspector) لتحليل استخدام التطبيق للذاكرة.
 
-عند تشغيل الأمر `next build` أو `next dev`، أضف `NODE_OPTIONS=--inspect` في بداية الأمر. سيؤدي ذلك إلى إتاحة وكيل الفحص على المنفذ الافتراضي.
-وإذا أردت التوقف قبل بدء تنفيذ أي شيفرة للمستخدم، فيمكنك تمرير `--inspect-brk` بدلًا منه. وبينما تعمل العملية، يمكنك استخدام أداة مثل Chrome DevTools للاتصال بمنفذ تصحيح الأخطاء (debugging) لتسجيل لقطة للكومة وتحليلها لمعرفة ما يُحتفَظ به في الذاكرة.
+عند تشغيل الأمر `next build` أو `next dev`، أضف `NODE_OPTIONS=--inspect` في بداية الأمر. سيؤدي ذلك إلى إتاحة الـ inspector agent على المنفذ الافتراضي.
+وإذا أردت التوقف قبل بدء تنفيذ أي شيفرة للمستخدم، فيمكنك تمرير `--inspect-brk` بدلًا منه. وبينما تعمل العملية، يمكنك استخدام أداة مثل Chrome DevTools للاتصال بمنفذ تصحيح الأخطاء (debugging) لتسجيل لقطة للـ heap وتحليلها لمعرفة ما يُحتفَظ به في الذاكرة.
 
-بدءًا من `14.2.0`، يمكنك أيضًا تشغيل `next build` مع الراية `--experimental-debug-memory-usage` لتسهيل التقاط لقطات الكومة.
+بدءًا من `14.2.0`، يمكنك أيضًا تشغيل `next build` مع خيار سطر الأوامر `--experimental-debug-memory-usage` لتسهيل التقاط لقطات الـ heap.
 
-أثناء العمل في هذا الوضع، يمكنك إرسال إشارة `SIGUSR2` إلى العملية في أي وقت، وستلتقط العملية لقطة للكومة.
+أثناء العمل في هذا الوضع، يمكنك إرسال إشارة `SIGUSR2` إلى العملية في أي وقت، وستلتقط العملية لقطة للـ heap.
 
-ستُحفظ لقطة الكومة في جذر مشروع تطبيق Next.js ويمكن تحميلها في أي محلّل للكومة، مثل Chrome DevTools، لمعرفة ما يُحتفَظ به في الذاكرة. وهذا الوضع غير متوافق بعد مع عمال بناء Webpack.
+ستُحفظ لقطة الـ heap في جذر مشروع تطبيق Next.js ويمكن تحميلها في أي محلّل للـ heap، مثل Chrome DevTools، لمعرفة ما يُحتفَظ به في الذاكرة. وهذا الوضع غير متوافق بعد مع عمال بناء Webpack.
 
-راجع [كيفية تسجيل لقطات الكومة وتحليلها](https://developer.chrome.com/docs/devtools/memory-problems/heap-snapshots) لمزيد من المعلومات.
+راجع [كيفية تسجيل لقطات الـ heap وتحليلها](https://developer.chrome.com/docs/devtools/memory-problems/heap-snapshots) لمزيد من المعلومات.
 
 ## عامل بناء Webpack
 
@@ -63,12 +63,12 @@ node --heap-prof node_modules/next/dist/bin/next build
 
 وإذا كنت تستخدم إصدارًا أقدم من Next.js أو كان لديك إعداد Webpack مخصص، فيمكنك تفعيل هذا الخيار بضبط `experimental.webpackBuildWorker: true` داخل `next.config.js`.
 
-> **معلومة مفيدة**: قد لا تكون هذه الميزة متوافقة مع جميع إضافات (plugins) Webpack المخصصة.
+> **معلومة مفيدة**: قد لا تكون هذه الميزة متوافقة مع جميع الـ plugins المخصصة في Webpack.
 
-## عطّل ذاكرة التخزين المؤقت لـ Webpack
+## عطّل الـ Webpack cache
 
-تحفظ [ذاكرة Webpack المؤقتة](https://webpack.js.org/configuration/cache/) وحدات Webpack المُنشأة في الذاكرة و/أو على القرص لتحسين سرعة البناء. وقد
-يساعد ذلك في الأداء، لكنه يزيد أيضًا استخدام تطبيقك للذاكرة لتخزين البيانات المحفوظة مؤقتًا.
+يحفظ [الـ Webpack cache](https://webpack.js.org/configuration/cache/) الـ Webpack modules المُنشأة في الذاكرة و/أو على القرص لتحسين سرعة البناء. وقد
+يساعد ذلك في الأداء، لكنه يزيد أيضًا استخدام تطبيقك للذاكرة لتخزين البيانات المحفوظة في الـ cache.
 
 يمكنك تعطيل هذا السلوك بإضافة [إعداد Webpack مخصص](/docs/app/api-reference/config/next-config-js/webpack) إلى تطبيقك:
 
@@ -116,20 +116,20 @@ export default nextConfig
 - [تجاهل أخطاء TypeScript](/docs/app/api-reference/config/typescript#disabling-typescript-errors-in-production)
 
 ضع في اعتبارك أن ذلك قد يؤدي إلى عمليات نشر معيبة بسبب أخطاء الأنواع.
-ونوصي بشدة بألّا تُرقّى البناءات إلى الإنتاج إلا بعد اكتمال التحليل الثابت.
+ونوصي بشدة بألّا تُرقّى البناءات إلى الإنتاج إلا بعد اكتمال التحليل الثابت (static analysis).
 وإذا كنت تنشر على Vercel، فيمكنك الاطلاع على [دليل عمليات النشر التجريبية (staging)](https://vercel.com/docs/deployments/managing-deployments#staging-and-promoting-a-production-deployment) لتعرف كيف ترقّي البناءات إلى الإنتاج بعد نجاح المهام المخصصة.
 
-## عطّل خرائط المصدر
+## عطّل الـ source maps
 
-يستهلك إنشاء خرائط المصدر (source maps) ذاكرة إضافية أثناء عملية البناء.
+يستهلك إنشاء الـ source maps ذاكرة إضافية أثناء عملية البناء.
 
-يمكنك تعطيل إنشاء خرائط المصدر بإضافة `productionBrowserSourceMaps: false` و`experimental.serverSourceMaps: false` إلى إعدادات Next.js لديك.
+يمكنك تعطيل إنشاء الـ source maps بإضافة `productionBrowserSourceMaps: false` و`experimental.serverSourceMaps: false` إلى إعدادات Next.js لديك.
 
-يستخدم Next.js خرائط المصدر افتراضيًا أثناء مرحلة العرض المسبق (prerender) في `next build`.
+يستخدم Next.js الـ source maps افتراضيًا أثناء مرحلة الـ prerender في `next build`.
 وإذا واجهت مشكلات ذاكرة بشكل متكرر في تلك المرحلة (بعد "Generating static pages")،
-فيمكنك محاولة تعطيل خرائط المصدر فيها بإضافة `enablePrerenderSourceMaps: false` إلى إعدادات Next.js لديك.
+فيمكنك محاولة تعطيل الـ source maps فيها بإضافة `enablePrerenderSourceMaps: false` إلى إعدادات Next.js لديك.
 
-> **معلومة مفيدة**: قد تفعّل بعض الإضافات خرائط المصدر، وقد تتطلب إعدادًا مخصصًا لتعطيلها.
+> **معلومة مفيدة**: قد تُفعَّل الـ source maps عبر بعض الـ plugins، وقد تتطلب إعدادًا مخصصًا لتعطيلها.
 
 ## مشكلات ذاكرة Edge
 
@@ -137,11 +137,11 @@ export default nextConfig
 
 ## التحميل المسبق لنقاط الدخول
 
-عند بدء تشغيل خادم Next.js، يحمّل مسبقًا وحدات JavaScript الخاصة بكل صفحة في الذاكرة، بدلًا من تحميلها وقت الطلب.
+عند بدء تشغيل خادم (server) Next.js، يحمّل مسبقًا الـ JavaScript modules الخاصة بكل صفحة في الذاكرة، بدلًا من تحميلها وقت الطلب (request time).
 
-يتيح هذا التحسين أوقات استجابة أسرع، مقابل بصمة ذاكرة أولية أكبر.
+يتيح هذا التحسين أوقات استجابة (response) أسرع، مقابل بصمة ذاكرة أولية أكبر.
 
-لتعطيل هذا التحسين، اضبط الراية `experimental.preloadEntriesOnStart` على `false`.
+لتعطيل هذا التحسين، اضبط الخيار `experimental.preloadEntriesOnStart` على `false`.
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -166,4 +166,4 @@ const config = {
 export default config
 ```
 
-لا يُلغي Next.js تحميل وحدات JavaScript هذه، أي أنه حتى مع تعطيل هذا التحسين، ستصل بصمة ذاكرة خادم Next.js لديك في النهاية إلى الحجم نفسه إذا طُلبت جميع الصفحات.
+لا يُلغي Next.js تحميل الـ JavaScript modules هذه، أي أنه حتى مع تعطيل هذا التحسين، ستصل بصمة ذاكرة خادم Next.js لديك في النهاية إلى الحجم نفسه إذا طُلبت جميع الصفحات.

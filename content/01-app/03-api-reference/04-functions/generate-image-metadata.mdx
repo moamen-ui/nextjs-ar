@@ -8,15 +8,15 @@ related:
     - app/api-reference/file-conventions/metadata
 ---
 
-يمكنك استخدام `generateImageMetadata` لتوليد نسخ مختلفة من صورة واحدة أو لإرجاع عدة صور لمقطع مسار (route segment) واحد. وهذا مفيد عندما تريد تجنب كتابة قيم البيانات الوصفية مباشرةً في الشيفرة، كما في الأيقونات.
+يمكنك استخدام `generateImageMetadata` لتوليد نسخ مختلفة من صورة واحدة أو لإرجاع عدة صور لـ route segment واحد. وهذا مفيد عندما تريد تجنب كتابة قيم الـ metadata مباشرةً في الشيفرة، كما في الأيقونات.
 
 ## المعاملات
 
-تقبل الدالة `generateImageMetadata` المعاملات التالية:
+تقبل الدالة `generateImageMetadata` المعاملات (parameter) التالية:
 
 #### `params` (اختياري)
 
-كائن يحتوي على كائن [معاملات المسار الديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes) من المقطع الجذر نزولًا إلى المقطع الذي تُستدعى منه `generateImageMetadata`.
+كائن (object) يحتوي على كائن [معاملات (parameter) الـ dynamic route](/docs/app/api-reference/file-conventions/dynamic-routes) من الـ root segment نزولًا إلى الـ segment الذي تُستدعى منه `generateImageMetadata`.
 
 ```tsx filename="icon.tsx" switcher
 export function generateImageMetadata({
@@ -34,7 +34,7 @@ export function generateImageMetadata({ params }) {
 }
 ```
 
-| المسار                          | عنوان URL   | `params`                  |
+| الـ route                       | عنوان URL   | `params`                  |
 | ------------------------------- | ----------- | ------------------------- |
 | `app/shop/icon.js`              | `/shop`     | `undefined`               |
 | `app/shop/[slug]/icon.js`       | `/shop/1`   | `{ slug: '1' }`           |
@@ -42,9 +42,9 @@ export function generateImageMetadata({ params }) {
 
 ## القيمة المُرجعة
 
-يجب أن تُرجع الدالة `generateImageMetadata` مصفوفة (`array`) من الكائنات تحتوي على البيانات الوصفية للصورة مثل `alt` و`size`. إضافةً إلى ذلك، **يجب** أن يتضمن كل عنصر قيمة `id` تُمرَّر بوصفها وعدًا (promise) إلى خصائص دالة توليد الصورة.
+يجب أن تُرجع الدالة `generateImageMetadata` مصفوفة (`array`) من الكائنات (object) تحتوي على الـ metadata الخاص بالصورة مثل `alt` و`size`. إضافةً إلى ذلك، **يجب** أن يتضمن كل عنصر قيمة `id` تُمرَّر بوصفها promise إلى الـ props الخاصة بدالة (function) توليد الصورة.
 
-| كائن البيانات الوصفية للصورة | النوع                               |
+| كائن الـ metadata للصورة     | النوع                               |
 | ---------------------------- | ----------------------------------- |
 | `id`                         | `string` (مطلوب)                    |
 | `alt`                        | `string`                            |
@@ -129,13 +129,13 @@ export default async function Icon({ id }) {
 }
 ```
 
-## خصائص دالة توليد الصورة
+## الـ props الخاصة بدالة توليد الصورة
 
-عند استخدام `generateImageMetadata`، تتلقى دالة توليد الصورة المُصدَّرة افتراضيًا الخصائص التالية:
+عند استخدام `generateImageMetadata`، تتلقى دالة (function) توليد الصورة المُصدَّرة افتراضيًا الـ props التالية:
 
 #### `id`
 
-وعد يُحَلّ إلى قيمة `id` من أحد العناصر التي أرجعتها `generateImageMetadata`. وتكون قيمة `id` من النوع `string` أو `number` بحسب ما أرجعته `generateImageMetadata`.
+promise يُحَلّ إلى قيمة `id` من أحد العناصر التي أرجعتها `generateImageMetadata`. وتكون قيمة `id` من النوع `string` أو `number` بحسب ما أرجعته `generateImageMetadata`.
 
 ```tsx filename="icon.tsx" switcher
 export default async function Icon({ id }: { id: Promise<string | number> }) {
@@ -153,7 +153,7 @@ export default async function Icon({ id }) {
 
 #### `params` (اختياري)
 
-وعد يُحَلّ إلى كائن يحتوي على [معاملات المسار الديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes) من المقطع الجذر نزولًا إلى المقطع الذي وُضعت فيه الصورة.
+promise يُحَلّ إلى كائن (object) يحتوي على [معاملات (parameter) الـ dynamic route](/docs/app/api-reference/file-conventions/dynamic-routes) من الـ root segment نزولًا إلى الـ segment الذي وُضعت فيه الصورة.
 
 ```tsx filename="icon.tsx" switcher
 export default async function Icon({
@@ -177,7 +177,7 @@ export default async function Icon({ params }) {
 
 #### استخدام بيانات خارجية
 
-يستخدم هذا المثال الكائن `params` وبيانات خارجية لتوليد عدة [صور Open Graph](/docs/app/api-reference/file-conventions/metadata/opengraph-image) لمقطع مسار.
+يستخدم هذا المثال الكائن `params` وبيانات خارجية لتوليد عدة [صور Open Graph](/docs/app/api-reference/file-conventions/metadata/opengraph-image) لـ route segment.
 
 ```tsx filename="app/products/[id]/opengraph-image.tsx" switcher
 import { ImageResponse } from 'next/og'
@@ -261,6 +261,6 @@ export default async function Image({ params, id }) {
 
 | الإصدار   | التغييرات                                                                                                  |
 | --------- | ---------------------------------------------------------------------------------------------------------- |
-| `v16.0.0` | أصبحت `id` الممرَّرة إلى دالة توليد الصورة وعدًا يُحَلّ إلى `string` أو `number`                            |
-| `v16.0.0` | أصبحت `params` الممرَّرة إلى دالة توليد الصورة وعدًا يُحَلّ إلى كائن                                        |
+| `v16.0.0` | أصبحت `id` الممرَّرة إلى دالة توليد الصورة promise يُحَلّ إلى `string` أو `number`                            |
+| `v16.0.0` | أصبحت `params` الممرَّرة إلى دالة توليد الصورة promise يُحَلّ إلى كائن                                        |
 | `v13.3.0` | أُضيف `generateImageMetadata`.                                                                            |

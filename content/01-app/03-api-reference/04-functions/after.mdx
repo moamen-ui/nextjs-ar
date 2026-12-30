@@ -1,13 +1,13 @@
 ---
 title: after
-description: مرجع API للدالة after.
+description: مرجع الـ API للدالة after.
 ---
 
-يتيح لك `after` جدولة عمل يُنفَّذ بعد انتهاء الاستجابة (أو العرض المسبق). وهذا مفيد للمهام والآثار الجانبية الأخرى التي يجب ألا تحجب الاستجابة، مثل التسجيل (logging) والتحليلات.
+يتيح لك `after` جدولة عمل يُنفَّذ بعد انتهاء الاستجابة (response) أو الـ prerender. وهذا مفيد للمهام والـ side effects الأخرى التي يجب ألا تحجب الاستجابة، مثل التسجيل (logging) والتحليلات.
 
-يمكن استخدامه في [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) (بما في ذلك [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata))، و[دوال الخادم](/docs/app/getting-started/mutating-data)، و[معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route)، و[Proxy](/docs/app/api-reference/file-conventions/proxy).
+يمكن استخدامه في [الـ Server Components](/docs/app/getting-started/server-and-client-components) (بما في ذلك [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata))، و[الـ Server Functions](/docs/app/getting-started/mutating-data)، و[الـ Route Handlers](/docs/app/api-reference/file-conventions/route)، و[Proxy](/docs/app/api-reference/file-conventions/proxy).
 
-تقبل الدالة دالة رد نداء (callback) تُنفَّذ بعد انتهاء الاستجابة (أو العرض المسبق):
+تقبل الدالة (function) callback يُنفَّذ بعد انتهاء الاستجابة (أو الـ prerender):
 
 ```tsx filename="app/layout.tsx" switcher
 import { after } from 'next/server'
@@ -37,37 +37,37 @@ export default function Layout({ children }) {
 }
 ```
 
-> **معلومة مفيدة**: `after` ليس [واجهة وقت الطلب (Request-time API)](/docs/app/glossary#request-time-apis)، واستدعاؤه لا يجعل المسار ديناميكيًا. وإذا استُخدم داخل صفحة ثابتة، فستُنفَّذ دالة رد النداء وقت البناء، أو كلما أُعيد التحقق من الصفحة.
+> **معلومة مفيدة**: `after` ليس من [الـ APIs الخاصة بوقت الطلب (request time)](/docs/app/glossary#request-time-apis)، واستدعاؤه لا يجعل الـ route ديناميكيًا (dynamic). وإذا استُخدم داخل صفحة ثابتة (static)، فسيُنفَّذ الـ callback وقت البناء (build time)، أو كلما حدث revalidate للصفحة.
 
 ## المرجع
 
 ### المعاملات
 
-- دالة رد نداء (callback) تُنفَّذ بعد انتهاء الاستجابة (أو العرض المسبق).
+- دالة (function) callback تُنفَّذ بعد انتهاء الاستجابة (response) أو الـ prerender.
 
 ### المدة
 
-سيعمل `after` طوال المدة القصوى الافتراضية للمنصة أو المدة القصوى المهيأة لمسارك. وإذا كانت منصتك تدعم ذلك، يمكنك ضبط حد المهلة باستخدام إعداد مقطع المسار [`maxDuration`](/docs/app/api-reference/file-conventions/route-segment-config/maxDuration).
+سيعمل `after` طوال المدة القصوى الافتراضية للمنصة أو المدة القصوى المهيأة للـ route. وإذا كانت منصتك تدعم ذلك، يمكنك ضبط حد المهلة باستخدام إعداد الـ route segment [`maxDuration`](/docs/app/api-reference/file-conventions/route-segment-config/maxDuration).
 
 ### الموثوقية
 
-تنفيذ `after` غير مضمون (best-effort): تعمل دالة رد النداء في العملية نفسها التي تعالج الطلب، ولا تُعاد محاولتها، وتتوقف إذا بلغ الطلب `maxDuration` أو توقف الخادم. وللأعمال التي يجب أن تكتمل، مثل إرسال رسائل البريد الإلكتروني أو معالجة المدفوعات، استخدم [مهمة خلفية](/docs/app/guides/background-jobs).
+تنفيذ `after` غير مضمون (best-effort): يعمل الـ callback في العملية نفسها التي تعالج الطلب (request)، ولا تُعاد محاولته، ويتوقف إذا بلغ الطلب `maxDuration` أو توقف الخادم (server). وللأعمال التي يجب أن تكتمل، مثل إرسال رسائل البريد الإلكتروني أو معالجة المدفوعات، استخدم [مهمة خلفية](/docs/app/guides/background-jobs).
 
 ## معلومة مفيدة
 
-- سيُنفَّذ `after` حتى لو لم تكتمل الاستجابة بنجاح، بما في ذلك عند رمي خطأ أو عند استدعاء `notFound` أو `redirect`.
-- في مكوّنات الخادم، يمكنك استخدام [`cache`](https://react.dev/reference/react/cache) من React لإزالة تكرار الدوال المستدعاة داخل `after`. تعيد دالة رد النداء استخدام القيم التي حُسبت بالفعل أثناء التصيير. راجع [إعادة استخدام البيانات باستخدام `React.cache`](/docs/app/getting-started/fetching-data#reusing-data-with-reactcache).
+- سيُنفَّذ `after` حتى لو لم تكتمل الاستجابة (response) بنجاح، بما في ذلك عند رمي خطأ أو عند استدعاء `notFound` أو `redirect`.
+- في الـ Server Components، يمكنك استخدام [`cache`](https://react.dev/reference/react/cache) من React لإزالة تكرار الدوال (function) المستدعاة داخل `after`. يعيد الـ callback استخدام القيم التي حُسبت بالفعل أثناء الـ render. راجع [إعادة استخدام البيانات باستخدام `React.cache`](/docs/app/getting-started/fetching-data#reusing-data-with-reactcache).
 - يمكن تضمين `after` داخل استدعاءات `after` أخرى، فعلى سبيل المثال، يمكنك إنشاء دوال مساعدة تغلّف استدعاءات `after` لإضافة وظائف إضافية.
 
 ## أمثلة
 
-### مع واجهات API الخاصة بالطلب
+### مع الـ APIs الخاصة بالطلب
 
-يعتمد استخدام واجهات API الخاصة بالطلب مثل [`cookies`](/docs/app/api-reference/functions/cookies) و[`headers`](/docs/app/api-reference/functions/headers) داخل `after` على المكان الذي تُستدعى منه `after`.
+يعتمد استخدام الـ APIs الخاصة بالطلب (request) مثل [`cookies`](/docs/app/api-reference/functions/cookies) و[`headers`](/docs/app/api-reference/functions/headers) داخل `after` على المكان الذي تُستدعى منه `after`.
 
-#### في معالجات المسار ودوال الخادم
+#### في الـ Route Handlers والـ Server Functions
 
-يمكنك استدعاء `cookies` و`headers` مباشرةً داخل دالة رد النداء الخاصة بـ `after` عند استخدامها في [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) و[دوال الخادم](/docs/app/getting-started/mutating-data). وهذا مفيد لتسجيل النشاط بعد عملية تعديل أو طلب API. على سبيل المثال:
+يمكنك استدعاء `cookies` و`headers` مباشرةً داخل الـ callback الخاص بـ `after` عند استخدامها في [الـ Route Handlers](/docs/app/api-reference/file-conventions/route) و[الـ Server Functions](/docs/app/getting-started/mutating-data). وهذا مفيد لتسجيل النشاط بعد عملية تعديل البيانات (mutation) أو طلب (request) API. على سبيل المثال:
 
 ```ts filename="app/api/route.ts" highlight={2,10-16} switcher
 import { after } from 'next/server'
@@ -119,11 +119,11 @@ export async function POST(request) {
 }
 ```
 
-#### في مكوّنات الخادم (الصفحات والتخطيطات)
+#### في الـ Server Components (الصفحات والـ layouts)
 
-**لا** تستطيع [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) (بما فيها الصفحات والتخطيطات و`generateMetadata`) استخدام `cookies` أو `headers` أو غيرها من واجهات وقت الطلب داخل `after`. والسبب أن Next.js يحتاج إلى معرفة أي جزء من شجرة المكوّنات يصل إلى بيانات الطلب لدعم [العرض المسبق الجزئي (Partial Prerendering)](/docs/app/glossary#partial-prerendering-ppr) و[Cache Components](/docs/app/getting-started/caching)، بينما يعمل `after` بعد دورة حياة التصيير في React.
+**لا** تستطيع [الـ Server Components](/docs/app/getting-started/server-and-client-components) (بما فيها الصفحات والـ layouts و`generateMetadata`) استخدام `cookies` أو `headers` أو غيرها من الـ APIs الخاصة بوقت الطلب (request time) داخل `after`. والسبب أن Next.js يحتاج إلى معرفة أي جزء من شجرة (tree) الـ components يصل إلى بيانات الطلب (request) لدعم [Partial Prerendering](/docs/app/glossary#partial-prerendering-ppr) و[Cache Components](/docs/app/getting-started/caching)، بينما يعمل `after` بعد دورة حياة (lifecycle) الـ render في React.
 
-إذا كنت بحاجة إلى بيانات الطلب داخل دالة رد النداء الخاصة بـ `after` في أحد مكوّنات الخادم، فاقرأها مسبقًا ومرّر القيم إليها:
+إذا كنت بحاجة إلى بيانات الطلب داخل الـ callback الخاص بـ `after` في Server Component، فاقرأها مسبقًا ومرّر القيم إليه:
 
 ```tsx filename="app/page.tsx" highlight={8-10,12} switcher
 import { after } from 'next/server'
@@ -167,13 +167,13 @@ export default async function Page() {
 }
 ```
 
-سيؤدي استدعاء `cookies()` أو `headers()` داخل دالة رد النداء الخاصة بـ `after` في أحد مكوّنات الخادم إلى رمي خطأ وقت التشغيل.
+سيؤدي استدعاء `cookies()` أو `headers()` داخل الـ callback الخاص بـ `after` في Server Component إلى رمي خطأ وقت التشغيل (runtime).
 
 #### مع Cache Components
 
-عند استخدام [Cache Components](/docs/app/getting-started/caching)، يجب تغليف المكوّنات التي تصل إلى بيانات الطلب مثل `cookies` أو `headers` داخل [`<Suspense>`](https://react.dev/reference/react/Suspense) حتى يمكن عرض بقية الصفحة مسبقًا ضمن هيكل ثابت (static shell).
+عند استخدام [Cache Components](/docs/app/getting-started/caching)، يجب تغليف الـ components التي تصل إلى بيانات الطلب (request) مثل `cookies` أو `headers` داخل [`<Suspense>`](https://react.dev/reference/react/Suspense) حتى يمكن عمل prerender لبقية الصفحة ضمن الـ static shell.
 
-يمكنك دمج هذا النمط مع `after` بقراءة بيانات الطلب في مكوّن ديناميكي وتمريرها إلى `after`:
+يمكنك دمج هذا النمط مع `after` بقراءة بيانات الطلب في component ديناميكي (dynamic) وتمريرها إلى `after`:
 
 ```tsx filename="app/page.tsx" highlight={18-19,22-24} switcher
 import { Suspense } from 'react'
@@ -235,7 +235,7 @@ async function DynamicContent() {
 }
 ```
 
-في هذا المثال، يدخل `<h1>` والمحتوى البديل (fallback) الخاص بـ `<Suspense>` ضمن الهيكل الثابت. ويقرأ `DynamicContent` ملف تعريف الارتباط (cookie) أثناء التصيير ويمرره إلى `after` عبر الإغلاق (closure). وبما أن `cookies()` يُستدعى _خارج_ دالة رد النداء الخاصة بـ `after` (أثناء تصيير المكوّن)، فإن هذا يعمل بشكل صحيح.
+في هذا المثال، يدخل `<h1>` والـ fallback الخاص بـ `<Suspense>` ضمن الـ static shell. ويقرأ `DynamicContent` الـ cookie أثناء الـ render ويمرره إلى `after` عبر closure. وبما أن `cookies()` يُستدعى _خارج_ الـ callback الخاص بـ `after` (أثناء الـ render الخاص بالـ component)، فإن هذا يعمل بشكل صحيح.
 
 ## دعم المنصات
 
@@ -243,15 +243,15 @@ async function DynamicContent() {
 | ------------------------------------------------------------------- | ----------------- |
 | [خادم Node.js](/docs/app/getting-started/deploying#nodejs-server)   | نعم               |
 | [حاوية Docker](/docs/app/getting-started/deploying#docker)          | نعم               |
-| [التصدير الثابت](/docs/app/getting-started/deploying#static-export) | لا                |
-| [المحوّلات (Adapters)](/docs/app/getting-started/deploying#adapters) | بحسب المنصة        |
+| [الـ static export](/docs/app/getting-started/deploying#static-export) | لا                |
+| [الـ Adapters](/docs/app/getting-started/deploying#adapters) | بحسب المنصة        |
 
-تعرّف على كيفية [إعداد `after`](/docs/app/guides/self-hosting#after) عند الاستضافة الذاتية لـ Next.js.
+تعرّف على كيفية [إعداد `after`](/docs/app/guides/self-hosting#after) عند الاستضافة الذاتية (self-hosting) لـ Next.js.
 
 <details id="after-serverless">
-  <summary>المرجع: دعم `after` للمنصات التي بلا خادم (serverless)</summary>
+  <summary>المرجع: دعم `after` لمنصات serverless</summary>
 
-يتطلب استخدام `after` في سياق بلا خادم (serverless) انتظار انتهاء المهام غير المتزامنة بعد إرسال الاستجابة. وفي Next.js وVercel يتحقق ذلك باستخدام أداة أساسية (primitive) تسمى `waitUntil(promise)`، وهي تمدّ عمر الاستدعاء في البيئة التي بلا خادم حتى تستقر جميع الوعود (promises) الممرَّرة إلى [`waitUntil`](https://vercel.com/docs/functions/functions-api-reference#waituntil).
+يتطلب استخدام `after` في سياق serverless انتظار انتهاء المهام غير المتزامنة (asynchronous) بعد إرسال الاستجابة (response). وفي Next.js وVercel يتحقق ذلك باستخدام أداة أساسية (primitive) تسمى `waitUntil(promise)`، وهي تمدّ عمر استدعاء serverless حتى تستقر جميع الـ promises الممرَّرة إلى [`waitUntil`](https://vercel.com/docs/functions/functions-api-reference#waituntil).
 
 إذا أردت أن يتمكن مستخدموك من تشغيل `after`، فسيتعين عليك توفير تنفيذ خاص بك لـ `waitUntil` يعمل بطريقة مماثلة.
 
@@ -263,7 +263,7 @@ const contextValue = RequestContext?.get()
 const waitUntil = contextValue?.waitUntil
 ```
 
-وهذا يعني أنه يُتوقع أن يحتوي `globalThis[Symbol.for('@next/request-context')]` على كائن كالتالي:
+وهذا يعني أنه يُتوقع أن يحتوي `globalThis[Symbol.for('@next/request-context')]` على كائن (object) كالتالي:
 
 ```tsx
 type NextRequestContext = {

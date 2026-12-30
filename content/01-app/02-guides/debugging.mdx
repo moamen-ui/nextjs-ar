@@ -6,7 +6,7 @@ description: تعرّف على كيفية تصحيح أخطاء تطبيق Next.
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يشرح هذا التوثيق كيف يمكنك تصحيح أخطاء شيفرة الواجهة الأمامية والواجهة الخلفية في Next.js مع دعم كامل لخرائط المصدر (source maps)، باستخدام [مصحّح أخطاء VS Code](https://code.visualstudio.com/docs/editor/debugging) أو [Chrome DevTools](https://developers.google.com/web/tools/chrome-devtools) أو [Firefox DevTools](https://firefox-source-docs.mozilla.org/devtools-user/).
+يشرح هذا التوثيق كيف يمكنك تصحيح أخطاء شيفرة الواجهة الأمامية والواجهة الخلفية في Next.js مع دعم كامل للـ source maps، باستخدام [مصحّح أخطاء VS Code](https://code.visualstudio.com/docs/editor/debugging) أو [Chrome DevTools](https://developers.google.com/web/tools/chrome-devtools) أو [Firefox DevTools](https://firefox-source-docs.mozilla.org/devtools-user/).
 
 يمكن أيضًا استخدام أي مصحّح أخطاء قادر على الاتصال بـ Node.js لتصحيح أخطاء تطبيق Next.js. ويمكنك الاطلاع على مزيد من التفاصيل في [دليل تصحيح الأخطاء](https://nodejs.org/learn/getting-started/debugging/) في Node.js.
 
@@ -66,7 +66,7 @@ description: تعرّف على كيفية تصحيح أخطاء تطبيق Next.
 
 يمكن استبدال `npm run dev` بـ `yarn dev` إذا كنت تستخدم Yarn، أو بـ `pnpm dev` إذا كنت تستخدم pnpm.
 
-في إعداد "Next.js: debug full stack"، يحدد `serverReadyAction.action` المتصفح الذي يُفتح عندما يصبح الخادم جاهزًا. والقيمة `debugWithEdge` تعني تشغيل متصفح Edge. وإذا كنت تستخدم Chrome، فغيّر هذه القيمة إلى `debugWithChrome`.
+في إعداد "Next.js: debug full stack"، يحدد `serverReadyAction.action` المتصفح الذي يُفتح عندما يصبح الخادم (server) جاهزًا. والقيمة `debugWithEdge` تعني تشغيل متصفح Edge. وإذا كنت تستخدم Chrome، فغيّر هذه القيمة إلى `debugWithChrome`.
 
 إذا كنت [تغيّر رقم المنفذ](/docs/pages/api-reference/cli/next#next-dev-options) الذي يبدأ عليه تطبيقك، فاستبدل `3000` في `http://localhost:3000` بالمنفذ الذي تستخدمه.
 
@@ -74,17 +74,17 @@ description: تعرّف على كيفية تصحيح أخطاء تطبيق Next.
 
 انتقل الآن إلى لوحة التصحيح (Debug) (`Ctrl+Shift+D` على Windows/Linux، و`⇧+⌘+D` على macOS)، واختر إعداد تشغيل، ثم اضغط `F5` أو اختر **Debug: Start Debugging** من لوحة الأوامر (Command Palette) لبدء جلسة تصحيح الأخطاء.
 
-قد تظهر نقاط التوقف (breakpoints) في الخادم غير مرتبطة إلى أن يصرّف Next.js المسار ويحمّله. اطلب الصفحة أو نقطة النهاية التي تشغّل الشيفرة لكي ترتبط بها.
+قد تظهر نقاط التوقف (breakpoints) في الخادم غير مرتبطة إلى أن يصرّف Next.js الـ route ويحمّله. اطلب الصفحة أو الـ endpoint الذي تشغّل الشيفرة لكي ترتبط بها.
 
 ## استخدام المصحّح في Jetbrains WebStorm
 
-انقر على القائمة المنسدلة التي تعرض إعدادات التشغيل، ثم انقر على `Edit Configurations...`. أنشئ إعداد تصحيح من نوع `JavaScript Debug` واجعل عنوان URL فيه `http://localhost:3000`. خصّصه كما تشاء (مثل المتصفح المستخدم في التصحيح، أو الحفظ كملف مشروع)، ثم انقر `OK`. شغّل إعداد التصحيح هذا، وسيُفتح المتصفح المختار تلقائيًا. عندها ينبغي أن يكون لديك تطبيقان في وضع التصحيح: تطبيق Node الخاص بـ Next.js، وتطبيق العميل/المتصفح.
+انقر على القائمة المنسدلة التي تعرض إعدادات التشغيل، ثم انقر على `Edit Configurations...`. أنشئ إعداد تصحيح من نوع `JavaScript Debug` واجعل عنوان URL فيه `http://localhost:3000`. خصّصه كما تشاء (مثل المتصفح المستخدم في التصحيح، أو الحفظ كملف مشروع)، ثم انقر `OK`. شغّل إعداد التصحيح هذا، وسيُفتح المتصفح المختار تلقائيًا. عندها ينبغي أن يكون لديك تطبيقان في وضع التصحيح: تطبيق Node الخاص بـ Next.js، وتطبيق العميل (client)/المتصفح.
 
 ## تصحيح الأخطاء باستخدام أدوات المتصفح
 
 ### شيفرة جهة العميل
 
-شغّل خادم التطوير كالمعتاد بتنفيذ `next dev` أو `npm run dev` أو `yarn dev`. وبعد بدء الخادم، افتح `http://localhost:3000` (أو عنوانك البديل) في المتصفح الذي تفضّله.
+شغّل خادم (server) التطوير كالمعتاد بتنفيذ `next dev` أو `npm run dev` أو `yarn dev`. وبعد بدء الخادم، افتح `http://localhost:3000` (أو عنوانك البديل) في المتصفح الذي تفضّله.
 
 في Chrome:
 
@@ -96,10 +96,10 @@ description: تعرّف على كيفية تصحيح أخطاء تطبيق Next.
 - افتح أدوات المطوّر في Firefox (`Ctrl+Shift+I` على Windows/Linux، و`⌥+⌘+I` على macOS)
 - انتقل إلى تبويب **Debugger**
 
-في أي من المتصفحين، كلما وصلت شيفرة جهة العميل إلى العبارة [`debugger`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Statements/debugger) يتوقف التنفيذ ويظهر ذلك الملف في منطقة التصحيح. ويمكنك أيضًا البحث عن الملفات لضبط نقاط التوقف يدويًا:
+في أي من المتصفحين، كلما وصلت شيفرة جهة العميل (client) إلى العبارة [`debugger`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Statements/debugger) يتوقف التنفيذ ويظهر ذلك الملف في منطقة التصحيح. ويمكنك أيضًا البحث عن الملفات لضبط نقاط التوقف يدويًا:
 
 - في Chrome: اضغط `Ctrl+P` على Windows/Linux أو `⌘+P` على macOS
-- في Firefox: اضغط `Ctrl+P` على Windows/Linux أو `⌘+P` على macOS، أو استخدم شجرة الملفات في اللوحة اليسرى
+- في Firefox: اضغط `Ctrl+P` على Windows/Linux أو `⌘+P` على macOS، أو استخدم شجرة (tree) الملفات في اللوحة اليسرى
 
 لاحظ أنه عند البحث، ستبدأ مسارات ملفاتك المصدرية بـ `webpack://_N_E/./`.
 
@@ -107,13 +107,13 @@ description: تعرّف على كيفية تصحيح أخطاء تطبيق Next.
 
 لتصحيح الأخطاء الخاصة بـ React، ثبّت امتداد المتصفح [React Developer Tools](https://react.dev/learn/react-developer-tools). تساعدك هذه الأداة الأساسية على:
 
-- فحص مكوّنات React
-- تعديل الخصائص (props) والحالة
+- فحص الـ components في React
+- تعديل الـ props والحالة (state)
 - تحديد مشكلات الأداء
 
 ### شيفرة جهة الخادم
 
-لتصحيح أخطاء شيفرة Next.js في جهة الخادم باستخدام أدوات المتصفح، عليك تمرير الراية `--inspect`:
+لتصحيح أخطاء شيفرة Next.js في جهة الخادم (server) باستخدام أدوات المتصفح، عليك تمرير خيار سطر الأوامر `--inspect`:
 
 ```bash package="pnpm"
 pnpm dev --inspect
@@ -135,7 +135,7 @@ bun run dev --inspect
 
 > **معلومة مفيدة**: استخدم `--inspect=0.0.0.0` للسماح بالوصول إلى التصحيح عن بُعد من خارج localhost، كما في حال تشغيل التطبيق داخل حاوية Docker.
 
-سيبدو تشغيل خادم Next.js مع الراية `--inspect` على النحو التالي:
+سيبدو تشغيل خادم Next.js مع خيار سطر الأوامر `--inspect` على النحو التالي:
 
 ```bash filename="Terminal"
 Debugger listening on ws://127.0.0.1:9229/0cf90313-350d-4466-a748-cd60f4e47c95
@@ -158,7 +158,7 @@ ready - started server on 0.0.0.0:3000, url: http://localhost:3000
 1. انقر **Inspect** لفتح المصحّح
 1. انتقل إلى تبويب **Debugger**
 
-يشبه تصحيح شيفرة جهة الخادم تصحيح جهة العميل. وعند البحث عن الملفات (`Ctrl+P`/`⌘+P`)، ستبدأ مسارات ملفاتك المصدرية بـ `webpack://{application-name}/./` (حيث يُستبدل `{application-name}` باسم تطبيقك كما هو في ملف `package.json`).
+يشبه تصحيح شيفرة جهة الخادم تصحيح جهة العميل (client). وعند البحث عن الملفات (`Ctrl+P`/`⌘+P`)، ستبدأ مسارات ملفاتك المصدرية بـ `webpack://{application-name}/./` (حيث يُستبدل `{application-name}` باسم تطبيقك كما هو في ملف `package.json`).
 
 لاستخدام `--inspect-brk` أو `--inspect-wait`، عليك تحديد `NODE_OPTIONS` بدلًا من ذلك، مثل `NODE_OPTIONS=--inspect-brk next dev`.
 
@@ -168,7 +168,7 @@ ready - started server on 0.0.0.0:3000, url: http://localhost:3000
 
 عندما تواجه خطأً، قد يساعدك فحص الشيفرة المصدرية على تتبّع السبب الجذري للأخطاء.
 
-يعرض Next.js أيقونة Node.js أسفل مؤشر إصدار Next.js في طبقة الخطأ (error overlay). وعند النقر على هذه الأيقونة يُنسخ عنوان URL لأدوات المطوّر (DevTools) إلى الحافظة. يمكنك فتح تبويب متصفح جديد بهذا العنوان لفحص عملية خادم Next.js.
+يعرض Next.js أيقونة Node.js أسفل مؤشر إصدار Next.js في الـ error overlay. وعند النقر على هذه الأيقونة يُنسخ عنوان URL لأدوات المطوّر (DevTools) إلى الحافظة. يمكنك فتح تبويب متصفح جديد بهذا العنوان لفحص عملية خادم (server) Next.js.
 
 ### تصحيح الأخطاء على Windows
 

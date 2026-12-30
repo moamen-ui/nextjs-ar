@@ -1,15 +1,15 @@
 ---
 title: opengraph-video
-description: مرجع API لاصطلاح ملف فيديو Open Graph.
+description: مرجع الـ API لاصطلاح ملف فيديو Open Graph.
 ---
 
-يتيح لك اصطلاح الملف `opengraph-video` تعيين فيديو Open Graph لمقطع مسار (route segment).
+يتيح لك اصطلاح الملف `opengraph-video` تعيين فيديو Open Graph للـ route segment.
 
 وهو مفيد لتعيين الفيديو الذي يظهر على الشبكات الاجتماعية وتطبيقات المراسلة عندما يشارك مستخدم رابطًا إلى موقعك.
 
 ## ملفات الفيديو (.mp4، .webm)
 
-استخدم ملف فيديو لتعيين فيديو المشاركة لمقطع مسار، وذلك بوضع ملف فيديو باسم `opengraph-video` في المقطع.
+استخدم ملف فيديو لتعيين فيديو المشاركة للـ route segment، وذلك بوضع ملف فيديو باسم `opengraph-video` في الـ segment.
 
 سيقدّم Next.js الملف ويضيف الوسوم المناسبة تلقائيًا إلى العنصر `<head>` في تطبيقك.
 
@@ -17,7 +17,7 @@ description: مرجع API لاصطلاح ملف فيديو Open Graph.
 | ----------------- | -------------------- |
 | `opengraph-video` | `.mp4`, `.webm`      |
 
-أضف ملف فيديو `opengraph-video.(mp4|webm)` إلى أي مقطع مسار.
+أضف ملف فيديو `opengraph-video.(mp4|webm)` إلى أي route segment.
 
 ```html filename="<head> output"
 <meta property="og:video" content="<generated>" />
@@ -26,14 +26,14 @@ description: مرجع API لاصطلاح ملف فيديو Open Graph.
 
 > **معلومة مفيدة**:
 >
-> - يُدعم ملف `opengraph-video` واحد فقط لكل مقطع مسار. الصيغ المرقّمة مثل `opengraph-video1.mp4` غير مدعومة. إذا وُجد الملفان `opengraph-video.mp4` و`opengraph-video.webm` في المقطع نفسه، فسيُستخدم ملف `.mp4`.
-> - يدعم `opengraph-video` ملفات الفيديو الثابتة فقط. توليد الفيديو باستخدام الشيفرة (`.js` و`.ts` و`.tsx`) غير مدعوم.
-> - لا تُكتشف أبعاد الفيديو، لذا لا يُولَّد `og:video:width` و`og:video:height`. استخدم الحقل [`openGraph.videos`](/docs/app/api-reference/functions/generate-metadata#opengraph) في كائن البيانات الوصفية إذا أردت تعيينهما.
+> - يُدعم ملف `opengraph-video` واحد فقط لكل route segment. الصيغ المرقّمة مثل `opengraph-video1.mp4` غير مدعومة. إذا وُجد الملفان `opengraph-video.mp4` و`opengraph-video.webm` في الـ segment نفسه، فسيُستخدم ملف `.mp4`.
+> - يدعم `opengraph-video` ملفات الفيديو الثابتة (static) فقط. توليد الفيديو باستخدام الشيفرة (`.js` و`.ts` و`.tsx`) غير مدعوم.
+> - لا تُكتشف أبعاد الفيديو، لذا لا يُولَّد `og:video:width` و`og:video:height`. استخدم الحقل [`openGraph.videos`](/docs/app/api-reference/functions/generate-metadata#opengraph) في كائن (object) الـ metadata إذا أردت تعيينهما.
 > - تتطلب معظم المنصات أيضًا صورة Open Graph لعرض معاينة الفيديو. استخدمه مع [`opengraph-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image).
 
-## الأسبقية مع تصديرات البيانات الوصفية
+## الأسبقية مع تصديرات الـ metadata
 
-وفقًا لـ[ترتيب البيانات الوصفية](/docs/app/api-reference/functions/generate-metadata#ordering)، فإن `openGraph.videos` المحدد صراحةً في [كائن `metadata` أو الدالة `generateMetadata`](/docs/app/api-reference/functions/generate-metadata) ضمن المقطع نفسه يتجاوز ملف `opengraph-video`.
+وفقًا لـ[ترتيب الـ metadata](/docs/app/api-reference/functions/generate-metadata#ordering)، فإن `openGraph.videos` المحدد صراحةً في [كائن `metadata` أو الدالة `generateMetadata`](/docs/app/api-reference/functions/generate-metadata) ضمن الـ segment نفسه يتجاوز ملف `opengraph-video`.
 
 على سبيل المثال، إذا عيّنت الصفحة `app/blog/page.tsx` القيمة `['https://example.com/custom.mp4']` للحقل `openGraph.videos`، فستستخدم الصفحة `https://example.com/custom.mp4` بدلًا من `app/blog/opengraph-video.mp4`.
 

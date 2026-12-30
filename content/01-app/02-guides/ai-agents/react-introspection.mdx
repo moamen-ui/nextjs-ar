@@ -1,53 +1,53 @@
 ---
-title: فحص مكوّنات React باستخدام agent-browser
+title: فحص الـ components في React باستخدام agent-browser
 nav_title: فحص React
-description: صحّح أخطاء تطبيق Next.js قيد التشغيل بفحص مكوّنات React، وسرد حدود Suspense، وتسجيل عمليات إعادة التصيير باستخدام agent-browser.
+description: صحّح أخطاء تطبيق Next.js قيد التشغيل بفحص الـ components في React، وسرد الـ Suspense boundaries، وتسجيل عمليات الـ re-render باستخدام agent-browser.
 related:
   links:
     - app/guides/ai-agents
     - app/guides/streaming
 ---
 
-استخدم فحص React (React introspection) عندما يُظهر DOM ما الذي تغيّر لكنك تحتاج إلى العثور على مكوّن React الذي صيّره. يستطيع [`agent-browser`](https://agent-browser.dev/react) قراءة شجرة المكوّنات، وسرد حدود Suspense، وتسجيل المكوّنات التي تُصيَّر بعد تفاعل ما.
+استخدم فحص React (React introspection) عندما يُظهر الـ DOM ما الذي تغيّر لكنك تحتاج إلى العثور على الـ component في React الذي عرضه. يستطيع [`agent-browser`](https://agent-browser.dev/react) قراءة شجرة (tree) الـ components، وسرد حدود (boundary) Suspense، وتسجيل الـ components التي تعمل render بعد تفاعل ما.
 
-عند استخدام `--json`، تضع هذه الأوامر مخرجاتها المنسّقة داخل استجابة JSON. اقرأ نص التقرير للحصول على قيم مثل معرّفات المكوّنات وعدد مرات التصيير.
+عند استخدام `--json`، تضع هذه الأوامر مخرجاتها المنسّقة داخل استجابة (response) JSON. اقرأ نص التقرير للحصول على قيم مثل معرّفات الـ components وعدد مرات الـ render.
 
-## افتح المسار مع تفعيل فحص React
+## افتح الـ route مع تفعيل فحص React
 
-ثبّت [`agent-browser`](https://agent-browser.dev/) وافتح مسارًا (route) على خادم التطوير الخاص بتطبيق Next.js الذي يعمل لديك مع تفعيل فحص React. استخدم جلسة المتصفح نفسها للأوامر التالية.
+ثبّت [`agent-browser`](https://agent-browser.dev/) وافتح route على خادم (server) التطوير الخاص بتطبيق Next.js الذي يعمل لديك مع تفعيل فحص React. استخدم الـ session نفسه في المتصفح للأوامر التالية.
 
 ```bash filename="Terminal"
 export AGENT_BROWSER_SESSION=react-introspection
 agent-browser --enable react-devtools open http://localhost:3000
 ```
 
-إذا كان وكيلك يستخدم [`next-dev-loop`](/docs/app/guides/ai-agents#next-dev-loop)، فأعد استخدام جلسة المتصفح التي فتحتها المهارة.
+إذا كان الـ agent لديك يستخدم [`next-dev-loop`](/docs/app/guides/ai-agents#next-dev-loop)، فأعد استخدام الـ session الذي فتحته المهارة في المتصفح.
 
-## العثور على المكوّن المسؤول عن جزء من واجهة المستخدم
+## العثور على الـ component المسؤول عن جزء من واجهة المستخدم
 
-اسرد شجرة React الحالية لترى أسماء المكوّنات ومعرّفاتها وعلاقات الأب والابن بينها:
+اسرد شجرة (tree) React الحالية لترى أسماء الـ components ومعرّفاتها وعلاقات الأب (parent) والابن (child) بينها:
 
 ```bash filename="Terminal"
 agent-browser react tree --json
 ```
 
-اختر المكوّن الذي يصيّر جزء الصفحة الذي تفحصه. استبدل `42` بمعرّفه من الشجرة لفحص خصائصه (props) وخطّافاته (Hooks) وحالته (state) وموقع مصدره عند توفره:
+اختر الـ component الذي يعرض جزء الصفحة الذي تفحصه. استبدل `42` بمعرّفه من الشجرة لفحص الـ props والـ hooks والحالة (state) وموقع المصدر عند توفره:
 
 ```bash filename="Terminal"
 agent-browser react inspect 42 --json
 ```
 
-## سرد حدود Suspense
+## سرد الـ Suspense boundaries
 
-إذا كان من الصعب تحديد موقع المحتوى البديل (fallback) الخاص بالتحميل، فاسرد حدود Suspense في الصفحة:
+إذا كان من الصعب تحديد موقع الـ fallback الخاص بالتحميل، فاسرد حدود (boundary) Suspense في الصفحة:
 
 ```bash filename="Terminal"
 agent-browser react suspense --json
 ```
 
-استخدم التقرير لتضييق نطاق المحتوى البديل الذي ينبغي فحصه في الشيفرة المصدرية. أضف `--only-dynamic` لإخفاء العناصر الثابتة. وإذا كان سبب وصولك إلى هنا هو انزياح في التخطيط (layout shift)، فاستخدم [مسار Layout shifts في Chrome Performance](https://developer.chrome.com/docs/devtools/performance/reference#layout-shifts) للتأكد مما تحرّك. تساعدك قائمة الحدود على إيجاد الحدود المحتملة؛ لكنها لا تقيس الانزياح ولا تثبت أي حدّ تسبّب فيها.
+استخدم التقرير لتضييق نطاق الـ fallback الذي ينبغي فحصه في الشيفرة المصدرية. أضف `--only-dynamic` لإخفاء العناصر الثابتة (static). وإذا كان سبب وصولك إلى هنا هو انزياح في التخطيط (layout shift)، فاستخدم [مسار Layout shifts في Chrome Performance](https://developer.chrome.com/docs/devtools/performance/reference#layout-shifts) للتأكد مما تحرّك. تساعدك قائمة الحدود على إيجاد الحدود المحتملة؛ لكنها لا تقيس الانزياح ولا تثبت أي حدّ تسبّب فيه.
 
-## معرفة ما صُيِّر بعد تفاعل ما
+## معرفة الـ components التي عملت render بعد تفاعل ما
 
 ابدأ التسجيل، ثم نفّذ التفاعل مرة واحدة، مثل تبديل عامل تصفية أو فتح قائمة:
 
@@ -61,6 +61,6 @@ agent-browser react renders start
 agent-browser react renders stop --json
 ```
 
-استخدم أسماء المكوّنات وعدد مرات التصيير لتقرر أي مكوّن تفحصه بعد ذلك. وبعد إجراء تغيير، كرّر التفاعل نفسه وقارن بين التسجيلات.
+استخدم أسماء الـ components وعدد مرات الـ render لتقرر أي component تفحصه بعد ذلك. وبعد إجراء تغيير، كرّر التفاعل نفسه وقارن بين التسجيلات.
 
 راجع [مرجع أوامر React](https://agent-browser.dev/react#react-commands) لمعرفة جميع الخيارات، أو [React Performance Tracks](https://react.dev/reference/dev-tools/react-performance-tracks) لفحص عمل React إلى جانب نشاط المتصفح في تسجيل الأداء.

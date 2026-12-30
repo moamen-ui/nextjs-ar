@@ -1,7 +1,7 @@
 ---
 title: كيفية جلب البيانات من جهة العميل باستخدام TanStack Query
 nav_title: TanStack Query
-description: اجلب البيانات من جهة العميل باستخدام TanStack Query، ووفّر بيانات أولية اختياريًا من مكوّن خادم، ونسّق ذاكرات التخزين المؤقت في الخادم والعميل.
+description: اجلب البيانات من جهة العميل باستخدام TanStack Query، ووفّر بيانات أولية اختياريًا من Server Component، ونسّق الـ caches في الخادم والعميل.
 related:
   description: أدلة ومراجع ذات صلة.
   links:
@@ -13,11 +13,11 @@ related:
     - app/api-reference/functions/updateTag
 ---
 
-استخدم [TanStack Query](https://tanstack.com/query) لجلب البيانات في مكوّنات العميل، وتوفير بيانات أولية من مكوّنات الخادم، وتنسيق التعديلات في المتصفح مع بيانات الخادم المخزَّنة مؤقتًا. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching) لاختيار النمط.
+استخدم [TanStack Query](https://tanstack.com/query) لجلب البيانات في الـ Client Components، وتوفير بيانات أولية من الـ Server Components، وتنسيق التعديلات (mutation) في المتصفح مع بيانات الخادم (server) المحفوظة في الـ cache. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching) لاختيار النمط.
 
-## إعداد المزوّد
+## إعداد الـ provider
 
-لُفَّ المسارات التي تستخدم TanStack Query بـ `QueryClientProvider`. أنشئ عميل استعلام (query client) جديدًا لكل تصيير في الخادم، وأعد استخدام عميل استعلام واحد في المتصفح:
+لُفَّ الـ routes التي تستخدم TanStack Query بـ `QueryClientProvider`. أنشئ عميل استعلام (query client) جديدًا لكل render في الخادم (server)، وأعد استخدام عميل استعلام واحد في المتصفح:
 
 ```tsx filename="app/products/providers.tsx"
 'use client'
@@ -43,7 +43,7 @@ export function Providers({ children }: { children: ReactNode }) {
 }
 ```
 
-صيّر المزوّد (provider) من أقرب تخطيط مشترك:
+اعمل render للـ provider من أقرب layout مشترك:
 
 ```tsx filename="app/products/layout.tsx"
 import { Providers } from './providers'
@@ -53,13 +53,13 @@ export default function Layout({ children }: LayoutProps<'/products'>) {
 }
 ```
 
-راجع [إعداد المزوّد الكامل في الشيفرة المصدرية للعرض التوضيحي](https://github.com/nextjs/next-spa-patterns/tree/main/app/react-query) أو تعرّف على خيارات المزوّد في [دليل SSR المتقدم في TanStack Query](https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr).
+راجع [إعداد الـ provider الكامل في الشيفرة المصدرية للعرض التوضيحي](https://github.com/nextjs/next-spa-patterns/tree/main/app/react-query) أو تعرّف على خيارات الـ provider في [دليل SSR المتقدم في TanStack Query](https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr).
 
 ## جلب البيانات في العميل
 
-يمكن لـ TanStack Query أن يجلب البيانات بالكامل في المتصفح عندما يستطيع العرض الأولي انتظار طلب من المتصفح بعد الترطيب (hydration). اختر [حالة تحميل مضمّنة أو حالة تحميل باستخدام Suspense](/docs/app/guides/client-side-data-fetching#choose-a-client-fetching-pattern) بحسب الموضع الذي ينبغي أن تظهر فيه واجهة التحميل. في هذه الأمثلة، يبدأ `query` فارغًا ويُحدَّث من حالة العميل بعد الترطيب.
+يمكن لـ TanStack Query أن يجلب البيانات بالكامل في المتصفح عندما يستطيع العرض الأولي انتظار طلب (request) من المتصفح بعد الـ hydration. اختر [حالة (state) تحميل مضمّنة (inline) أو حالة تحميل باستخدام Suspense](/docs/app/guides/client-side-data-fetching#choose-a-client-fetching-pattern) بحسب الموضع الذي ينبغي أن تظهر فيه واجهة التحميل. في هذه الأمثلة، يبدأ `query` فارغًا ويُحدَّث من حالة العميل (client) بعد الـ hydration.
 
-استخدم `useQuery` عندما ينبغي للمكوّن أن يصيّر حالات التحميل والخطأ الخاصة به. يؤخر الخيار `enabled` الطلب حتى يوفّر التفاعل مدخلًا:
+استخدم `useQuery` عندما ينبغي للـ component أن يعمل render لحالات التحميل والخطأ الخاصة به. يؤخر الخيار `enabled` الطلب حتى يوفّر التفاعل مدخلًا:
 
 ```tsx filename="app/product-autocomplete.tsx"
 'use client'
@@ -105,7 +105,7 @@ export function ProductAutocomplete({ query }: { query: string }) {
 
 ## استخدام Suspense لبيانات العميل
 
-استخدم `useSuspenseQuery` عندما ينبغي لأقرب حدّ Suspense أن يحدد واجهة التحميل. أبقِ الهيكل التفاعلي خارج الحدّ ليظل متاحًا أثناء تحميل النتائج:
+استخدم `useSuspenseQuery` عندما ينبغي لأقرب حدّ (boundary) Suspense أن يحدد واجهة التحميل. أبقِ الـ shell التفاعلي خارج الحدّ ليظل متاحًا أثناء تحميل النتائج:
 
 ```tsx filename="app/product-autocomplete.tsx"
 'use client'
@@ -149,19 +149,19 @@ function ProductResults({ query }: { query: string }) {
 }
 ```
 
-إذا فشل الطلب الأول، يمرّر `useSuspenseQuery` الخطأ إلى أقرب [حدّ خطأ (Error Boundary)](/docs/app/getting-started/error-handling#nested-error-boundaries).
+إذا فشل الطلب (request) الأول، يمرّر `useSuspenseQuery` الخطأ إلى أقرب [Error Boundary](/docs/app/getting-started/error-handling#nested-error-boundaries).
 
-بعد أن يصبح للاستعلام بيانات، تُبقي عمليات إعادة الجلب اللاحقة للاستعلام نفسه البيانات المخزَّنة مؤقتًا معروضة بدلًا من إظهار المحتوى البديل (fallback) لـ Suspense مرة أخرى. استخدم `isFetching` لتوفير استجابة بصرية عند التحديث في الخلفية.
+بعد أن يصبح للاستعلام بيانات، تُبقي عمليات إعادة الجلب اللاحقة للاستعلام نفسه البيانات المحفوظة في الـ cache معروضة بدلًا من إظهار الـ fallback الخاص بـ Suspense مرة أخرى. استخدم `isFetching` لتوفير استجابة بصرية عند التحديث في الخلفية.
 
-وإذا كان العرض الأولي يحتاج إلى البيانات، فوفّرها من مكوّن خادم كما هو موضح أدناه.
+وإذا كان العرض الأولي يحتاج إلى البيانات، فوفّرها من Server Component كما هو موضح أدناه.
 
-> **معلومة مفيدة**: استدعاءات `useSuspenseQuery` المتعددة في مكوّن واحد تعمل بالتتابع. ضع الاستعلامات المستقلة في مكوّنات شقيقة، أو استخدم [`useSuspenseQueries`](https://tanstack.com/query/latest/docs/framework/react/reference/useSuspenseQueries). اعرف المزيد عن [التسلسل المتتابع للطلبات (waterfall)](https://tanstack.com/query/latest/docs/framework/react/guides/request-waterfalls).
+> **معلومة مفيدة**: استدعاءات `useSuspenseQuery` المتعددة في component واحد تعمل بالتتابع. ضع الاستعلامات المستقلة في components شقيقة (sibling)، أو استخدم [`useSuspenseQueries`](https://tanstack.com/query/latest/docs/framework/react/reference/useSuspenseQueries). اعرف المزيد عن [request waterfalls](https://tanstack.com/query/latest/docs/framework/react/guides/request-waterfalls).
 
-## توفير بيانات أولية من مكوّن خادم
+## توفير بيانات أولية من Server Component
 
-استخدم [نمط البيانات المقدَّمة من الخادم](/docs/app/guides/client-side-data-fetching#choose-a-client-fetching-pattern) عندما يحتاج التصيير الأول إلى البيانات ويجب أن يواصل TanStack Query إدارتها في المتصفح. يمكن لمكوّن خادم أن يوفّر بيانات استعلام أولية قبل أن يتولى العميل الأمر.
+استخدم [نمط البيانات المقدَّمة من الخادم (server)](/docs/app/guides/client-side-data-fetching#choose-a-client-fetching-pattern) عندما يحتاج الـ render الأول إلى البيانات ويجب أن يواصل TanStack Query إدارتها في المتصفح. يمكن لـ Server Component أن يوفّر بيانات استعلام أولية قبل أن يتولى العميل (client) الأمر.
 
-يستطيع TanStack Query 5.40.0 أو أحدث تجفيف (dehydrate) الاستعلامات المعلّقة. ابدأ `prefetchQuery` دون انتظاره، ثم مرّر الحالة المجفَّفة إلى `<HydrationBoundary>`. واستبدل `queryFn` في الخادم لأن عنوان URL النسبي لمعالج المسار لا يُحلّ إلا في المتصفح:
+يستطيع TanStack Query 5.40.0 أو أحدث تجفيف (dehydrate) الاستعلامات المعلّقة. ابدأ `prefetchQuery` دون انتظاره، ثم مرّر الحالة (state) المجفَّفة إلى `<HydrationBoundary>`. واستبدل `queryFn` في الخادم لأن عنوان URL النسبي للـ Route Handler لا يُحلّ إلا في المتصفح:
 
 ```tsx filename="app/products/[id]/page.tsx" switcher
 import { Suspense } from 'react'
@@ -253,7 +253,7 @@ function ProductData({ id }) {
 }
 ```
 
-يجب أن يستخدم الخادم ومكوّن العميل مفتاح الاستعلام نفسه. أبقِ المفتاح وخيارات الاستعلام معًا ليشترك الموضعان في الهوية نفسها:
+يجب أن يستخدم الخادم والـ Client Component مفتاح (key) الاستعلام نفسه. أبقِ المفتاح وخيارات الاستعلام معًا ليشترك الموضعان في الهوية نفسها:
 
 ```ts filename="app/products/[id]/product-cache.ts" switcher
 import { queryOptions } from '@tanstack/react-query'
@@ -293,13 +293,13 @@ export const productCache = {
 }
 ```
 
-تجلب دالة الاستعلام من [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route) حتى تتمكن من العمل في العميل. ويمنع `staleTime` إعادة جلب فورية في العميل بإبقاء البيانات المرطَّبة حديثة لمدة 30 ثانية. اختر مدة بحسب سرعة تغيّر البيانات.
+تجلب دالة (function) الاستعلام من [Route Handler](/docs/app/api-reference/file-conventions/route) حتى تتمكن من العمل في العميل. ويمنع `staleTime` إعادة جلب فورية في العميل بإبقاء البيانات التي عُمل لها hydrate حديثة لمدة 30 ثانية. اختر مدة بحسب سرعة تغيّر البيانات.
 
-يمكن للميزات الأكبر أن تضع خيارات الاستعلام في وحدة منفصلة موجّهة للعميل، ما دام كل مستدعٍ يستورد المفتاح من عقد التخزين المؤقت نفسه. اعرف المزيد عن [القيم الافتراضية في TanStack Query](https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults).
+يمكن للميزات الأكبر أن تضع خيارات الاستعلام في module منفصل موجّه للعميل، ما دام كل مستدعٍ يستورد المفتاح من عقد الـ cache نفسه. اعرف المزيد عن [القيم الافتراضية في TanStack Query](https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults).
 
-وكما في SWR، يحلّ `params.then()` قيمة `id` داخل `<Suspense>`، ويجلب `ProductData` البيانات مسبقًا تحت الحدّ.
+وكما في SWR، يحلّ `params.then()` قيمة `id` داخل `<Suspense>`، ويعمل `ProductData` prefetch للبيانات تحت الحدّ (boundary).
 
-يقرأ مكوّن العميل مفتاح الاستعلام نفسه باستخدام `useSuspenseQuery` (أو `useQuery` لتصيير حالتي `isPending` و`error` بشكل مضمّن):
+يقرأ الـ Client Component مفتاح الاستعلام نفسه باستخدام `useSuspenseQuery` (أو `useQuery` لعمل render لحالتي `isPending` و`error` بشكل مضمّن (inline)):
 
 ```tsx filename="app/products/[id]/product-view.tsx" switcher
 'use client'
@@ -329,9 +329,9 @@ export function ProductView({ id }) {
 
 اعرف المزيد: [SSR المتقدم في TanStack Query](https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr).
 
-## تخزين البيانات المقدَّمة من الخادم مؤقتًا باستخدام Cache Components
+## عمل cache للبيانات المقدَّمة من الخادم باستخدام Cache Components
 
-فعّل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في `next.config.ts` قبل استخدام هذا النمط. يمكنك بعدها أن تخزّن مؤقتًا بيانات الخادم المقدَّمة إلى TanStack Query. أضف [`use cache`](/docs/app/api-reference/directives/use-cache)، واختر ملف إعداد التخزين المؤقت (profile) في [`cacheLife`](/docs/app/api-reference/functions/cacheLife)، وطبّق [`cacheTag`](/docs/app/api-reference/functions/cacheTag) لتتمكن التعديلات من إبطالها:
+فعّل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في `next.config.ts` قبل استخدام هذا النمط. يمكنك بعدها أن تعمل cache لبيانات الخادم (server) المقدَّمة إلى TanStack Query. أضف [`use cache`](/docs/app/api-reference/directives/use-cache)، واختر cache profile في [`cacheLife`](/docs/app/api-reference/functions/cacheLife)، وطبّق [`cacheTag`](/docs/app/api-reference/functions/cacheTag) لتتمكن التعديلات (mutation) من إبطالها:
 
 ```ts filename="app/products/[id]/data.ts" switcher
 import { cacheLife, cacheTag } from 'next/cache'
@@ -362,13 +362,13 @@ export async function getProduct(id) {
 }
 ```
 
-يستخدم هذا المثال `cacheLife('max')` لأن عمليات الكتابة تُبطل وسم المنتج. وضمن ملف الإعداد هذا، تتحكم `stale` في المدة التي يمكن فيها لذاكرة العميل المؤقتة في Next.js إعادة استخدام حمولة مجلوبة مسبقًا، بينما تتحكم `revalidate` و`expire` في ذاكرة الخادم المؤقتة. اختر ملف إعداد بمدة أقصر عندما ينبغي أن تُحدَّث قيمة الخادم مع مرور الوقت.
+يستخدم هذا المثال `cacheLife('max')` لأن عمليات الكتابة تُبطل وسم المنتج. وضمن الـ cache profile هذا، تتحكم `stale` في المدة التي يمكن فيها للـ Client Cache في Next.js إعادة استخدام RSC payload عُمل له prefetch، بينما تتحكم `revalidate` و`expire` في الـ cache الخاص بالخادم. اختر cache profile بمدة أقصر عندما ينبغي أن تُحدَّث قيمة الخادم مع مرور الوقت.
 
-يملك TanStack Query ذاكرة تخزين مؤقت منفصلة في المتصفح، لذلك لا يلزم أن يطابق `staleTime` فيه `cacheLife`.
+يملك TanStack Query cache منفصلًا في المتصفح، لذلك لا يلزم أن يطابق `staleTime` فيه `cacheLife`.
 
-عند تفعيل Cache Components، يعرض Next.js مسبقًا مكوّنات العميل أيضًا. أبقِ أي استعلام يلزم أثناء التصيير الأول خلف [Suspense](/docs/app/getting-started/fetching-data#streaming). يمكن لـ TanStack Query قراءة الوقت الحالي أثناء إنشاء حالة الاستعلام النشط، ويتيح الحدّ لـ Next.js تأجيل ذلك العمل بدلًا من رمي [خطأ عرض مسبق متعلق بالوقت الحالي](/docs/messages/blocking-prerender-current-time-client).
+عند تفعيل Cache Components، يعمل Next.js prerender للـ Client Components أيضًا. أبقِ أي استعلام يلزم أثناء الـ render الأول خلف [Suspense](/docs/app/getting-started/fetching-data#streaming). يمكن لـ TanStack Query قراءة الوقت الحالي أثناء إنشاء حالة (state) الاستعلام النشط، ويتيح الحدّ (boundary) لـ Next.js تأجيل ذلك العمل بدلًا من رمي [خطأ prerender متعلق بالوقت الحالي](/docs/messages/blocking-prerender-current-time-client).
 
-عندما يحدّث التعديل نفسه ذاكرة المتصفح المؤقتة ويُبطل بيانات الخادم المخزَّنة مؤقتًا، يمكنك تعريف الهويتين معًا في عقد مشترك واحد:
+عندما يحدّث التعديل نفسه الـ cache في المتصفح ويُبطل بيانات الخادم المحفوظة في الـ cache، يمكنك تعريف الهويتين معًا في عقد مشترك واحد:
 
 ```diff filename="app/products/[id]/product-cache.ts" switcher
  export const productCache = {
@@ -386,13 +386,13 @@ export async function getProduct(id) {
  }
 ```
 
-يمكن لدالة الخادم حينئذٍ استدعاء `cacheTag(productCache.tag(id))`. أبقِ هذا العقد خاليًا من الاستيرادات الخاصة بالخادم فقط أو بالعميل فقط لتتمكن كلتا طبقتي التخزين المؤقت من إعادة استخدامه.
+يمكن لدالة (function) الخادم حينئذٍ استدعاء `cacheTag(productCache.tag(id))`. أبقِ هذا العقد خاليًا من الاستيرادات الخاصة بالخادم فقط أو بالعميل (client) فقط لتتمكن كلتا طبقتي الـ cache من إعادة استخدامه.
 
-> **معلومة مفيدة**: يقرأ `dehydrate()` في TanStack Query الوقت الحالي أثناء العرض المسبق مع Cache Components. استخدم [مساعد الترطيب القابل للعرض المسبق](#build-a-prerenderable-hydration-state) للبيانات الأولية المخزَّنة مؤقتًا.
+> **معلومة مفيدة**: يقرأ `dehydrate()` في TanStack Query الوقت الحالي أثناء الـ prerendering مع Cache Components. استخدم [مساعد الـ hydration القابل لعمل prerender](#build-a-prerenderable-hydration-state) للبيانات الأولية المحفوظة في الـ cache.
 
-## تنسيق ذاكرات التخزين المؤقت في الخادم والعميل بعد التعديلات
+## تنسيق الـ caches في الخادم والعميل بعد التعديلات
 
-يوفّر الترطيب القيمة الأولية لذاكرة العميل المؤقتة. وبعد الترطيب، يملك TanStack Query نسخة المتصفح وإعادة التحقق منها. وللبيانات المعاد استخدامها، أبقِ مفتاح الاستعلام ووسم الخادم في عقد التخزين المؤقت نفسه:
+يوفّر الـ hydration القيمة الأولية للـ cache في العميل (client). وبعد الـ hydration، يملك TanStack Query نسخة المتصفح والـ revalidation لها. وللبيانات المعاد استخدامها، أبقِ مفتاح (key) الاستعلام ووسم الخادم (server) في عقد الـ cache نفسه:
 
 ```ts filename="app/activity/activity-cache.ts" switcher
 export const activityCache = {
@@ -408,7 +408,7 @@ export const activityCache = {
 }
 ```
 
-عند التعديل، استخدم دالة رد النداء (callback) [`onMutate`](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates) في `useMutation` لتحديث ذاكرة التخزين المؤقت فورًا، واستعادة القيمة السابقة في `onError` إذا فشلت الكتابة. يُبقي هذا المثال القيمة المتفائلة بعد نجاح الإجراء لأن القيمة النهائية معروفة:
+عند التعديل (mutation)، استخدم الـ callback [`onMutate`](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates) في `useMutation` لتحديث الـ cache فورًا، واستعادة القيمة السابقة في `onError` إذا فشلت الكتابة. يُبقي هذا المثال القيمة المتفائلة (optimistic) بعد نجاح الـ action لأن القيمة النهائية معروفة:
 
 ```tsx filename="app/activity/mark-read-button.tsx" switcher
 'use client'
@@ -466,7 +466,7 @@ export function MarkReadButton() {
 }
 ```
 
-يكتب إجراء الخادم (Server Action) في قاعدة البيانات ويُنهي صلاحية بيانات الخادم الموسومة باستخدام [`updateTag`](/docs/app/api-reference/functions/updateTag). ضع وسمًا على استعلام الخادم المخزَّن مؤقتًا باستخدام [`cacheTag`](/docs/app/api-reference/functions/cacheTag) ليتطابق الوسم:
+يكتب الـ Server Action في قاعدة البيانات ويُنهي صلاحية بيانات الخادم الموسومة باستخدام [`updateTag`](/docs/app/api-reference/functions/updateTag). ضع وسمًا على استعلام الخادم المحفوظ في الـ cache باستخدام [`cacheTag`](/docs/app/api-reference/functions/cacheTag) ليتطابق الوسم:
 
 ```ts filename="app/activity/actions.ts" switcher
 'use server'
@@ -502,15 +502,15 @@ export async function markActivityReadAction() {
 }
 ```
 
-تحدّث قيمة الاستعلام المتفائلة الشاشة الحالية. ويضمن `updateTag` أن تُرجع قراءة الخادم المخزَّنة مؤقتًا التالية بيانات نشاط حديثة.
+تحدّث قيمة الاستعلام المتفائلة الشاشة الحالية. ويضمن `updateTag` أن تُرجع قراءة الخادم المحفوظة في الـ cache التالية بيانات نشاط حديثة.
 
-> **معلومة مفيدة**: استدعِ `updateTag` عندما يغيّر إجراء خادم قراءة مخزَّنة مؤقتًا يجب أن تعكس الكتابة فورًا. القراءة غير المخزَّنة مؤقتًا ليس لها وسم في الخادم لتحديثه. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching#coordinate-mutations) لمعرفة سلوكيات الإبطال الأخرى.
+> **معلومة مفيدة**: استدعِ `updateTag` عندما يغيّر Server Action قراءة محفوظة في الـ cache يجب أن تعكس الكتابة فورًا. القراءة غير المحفوظة في الـ cache ليس لها وسم في الخادم لتحديثه. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching#coordinate-mutations) لمعرفة سلوكيات الإبطال الأخرى.
 
-## بناء حالة ترطيب قابلة للعرض المسبق
+## بناء حالة hydration قابلة لعمل prerender
 
-يستخدم نمط TanStack Query أعلاه `dehydrate()` لإنشاء حالة الترطيب. ومع Cache Components، يقرأ `dehydrate()` الوقت الحالي (`Date.now()`) أثناء العرض المسبق ويتسبب في [خطأ عرض مسبق متعلق بالوقت الحالي](/docs/messages/blocking-prerender-current-time).
+يستخدم نمط TanStack Query أعلاه `dehydrate()` لإنشاء حالة (state) الـ hydration. ومع Cache Components، يقرأ `dehydrate()` الوقت الحالي (`Date.now()`) أثناء الـ prerendering ويتسبب في [خطأ prerender متعلق بالوقت الحالي](/docs/messages/blocking-prerender-current-time).
 
-بدلًا من ذلك، خزّن الطابع الزمني وحده مؤقتًا وابنِ الحالة المجفَّفة يدويًا. لُفَّ قراءة الوقت بـ [`use cache`](/docs/app/api-reference/directives/use-cache) مع الوسوم نفسها التي تستخدمها قراءات البيانات. وعندما يُبطل التعديل تلك الوسوم، تتقدم البيانات وطابعها الزمني معًا، فيستبدل `<HydrationBoundary>` استعلام العميل عند التنقل التالي:
+بدلًا من ذلك، احفظ الطابع الزمني وحده في الـ cache وابنِ الحالة المجفَّفة يدويًا. لُفَّ قراءة الوقت بـ [`use cache`](/docs/app/api-reference/directives/use-cache) مع الوسوم نفسها التي تستخدمها قراءات البيانات. وعندما يُبطل التعديل (mutation) تلك الوسوم، تتقدم البيانات وطابعها الزمني معًا، فيستبدل `<HydrationBoundary>` استعلام العميل (client) عند التنقل التالي:
 
 ```tsx filename="app/lib/hydrate.ts" switcher
 import 'server-only'
@@ -607,7 +607,7 @@ export async function dehydrate(queries, options) {
 }
 ```
 
-انتظر (await) المساعد في المقطع الذي يملك البيانات، ومرّر إليه البيانات والوسوم نفسها المستخدمة في قراءة `getProduct` الأساسية. ثم سلّم النتيجة إلى `<HydrationBoundary>` داخل `ProductData`:
+انتظر (await) المساعد في الـ segment الذي يملك البيانات، ومرّر إليه البيانات والوسوم نفسها المستخدمة في قراءة `getProduct` الأساسية. ثم سلّم النتيجة إلى `<HydrationBoundary>` داخل `ProductData`:
 
 ```tsx filename="app/products/[id]/page.tsx" switcher
 import { HydrationBoundary } from '@tanstack/react-query'
@@ -653,6 +653,6 @@ async function ProductData({ id }) {
 }
 ```
 
-> **معلومة مفيدة**: يجب أن يتقدم الطابع الزمني كلما تغيّرت البيانات المرطَّبة. يناسب المساعد بيانات الخادم المعتمدة على الوسوم لأن كليهما يستخدم الوسوم نفسها. أما بيانات الخادم المعتمدة على الوقت، فاشتقّ البيانات والطابع الزمني للترطيب من اللقطة المخزَّنة مؤقتًا نفسها بدلًا من الاحتفاظ بنوافذ زمنية غير مترابطة.
+> **معلومة مفيدة**: يجب أن يتقدم الطابع الزمني كلما تغيّرت البيانات التي عُمل لها hydrate. يناسب المساعد بيانات الخادم (server) المعتمدة على الوسوم لأن كليهما يستخدم الوسوم نفسها. أما بيانات الخادم المعتمدة على الوقت، فاشتقّ البيانات والطابع الزمني للـ hydration من اللقطة المحفوظة في الـ cache نفسها بدلًا من الاحتفاظ بنوافذ زمنية غير مترابطة.
 
 شاهد [العرض التوضيحي المباشر `next-spa-patterns`](https://next-spa-patterns.labs.vercel.dev/react-query) و[شيفرته المصدرية](https://github.com/nextjs/next-spa-patterns/tree/main/app/react-query). واعرف المزيد عن [التحديثات المتفائلة في TanStack Query](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates) و[توثيق TanStack Query](https://tanstack.com/query/latest/docs/framework/react/overview).

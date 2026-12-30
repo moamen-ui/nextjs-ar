@@ -1,19 +1,19 @@
 ---
 title: NextResponse
-description: مرجع API الخاص بـ NextResponse.
+description: مرجع الـ API الخاص بـ NextResponse.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يوسّع NextResponse واجهة [Web Response API](https://developer.mozilla.org/docs/Web/API/Response) بدوال مساعدة إضافية.
+يوسّع NextResponse الـ [Web Response API](https://developer.mozilla.org/docs/Web/API/Response) بدوال مساعدة إضافية.
 
 ## `cookies`
 
-اقرأ ترويسة [`Set-Cookie`](https://developer.mozilla.org/docs/Web/HTTP/Headers/Set-Cookie) الخاصة بالاستجابة أو عدّلها.
+اقرأ الـ header [`Set-Cookie`](https://developer.mozilla.org/docs/Web/HTTP/Headers/Set-Cookie) الخاص بالاستجابة (response) أو عدّله.
 
 ### `set(name, value)`
 
-تضبط على الاستجابة ملف تعريف ارتباط (cookie) بالاسم والقيمة المعطيين.
+تضبط على الاستجابة (response) الـ cookie بالاسم والقيمة المعطيين.
 
 ```ts
 // Given incoming request /home
@@ -26,7 +26,7 @@ return response
 
 ### `get(name)`
 
-تُرجع قيمة ملف تعريف الارتباط ذي الاسم المعطى. وإذا لم يُعثر عليه، تُرجع `undefined`. وإذا عُثر على عدة ملفات، تُرجع الأول منها.
+تُرجع قيمة الـ cookie ذي الاسم المعطى. وإذا لم يُعثر عليه، تُرجع `undefined`. وإذا عُثر على عدة cookies، تُرجع الأول منها.
 
 ```ts
 // Given incoming request /home
@@ -37,7 +37,7 @@ response.cookies.get('show-banner')
 
 ### `getAll()`
 
-تُرجع قيم ملف تعريف الارتباط ذي الاسم المعطى. وإذا لم يُعطَ اسم، تُرجع جميع ملفات تعريف الارتباط الموجودة على الاستجابة.
+تُرجع قيم الـ cookie ذي الاسم المعطى. وإذا لم يُعطَ اسم، تُرجع جميع الـ cookies الموجودة على الاستجابة (response).
 
 ```ts
 // Given incoming request /home
@@ -53,7 +53,7 @@ response.cookies.getAll()
 
 ### `has(name)`
 
-تُرجع `true` إذا كان ملف تعريف الارتباط ذو الاسم المعطى موجودًا على الاستجابة.
+تُرجع `true` إذا كان الـ cookie ذو الاسم المعطى موجودًا على الاستجابة (response).
 
 ```ts
 // Given incoming request /home
@@ -64,7 +64,7 @@ response.cookies.has('experiments')
 
 ### `delete(name)`
 
-تحذف ملف تعريف الارتباط ذا الاسم المعطى من الاستجابة.
+تحذف الـ cookie ذا الاسم المعطى من الاستجابة (response).
 
 ```ts
 // Given incoming request /home
@@ -75,7 +75,7 @@ response.cookies.delete('experiments')
 
 ## `json()`
 
-أنشئ استجابة بمحتوى JSON المعطى.
+أنشئ استجابة (response) بمحتوى JSON المعطى.
 
 ```ts filename="app/api/route.ts" switcher
 import { NextResponse } from 'next/server'
@@ -95,7 +95,7 @@ export async function GET(request) {
 
 ## `redirect()`
 
-أنشئ استجابة تعيد التوجيه إلى [URL](https://developer.mozilla.org/docs/Web/API/URL).
+أنشئ استجابة (response) تعمل redirect إلى [URL](https://developer.mozilla.org/docs/Web/API/URL).
 
 ```ts
 import { NextResponse } from 'next/server'
@@ -103,7 +103,7 @@ import { NextResponse } from 'next/server'
 return NextResponse.redirect(new URL('/new', request.url))
 ```
 
-يمكن إنشاء [URL](https://developer.mozilla.org/docs/Web/API/URL) وتعديله قبل استخدامه في الدالة `NextResponse.redirect()`. على سبيل المثال، يمكنك استخدام الخاصية `request.nextUrl` للحصول على الـ URL الحالي، ثم تعديله لإعادة التوجيه إلى URL مختلف.
+يمكن إنشاء [URL](https://developer.mozilla.org/docs/Web/API/URL) وتعديله قبل استخدامه في الدالة `NextResponse.redirect()`. على سبيل المثال، يمكنك استخدام الخاصية `request.nextUrl` للحصول على الـ URL الحالي، ثم تعديله لعمل redirect إلى URL مختلف.
 
 ```ts
 import { NextResponse } from 'next/server'
@@ -118,7 +118,7 @@ return NextResponse.redirect(loginUrl)
 
 ## `rewrite()`
 
-أنشئ استجابة تعيد كتابة (rewrite) [URL](https://developer.mozilla.org/docs/Web/API/URL) المعطى (عبر وكيل) مع الإبقاء على الـ URL الأصلي.
+أنشئ استجابة (response) تعمل rewrite للـ [URL](https://developer.mozilla.org/docs/Web/API/URL) المعطى (عبر proxy) مع الإبقاء على الـ URL الأصلي.
 
 ```ts
 import { NextResponse } from 'next/server'
@@ -130,7 +130,7 @@ return NextResponse.rewrite(new URL('/proxy', request.url))
 
 ## `next()`
 
-الدالة `next()` مفيدة في Proxy، إذ تتيح لك الإرجاع مبكرًا ومواصلة التوجيه.
+الدالة `next()` مفيدة في Proxy، إذ تتيح لك الإرجاع مبكرًا ومواصلة الـ routing.
 
 ```ts
 import { NextResponse } from 'next/server'
@@ -138,7 +138,7 @@ import { NextResponse } from 'next/server'
 return NextResponse.next()
 ```
 
-يمكنك أيضًا تمرير `headers` إلى الجهة التالية عند إنشاء الاستجابة، باستخدام `NextResponse.next({ request: { headers } })`:
+يمكنك أيضًا تمرير `headers` إلى الجهة التالية عند إنشاء الاستجابة (response)، باستخدام `NextResponse.next({ request: { headers } })`:
 
 ```ts
 import { NextResponse } from 'next/server'
@@ -156,9 +156,9 @@ return NextResponse.next({
 })
 ```
 
-يمرّر هذا `newHeaders` إلى الصفحة أو المسار أو إجراء الخادم (Server Action) المستهدف، ولا يكشفها للعميل. ورغم أن هذا النمط مفيد لتمرير البيانات إلى الجهة التالية، فيجب استخدامه بحذر لأن الترويسات التي تحتوي على هذه البيانات قد تُمرَّر إلى خدمات خارجية.
+يمرّر هذا `newHeaders` إلى الصفحة أو الـ route أو الـ Server Action المستهدف، ولا يكشفها للعميل (client). ورغم أن هذا النمط مفيد لتمرير البيانات إلى الجهة التالية، فيجب استخدامه بحذر لأن الـ headers التي تحتوي على هذه البيانات قد تُمرَّر إلى خدمات خارجية.
 
-في المقابل، `NextResponse.next({ headers })` اختصار لإرسال الترويسات من Proxy إلى العميل. وهذه ممارسة **غير** جيدة ويجب تجنبها. ومن أسباب ذلك أن ضبط ترويسات الاستجابة مثل `Content-Type` قد يتجاوز ما يتوقعه إطار العمل (مثل `Content-Type` الذي تستخدمه إجراءات الخادم)، فيؤدي إلى فشل عمليات الإرسال أو إلى استجابات بث معطوبة.
+في المقابل، `NextResponse.next({ headers })` اختصار لإرسال الـ headers من Proxy إلى العميل. وهذه ممارسة **غير** جيدة ويجب تجنبها. ومن أسباب ذلك أن ضبط الـ headers الخاصة بالاستجابة مثل `Content-Type` قد يتجاوز ما يتوقعه إطار العمل (framework)، مثل `Content-Type` الذي تستخدمه الـ Server Actions، فيؤدي إلى فشل عمليات الإرسال أو إلى استجابات streaming معطوبة.
 
 ```ts
 import { type NextRequest, NextResponse } from 'next/server'
@@ -170,9 +170,9 @@ async function proxy(request: NextRequest) {
 }
 ```
 
-بوجه عام، تجنّب نسخ جميع ترويسات الطلب الواردة، لأن ذلك قد يسرّب بيانات حساسة إلى العملاء أو إلى الخدمات التالية.
+بوجه عام، تجنّب نسخ جميع الـ headers الواردة في الطلب (request)، لأن ذلك قد يسرّب بيانات حساسة إلى العملاء أو إلى الخدمات التالية.
 
-ويُفضَّل اتباع نهج دفاعي بإنشاء مجموعة فرعية من ترويسات الطلب الواردة باستخدام قائمة سماح (allow-list). على سبيل المثال، يمكنك تجاهل ترويسات `x-*` المخصصة وتمرير الترويسات المعروفة بأنها آمنة فقط:
+ويُفضَّل اتباع نهج دفاعي بإنشاء مجموعة فرعية من الـ headers الواردة في الطلب باستخدام قائمة سماح (allow-list). على سبيل المثال، يمكنك تجاهل الـ headers المخصصة `x-*` وتمرير الـ headers المعروفة بأنها آمنة فقط:
 
 ```ts
 import { type NextRequest, NextResponse } from 'next/server'

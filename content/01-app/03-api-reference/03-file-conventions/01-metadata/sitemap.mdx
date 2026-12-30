@@ -1,9 +1,9 @@
 ---
 title: sitemap.xml
-description: مرجع API لملف sitemap.xml.
+description: مرجع الـ API لملف sitemap.xml.
 related:
   title: الخطوات التالية
-  description: تعرّف على كيفية استخدام الدالة generateSitemaps.
+  description: تعرّف على كيفية استخدام الدالة (function) generateSitemaps.
   links:
     - app/api-reference/functions/generate-sitemaps
 ---
@@ -39,9 +39,9 @@ related:
 
 ### توليد خريطة موقع باستخدام الشيفرة (.js، .ts)
 
-يمكنك استخدام اصطلاح الملف `sitemap.(js|ts)` لـ**توليد** خريطة موقع برمجيًا، وذلك بتصدير دالة افتراضية تُرجع مصفوفة من عناوين URL. وإذا كنت تستخدم TypeScript، فهناك نوع [`Sitemap`](#returns) متاح.
+يمكنك استخدام اصطلاح الملف `sitemap.(js|ts)` لـ**توليد** خريطة موقع برمجيًا، وذلك بتصدير دالة (function) افتراضية تُرجع مصفوفة (array) من عناوين URL. وإذا كنت تستخدم TypeScript، فهناك نوع [`Sitemap`](#returns) متاح.
 
-> **معلومة مفيدة**: `sitemap.js` هو معالج مسار (Route Handler) خاص يُخزَّن مؤقتًا افتراضيًا ما لم يستخدم [إحدى واجهات وقت الطلب](/docs/app/glossary#request-time-apis) أو خيار [الإعداد الديناميكي](/docs/app/guides/caching-without-cache-components#dynamic).
+> **معلومة مفيدة**: `sitemap.js` هو Route Handler خاص يُحفظ في الـ cache افتراضيًا ما لم يستخدم [إحدى الـ APIs الخاصة بوقت الطلب (request time)](/docs/app/glossary#request-time-apis) أو خيار [الإعداد الديناميكي](/docs/app/guides/caching-without-cache-components#dynamic).
 
 ```ts filename="app/sitemap.ts" switcher
 import type { MetadataRoute } from 'next'
@@ -120,9 +120,9 @@ export default function sitemap() {
 </urlset>
 ```
 
-### العرض المسبق مع Cache Components
+### الـ prerendering مع Cache Components
 
-عند تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، تُولَّد خريطة الموقع التي تعيّن `lastModified` بالقيمة `new Date()` عند كل طلب بدلًا من عرضها مسبقًا وقت البناء. لعرض خريطة الموقع مسبقًا، اجعل الدالة `async`، وأضف التوجيه (directive) [`use cache`](/docs/app/api-reference/directives/use-cache)، وحدّد وتيرة إعادة توليد خريطة الموقع باستخدام [`cacheLife`](/docs/app/api-reference/functions/cacheLife):
+عند تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، تُولَّد خريطة الموقع التي تعيّن `lastModified` بالقيمة `new Date()` عند كل طلب (request) بدلًا من عمل prerender لها وقت البناء (build time). لعمل prerender لخريطة الموقع، اجعل الدالة `async`، وأضف الـ directive [`use cache`](/docs/app/api-reference/directives/use-cache)، وحدّد وتيرة إعادة توليد خريطة الموقع باستخدام [`cacheLife`](/docs/app/api-reference/functions/cacheLife):
 
 ```ts filename="app/sitemap.ts" highlight={2,4-6} switcher
 import type { MetadataRoute } from 'next'
@@ -161,11 +161,11 @@ export default async function sitemap() {
 }
 ```
 
-مع ملف إعداد التخزين المؤقت (profile) `max`، يعيد Next.js استخدام التاريخ نفسه مدة 30 يومًا، ثم يعيد توليد خريطة الموقع في الخلفية عند الطلب التالي. اختر [ملف إعداد جاهزًا](/docs/app/api-reference/functions/cacheLife#preset-cache-profiles) بمدة أقصر إذا كانت عناوين URL لديك تتغير بوتيرة أعلى.
+مع الـ cache profile `max`، يعيد Next.js استخدام التاريخ نفسه مدة 30 يومًا، ثم يعيد توليد خريطة الموقع في الخلفية عند الطلب التالي. اختر [cache profile جاهزًا](/docs/app/api-reference/functions/cacheLife#preset-cache-profiles) بمدة أقصر إذا كانت عناوين URL لديك تتغير بوتيرة أعلى.
 
-التاريخ الحالي من [القيم العشوائية والطوابع الزمنية](/docs/app/getting-started/caching#random-values-and-timestamps) التي لا تُعرض مسبقًا، ومثله `Date.now()` و`Math.random()` و`crypto.randomUUID()`. كما تُولَّد خريطة الموقع عند كل طلب عندما تجلب بيانات دون تخزينها مؤقتًا، مثل قائمة منشورات من نظام إدارة محتوى (CMS). ويغطي التوجيه `use cache` كل هذه الحالات.
+التاريخ الحالي من [القيم العشوائية والطوابع الزمنية](/docs/app/getting-started/caching#random-values-and-timestamps) التي لا يعمل Next.js prerender لها، ومثله `Date.now()` و`Math.random()` و`crypto.randomUUID()`. كما تُولَّد خريطة الموقع عند كل طلب عندما تجلب بيانات دون حفظها في الـ cache، مثل قائمة منشورات من نظام إدارة محتوى (CMS). ويغطي الـ directive `use cache` كل هذه الحالات.
 
-ينجح البناء دون تحذير في كل حالة، لذا افحص جدول المسارات الذي يطبعه `next build`. تُعلَّم خريطة الموقع المعروضة مسبقًا بالرمز `○` (Static)، وتُعلَّم خريطة الموقع المولَّدة عند كل طلب بالرمز `ƒ` (Dynamic):
+ينجح البناء دون تحذير في كل حالة، لذا افحص جدول الـ routes الذي يطبعه `next build`. تُعلَّم خريطة الموقع التي ينتجها الـ prerendering بالرمز `○` (Static)، وتُعلَّم خريطة الموقع المولَّدة عند كل طلب بالرمز `ƒ` (Dynamic):
 
 ```bash filename="Terminal"
 Route (app)       Revalidate  Expire
@@ -392,10 +392,10 @@ export default function sitemap() {
 
 هناك طريقتان لإنشاء عدة خرائط للموقع:
 
-- بوضع `sitemap.(xml|js|ts)` داخل عدة مقاطع مسار، مثل `app/sitemap.xml` و`app/products/sitemap.xml`.
+- بوضع `sitemap.(xml|js|ts)` داخل عدة route segments، مثل `app/sitemap.xml` و`app/products/sitemap.xml`.
 - باستخدام الدالة [`generateSitemaps`](/docs/app/api-reference/functions/generate-sitemaps).
 
-على سبيل المثال، لتقسيم خريطة موقع باستخدام `generateSitemaps`، أرجع مصفوفة من الكائنات تحتوي على المعرّف `id` الخاص بخريطة الموقع. ثم استخدم `id` لتوليد خرائط الموقع الفريدة.
+على سبيل المثال، لتقسيم خريطة موقع باستخدام `generateSitemaps`، أرجع مصفوفة (array) من الكائنات (object) تحتوي على المعرّف `id` الخاص بخريطة الموقع. ثم استخدم `id` لتوليد خرائط الموقع الفريدة.
 
 ```ts filename="app/product/sitemap.ts" switcher
 import type { MetadataRoute } from 'next'
@@ -448,11 +448,11 @@ export default async function sitemap(props) {
 
 ستكون خرائط الموقع المولَّدة متاحة على `/.../sitemap/[id].xml`. على سبيل المثال، `/product/sitemap/1.xml`.
 
-راجع [مرجع API للدالة `generateSitemaps`](/docs/app/api-reference/functions/generate-sitemaps) لمزيد من المعلومات.
+راجع [مرجع الـ API للدالة `generateSitemaps`](/docs/app/api-reference/functions/generate-sitemaps) لمزيد من المعلومات.
 
 ## القيمة المُرجعة
 
-يجب أن تُرجع الدالة الافتراضية المُصدَّرة من `sitemap.(xml|ts|js)` مصفوفة من الكائنات ذات الخصائص التالية:
+يجب أن تُرجع الدالة (function) الافتراضية المُصدَّرة من `sitemap.(xml|ts|js)` مصفوفة (array) من الكائنات (object) ذات الخصائص (property) التالية:
 
 ```tsx
 type Sitemap = Array<{
@@ -473,7 +473,7 @@ type Sitemap = Array<{
 
 | الإصدار    | التغييرات                                                      |
 | ---------- | ------------------------------------------------------------ |
-| `v16.0.0`  | أصبح `id` الآن وعدًا (promise) يُحلّ إلى `string`.           |
+| `v16.0.0`  | أصبح `id` الآن promise يُحلّ إلى `string`.           |
 | `v14.2.0`  | إضافة دعم التوطين (localizations). |
-| `v13.4.14` | إضافة الخاصيتين `changeFrequency` و`priority` إلى خرائط الموقع. |
+| `v13.4.14` | إضافة السمتين `changeFrequency` و`priority` إلى خرائط الموقع. |
 | `v13.3.0`  | أُضيف `sitemap`.                                        |

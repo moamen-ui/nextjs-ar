@@ -1,26 +1,26 @@
 ---
 title: Edge Runtime
-description: مرجع API الخاص بـ Edge Runtime.
+description: مرجع الـ API الخاص بـ Edge Runtime.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يوفّر Next.js بيئتَي تشغيل للخادم يمكنك استخدامهما في تطبيقك:
+يوفّر Next.js بيئتَي تشغيل (runtime) للخادم (server) يمكنك استخدامهما في تطبيقك:
 
-- **بيئة تشغيل Node.js** (الافتراضية)، وتتيح الوصول إلى جميع واجهات Node.js البرمجية، وتُستخدم لتصيير تطبيقك.
-- **Edge Runtime** وتحتوي على [مجموعة أضيق من الواجهات](#reference)، وتُستخدم في [الوكيل (Proxy)](/docs/app/api-reference/file-conventions/proxy).
+- **بيئة تشغيل Node.js** (الافتراضية)، وتتيح الوصول إلى جميع الـ APIs الخاصة بـ Node.js، وتُستخدم لعمل render لتطبيقك.
+- **Edge Runtime** وتحتوي على [مجموعة أضيق من الـ APIs](#reference)، وتُستخدم في [Proxy](/docs/app/api-reference/file-conventions/proxy).
 
 ## محاذير
 
-- لا تدعم Edge Runtime جميع واجهات Node.js البرمجية. وقد لا تعمل بعض الحزم كما هو متوقع.
-- لا تدعم Edge Runtime إعادة التوليد الثابت التدريجي (ISR).
-- يمكن لكلتا البيئتين دعم [البثّ](/docs/app/api-reference/file-conventions/loading) بحسب محوّل النشر (adapter) الذي تستخدمه.
+- لا تدعم Edge Runtime جميع الـ APIs الخاصة بـ Node.js. وقد لا تعمل بعض الـ packages كما هو متوقع.
+- لا تدعم Edge Runtime ميزة Incremental Static Regeneration (ISR).
+- يمكن لكلتا البيئتين دعم [الـ streaming](/docs/app/api-reference/file-conventions/loading) بحسب الـ deployment adapter الذي تستخدمه.
 
 ## المرجع
 
-تدعم Edge Runtime الواجهات البرمجية التالية:
+تدعم Edge Runtime الـ APIs التالية:
 
-### واجهات الشبكة
+### الـ APIs الخاصة بالشبكة
 
 | API | الوصف |
 | --- | --- |
@@ -29,50 +29,50 @@ description: مرجع API الخاص بـ Edge Runtime.
 | [`FetchEvent`](https://developer.mozilla.org/docs/Web/API/FetchEvent) | يمثّل حدث جلب |
 | [`File`](https://developer.mozilla.org/docs/Web/API/File) | يمثّل ملفًا |
 | [`FormData`](https://developer.mozilla.org/docs/Web/API/FormData) | يمثّل بيانات نموذج |
-| [`Headers`](https://developer.mozilla.org/docs/Web/API/Headers) | يمثّل ترويسات HTTP |
-| [`Request`](https://developer.mozilla.org/docs/Web/API/Request) | يمثّل طلب HTTP |
-| [`Response`](https://developer.mozilla.org/docs/Web/API/Response) | يمثّل استجابة HTTP |
-| [`URLSearchParams`](https://developer.mozilla.org/docs/Web/API/URLSearchParams) | يمثّل معاملات بحث عنوان URL |
+| [`Headers`](https://developer.mozilla.org/docs/Web/API/Headers) | يمثّل HTTP headers |
+| [`Request`](https://developer.mozilla.org/docs/Web/API/Request) | يمثّل طلب (request) HTTP |
+| [`Response`](https://developer.mozilla.org/docs/Web/API/Response) | يمثّل استجابة (response) HTTP |
+| [`URLSearchParams`](https://developer.mozilla.org/docs/Web/API/URLSearchParams) | يمثّل معاملات (parameter) بحث عنوان URL |
 | [`WebSocket`](https://developer.mozilla.org/docs/Web/API/WebSocket) | يمثّل اتصال websocket |
 
-### واجهات الترميز
+### الـ APIs الخاصة بالترميز
 
 | API | الوصف |
 | --- | --- |
-| [`atob`](https://developer.mozilla.org/en-US/docs/Web/API/atob) | يفك ترميز سلسلة نصية مرمّزة بصيغة base-64 |
+| [`atob`](https://developer.mozilla.org/en-US/docs/Web/API/atob) | يفك ترميز سلسلة نصية (string) مرمّزة بصيغة base-64 |
 | [`btoa`](https://developer.mozilla.org/en-US/docs/Web/API/btoa) | يرمّز سلسلة نصية بصيغة base-64 |
 | [`TextDecoder`](https://developer.mozilla.org/docs/Web/API/TextDecoder) | يفك ترميز Uint8Array إلى سلسلة نصية |
-| [`TextDecoderStream`](https://developer.mozilla.org/docs/Web/API/TextDecoderStream) | أداة فك ترميز للتدفقات يمكن ربطها في سلسلة |
+| [`TextDecoderStream`](https://developer.mozilla.org/docs/Web/API/TextDecoderStream) | أداة فك ترميز للـ streams يمكن ربطها في سلسلة |
 | [`TextEncoder`](https://developer.mozilla.org/docs/Web/API/TextEncoder) | يرمّز سلسلة نصية إلى Uint8Array |
-| [`TextEncoderStream`](https://developer.mozilla.org/docs/Web/API/TextEncoderStream) | أداة ترميز للتدفقات يمكن ربطها في سلسلة |
+| [`TextEncoderStream`](https://developer.mozilla.org/docs/Web/API/TextEncoderStream) | أداة ترميز للـ streams يمكن ربطها في سلسلة |
 
-### واجهات التدفقات
+### الـ APIs الخاصة بالـ streams
 
 | API | الوصف |
 | --- | --- |
-| [`ReadableStream`](https://developer.mozilla.org/docs/Web/API/ReadableStream) | يمثّل تدفقًا قابلًا للقراءة |
+| [`ReadableStream`](https://developer.mozilla.org/docs/Web/API/ReadableStream) | يمثّل stream قابلًا للقراءة |
 | [`ReadableStreamBYOBReader`](https://developer.mozilla.org/docs/Web/API/ReadableStreamBYOBReader) | يمثّل قارئًا لـ ReadableStream |
 | [`ReadableStreamDefaultReader`](https://developer.mozilla.org/docs/Web/API/ReadableStreamDefaultReader) | يمثّل قارئًا لـ ReadableStream |
-| [`TransformStream`](https://developer.mozilla.org/docs/Web/API/TransformStream) | يمثّل تدفق تحويل |
-| [`WritableStream`](https://developer.mozilla.org/docs/Web/API/WritableStream) | يمثّل تدفقًا قابلًا للكتابة |
+| [`TransformStream`](https://developer.mozilla.org/docs/Web/API/TransformStream) | يمثّل transform stream |
+| [`WritableStream`](https://developer.mozilla.org/docs/Web/API/WritableStream) | يمثّل stream قابلًا للكتابة |
 | [`WritableStreamDefaultWriter`](https://developer.mozilla.org/docs/Web/API/WritableStreamDefaultWriter) | يمثّل كاتبًا لـ WritableStream |
 
-### واجهات التشفير
+### الـ APIs الخاصة بالتشفير
 
 | API | الوصف |
 | --- | --- |
 | [`crypto`](https://developer.mozilla.org/docs/Web/API/Window/crypto) | يتيح الوصول إلى وظائف التشفير في المنصة |
-| [`CryptoKey`](https://developer.mozilla.org/docs/Web/API/CryptoKey) | يمثّل مفتاح تشفير |
+| [`CryptoKey`](https://developer.mozilla.org/docs/Web/API/CryptoKey) | يمثّل مفتاح (key) تشفير |
 | [`SubtleCrypto`](https://developer.mozilla.org/docs/Web/API/SubtleCrypto) | يتيح الوصول إلى العمليات التشفيرية الأساسية الشائعة، مثل التجزئة والتوقيع والتشفير أو فك التشفير |
 
-### واجهات معايير الويب
+### الـ APIs الخاصة بمعايير الويب
 
 | API | الوصف |
 | --- | --- |
-| [`AbortController`](https://developer.mozilla.org/docs/Web/API/AbortController) | يتيح لك إلغاء طلب DOM واحد أو أكثر عند الحاجة |
-| [`Array`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Array) | يمثّل مصفوفة من القيم |
+| [`AbortController`](https://developer.mozilla.org/docs/Web/API/AbortController) | يتيح لك إلغاء طلب (request) DOM واحد أو أكثر عند الحاجة |
+| [`Array`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Array) | يمثّل مصفوفة (array) من القيم |
 | [`ArrayBuffer`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/ArrayBuffer) | يمثّل مخزنًا مؤقتًا عامًا ثابت الطول للبيانات الثنائية الخام |
-| [`Atomics`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Atomics) | يوفّر عمليات ذرّية على شكل دوال ساكنة (static) |
+| [`Atomics`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Atomics) | يوفّر عمليات ذرّية على شكل دوال ثابتة (static) |
 | [`BigInt`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/BigInt) | يمثّل عددًا صحيحًا بأي دقة مطلوبة |
 | [`BigInt64Array`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/BigInt64Array) | يمثّل مصفوفة محددة النوع (typed array) من الأعداد الصحيحة ذات الإشارة بحجم 64 بت |
 | [`BigUint64Array`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/BigUint64Array) | يمثّل مصفوفة محددة النوع من الأعداد الصحيحة بلا إشارة بحجم 64 بت |
@@ -83,34 +83,34 @@ description: مرجع API الخاص بـ Edge Runtime.
 | [`DataView`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/DataView) | يمثّل عرضًا عامًا لـ `ArrayBuffer` |
 | [`Date`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Date) | يمثّل لحظة زمنية واحدة بصيغة مستقلة عن المنصة |
 | [`decodeURI`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/decodeURI) | يفك ترميز معرّف الموارد الموحّد (URI) الذي أنشأته سابقًا `encodeURI` أو دالة مشابهة |
-| [`decodeURIComponent`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/decodeURIComponent) | يفك ترميز مكوّن من معرّف الموارد الموحّد (URI) أنشأته سابقًا `encodeURIComponent` أو دالة مشابهة |
-| [`DOMException`](https://developer.mozilla.org/docs/Web/API/DOMException) | يمثّل خطأً يحدث في DOM |
-| [`encodeURI`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/encodeURI) | يرمّز معرّف الموارد الموحّد (URI) باستبدال كل ظهور لحروف معينة بتسلسل هروب واحد أو اثنين أو ثلاثة أو أربعة تمثّل ترميز UTF-8 للحرف |
-| [`encodeURIComponent`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent) | يرمّز مكوّنًا من معرّف الموارد الموحّد (URI) باستبدال كل ظهور لحروف معينة بتسلسل هروب واحد أو اثنين أو ثلاثة أو أربعة تمثّل ترميز UTF-8 للحرف |
-| [`Error`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Error) | يمثّل خطأً عند محاولة تنفيذ عبارة أو الوصول إلى خاصية |
+| [`decodeURIComponent`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/decodeURIComponent) | يفك ترميز مكوّن من معرّف الموارد الموحّد أنشأته سابقًا `encodeURIComponent` أو دالة مشابهة |
+| [`DOMException`](https://developer.mozilla.org/docs/Web/API/DOMException) | يمثّل خطأً يحدث في الـ DOM |
+| [`encodeURI`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/encodeURI) | يرمّز معرّف الموارد الموحّد باستبدال كل ظهور لحروف معينة بتسلسل هروب واحد أو اثنين أو ثلاثة أو أربعة تمثّل ترميز UTF-8 للحرف |
+| [`encodeURIComponent`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent) | يرمّز مكوّنًا من معرّف الموارد الموحّد باستبدال كل ظهور لحروف معينة بتسلسل هروب واحد أو اثنين أو ثلاثة أو أربعة تمثّل ترميز UTF-8 للحرف |
+| [`Error`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Error) | يمثّل خطأً عند محاولة تنفيذ عبارة أو الوصول إلى خاصية (property) |
 | [`EvalError`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/EvalError) | يمثّل خطأً يتعلق بالدالة العامة `eval()` |
 | [`Float32Array`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Float32Array) | يمثّل مصفوفة محددة النوع من الأعداد ذات الفاصلة العائمة بحجم 32 بت |
 | [`Float64Array`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Float64Array) | يمثّل مصفوفة محددة النوع من الأعداد ذات الفاصلة العائمة بحجم 64 بت |
-| [`Function`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Function) | يمثّل دالة |
+| [`Function`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Function) | يمثّل دالة (function) |
 | [`Infinity`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Infinity) | يمثّل قيمة اللانهاية الرياضية |
 | [`Int8Array`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Int8Array) | يمثّل مصفوفة محددة النوع من الأعداد الصحيحة ذات الإشارة بحجم 8 بت |
 | [`Int16Array`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Int16Array) | يمثّل مصفوفة محددة النوع من الأعداد الصحيحة ذات الإشارة بحجم 16 بت |
 | [`Int32Array`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Int32Array) | يمثّل مصفوفة محددة النوع من الأعداد الصحيحة ذات الإشارة بحجم 32 بت |
-| [`Intl`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl) | يتيح الوصول إلى وظائف التدويل والتوطين |
+| [`Intl`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl) | يتيح الوصول إلى وظائف التدويل (internationalization) والتوطين |
 | [`isFinite`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/isFinite) | يحدد ما إذا كانت القيمة عددًا منتهيًا |
 | [`isNaN`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/isNaN) | يحدد ما إذا كانت القيمة `NaN` أم لا |
 | [`JSON`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/JSON) | يوفّر وظائف لتحويل قيم JavaScript إلى صيغة JSON ومنها |
 | [`Map`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Map) | يمثّل مجموعة من القيم، يظهر فيها كل عنصر مرة واحدة فقط |
 | [`Math`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Math) | يتيح الوصول إلى الدوال والثوابت الرياضية |
 | [`Number`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Number) | يمثّل قيمة عددية |
-| [`Object`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Object) | يمثّل الكائن الذي هو أساس جميع كائنات JavaScript |
-| [`parseFloat`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/parseFloat) | يحلّل وسيطًا نصيًا ويُرجع عددًا ذا فاصلة عائمة |
+| [`Object`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Object) | يمثّل الكائن (object) الذي هو أساس جميع كائنات JavaScript |
+| [`parseFloat`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/parseFloat) | يحلّل وسيطًا (argument) نصيًا ويُرجع عددًا ذا فاصلة عائمة |
 | [`parseInt`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/parseInt) | يحلّل وسيطًا نصيًا ويُرجع عددًا صحيحًا بالأساس (radix) المحدد |
-| [`Promise`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise) | يمثّل الاكتمال المستقبلي (أو الفشل) لعملية غير متزامنة، والقيمة الناتجة عنها |
+| [`Promise`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise) | يمثّل الاكتمال المستقبلي (أو الفشل) لعملية غير متزامنة (asynchronous)، والقيمة الناتجة عنها |
 | [`Proxy`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Proxy) | يمثّل كائنًا يُستخدم لتعريف سلوك مخصص للعمليات الأساسية (مثل البحث عن خاصية، والإسناد، والتعداد، واستدعاء الدوال، وغيرها) |
 | [`queueMicrotask`](https://developer.mozilla.org/docs/Web/API/queueMicrotask) | يضيف مهمة صغرى (microtask) إلى قائمة الانتظار لتُنفَّذ |
 | [`RangeError`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/RangeError) | يمثّل خطأً عندما تكون القيمة خارج مجموعة القيم المسموح بها أو نطاقها |
-| [`ReferenceError`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/ReferenceError) | يمثّل خطأً عند الإشارة إلى متغير غير موجود |
+| [`ReferenceError`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/ReferenceError) | يمثّل خطأً عند الإشارة إلى متغير (variable) غير موجود |
 | [`Reflect`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Reflect) | يوفّر دوال لعمليات JavaScript القابلة للاعتراض |
 | [`RegExp`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/RegExp) | يمثّل تعبيرًا نمطيًا يتيح لك مطابقة تركيبات من الحروف |
 | [`Set`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Set) | يمثّل مجموعة من القيم، يظهر فيها كل عنصر مرة واحدة فقط |
@@ -119,46 +119,46 @@ description: مرجع API الخاص بـ Edge Runtime.
 | [`SharedArrayBuffer`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer) | يمثّل مخزنًا مؤقتًا عامًا ثابت الطول للبيانات الثنائية الخام |
 | [`String`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/String) | يمثّل تسلسلًا من الحروف |
 | [`structuredClone`](https://developer.mozilla.org/docs/Web/API/Web_Workers_API/Structured_clone_algorithm) | ينشئ نسخة عميقة من قيمة |
-| [`Symbol`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Symbol) | يمثّل نوع بيانات فريدًا غير قابل للتغيير يُستخدم مفتاحًا لخاصية في كائن |
+| [`Symbol`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Symbol) | يمثّل نوع (type) بيانات immutable فريدًا يُستخدم مفتاحًا (key) لخاصية في كائن |
 | [`SyntaxError`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/SyntaxError) | يمثّل خطأً عند محاولة تفسير شيفرة غير صحيحة نحويًا |
 | [`TypeError`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/TypeError) | يمثّل خطأً عندما لا تكون القيمة من النوع المتوقع |
 | [`Uint8Array`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Uint8Array) | يمثّل مصفوفة محددة النوع من الأعداد الصحيحة بلا إشارة بحجم 8 بت |
 | [`Uint8ClampedArray`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Uint8ClampedArray) | يمثّل مصفوفة محددة النوع من الأعداد الصحيحة بلا إشارة بحجم 8 بت مقيّدة بين 0 و255 |
 | [`Uint32Array`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Uint32Array) | يمثّل مصفوفة محددة النوع من الأعداد الصحيحة بلا إشارة بحجم 32 بت |
 | [`URIError`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/URIError) | يمثّل خطأً عند استخدام دالة عامة للتعامل مع URI بطريقة خاطئة |
-| [`URL`](https://developer.mozilla.org/docs/Web/API/URL) | يمثّل كائنًا يوفّر دوال ساكنة تُستخدم لإنشاء عناوين URL للكائنات |
+| [`URL`](https://developer.mozilla.org/docs/Web/API/URL) | يمثّل كائنًا يوفّر دوال ثابتة تُستخدم لإنشاء عناوين URL للكائنات |
 | [`URLPattern`](https://developer.mozilla.org/docs/Web/API/URLPattern) | يمثّل نمط عنوان URL |
 | [`URLSearchParams`](https://developer.mozilla.org/docs/Web/API/URLSearchParams) | يمثّل مجموعة من أزواج المفتاح والقيمة |
 | [`WeakMap`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/WeakMap) | يمثّل مجموعة من أزواج المفتاح والقيمة يُشار فيها إلى المفاتيح إشارةً ضعيفة |
 | [`WeakSet`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/WeakSet) | يمثّل مجموعة من الكائنات يظهر فيها كل كائن مرة واحدة فقط |
 | [`WebAssembly`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly) | يتيح الوصول إلى WebAssembly |
 
-### Polyfills خاصة بـ Next.js
+### الـ polyfills الخاصة بـ Next.js
 
 - [`AsyncLocalStorage`](https://nodejs.org/api/async_context.html#class-asynclocalstorage)
 
 ### متغيرات البيئة
 
-يمكنك استخدام `process.env` للوصول إلى [متغيرات البيئة](/docs/app/guides/environment-variables) في كل من `next dev` و`next build`.
+يمكنك استخدام `process.env` للوصول إلى [متغيرات البيئة (environment variable)](/docs/app/guides/environment-variables) في كل من `next dev` و`next build`.
 
-### الواجهات غير المدعومة
+### الـ APIs غير المدعومة
 
 لدى Edge Runtime بعض القيود، منها:
 
-- واجهات Node.js الأصلية **غير مدعومة**. فمثلًا، لا يمكنك القراءة من نظام الملفات أو الكتابة إليه.
-- _يمكن_ استخدام `node_modules` ما دامت حزمها تطبّق ES Modules ولا تستخدم واجهات Node.js الأصلية.
-- استدعاء `require` مباشرةً **غير مسموح**. استخدم وحدات ES Modules بدلًا منه.
+- الـ APIs الأصلية الخاصة بـ Node.js **غير مدعومة**. فمثلًا، لا يمكنك القراءة من نظام الملفات أو الكتابة إليه.
+- _يمكن_ استخدام `node_modules` ما دامت حزمها تطبّق ES Modules ولا تستخدم الـ APIs الأصلية الخاصة بـ Node.js.
+- استدعاء `require` مباشرةً **غير مسموح**. استخدم ES Modules بدلًا منه.
 
 ميزات لغة JavaScript التالية معطّلة، و**لن تعمل:**
 
 | API | الوصف |
 | --- | --- |
-| [`eval`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/eval) | يقيّم شيفرة JavaScript ممثَّلة في سلسلة نصية |
-| [`new Function(evalString)`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Function) | ينشئ دالة جديدة بالشيفرة المُمرَّرة وسيطًا |
-| [`WebAssembly.compile`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly/compile) | يصرّف وحدة WebAssembly من مصدر بيانات ثنائية (buffer source) |
-| [`WebAssembly.instantiate`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly/instantiate) | يصرّف وحدة WebAssembly من مصدر بيانات ثنائية (buffer source) وينشئ منها نسخة |
+| [`eval`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/eval) | يقيّم شيفرة JavaScript ممثَّلة في سلسلة نصية (string) |
+| [`new Function(evalString)`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Function) | ينشئ دالة (function) جديدة بالشيفرة المُمرَّرة وسيطًا (argument) |
+| [`WebAssembly.compile`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly/compile) | يصرّف WebAssembly module من مصدر بيانات ثنائية (buffer source) |
+| [`WebAssembly.instantiate`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly/instantiate) | يصرّف WebAssembly module من مصدر بيانات ثنائية وينشئ منه نسخة |
 
-في حالات نادرة، قد تحتوي شيفرتك (أو ما تستورده) على عبارات تقييم ديناميكي للشيفرة _لا يمكن الوصول إليها وقت التشغيل_ ولا يمكن إزالتها بإزالة الشيفرة غير المستخدمة (tree shaking).
+في حالات نادرة، قد تحتوي شيفرتك (أو ما تستورده) على عبارات تقييم ديناميكي (dynamic) للشيفرة _لا يمكن الوصول إليها وقت التشغيل (runtime)_ ولا يمكن إزالتها بالـ tree shaking.
 يمكنك تخفيف هذا الفحص للسماح بملفات محددة عبر إعداد Proxy الخاص بك:
 
 ```ts filename="proxy.ts"
@@ -172,6 +172,6 @@ export const config = {
 }
 ```
 
-`unstable_allowDynamic` هو [نمط glob](https://github.com/micromatch/micromatch#matching-features)، أو مصفوفة من الأنماط، يتجاهل تقييم الشيفرة الديناميكي في ملفات محددة. وتكون الأنماط نسبية إلى المجلد الجذر لتطبيقك.
+`unstable_allowDynamic` هو [نمط glob](https://github.com/micromatch/micromatch#matching-features)، أو مصفوفة (array) من الأنماط، يتجاهل تقييم الشيفرة الديناميكي في ملفات محددة. وتكون الأنماط نسبية إلى المجلد الجذر لتطبيقك.
 
 احذر: إذا نُفِّذت هذه العبارات في Edge، _فإنها سترمي خطأً وتتسبب في خطأ وقت التشغيل_.

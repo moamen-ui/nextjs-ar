@@ -1,9 +1,9 @@
 ---
 title: headers
-description: مرجع API للدالة headers.
+description: مرجع الـ API للدالة (function) headers.
 ---
 
-`headers` دالة **غير متزامنة (async)** تتيح لك **قراءة** ترويسات طلب HTTP الوارد داخل [مكوّن خادم](/docs/app/getting-started/server-and-client-components).
+`headers` دالة **غير متزامنة (async)** تتيح لك **قراءة** الـ headers الخاصة بطلب (request) HTTP الوارد داخل [الـ Server Component](/docs/app/getting-started/server-and-client-components).
 
 ```tsx filename="app/page.tsx" switcher
 import { headers } from 'next/headers'
@@ -27,30 +27,30 @@ export default async function Page() {
 
 ### المعاملات
 
-لا يأخذ `headers` أي معاملات.
+لا يأخذ `headers` أي معاملات (parameter).
 
 ### القيمة المُرجعة
 
-يُرجع `headers` كائن [Web Headers](https://developer.mozilla.org/docs/Web/API/Headers) **للقراءة فقط**.
+يُرجع `headers` كائن (object) [Web Headers](https://developer.mozilla.org/docs/Web/API/Headers) **للقراءة فقط**.
 
 - [`Headers.entries()`](https://developer.mozilla.org/docs/Web/API/Headers/entries): تُرجع [`iterator`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Iteration_protocols) يتيح المرور على جميع أزواج المفتاح/القيمة الموجودة في هذا الكائن.
-- [`Headers.forEach()`](https://developer.mozilla.org/docs/Web/API/Headers/forEach): تنفّذ الدالة المُمرَّرة مرة واحدة لكل زوج مفتاح/قيمة في كائن `Headers` هذا.
-- [`Headers.get()`](https://developer.mozilla.org/docs/Web/API/Headers/get): تُرجع تسلسلًا من نوع [`String`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/String) يضم جميع قيم ترويسة معيّنة باسمها داخل كائن `Headers`.
-- [`Headers.has()`](https://developer.mozilla.org/docs/Web/API/Headers/has): تُرجع قيمة منطقية تبيّن ما إذا كان كائن `Headers` يحتوي على ترويسة معيّنة.
+- [`Headers.forEach()`](https://developer.mozilla.org/docs/Web/API/Headers/forEach): تنفّذ الدالة (function) المُمرَّرة مرة واحدة لكل زوج مفتاح/قيمة في كائن `Headers` هذا.
+- [`Headers.get()`](https://developer.mozilla.org/docs/Web/API/Headers/get): تُرجع تسلسلًا من نوع [`String`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/String) يضم جميع قيم header معيّن باسمه داخل كائن `Headers`.
+- [`Headers.has()`](https://developer.mozilla.org/docs/Web/API/Headers/has): تُرجع قيمة منطقية (boolean) تبيّن ما إذا كان كائن `Headers` يحتوي على header معيّن.
 - [`Headers.keys()`](https://developer.mozilla.org/docs/Web/API/Headers/keys): تُرجع [`iterator`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Iteration_protocols) يتيح لك المرور على جميع مفاتيح أزواج المفتاح/القيمة الموجودة في هذا الكائن.
 - [`Headers.values()`](https://developer.mozilla.org/docs/Web/API/Headers/values): تُرجع [`iterator`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Iteration_protocols) يتيح لك المرور على جميع قيم أزواج المفتاح/القيمة الموجودة في هذا الكائن.
 
 ## معلومة مفيدة
 
-- `headers` دالة **غير متزامنة** تُرجع وعدًا (promise). يجب أن تستخدم `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) من React.
-  - في الإصدار 14 وما قبله، كان `headers` دالة متزامنة. ولتسهيل التوافق مع الإصدارات السابقة، لا يزال بإمكانك الوصول إليه بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا في المستقبل.
-- بما أن `headers` للقراءة فقط، فلا يمكنك ضبط (`set`) ترويسات الطلب الصادر أو حذفها (`delete`).
-- `headers` هي [واجهة وقت الطلب (Request-time API)](/docs/app/glossary#request-time-apis) لا يمكن معرفة القيم التي يُرجعها مسبقًا. وسيؤدي استخدامه إلى إدراج المسار ضمن **[التصيير الديناميكي](/docs/app/glossary#dynamic-rendering)**.
-- مع [Cache Components](/docs/app/getting-started/caching)، يمنع استدعاء `headers()` خارج حدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) العرض المسبق (prerendering) للمسار. راجع [Next.js encountered runtime data during prerendering](/docs/messages/blocking-prerender-runtime) لمعرفة خيارات الإصلاح.
+- `headers` دالة (function) **غير متزامنة (asynchronous)** تُرجع promise. يجب أن تستخدم `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) من React.
+  - في الإصدار 14 وما قبله، كان `headers` دالة متزامنة (synchronous). ولتسهيل التوافق مع الإصدارات السابقة، لا يزال بإمكانك الوصول إليه بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا (deprecated) في المستقبل.
+- بما أن `headers` للقراءة فقط، فلا يمكنك ضبط (`set`) الـ headers الخاصة بالطلب الصادر أو حذفها (`delete`).
+- `headers` هو [API خاص بوقت الطلب (request time)](/docs/app/glossary#request-time-apis) لا يمكن معرفة القيم التي يُرجعها مسبقًا. وسيؤدي استخدامه إلى إدراج الـ route ضمن **[الـ dynamic rendering](/docs/app/glossary#dynamic-rendering)**.
+- مع [Cache Components](/docs/app/getting-started/caching)، يمنع استدعاء `headers()` خارج الـ [`<Suspense>` boundary](https://react.dev/reference/react/Suspense) عمل prerendering للـ route. راجع [Next.js encountered runtime data during prerendering](/docs/messages/blocking-prerender-runtime) لمعرفة خيارات الإصلاح.
 
 ## أمثلة
 
-### استخدام الترويسة Authorization
+### استخدام الـ header Authorization
 
 ```jsx filename="app/page.js"
 import { headers } from 'next/headers'
@@ -70,5 +70,5 @@ export default async function Page() {
 
 | الإصدار      | التغييرات                                                                                              |
 | ------------ | ------------------------------------------------------------------------------------------------------ |
-| `v15.0.0-RC` | أصبح `headers` دالة غير متزامنة. تتوفر [أداة تعديل الشيفرة (codemod)](/docs/app/guides/upgrading/codemods#150). |
+| `v15.0.0-RC` | أصبح `headers` دالة غير متزامنة. يتوفر [codemod](/docs/app/guides/upgrading/codemods#150). |
 | `v13.0.0`    | أُضيف `headers`.                                                                                   |

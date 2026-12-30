@@ -1,9 +1,9 @@
 ---
-title: التخطيطات والصفحات
-description: تعلّم كيفية إنشاء أولى صفحاتك وتخطيطاتك، والربط بينها باستخدام المكوّن Link.
+title: الـ layouts والصفحات
+description: تعلّم كيفية إنشاء أولى صفحاتك والـ layouts، والربط بينها باستخدام الـ component Link.
 related:
-  title: مرجع API
-  description: اعرف المزيد عن الميزات المذكورة في هذه الصفحة بقراءة مرجع API.
+  title: مرجع الـ API
+  description: اعرف المزيد عن الميزات المذكورة في هذه الصفحة بقراءة مرجع الـ API.
   links:
     - app/getting-started/linking-and-navigating
     - app/api-reference/file-conventions/layout
@@ -12,11 +12,11 @@ related:
     - app/api-reference/file-conventions/dynamic-routes
 ---
 
-يستخدم Next.js **التوجيه المبني على نظام الملفات**، أي أنه يمكنك استخدام المجلدات والملفات لتعريف المسارات (routes). ستوجّهك هذه الصفحة إلى كيفية إنشاء التخطيطات (layouts) والصفحات والربط بينها.
+يستخدم Next.js **الـ routing المبني على نظام الملفات**، أي أنه يمكنك استخدام المجلدات والملفات لتعريف الـ routes. ستوجّهك هذه الصفحة إلى كيفية إنشاء الـ layouts والصفحات والربط بينها.
 
 ## إنشاء صفحة
 
-**الصفحة** هي واجهة تُصيَّر عند مسار محدد. لإنشاء صفحة، أضف [ملف `page`](/docs/app/api-reference/file-conventions/page) داخل المجلد `app` وصدّر مكوّن React بوصفه التصدير الافتراضي. على سبيل المثال، لإنشاء الصفحة الرئيسية (`/`):
+**الصفحة** هي واجهة تُعرض عند route محدد. لإنشاء صفحة، أضف [ملف `page`](/docs/app/api-reference/file-conventions/page) داخل المجلد `app` وصدّر component React بوصفه التصدير الافتراضي. على سبيل المثال، لإنشاء الصفحة الرئيسية (`/`):
 
 <Image
   alt="الملف الخاص page.js"
@@ -38,13 +38,13 @@ export default function Page() {
 }
 ```
 
-## إنشاء تخطيط
+## إنشاء layout
 
-التخطيط هو واجهة **مشتركة** بين عدة صفحات. عند التنقل، تحافظ التخطيطات على حالتها، وتبقى تفاعلية، ولا يُعاد تصييرها.
+الـ layout هو واجهة **مشتركة** بين عدة صفحات. عند التنقل، تحافظ الـ layouts على حالتها (state)، وتبقى تفاعلية، ولا تعمل re-render.
 
-يمكنك تعريف تخطيط بتصدير مكوّن React بوصفه التصدير الافتراضي من [ملف `layout`](/docs/app/api-reference/file-conventions/layout). يجب أن يقبل المكوّن الخاصية `children`، التي يمكن أن تكون صفحة أو [تخطيطًا](#nesting-layouts) آخر.
+يمكنك تعريف layout بتصدير component React بوصفه التصدير الافتراضي من [ملف `layout`](/docs/app/api-reference/file-conventions/layout). يجب أن يقبل الـ component الـ prop `children`، والذي يمكن أن يكون صفحة أو [layout](#nesting-layouts) آخر.
 
-على سبيل المثال، لإنشاء تخطيط يستقبل صفحتك الرئيسية بوصفها ابنًا، أضف ملف `layout` داخل المجلد `app`:
+على سبيل المثال، لإنشاء layout يستقبل صفحتك الرئيسية بوصفها ابنًا (child)، أضف ملف `layout` داخل المجلد `app`:
 
 <Image
   alt="الملف الخاص layout.js"
@@ -86,22 +86,22 @@ export default function DashboardLayout({ children }) {
 }
 ```
 
-يُسمّى التخطيط أعلاه [التخطيط الجذر (root layout)](/docs/app/api-reference/file-conventions/layout#root-layout) لأنه معرَّف في جذر المجلد `app`. التخطيط الجذر **مطلوب** ويجب أن يحتوي على الوسمين `html` و`body`.
+يُسمّى الـ layout أعلاه [الـ root layout](/docs/app/api-reference/file-conventions/layout#root-layout) لأنه معرَّف في جذر المجلد `app`. الـ root layout **مطلوب** ويجب أن يحتوي على الوسمين `html` و`body`.
 
-## إنشاء مسار متداخل
+## إنشاء route متداخل
 
-المسار المتداخل هو مسار يتكوّن من عدة مقاطع في عنوان URL. على سبيل المثال، يتكوّن المسار `/blog/[slug]` من ثلاثة مقاطع:
+الـ route المتداخل (nested) هو route يتكوّن من عدة segments في عنوان URL. على سبيل المثال، يتكوّن الـ route `/blog/[slug]` من ثلاثة segments:
 
-- `/` (المقطع الجذر)
-- `blog` (مقطع)
-- `[slug]` (المقطع الطرفي)
+- `/` (الـ root segment)
+- `blog` (segment)
+- `[slug]` (الـ leaf segment)
 
 في Next.js:
 
-- تُستخدم **المجلدات** لتعريف مقاطع المسار (route segments) التي تقابل مقاطع عنوان URL.
-- تُستخدم **الملفات** (مثل `page` و`layout`) لإنشاء الواجهة التي تظهر لكل مقطع.
+- تُستخدم **المجلدات** لتعريف الـ route segments التي تقابل الـ segments في عنوان URL.
+- تُستخدم **الملفات** (مثل `page` و`layout`) لإنشاء الواجهة التي تظهر لكل segment.
 
-لإنشاء مسارات متداخلة، يمكنك وضع المجلدات بعضها داخل بعض. على سبيل المثال، لإضافة مسار `/blog`، أنشئ مجلدًا باسم `blog` في المجلد `app`. ثم، لجعل `/blog` متاحًا للعامة، أضف ملف `page.tsx`:
+لإنشاء routes متداخلة، يمكنك وضع المجلدات بعضها داخل بعض. على سبيل المثال، لإضافة route `/blog`، أنشئ مجلدًا باسم `blog` في المجلد `app`. ثم، لجعل `/blog` متاحًا للعامة، أضف ملف `page.tsx`:
 
 <Image
   alt="تسلسل ملفات يُظهر المجلد blog وملف page.js"
@@ -147,7 +147,7 @@ export default async function Page() {
 }
 ```
 
-يمكنك مواصلة وضع المجلدات بعضها داخل بعض لإنشاء مسارات متداخلة. على سبيل المثال، لإنشاء مسار لمقال محدد في المدونة، أنشئ مجلدًا جديدًا باسم `[slug]` داخل `blog` وأضف ملف `page`:
+يمكنك مواصلة وضع المجلدات بعضها داخل بعض لإنشاء routes متداخلة. على سبيل المثال، لإنشاء route لمقال محدد في المدونة، أنشئ مجلدًا جديدًا باسم `[slug]` داخل `blog` وأضف ملف `page`:
 
 <Image
   alt="تسلسل ملفات يُظهر المجلد blog مع مجلد slug متداخل وملف page.js"
@@ -173,16 +173,16 @@ export default function Page() {
 }
 ```
 
-يؤدي تغليف اسم المجلد بأقواس مربعة (مثل `[slug]`) إلى إنشاء [مقطع مسار ديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes) يُستخدم لتوليد عدة صفحات من البيانات، مثل مقالات المدونة وصفحات المنتجات وغيرها.
+يؤدي تغليف اسم المجلد بأقواس مربعة (مثل `[slug]`) إلى إنشاء [dynamic route segment](/docs/app/api-reference/file-conventions/dynamic-routes) يُستخدم لتوليد عدة صفحات من البيانات، مثل مقالات المدونة وصفحات المنتجات وغيرها.
 
-## تداخل التخطيطات
+## تداخل الـ layouts
 
-افتراضيًا، تكون التخطيطات في التسلسل الهرمي للمجلدات متداخلة أيضًا، أي أنها تغلّف التخطيطات الأبناء عبر الخاصية `children`. يمكنك إنشاء تخطيطات متداخلة بإضافة `layout` داخل مقاطع مسار (مجلدات) محددة.
+افتراضيًا، تكون الـ layouts في التسلسل الهرمي للمجلدات متداخلة (nested) أيضًا، أي أنها تغلّف الـ layouts الأبناء (child) عبر الـ prop `children`. يمكنك إنشاء layouts متداخلة بإضافة `layout` داخل route segments (مجلدات) محددة.
 
-على سبيل المثال، لإنشاء تخطيط للمسار `/blog`، أضف ملف `layout` جديدًا داخل المجلد `blog`.
+على سبيل المثال، لإنشاء layout للـ route `/blog`، أضف ملف `layout` جديدًا داخل المجلد `blog`.
 
 <Image
-  alt="تسلسل ملفات يُظهر التخطيط الجذر وهو يغلّف تخطيط المدونة"
+  alt="تسلسل ملفات يُظهر الـ root layout وهو يغلّف layout المدونة"
   srcLight="/docs/light/nested-layouts.png"
   srcDark="/docs/dark/nested-layouts.png"
   width="1600"
@@ -205,13 +205,13 @@ export default function BlogLayout({ children }) {
 }
 ```
 
-إذا جمعت التخطيطين أعلاه، فسيغلّف التخطيط الجذر (`app/layout.js`) تخطيط المدونة (`app/blog/layout.js`)، الذي سيغلّف بدوره صفحة المدونة (`app/blog/page.js`) وصفحة مقال المدونة (`app/blog/[slug]/page.js`).
+إذا جمعت كلا الـ layouts أعلاه، فسيغلّف الـ root layout (`app/layout.js`) layout المدونة (`app/blog/layout.js`)، الذي سيغلّف بدوره صفحة المدونة (`app/blog/page.js`) وصفحة مقال المدونة (`app/blog/[slug]/page.js`).
 
-## إنشاء مقطع ديناميكي
+## إنشاء dynamic segment
 
-تتيح لك [المقاطع الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes) إنشاء مسارات تُولَّد من البيانات. على سبيل المثال، بدلًا من إنشاء مسار يدويًا لكل مقال في المدونة، يمكنك إنشاء مقطع ديناميكي لتوليد المسارات بناءً على بيانات المقالات.
+تتيح لك [الـ dynamic segments](/docs/app/api-reference/file-conventions/dynamic-routes) إنشاء routes تُولَّد من البيانات. على سبيل المثال، بدلًا من إنشاء route يدويًا لكل مقال في المدونة، يمكنك إنشاء dynamic segment لتوليد الـ routes بناءً على بيانات المقالات.
 
-لإنشاء مقطع ديناميكي، غلّف اسم المقطع (المجلد) بأقواس مربعة: `[segmentName]`. على سبيل المثال، في المسار `app/blog/[slug]/page.tsx`، يكون `[slug]` هو المقطع الديناميكي.
+لإنشاء dynamic segment، غلّف اسم الـ segment (المجلد) بأقواس مربعة: `[segmentName]`. على سبيل المثال، في الـ route `app/blog/[slug]/page.tsx`، يكون `[slug]` هو الـ dynamic segment.
 
 ```tsx filename="app/blog/[slug]/page.tsx" switcher
 export default async function BlogPostPage({
@@ -245,13 +245,13 @@ export default async function BlogPostPage({ params }) {
 }
 ```
 
-اعرف المزيد عن [المقاطع الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes) والخاصية [`params`](/docs/app/api-reference/file-conventions/page#params-optional).
+اعرف المزيد عن [الـ Dynamic Segments](/docs/app/api-reference/file-conventions/dynamic-routes) والـ prop [`params`](/docs/app/api-reference/file-conventions/page#params-optional).
 
-يمكن أيضًا للتخطيطات المتداخلة [داخل المقاطع الديناميكية](/docs/app/api-reference/file-conventions/layout#params-optional) الوصول إلى الخاصية `params`.
+يمكن أيضًا للـ layouts المتداخلة (nested) [داخل الـ dynamic segments](/docs/app/api-reference/file-conventions/layout#params-optional) الوصول إلى الـ prop `params`.
 
-## التصيير مع معاملات البحث
+## الـ rendering مع معاملات البحث
 
-في **صفحة** من مكوّنات الخادم (Server Components)، يمكنك الوصول إلى معاملات البحث باستخدام الخاصية [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional):
+في **صفحة** من نوع Server Component، يمكنك الوصول إلى معاملات (parameter) البحث باستخدام الـ prop [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional):
 
 ```tsx filename="app/page.tsx" switcher
 export default async function Page({
@@ -269,23 +269,23 @@ export default async function Page({ searchParams }) {
 }
 ```
 
-يؤدي استخدام `searchParams` إلى انتقال صفحتك إلى [**التصيير الديناميكي**](/docs/app/glossary#dynamic-rendering) لأنه يتطلب طلبًا واردًا لقراءة معاملات البحث منه.
+يفعّل استخدام `searchParams` [**الـ dynamic rendering**](/docs/app/glossary#dynamic-rendering) لصفحتك صراحةً، لأنه يتطلب طلبًا (request) واردًا لقراءة معاملات البحث منه.
 
-يمكن لمكوّنات العميل (Client Components) قراءة معاملات البحث باستخدام الخطّاف [`useSearchParams`](/docs/app/api-reference/functions/use-search-params).
+يمكن للـ Client Components قراءة معاملات البحث باستخدام الـ hook [`useSearchParams`](/docs/app/api-reference/functions/use-search-params).
 
-اعرف المزيد عن `useSearchParams` في المسارات [المعروضة مسبقًا](/docs/app/api-reference/functions/use-search-params#prerendering) و[المصيَّرة ديناميكيًا](/docs/app/api-reference/functions/use-search-params#dynamic-rendering).
+اعرف المزيد عن `useSearchParams` في الـ routes [التي ينتجها الـ prerendering](/docs/app/api-reference/functions/use-search-params#prerendering) و[التي ينتجها الـ dynamic rendering](/docs/app/api-reference/functions/use-search-params#dynamic-rendering).
 
 ### ماذا تستخدم ومتى
 
-- استخدم الخاصية `searchParams` عندما تحتاج إلى معاملات البحث **لجلب بيانات الصفحة** (مثل ترقيم الصفحات أو التصفية من قاعدة بيانات).
-- استخدم `useSearchParams` عندما تُستخدم معاملات البحث **في العميل فقط** (مثل تصفية قائمة جرى تحميلها مسبقًا عبر الخصائص).
-- كتحسين بسيط، يمكنك استخدام `new URLSearchParams(window.location.search)` داخل **دوال رد النداء (callbacks) أو معالجات الأحداث** لقراءة معاملات البحث دون التسبب في إعادة التصيير.
+- استخدم الـ prop `searchParams` عندما تحتاج إلى معاملات (parameter) البحث **لجلب بيانات الصفحة** (مثل ترقيم الصفحات أو التصفية من قاعدة بيانات).
+- استخدم `useSearchParams` عندما تُستخدم معاملات البحث **في العميل (client) فقط** (مثل تصفية قائمة جرى تحميلها مسبقًا عبر الـ props).
+- كتحسين بسيط، يمكنك استخدام `new URLSearchParams(window.location.search)` داخل **الـ callbacks أو معالجات الأحداث (event handler)** لقراءة معاملات البحث دون التسبب في عمل re-render.
 
 ## الربط بين الصفحات
 
-يمكنك استخدام [المكوّن `<Link>`](/docs/app/api-reference/components/link) للتنقل بين المسارات. `<Link>` مكوّن مدمج في Next.js يوسّع الوسم `<a>` في HTML ليوفّر [الجلب المسبق (prefetching)](/docs/app/getting-started/linking-and-navigating#prefetching) و[التنقل من جهة العميل](/docs/app/getting-started/linking-and-navigating#client-side-transitions).
+يمكنك استخدام [الـ component `<Link>`](/docs/app/api-reference/components/link) للتنقل بين الـ routes. `<Link>` هو component مدمج في Next.js يوسّع الوسم `<a>` في HTML ليوفّر [الـ prefetching](/docs/app/getting-started/linking-and-navigating#prefetching) و[الـ client-side navigation](/docs/app/getting-started/linking-and-navigating#client-side-transitions).
 
-على سبيل المثال، لتوليد قائمة بمقالات المدونة، استورد `<Link>` من `next/link` ومرّر الخاصية `href` إلى المكوّن:
+على سبيل المثال، لتوليد قائمة بمقالات المدونة، استورد `<Link>` من `next/link` ومرّر الـ prop `href` إلى الـ component:
 
 ```tsx filename="app/ui/post.tsx" highlight={1,2,11} switcher
 import Link from 'next/link'
@@ -325,14 +325,14 @@ export default async function Posts() {
 }
 ```
 
-> **معلومة مفيدة**: `<Link>` هو الطريقة الأساسية للتنقل بين المسارات في Next.js. يمكنك أيضًا استخدام [الخطّاف `useRouter`](/docs/app/api-reference/functions/use-router) لتنقل أكثر تقدمًا.
+> **معلومة مفيدة**: `<Link>` هو الطريقة الأساسية للتنقل بين الـ routes في Next.js. يمكنك أيضًا استخدام [الـ hook `useRouter`](/docs/app/api-reference/functions/use-router) لتنقل أكثر تقدمًا.
 
-## مساعدات خصائص المسار
+## مساعدات الـ props للـ route
 
-يوفّر Next.js أنواعًا مساعدة تستنتج `params` والفتحات (slots) المسمّاة من بنية مساراتك:
+يوفّر Next.js أنواعًا (types) مساعدة تستنتج `params` والـ slots المسمّاة من بنية الـ routes:
 
-- [**PageProps**](/docs/app/api-reference/file-conventions/page#page-props-helper): خصائص مكوّنات `page`، بما في ذلك `params` و`searchParams`.
-- [**LayoutProps**](/docs/app/api-reference/file-conventions/layout#layout-props-helper): خصائص مكوّنات `layout`، بما في ذلك `children` وأي فتحات مسمّاة (مثل المجلد `@analytics`).
+- [**PageProps**](/docs/app/api-reference/file-conventions/page#page-props-helper): الـ props للـ components `page`، بما في ذلك `params` و`searchParams`.
+- [**LayoutProps**](/docs/app/api-reference/file-conventions/layout#layout-props-helper): الـ props للـ components `layout`، بما في ذلك `children` وأي slots مسمّاة (مثل المجلد `@analytics`).
 
 هذه أنواع مساعدة متاحة في المشروع كله، وتُولَّد عند تشغيل `next dev` أو `next build` أو [`next typegen`](/docs/app/api-reference/cli/next#next-typegen-options).
 
@@ -357,6 +357,6 @@ export default function Layout(props: LayoutProps<'/dashboard'>) {
 
 > **معلومة مفيدة**
 >
-> - في المسارات الثابتة، تكون قيمة `params` هي `{}`.
+> - في الـ routes الثابتة (static)، تكون قيمة `params` هي `{}`.
 > - `PageProps` و`LayoutProps` نوعان مساعدان عامّان، ولا حاجة إلى أي استيراد.
 > - تُولَّد الأنواع أثناء `next dev` أو `next build` أو `next typegen`.

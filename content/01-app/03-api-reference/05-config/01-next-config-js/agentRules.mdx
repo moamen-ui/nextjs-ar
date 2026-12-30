@@ -1,13 +1,13 @@
 ---
 title: agentRules
-description: اضبط ما إذا كان Next.js ينشئ تعليمات لوكلاء البرمجة بالذكاء الاصطناعي.
+description: اضبط ما إذا كان Next.js ينشئ تعليمات لـ agents البرمجة بالذكاء الاصطناعي.
 related:
   links:
     - app/guides/ai-agents
     - app/api-reference/config/next-config-js/agentFeedback
 ---
 
-يتحكم الخيار `agentRules` فيما إذا كان `next dev` ينشئ ويحدّث تعليمات توثيق مطابقة للإصدار لوكلاء البرمجة بالذكاء الاصطناعي. وهو مفعّل افتراضيًا.
+يتحكم الخيار `agentRules` فيما إذا كان `next dev` ينشئ ويحدّث تعليمات توثيق مطابقة للإصدار لـ agents البرمجة بالذكاء الاصطناعي. وهو مفعّل افتراضيًا.
 
 اضبط `agentRules` على `false` لتعطيل هذا السلوك:
 
@@ -30,7 +30,7 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-## تعليمات الوكيل المولَّدة
+## تعليمات الـ agent المولَّدة
 
 عند تفعيل `agentRules`، ينشئ `next dev` هذه الكتلة المُدارة في `AGENTS.md` أو يحدّثها:
 
@@ -46,13 +46,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
 <!-- END:nextjs-agent-rules -->
 ```
 
-توجّه الكتلة المُدارة الوكلاء إلى التوثيق المضمَّن مع إصدار Next.js المثبّت. ويحدّث Next.js المحتوى الواقع بين العلامتين فقط، ويحافظ على بقية الملف.
+توجّه الكتلة المُدارة الـ agents إلى التوثيق المضمَّن مع إصدار Next.js المثبّت. ويحدّث Next.js المحتوى الواقع بين العلامتين فقط، ويحافظ على بقية الملف.
 
-## تعطيل قواعد الوكيل
+## تعطيل قواعد الـ agent
 
-اضبط `agentRules` على `false` لمنع `next dev` من إنشاء الكتلة المُدارة أو تحديثها. وفي التشغيل التالي لـ `next dev` تُزال كتلة قواعد الوكيل الموجودة ويُحفظ كل المحتوى الآخر. وإذا كان الملف يحتوي على الكتلة المُدارة فقط، فسيحذف Next.js الملف بدلًا من تركه فارغًا.
+اضبط `agentRules` على `false` لمنع `next dev` من إنشاء الكتلة المُدارة أو تحديثها. وفي التشغيل التالي لـ `next dev` تُزال كتلة قواعد الـ agent الموجودة ويُحفظ كل المحتوى الآخر. وإذا كان الملف يحتوي على الكتلة المُدارة فقط، فسيحذف Next.js الملف بدلًا من تركه فارغًا.
 
-ولمنع [`create-next-app`](/docs/app/api-reference/cli/create-next-app) من إنشاء ملفات الوكيل في مشروع جديد، مرّر الخيار `--no-agents-md`. واضبط أيضًا `agentRules: false` في إعداد Next.js للمشروع المولَّد لمنع `next dev` من إضافة كتلة القواعد المُدارة لاحقًا.
+ولمنع [`create-next-app`](/docs/app/api-reference/cli/create-next-app) من إنشاء ملفات الـ agent في مشروع جديد، مرّر الخيار `--no-agents-md`. واضبط أيضًا `agentRules: false` في إعداد Next.js للمشروع المولَّد لمنع `next dev` من إضافة كتلة القواعد المُدارة لاحقًا.
 
 يعمل `agentRules` و[`agentFeedback`](/docs/app/api-reference/config/next-config-js/agentFeedback) باستقلال أحدهما عن الآخر. فتغيير أحد الخيارين لا يؤثر في الآخر.
 

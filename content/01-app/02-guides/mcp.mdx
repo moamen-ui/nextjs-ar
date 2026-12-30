@@ -1,21 +1,21 @@
 ---
-title: ربط وكلاء البرمجة بخادم Next.js MCP
+title: ربط الـ coding agents بخادم Next.js MCP
 nav_title: خادم Next.js MCP
-description: تعرّف على كيفية منح وكلاء البرمجة إمكانية الوصول إلى تطبيق Next.js الذي يعمل لديك عبر نقطة نهاية MCP المدمجة.
+description: تعرّف على كيفية منح الـ coding agents إمكانية الوصول إلى تطبيق Next.js الذي يعمل لديك عبر الـ MCP endpoint المدمج.
 related:
   links:
     - app/guides/ai-agents
 ---
 
-[Model Context Protocol (MCP)](https://modelcontextprotocol.io) معيار مفتوح يتيح لوكلاء الذكاء الاصطناعي ومساعدي البرمجة التفاعل مع تطبيقاتك عبر واجهة مشتركة واحدة.
+[Model Context Protocol (MCP)](https://modelcontextprotocol.io) معيار مفتوح يتيح للـ AI agents ومساعدي البرمجة التفاعل مع تطبيقاتك عبر واجهة (interface) مشتركة واحدة.
 
-في Next.js 16 وما بعده، يوفّر خادم التطوير نقطة نهاية MCP على المسار `/_next/mcp`. وهي تتيح لوكلاء البرمجة رؤية ما يراه التطبيق العامل من أخطاء ومسارات (routes) وسجلات ومشكلات تصريف. ولربط عميل الوكيل لديك بها، ثبّت الحزمة [`next-devtools-mcp`](https://www.npmjs.com/package/next-devtools-mcp).
+في Next.js 16 وما بعده، يوفّر خادم (server) التطوير MCP endpoint على المسار `/_next/mcp`. وهو يتيح للـ coding agents رؤية ما يراه التطبيق العامل من أخطاء وroutes وسجلات ومشكلات تصريف. ولربط عميل (client) الـ agent لديك به، ثبّت الـ package [`next-devtools-mcp`](https://www.npmjs.com/package/next-devtools-mcp).
 
 تستدعي المهارات (Skills) مثل [`next-dev-loop`](/docs/app/guides/ai-agents#next-dev-loop) المسار `/_next/mcp` مباشرةً، لذا تعمل دون هذا الإعداد.
 
 ## البدء
 
-ثبّت `next-devtools-mcp` لوكلاء البرمجة الموجودين على جهازك باستخدام [`add-mcp`](https://www.npmjs.com/package/add-mcp):
+ثبّت `next-devtools-mcp` للـ coding agents الموجودة على جهازك باستخدام [`add-mcp`](https://www.npmjs.com/package/add-mcp):
 
 ```bash filename="Terminal"
 npx add-mcp next-devtools-mcp@latest
@@ -34,40 +34,40 @@ npx add-mcp next-devtools-mcp@latest
 }
 ```
 
-عند تشغيل خادم التطوير، يكتشف `next-devtools-mcp` نسخة Next.js العاملة ويتصل بها. وللاطلاع على الإعداد الخاص بكل عميل، راجع [مستودع next-devtools-mcp](https://github.com/vercel/next-devtools-mcp).
+عند تشغيل خادم (server) التطوير، يكتشف `next-devtools-mcp` نسخة Next.js العاملة ويتصل بها. وللاطلاع على الإعداد الخاص بكل عميل (client)، راجع [مستودع next-devtools-mcp](https://github.com/vercel/next-devtools-mcp).
 
 ## الإمكانات
 
-يربط `next-devtools-mcp` عميل الوكيل لديك بخادم تطوير Next.js. ويمنح الوكلاء هذه الأدوات:
+يربط `next-devtools-mcp` عميل (client) الـ agent لديك بخادم (server) تطوير Next.js. ويمنح الـ agents هذه الأدوات:
 
-- **`nextjs_index`**: يكتشف خوادم تطوير Next.js العاملة ويعرض أدوات وقت التشغيل التي يوفّرها كل منها.
+- **`nextjs_index`**: يكتشف خوادم تطوير Next.js العاملة ويعرض أدوات وقت التشغيل (runtime) التي يوفّرها كل منها.
 - **`nextjs_call`**: يستدعي أداة من أدوات وقت التشغيل على خادم تطوير تم اكتشافه.
-- **`nextjs_docs`**: يوجّه الوكيل إلى الوثائق المطابقة للإصدار والمضمّنة مع Next.js المثبّت لديك في `node_modules/next/dist/docs/`.
-- **`browser_eval`**: يوجّه الوكيل إلى أداة سطر الأوامر [`agent-browser`](https://github.com/vercel-labs/agent-browser) للتحقق من الصفحات في متصفح حقيقي.
+- **`nextjs_docs`**: يوجّه الـ agent إلى الوثائق المطابقة للإصدار والمضمّنة مع Next.js المثبّت لديك في `node_modules/next/dist/docs/`.
+- **`browser_eval`**: يوجّه الـ agent إلى [`agent-browser`](https://github.com/vercel-labs/agent-browser) CLI للتحقق من الصفحات في متصفح حقيقي.
 
-لا تؤدي `nextjs_docs` و`browser_eval` العمل بنفسيهما. فهما تخبران الوكيل بمكان الوثائق أو بكيفية تشغيل أداة سطر الأوامر، ثم يستخدم الوكيل الوثائق والأداة مباشرةً.
+لا تؤدي `nextjs_docs` و`browser_eval` العمل بنفسيهما. فهما تخبران الـ agent بمكان الوثائق أو بكيفية تشغيل الـ CLI، ثم يستخدم الـ agent الوثائق والـ CLI مباشرةً.
 
 ### أدوات وقت التشغيل
 
-عبر `nextjs_call`، يمكن للوكلاء استخدام الأدوات التي يوفّرها خادم تطوير Next.js على المسار `/_next/mcp`:
+عبر `nextjs_call`، يمكن للـ agents استخدام الأدوات التي يوفّرها خادم (server) تطوير Next.js على المسار `/_next/mcp`:
 
-- **`get_errors`**: يجلب أخطاء البناء للمسارات التي صُرّفت حتى الآن، وما يصل إلى 20 خطأً من أخطاء الخادم مع مساراتها منذ آخر تغيير في الشيفرة أو آخر إعادة تشغيل للخادم، وكذلك التحذيرات الناتجة عن تحميل `next.config`. ويتضمن أخطاء طبقة التطوير (dev overlay) للصفحات المفتوحة في المتصفح. ولفحص مشكلات التصريف في التطبيق كله باستخدام Turbopack، استخدم `get_compilation_issues`.
-- **`get_logs`**: يجلب مسار [ملف سجل التطوير](#development-log-file)، الذي يحتوي على سجلات وحدة تحكم المتصفح ومخرجات الخادم.
-- **`get_page_metadata`**: يجلب بيانات وصفية من وقت التشغيل عمّا يساهم في تصيير الصفحة الحالية. ويتطلب أن تكون الصفحة مفتوحة في المتصفح.
+- **`get_errors`**: يجلب أخطاء البناء للـ routes التي صُرّفت حتى الآن، وما يصل إلى 20 خطأً من أخطاء الخادم مع الـ routes الخاصة بها منذ آخر تغيير في الشيفرة أو آخر إعادة تشغيل للخادم، وكذلك التحذيرات الناتجة عن تحميل `next.config`. ويتضمن أخطاء الـ dev overlay للصفحات المفتوحة في المتصفح. ولفحص مشكلات التصريف في التطبيق كله باستخدام Turbopack، استخدم `get_compilation_issues`.
+- **`get_logs`**: يجلب مسار [ملف سجل التطوير](#development-log-file)، الذي يحتوي على سجلات وحدة تحكم (console) المتصفح ومخرجات الخادم.
+- **`get_page_metadata`**: يجلب الـ metadata من وقت التشغيل (runtime) عمّا يساهم في عمل render للصفحة الحالية. ويتطلب أن تكون الصفحة مفتوحة في المتصفح.
 - **`get_project_metadata`**: يجلب مسار المشروع وعنوان URL لخادم التطوير.
-- **`get_routes`**: يجلب جميع المسارات التي ستصبح نقاط دخول عبر فحص نظام الملفات. ويُرجع المسارات مجمّعة حسب نوع الموجّه (`appRouter`، `pagesRouter`). وتظهر المقاطع الديناميكية بالصيغة `[param]` أو `[...slug]`.
-- **`get_server_action_by_id`**: يبحث عن إجراء خادم (Server Action) بمعرّفه للعثور على ملفه المصدري واسم تصديره.
-- **`get_compilation_issues`**: يبني الرسم البياني للوحدات لجميع المسارات ويُرجع مشكلات التصريف مثل أخطاء الحل (resolve) والوحدات المفقودة وأخطاء التحويل. ولا يتطلب جلسة متصفح. مع Turbopack فقط.
-- **`compile_route`**: يصرّف مسارًا محددًا دون إرسال طلب HTTP إليه. ويقبل إما `routeSpecifier` (مثل `/blog/[slug]`، كما يُرجعه `get_routes`) أو `path` (مثل `/blog/hello-world`)، ويجري حلّه إلى المسار المطابق. ويُرجع أي مشكلات تصريف للمسار. مع Turbopack فقط.
-- **`get_request_insights`**: يجلب الخطوط الزمنية لطلبات App Router الأخيرة وعمليات الجلب على الخادم وسلوك التخزين المؤقت، كما سجّلها مسجّل الـ span المحلي. ويتطلب `experimental.requestInsights`.
+- **`get_routes`**: يجلب جميع الـ routes التي ستصبح نقاط دخول عبر فحص نظام الملفات. ويُرجع الـ routes مجمّعة حسب نوع (type) الـ router (`appRouter`، `pagesRouter`). وتظهر الـ dynamic segments بالصيغة `[param]` أو `[...slug]`.
+- **`get_server_action_by_id`**: يبحث عن الـ Server Action بمعرّفه للعثور على ملفه المصدري واسم تصديره.
+- **`get_compilation_issues`**: يبني الرسم البياني للـ modules لجميع الـ routes ويُرجع مشكلات التصريف مثل أخطاء الحل (resolve) والـ modules المفقودة وأخطاء التحويل. ولا يتطلب session في المتصفح. مع Turbopack فقط.
+- **`compile_route`**: يصرّف route محددًا دون إرسال طلب (request) HTTP إليه. ويقبل إما `routeSpecifier` (مثل `/blog/[slug]`، كما يُرجعه `get_routes`) أو `path` (مثل `/blog/hello-world`)، ويجري حلّه إلى الـ route المطابق. ويُرجع أي مشكلات تصريف للـ route. مع Turbopack فقط.
+- **`get_request_insights`**: يجلب الخطوط الزمنية لطلبات App Router الأخيرة وعمليات الجلب على الخادم وسلوك الـ cache، كما سجّلها مسجّل الـ span المحلي. ويتطلب `experimental.requestInsights`.
 
-بفضل أدوات التصريف، يمكن للوكلاء التحقق من أن الشيفرة تُصرَّف عبر خادم التطوير العامل بدلًا من تشغيل `next build` وهم ما زالوا يعدّلونها.
+بفضل أدوات التصريف، يمكن للـ agents التحقق من أن الشيفرة تُصرَّف عبر خادم التطوير العامل بدلًا من تشغيل `next build` وهي ما زالت تعدّلها.
 
 ### ملف سجل التطوير
 
-ما دامت نقطة نهاية MCP مفعّلة (وهو الوضع الافتراضي)، يكتب خادم التطوير سجلات وحدة تحكم المتصفح ومخرجات الخادم في `.next/dev/logs/next-development.log`. ولا يُكتب أي ملف عند ضبط `experimental.mcpServer` على `false`.
+ما دام MCP endpoint مفعّلًا (وهو الوضع الافتراضي)، يكتب خادم (server) التطوير سجلات وحدة تحكم (console) المتصفح ومخرجات الخادم في `.next/dev/logs/next-development.log`. ولا يُكتب أي ملف عند ضبط `experimental.mcpServer` على `false`.
 
-يستخدم الملف تنسيق JSON Lines: كل سطر كائن JSON يحتوي على هذه الحقول:
+يستخدم الملف تنسيق JSON Lines: كل سطر كائن (object) JSON يحتوي على هذه الحقول:
 
 - **`timestamp`** يسجّل الوقت التقديري لإدخال السجل بصيغة ISO 8601 بالتوقيت العالمي المنسّق (UTC). وهو يجمع بين وقت بدء تشغيل الخادم والوقت المنقضي المقيس من ساعة رتيبة (monotonic clock). ولا يعكس التعديلات اللاحقة على ساعة النظام، وقد يتأخر بعد الاستئناف في الأنظمة التي تتوقف فيها الساعة الرتيبة أثناء السكون.
 - **`source`**: إما `"Server"` أو `"Browser"`.
@@ -80,7 +80,7 @@ npx add-mcp next-devtools-mcp@latest
 
 ## سير عمل التطوير
 
-1. شغّل خادم تطوير Next.js:
+1. شغّل خادم (server) تطوير Next.js:
 
 ```bash package="pnpm"
 pnpm dev
@@ -98,30 +98,30 @@ yarn dev
 bun dev
 ```
 
-2. يتصل وكيل البرمجة لديك بنسخة Next.js العاملة عبر `next-devtools-mcp`.
+2. يتصل الـ coding agent لديك بنسخة Next.js العاملة عبر `next-devtools-mcp`.
 
-3. افتح في المتصفح الصفحات التي تعمل عليها. فكلٌّ من `get_page_metadata` وأخطاء طبقة التطوير في `get_errors` يحتاج إلى صفحة مفتوحة.
+3. افتح في المتصفح الصفحات التي تعمل عليها. فكلٌّ من `get_page_metadata` وأخطاء الـ dev overlay في `get_errors` يحتاج إلى صفحة مفتوحة.
 
-4. اسأل وكيلك عن التطبيق العامل، كما في الأمثلة أدناه.
+4. اسأل الـ agent عن التطبيق العامل، كما في الأمثلة أدناه.
 
 ## أمثلة
 
 ### اكتشاف الأخطاء وتشخيصها
 
-اسأل وكيلك عن الأخطاء في التطبيق العامل:
+اسأل الـ agent عن الأخطاء في التطبيق العامل:
 
 ```prompt
 What errors are currently in my application?
 ```
 
-سيقوم الوكيل بما يلي:
+سيقوم الـ agent بما يلي:
 
-- اكتشاف خادم التطوير العامل باستخدام `nextjs_index`
+- اكتشاف خادم (server) التطوير العامل باستخدام `nextjs_index`
 - استدعاء `get_errors` عبر `nextjs_call` لجلب الأخطاء الحالية
 - تحليل الأخطاء واقتراح الإصلاحات
 
 <details>
-<summary>استجابة الوكيل (انقر للتوسيع)</summary>
+<summary>استجابة (response) الـ agent (انقر للتوسيع)</summary>
 
 ```txt
 > fix errors on the page
@@ -156,27 +156,27 @@ What errors are currently in my application?
 When should I use 'use client' in the App Router?
 ```
 
-يقرأ الوكيل وثائق Next.js المطابقة للإصدار والمضمّنة في مشروعك، ويجيب بأمثلة من شيفرتك.
+يقرأ الـ agent وثائق Next.js المطابقة للإصدار والمضمّنة في مشروعك، ويجيب بأمثلة من شيفرتك.
 
 ## كيف يعمل
 
-يشغّل خادم تطوير Next.js 16 وما بعده نقطة نهاية MCP مدمجة على المسار `/_next/mcp`. وتكتشف الحزمة `next-devtools-mcp` هذه النقاط وتتواصل معها، فيمكنها بذلك:
+يشغّل خادم (server) تطوير Next.js 16 وما بعده MCP endpoint مدمجًا على المسار `/_next/mcp`. ويكتشف الـ package `next-devtools-mcp` هذه الـ endpoints ويتواصل معها، فيمكنه بذلك:
 
 - الاتصال بعدة نسخ من Next.js تعمل على منافذ مختلفة
 - تمرير استدعاءات الأدوات إلى خادم تطوير Next.js الصحيح
-- منح الوكلاء مجموعة واحدة من الأدوات لكل النسخ
+- منح الـ agents مجموعة واحدة من الأدوات لكل النسخ
 
-ويستخدم الوكلاء الذين يتصلون عبر `next-devtools-mcp` الإعداد نفسه في جميع مشاريع Next.js وإصداراته.
+ويستخدم الـ agents التي تتصل عبر `next-devtools-mcp` الإعداد نفسه في جميع مشاريع Next.js وإصداراته.
 
-نقطة النهاية مفعّلة افتراضيًا ولا تقبل إلا طلبات الحلقة المحلية (loopback) (`localhost` و`127.0.0.1` و`[::1]`)، حتى عندما يستمع `next dev` على واجهات الشبكة. ولتعطيلها، اضبط `mcpServer` على `false` في `next.config`.
+الـ endpoint مفعّل افتراضيًا ولا يقبل إلا طلبات (request) الحلقة المحلية (loopback) (`localhost` و`127.0.0.1` و`[::1]`)، حتى عندما يستمع `next dev` على واجهات (interface) الشبكة. ولتعطيله، اضبط `mcpServer` على `false` في `next.config`.
 
 ## استكشاف الأخطاء وإصلاحها
 
 ### خادم MCP لا يتصل
 
 - استخدم Next.js 16 أو أحدث
-- تحقق من إعداد `next-devtools-mcp` في عميل الوكيل لديك، مثلًا في `.mcp.json`
+- تحقق من إعداد `next-devtools-mcp` في عميل (client) الـ agent لديك، مثلًا في `.mcp.json`
 - تأكد من أن `mcpServer` غير مضبوط على `false` في `next.config`
-- اتصل عبر عنوان حلقة محلية (`localhost` أو `127.0.0.1` أو `[::1]`)؛ فطلبات الشبكة غير المحلية إلى `/_next/mcp` تُرفض بالرمز `403`
-- شغّل خادم التطوير باستخدام `npm run dev`، أو أعد تشغيله إذا كان يعمل بالفعل
-- تأكد من أن وكيل البرمجة لديك قد حمّل إعدادات خادم MCP
+- اتصل عبر عنوان حلقة محلية (`localhost` أو `127.0.0.1` أو `[::1]`)؛ فطلبات (request) الشبكة غير المحلية إلى `/_next/mcp` تُرفض بالرمز `403`
+- شغّل خادم (server) التطوير باستخدام `npm run dev`، أو أعد تشغيله إذا كان يعمل بالفعل
+- تأكد من أن الـ coding agent لديك قد حمّل إعدادات خادم MCP

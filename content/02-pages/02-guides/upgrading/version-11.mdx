@@ -30,9 +30,9 @@ bun add next@11 react@17 react-dom@17
 
 ### تنظيف `distDir` أصبح الآن الافتراضي
 
-أصبح مجلد مخرجات البناء (وهو `.next` افتراضيًا) يُمسح الآن افتراضيًا باستثناء ذاكرات التخزين المؤقت الخاصة بـ Next.js. يمكنك الرجوع إلى [طلب التعليقات (RFC) الخاص بتنظيف `distDir`](https://github.com/vercel/next.js/discussions/6009) لمزيد من المعلومات.
+أصبح مجلد مخرجات البناء (وهو `.next` افتراضيًا) يُمسح الآن افتراضيًا باستثناء الـ caches الخاصة بـ Next.js. يمكنك الرجوع إلى [طلب التعليقات (RFC) الخاص بتنظيف `distDir`](https://github.com/vercel/next.js/discussions/6009) لمزيد من المعلومات.
 
-إذا كان تطبيقك يعتمد على هذا السلوك سابقًا، فيمكنك تعطيل السلوك الافتراضي الجديد بإضافة الراية `cleanDistDir: false` في `next.config.js`.
+إذا كان تطبيقك يعتمد على هذا السلوك سابقًا، فيمكنك تعطيل السلوك الافتراضي الجديد بإضافة الخيار `cleanDistDir: false` في `next.config.js`.
 
 ### أصبح `PORT` مدعومًا في `next dev` و`next start`
 
@@ -46,7 +46,7 @@ PORT=4000 next start
 
 ### تخصيص `next.config.js` لاستيراد الصور
 
-يدعم Next.js 11 استيراد الصور الثابتة باستخدام `next/image`. تعتمد هذه الميزة الجديدة على القدرة على معالجة استيرادات الصور. إذا كنت قد أضفت سابقًا إحدى الحزمتين `next-images` أو `next-optimized-images`، فيمكنك إما الانتقال إلى الدعم المدمج الجديد باستخدام `next/image` أو تعطيل الميزة:
+يدعم Next.js 11 استيراد الصور الثابتة (static) باستخدام `next/image`. تعتمد هذه الميزة الجديدة على القدرة على معالجة استيرادات الصور. إذا كنت قد أضفت سابقًا إحدى الـ packages `next-images` أو `next-optimized-images`، فيمكنك إما الانتقال إلى الدعم المدمج الجديد باستخدام `next/image` أو تعطيل الميزة:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -58,29 +58,29 @@ module.exports = {
 
 ### أزل `super.componentDidCatch()` من `pages/_app.js`
 
-أصبحت الدالة `componentDidCatch` في المكوّن `next/app` مهملة في Next.js 9 لأنه لم تعد هناك حاجة إليها، وظلت منذ ذلك الحين لا تفعل شيئًا (no-op). وفي Next.js 11 أُزيلت.
+أصبحت الدالة `componentDidCatch` في الـ component `next/app` مهملة (deprecated) في Next.js 9 لأنه لم تعد هناك حاجة إليها، وظلت منذ ذلك الحين لا تفعل شيئًا (no-op). وفي Next.js 11 أُزيلت.
 
 إذا كان `pages/_app.js` لديك يحتوي على دالة `componentDidCatch` مخصصة، فيمكنك إزالة `super.componentDidCatch` لأنه لم تعد هناك حاجة إليها.
 
 ### أزل `Container` من `pages/_app.js`
 
-أصبح هذا التصدير مهملًا في Next.js 9 لأنه لم تعد هناك حاجة إليه، وظل منذ ذلك الحين لا يفعل شيئًا (no-op) مع إظهار تحذير أثناء التطوير. وفي Next.js 11 أُزيل.
+أصبح هذا التصدير مهملًا (deprecated) في Next.js 9 لأنه لم تعد هناك حاجة إليه، وظل منذ ذلك الحين لا يفعل شيئًا (no-op) مع إظهار تحذير أثناء التطوير. وفي Next.js 11 أُزيل.
 
 إذا كان `pages/_app.js` لديك يستورد `Container` من `next/app`، فيمكنك إزالة `Container` لأنه أُزيل. اعرف المزيد في [التوثيق](/docs/messages/app-container-deprecated).
 
-### أزل استخدام `props.url` من مكوّنات الصفحات
+### أزل استخدام `props.url` من الـ components الخاصة بالصفحات
 
-أصبحت هذه الخاصية مهملة في Next.js 4، وظلت منذ ذلك الحين تُظهر تحذيرًا أثناء التطوير. ومع إدخال `getStaticProps` / `getServerSideProps`، كانت هاتان الدالتان تمنعان أصلًا استخدام `props.url`. وفي Next.js 11 أُزيلت بالكامل.
+أصبحت هذه الخاصية (property) مهملة (deprecated) في Next.js 4، وظلت منذ ذلك الحين تُظهر تحذيرًا أثناء التطوير. ومع إدخال `getStaticProps` / `getServerSideProps`، كانت هاتان الدالتان (function) تمنعان أصلًا استخدام `props.url`. وفي Next.js 11 أُزيلت بالكامل.
 
 يمكنك معرفة المزيد في [التوثيق](/docs/messages/url-deprecated).
 
 ### أزل الخاصية `unsized` من `next/image`
 
-أصبحت الخاصية `unsized` في `next/image` مهملة في Next.js 10.0.1. يمكنك استخدام `layout="fill"` بدلًا منها. وفي Next.js 11 أُزيلت `unsized`.
+أصبحت الخاصية `unsized` في `next/image` مهملة (deprecated) في Next.js 10.0.1. يمكنك استخدام `layout="fill"` بدلًا منها. وفي Next.js 11 أُزيلت `unsized`.
 
 ### أزل الخاصية `modules` من `next/dynamic`
 
-أصبح الخياران `modules` و`render` في `next/dynamic` مهملين في Next.js 9.5. وقد حدث ذلك لتقريب واجهة `next/dynamic` من `React.lazy`. وفي Next.js 11 أُزيل الخياران `modules` و`render`.
+أصبح الخياران `modules` و`render` في `next/dynamic` مهملين (deprecated) في Next.js 9.5. وقد حدث ذلك لتقريب الـ API الخاص بـ `next/dynamic` من `React.lazy`. وفي Next.js 11 أُزيل الخياران `modules` و`render`.
 
 لم يُذكر هذا الخيار في التوثيق منذ Next.js 8، لذا فاحتمال أن يستخدمه تطبيقك ضعيف.
 
@@ -90,11 +90,11 @@ module.exports = {
 
 ظلت `Head.rewind` لا تفعل شيئًا (no-op) منذ Next.js 9.5، وفي Next.js 11 أُزيلت. يمكنك إزالة استخدامك لـ `Head.rewind` بأمان.
 
-### استبعاد اللغات المحلية (locales) في Moment.js افتراضيًا
+### استبعاد اللغات المحلية في Moment.js افتراضيًا
 
-يتضمن Moment.js افتراضيًا ترجمات لكثير من اللغات المحلية (locales). وأصبح Next.js يستبعد هذه اللغات تلقائيًا بشكل افتراضي لتحسين حجم الحزمة في التطبيقات التي تستخدم Moment.js.
+يتضمن Moment.js افتراضيًا ترجمات لكثير من اللغات المحلية (locale). وأصبح Next.js يستبعد هذه اللغات تلقائيًا بشكل افتراضي لتحسين حجم الـ bundle في التطبيقات التي تستخدم Moment.js.
 
-لتحميل لغة محلية (locale) معينة، استخدم هذا المقطع:
+لتحميل لغة محلية معينة، استخدم هذا المقطع:
 
 ```js
 import moment from 'moment'
@@ -103,11 +103,11 @@ import 'moment/locale/ja'
 moment.locale('ja')
 ```
 
-يمكنك إلغاء هذا الافتراضي الجديد بإضافة `excludeDefaultMomentLocales: false` إلى `next.config.js` إذا كنت لا تريد السلوك الجديد، لكن يُنصح بشدة بعدم تعطيل هذا التحسين الجديد لأنه يقلل حجم Moment.js كثيرًا.
+يمكنك استثناء تطبيقك من هذا الافتراضي الجديد بإضافة `excludeDefaultMomentLocales: false` إلى `next.config.js` إذا كنت لا تريد السلوك الجديد، لكن يُنصح بشدة بعدم تعطيل هذا التحسين الجديد لأنه يقلل حجم Moment.js كثيرًا.
 
 ### حدّث استخدام `router.events`
 
-إذا كنت تصل إلى `router.events` أثناء التصيير، فإن `router.events` في Next.js 11 لم يعد متاحًا أثناء العرض المسبق (prerendering). تأكد من وصولك إلى `router.events` داخل `useEffect`:
+إذا كنت تصل إلى `router.events` أثناء الـ render، فإن `router.events` في Next.js 11 لم يعد متاحًا أثناء الـ prerendering. تأكد من وصولك إلى `router.events` داخل `useEffect`:
 
 ```js
 useEffect(() => {
@@ -129,11 +129,11 @@ useEffect(() => {
 }, [router])
 ```
 
-وإذا كان تطبيقك يستخدم `router.router.events`، وهي خاصية داخلية غير عامة، فتأكد من استخدام `router.events` بدلًا منها أيضًا.
+وإذا كان تطبيقك يستخدم `router.router.events`، وهي خاصية (property) داخلية غير عامة، فتأكد من استخدام `router.events` بدلًا منها أيضًا.
 
 ## من React 16 إلى 17
 
-قدّم React 17 [تحويل JSX جديدًا (JSX Transform)](https://reactjs.org/blog/2020/09/22/introducing-the-new-jsx-transform.html) ينقل ميزة قديمة في Next.js إلى منظومة React الأوسع: عدم الحاجة إلى `import React from 'react'` عند استخدام JSX. وعند استخدام React 17، يستخدم Next.js التحويل الجديد تلقائيًا. لا يجعل هذا التحويل المتغير `React` عامًا (global)، فقد كان جعله عامًا أثرًا جانبيًا غير مقصود لتنفيذ Next.js السابق. تتوفر [أداة تعديل الشيفرة (codemod)](/docs/pages/guides/upgrading/codemods#add-missing-react-import) لتُصلح تلقائيًا الحالات التي استخدمت فيها `React` سهوًا دون استيراده.
+قدّم React 17 [تحويل JSX جديدًا (JSX Transform)](https://reactjs.org/blog/2020/09/22/introducing-the-new-jsx-transform.html) ينقل ميزة قديمة في Next.js إلى منظومة React الأوسع: عدم الحاجة إلى `import React from 'react'` عند استخدام JSX. وعند استخدام React 17، يستخدم Next.js التحويل الجديد تلقائيًا. لا يجعل هذا التحويل المتغير `React` عامًا (global)، فقد كان جعله عامًا side effect غير مقصود لتنفيذ Next.js السابق. تتوفر [أداة codemod](/docs/pages/guides/upgrading/codemods#add-missing-react-import) لتُصلح تلقائيًا الحالات التي استخدمت فيها `React` سهوًا دون استيراده.
 
 تستخدم معظم التطبيقات أحدث إصدار من React أصلًا، وفي Next.js 11 رُفع الحد الأدنى لإصدار React إلى 17.0.2.
 

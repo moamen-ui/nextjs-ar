@@ -8,7 +8,7 @@ description: تعرّف على كيفية إعداد Jest مع Next.js لاخت�
 
 كثيرًا ما يُستخدم Jest وReact Testing Library معًا في **اختبار الوحدة** و**اختبار اللقطات**. سيعرض لك هذا الدليل كيفية إعداد Jest مع Next.js وكتابة أول اختباراتك.
 
-> **معلومة مفيدة**: بما أن مكوّنات الخادم `async` جديدة على منظومة React، فإن Jest لا يدعمها حاليًا. ورغم أنه ما زال بإمكانك تشغيل **اختبارات الوحدة** لمكوّنات الخادم والعميل المتزامنة، فإننا نوصي باستخدام **الاختبارات الشاملة (E2E)** للمكوّنات `async`.
+> **معلومة مفيدة**: بما أن الـ Server Components `async` جديدة على منظومة React، فإن Jest لا يدعمها حاليًا. ورغم أنه ما زال بإمكانك تشغيل **اختبارات الوحدة** للـ Server Components والـ Client Components المتزامنة (synchronous)، فإننا نوصي باستخدام **الاختبارات الشاملة (E2E)** للـ components `async`.
 
 ## البدء السريع
 
@@ -34,7 +34,7 @@ bun create next-app --example with-jest with-jest-app
 
 منذ إصدار [Next.js 12](https://nextjs.org/blog/next-12)، أصبح في Next.js إعداد مدمج لـ Jest.
 
-لإعداد Jest، ثبّت `jest` والحزم التالية بوصفها تبعيات تطوير (dev dependencies):
+لإعداد Jest، ثبّت `jest` والـ packages التالية بوصفها dev dependencies:
 
 ```bash package="pnpm"
 pnpm add -D jest jest-environment-jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom ts-node @types/jest
@@ -119,19 +119,19 @@ module.exports = createJestConfig(config)
 في الخلفية، يضبط `next/jest` إعدادات Jest نيابةً عنك تلقائيًا، ويشمل ذلك:
 
 - إعداد `transform` باستخدام [مصرِّف Next.js (Next.js Compiler)](/docs/architecture/nextjs-compiler).
-- محاكاة (mock) تلقائية لأوراق الأنماط (`.css` و`.module.css` ونظيراتها بصيغة scss) واستيرادات الصور و[`next/font`](/docs/app/api-reference/components/font).
+- عمل mock تلقائي لأوراق الأنماط (`.css` و`.module.css` ونظيراتها بصيغة scss) واستيرادات الصور و[`next/font`](/docs/app/api-reference/components/font).
 - تحميل `.env` (وكل صيغه) في `process.env`.
 - تجاهل `node_modules` في تحليل مسارات الاختبار والتحويلات.
 - تجاهل `.next` في تحليل مسارات الاختبار.
-- تحميل `next.config.js` لقراءة الرايات التي تفعّل تحويلات SWC.
+- تحميل `next.config.js` لقراءة الخيارات التي تفعّل تحويلات SWC.
 
-> **معلومة مفيدة**: لاختبار متغيرات البيئة مباشرةً، حمّلها يدويًا في سكربت إعداد منفصل أو في ملف `jest.config.ts`. لمزيد من المعلومات، راجع [متغيرات بيئة الاختبار](/docs/app/guides/environment-variables#test-environment-variables).
+> **معلومة مفيدة**: لاختبار متغيرات البيئة (environment variable) مباشرةً، حمّلها يدويًا في سكربت إعداد منفصل أو في ملف `jest.config.ts`. لمزيد من المعلومات، راجع [متغيرات بيئة الاختبار](/docs/app/guides/environment-variables#test-environment-variables).
 
 <PagesOnly>
 
 ## إعداد Jest (مع Babel)
 
-إذا اخترت عدم استخدام [مصرِّف Next.js (Next.js Compiler)](/docs/architecture/nextjs-compiler) واستخدمت Babel بدلًا منه، فعليك ضبط Jest يدويًا وتثبيت `babel-jest` و`identity-obj-proxy` إضافةً إلى الحزم المذكورة أعلاه.
+إذا اخترت عدم استخدام [مصرِّف Next.js (Next.js Compiler)](/docs/architecture/nextjs-compiler) واستخدمت Babel بدلًا منه، فعليك ضبط Jest يدويًا وتثبيت `babel-jest` و`identity-obj-proxy` إضافةً إلى الـ packages المذكورة أعلاه.
 
 فيما يلي الخيارات الموصى بها لإعداد Jest مع Next.js:
 
@@ -191,9 +191,9 @@ module.exports = {
 
 ### التعامل مع أوراق الأنماط واستيرادات الصور
 
-لا تُستخدم أوراق الأنماط والصور في الاختبارات، لكن استيرادها قد يسبب أخطاءً، لذا يجب محاكاتها.
+لا تُستخدم أوراق الأنماط والصور في الاختبارات، لكن استيرادها قد يسبب أخطاءً، لذا يجب عمل mock لها.
 
-أنشئ ملفات المحاكاة المشار إليها في الإعداد أعلاه، وهي `fileMock.js` و`styleMock.js`، داخل مجلد `__mocks__`:
+أنشئ ملفات الـ mock المشار إليها في الإعداد أعلاه، وهي `fileMock.js` و`styleMock.js`، داخل مجلد `__mocks__`:
 
 ```js filename="__mocks__/fileMock.js"
 module.exports = 'test-file-stub'
@@ -203,7 +203,7 @@ module.exports = 'test-file-stub'
 module.exports = {}
 ```
 
-لمزيد من المعلومات عن التعامل مع الأصول الثابتة، راجع [توثيق Jest](https://jestjs.io/docs/webpack#handling-static-assets).
+لمزيد من المعلومات عن التعامل مع الأصول الثابتة (static)، راجع [توثيق Jest](https://jestjs.io/docs/webpack#handling-static-assets).
 
 ## التعامل مع الخطوط
 
@@ -226,9 +226,9 @@ module.exports = new Proxy(
 
 </PagesOnly>
 
-## اختياري: التعامل مع الاستيرادات المطلقة والأسماء المستعارة لمسارات الوحدات
+## اختياري: التعامل مع الاستيرادات المطلقة والأسماء المستعارة لمسارات الـ modules
 
-إذا كان مشروعك يستخدم [الأسماء المستعارة لمسارات الوحدات (Module Path Aliases)](/docs/app/getting-started/installation#set-up-absolute-imports-and-module-path-aliases)، فعليك ضبط Jest لتحليل الاستيرادات بمطابقة الخيار paths في ملف `jsconfig.json` مع الخيار `moduleNameMapper` في ملف `jest.config.js`. على سبيل المثال:
+إذا كان مشروعك يستخدم [الأسماء المستعارة (alias) لمسارات الـ modules](/docs/app/getting-started/installation#set-up-absolute-imports-and-module-path-aliases)، فعليك ضبط Jest لتحليل الاستيرادات بمطابقة الخيار paths في ملف `jsconfig.json` مع الخيار `moduleNameMapper` في ملف `jest.config.js`. على سبيل المثال:
 
 ```json filename="tsconfig.json or jsconfig.json"
 {
@@ -291,7 +291,7 @@ import '@testing-library/jest-dom'
 }
 ```
 
-يعيد `jest --watch` تشغيل الاختبارات عند تغيّر أي ملف. ولمزيد من خيارات سطر أوامر Jest، راجع [توثيق Jest](https://jestjs.io/docs/cli#reference).
+يعيد `jest --watch` تشغيل الاختبارات عند تغيّر أي ملف. ولمزيد من خيارات Jest CLI، راجع [توثيق Jest](https://jestjs.io/docs/cli#reference).
 
 ### إنشاء أول اختبار
 
@@ -299,7 +299,7 @@ import '@testing-library/jest-dom'
 
 <PagesOnly>
 
-على سبيل المثال، يمكننا إضافة اختبار للتحقق من أن المكوّن `<Home />` يصيّر عنوانًا بنجاح:
+على سبيل المثال، يمكننا إضافة اختبار للتحقق من أن الـ component `<Home />` يعرض عنوانًا بنجاح:
 
 ```jsx filename="pages/index.js
 export default function Home() {
@@ -327,7 +327,7 @@ describe('Home', () => {
 
 <AppOnly>
 
-على سبيل المثال، يمكننا إضافة اختبار للتحقق من أن المكوّن `<Page />` يصيّر عنوانًا بنجاح:
+على سبيل المثال، يمكننا إضافة اختبار للتحقق من أن الـ component `<Page />` يعرض عنوانًا بنجاح:
 
 ```jsx filename="app/page.js"
 import Link from 'next/link'
@@ -360,7 +360,7 @@ describe('Page', () => {
 
 </AppOnly>
 
-وإن شئت، أضف [اختبار لقطة](https://jestjs.io/docs/snapshot-testing) لتتبّع أي تغييرات غير متوقعة في مكوّنك:
+وإن شئت، أضف [اختبار لقطة](https://jestjs.io/docs/snapshot-testing) لتتبّع أي تغييرات غير متوقعة في الـ component:
 
 <PagesOnly>
 
@@ -374,7 +374,7 @@ it('renders homepage unchanged', () => {
 })
 ```
 
-> **معلومة مفيدة**: لا ينبغي وضع ملفات الاختبار داخل Pages Router، لأن أي ملف داخل Pages Router يُعدّ مسارًا (route).
+> **معلومة مفيدة**: لا ينبغي وضع ملفات الاختبار داخل Pages Router، لأن أي ملف داخل Pages Router يُعدّ route.
 
 </PagesOnly>
 
@@ -419,4 +419,4 @@ bun run test
 - [مثال Next.js مع Jest](https://github.com/vercel/next.js/tree/canary/examples/with-jest)
 - [توثيق Jest](https://jestjs.io/docs/getting-started)
 - [توثيق React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
-- [Testing Playground](https://testing-playground.com/) - استخدم ممارسات اختبار جيدة لمطابقة العناصر.
+- [Testing Playground](https://testing-playground.com/) - استخدم ممارسات اختبار جيدة لمطابقة العناصر (element).

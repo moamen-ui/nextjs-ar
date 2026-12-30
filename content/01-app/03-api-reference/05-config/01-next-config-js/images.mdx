@@ -1,11 +1,11 @@
 ---
 title: images
-description: إعداد مخصص لمحمّل (loader) المكوّن next/image
+description: إعداد مخصص للـ loader الخاص بـ next/image
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-إذا أردت استخدام مزوّد سحابي لتحسين الصور بدلًا من واجهة Image Optimization API المدمجة في Next.js، فيمكنك ضبط `next.config.js` على النحو التالي:
+إذا أردت استخدام cloud provider لتحسين الصور بدلًا من الـ Image Optimization API المدمج في Next.js، فيمكنك ضبط `next.config.js` على النحو التالي:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -16,7 +16,7 @@ module.exports = {
 }
 ```
 
-يجب أن يشير `loaderFile` هذا إلى ملف بمسار نسبي إلى جذر تطبيق Next.js. ويجب أن يصدّر الملف دالة افتراضية تُرجع سلسلة نصية، مثل:
+يجب أن يشير `loaderFile` هذا إلى ملف بمسار نسبي إلى جذر تطبيق Next.js. ويجب أن يصدّر الملف دالة (function) افتراضية تُرجع سلسلة نصية (string)، مثل:
 
 <AppOnly>
 
@@ -30,9 +30,9 @@ export default function myImageLoader({ src, width, quality }) {
 
 وبدلًا من ذلك، يمكنك استخدام [الخاصية `loader`](/docs/app/api-reference/components/image#loader) لتمرير الدالة إلى كل نسخة من `next/image`.
 
-> **معلومة مفيدة**: يتطلب تخصيص ملف محمّل الصور (loader)، الذي يقبل دالة، استخدام [مكوّنات العميل (Client Components)](/docs/app/getting-started/server-and-client-components) لتسلسل الدالة المقدَّمة.
+> **معلومة مفيدة**: يتطلب تخصيص ملف الـ image loader، الذي يقبل دالة، استخدام [الـ Client Components](/docs/app/getting-started/server-and-client-components) لعمل serialize للدالة المقدَّمة.
 
-لمعرفة المزيد عن ضبط سلوك [Image Optimization API](/docs/app/api-reference/components/image) المدمجة و[مكوّن Image](/docs/app/api-reference/components/image)، راجع [خيارات إعداد Image](/docs/app/api-reference/components/image#configuration-options) للاطلاع على الخيارات المتاحة.
+لمعرفة المزيد عن ضبط سلوك [Image Optimization API](/docs/app/api-reference/components/image) المدمج و[الـ component Image](/docs/app/api-reference/components/image)، راجع [خيارات إعداد Image](/docs/app/api-reference/components/image#configuration-options) للاطلاع على الخيارات المتاحة.
 
 </AppOnly>
 
@@ -46,11 +46,11 @@ export default function myImageLoader({ src, width, quality }) {
 
 وبدلًا من ذلك، يمكنك استخدام [الخاصية `loader`](/docs/pages/api-reference/components/image#loader) لتمرير الدالة إلى كل نسخة من `next/image`.
 
-لمعرفة المزيد عن ضبط سلوك [Image Optimization API](/docs/pages/api-reference/components/image) المدمجة و[مكوّن Image](/docs/pages/api-reference/components/image)، راجع [خيارات إعداد Image](/docs/pages/api-reference/components/image#configuration-options) للاطلاع على الخيارات المتاحة.
+لمعرفة المزيد عن ضبط سلوك [Image Optimization API](/docs/pages/api-reference/components/image) المدمج و[الـ component Image](/docs/pages/api-reference/components/image)، راجع [خيارات إعداد Image](/docs/pages/api-reference/components/image#configuration-options) للاطلاع على الخيارات المتاحة.
 
 </PagesOnly>
 
-## مثال على إعداد المحمّل
+## مثال على إعداد الـ loader
 
 - [Akamai](#akamai)
 - [AWS CloudFront](#aws-cloudfront)

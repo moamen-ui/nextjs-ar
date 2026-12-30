@@ -3,7 +3,7 @@ title: sassOptions
 description: اضبط خيارات Sass.
 ---
 
-تتيح لك `sassOptions` ضبط مصرِّف Sass.
+تتيح لك `sassOptions` ضبط مصرِّف (compiler) Sass.
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -45,5 +45,5 @@ module.exports = nextConfig
 
 > **معلومة مفيدة**:
 >
-> - خصائص `sassOptions` بلا أنواع محددة (untyped) خارج `implementation` لأن Next.js لا يتولى صيانة الخصائص الأخرى الممكنة.
-> - الخاصية `functions` المستخدمة لتعريف دوال Sass مخصصة مدعومة مع webpack فقط. وعند استخدام Turbopack لا تتوفر دوال Sass المخصصة، لأن بنية Turbopack المبنية على Rust لا تستطيع أن تنفّذ مباشرةً دوال JavaScript الممرَّرة عبر هذا الخيار.
+> - خصائص `sassOptions` بلا أنواع (type) محددة خارج `implementation` لأن Next.js لا يتولى صيانة الخصائص (property) الأخرى الممكنة.
+> - الخاصية `functions` المستخدمة لتعريف دوال (function) Sass مخصصة مدعومة مع webpack فقط. وعند استخدام Turbopack لا تتوفر دوال Sass المخصصة، لأن بنية Turbopack المبنية على Rust لا تستطيع أن تنفّذ مباشرةً دوال JavaScript الممرَّرة عبر هذا الخيار.

@@ -1,9 +1,9 @@
 ---
 title: getServerSideProps
-description: مرجع API للدالة `getServerSideProps`. تعرّف على كيفية جلب البيانات عند كل طلب باستخدام Next.js.
+description: مرجع الـ API للدالة `getServerSideProps`. تعرّف على كيفية جلب البيانات عند كل طلب باستخدام Next.js.
 ---
 
-عند تصدير دالة اسمها `getServerSideProps` (التصيير من جهة الخادم، Server-Side Rendering) من صفحة، يعرض Next.js هذه الصفحة مسبقًا (prerender) عند كل طلب باستخدام البيانات التي يُرجعها `getServerSideProps`. وهذا مفيد إذا أردت جلب بيانات تتغير كثيرًا، وأن تُحدَّث الصفحة لتعرض أحدث البيانات.
+عند تصدير دالة (function) اسمها `getServerSideProps` (Server-Side Rendering) من صفحة، يعمل Next.js prerender لهذه الصفحة عند كل طلب (request) باستخدام البيانات التي يُرجعها `getServerSideProps`. وهذا مفيد إذا أردت جلب بيانات تتغير كثيرًا، وأن تُحدَّث الصفحة لتعرض أحدث البيانات.
 
 ```tsx filename="pages/index.tsx" switcher
 import type { InferGetServerSidePropsType, GetServerSideProps } from 'next'
@@ -50,33 +50,33 @@ export default function Page({ repo }) {
 }
 ```
 
-يمكنك استيراد وحدات في النطاق الأعلى لاستخدامها في `getServerSideProps`. والوحدات التي تستوردها لهذا الغرض **لن تُضمَّن في حزمة جهة العميل**. وهذا يعني أنه يمكنك كتابة **شيفرة جهة الخادم مباشرةً في `getServerSideProps`**، بما في ذلك جلب البيانات من قاعدة بياناتك.
+يمكنك استيراد modules في النطاق الأعلى لاستخدامها في `getServerSideProps`. والـ modules التي تستوردها لهذا الغرض **لن تُضمَّن في الـ bundle الخاص بجهة العميل (client)**. وهذا يعني أنه يمكنك كتابة **شيفرة جهة الخادم (server) مباشرةً في `getServerSideProps`**، بما في ذلك جلب البيانات من قاعدة بياناتك.
 
 ## المعامل context
 
-المعامل `context` كائن يحتوي على المفاتيح التالية:
+المعامل `context` كائن (object) يحتوي على المفاتيح (key) التالية:
 
 | الاسم           | الوصف                                                                                                                                                                                                                       |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `params`        | إذا كانت هذه الصفحة تستخدم [مسارًا ديناميكيًا](/docs/pages/building-your-application/routing/dynamic-routes)، فإن `params` تحتوي على معاملات المسار. وإذا كان اسم الصفحة `[id].js`، فستبدو `params` هكذا `{ id: ... }`. |
-| `req`           | [كائن `HTTP` IncomingMessage](https://nodejs.org/api/http.html#http_class_http_incomingmessage)، مع خاصية إضافية هي `cookies`، وهي كائن مفاتيحه سلاسل نصية تقابل قيمًا نصية لملفات تعريف الارتباط (cookies).              |
+| `params`        | إذا كانت هذه الصفحة تستخدم [dynamic route](/docs/pages/building-your-application/routing/dynamic-routes)، فإن `params` تحتوي على معاملات (parameter) الـ route. وإذا كان اسم الصفحة `[id].js`، فستبدو `params` هكذا `{ id: ... }`. |
+| `req`           | [كائن `HTTP` IncomingMessage](https://nodejs.org/api/http.html#http_class_http_incomingmessage)، مع prop إضافي هو `cookies`، وهو كائن مفاتيحه سلاسل نصية (string) تقابل قيمًا نصية للـ cookies.              |
 | `res`           | [كائن استجابة `HTTP`](https://nodejs.org/api/http.html#http_class_http_serverresponse).                                                                                                                                      |
-| `query`         | كائن يمثل سلسلة الاستعلام، ويشمل معاملات المسار الديناميكي.                                                                                                                                                                  |
+| `query`         | كائن يمثل سلسلة الاستعلام، ويشمل معاملات الـ dynamic route.                                                                                                                                                                  |
 | `preview`       | (مهملة لصالح `draftMode`) تكون قيمة `preview` هي `true` إذا كانت الصفحة في [وضع المعاينة (Preview Mode)](/docs/pages/guides/preview-mode)، وإلا فهي `false`.                                                                |
 | `previewData`   | (مهملة لصالح `draftMode`) بيانات [المعاينة](/docs/pages/guides/preview-mode) التي ضبطتها `setPreviewData`.                                                                                                                   |
 | `draftMode`     | تكون قيمة `draftMode` هي `true` إذا كانت الصفحة في [وضع المسودة (Draft Mode)](/docs/pages/guides/draft-mode)، وإلا فهي `false`.                                                                                             |
-| `resolvedUrl`   | نسخة موحَّدة الصيغة (normalized) من `URL` الطلب، تزيل البادئة `_next/data` في الانتقالات من جهة العميل وتتضمن قيم الاستعلام الأصلية.                                                                                                               |
+| `resolvedUrl`   | نسخة موحَّدة الصيغة (normalized) من `URL` الطلب (request)، تزيل البادئة `_next/data` في الـ client-side transitions وتتضمن قيم الاستعلام الأصلية.                                                                                                               |
 | `locale`        | تحتوي على اللغة المحلية (locale) النشطة (إن كانت مفعّلة).                                                                                                                                                                    |
 | `locales`       | تحتوي على جميع اللغات المحلية المدعومة (إن كانت مفعّلة).                                                                                                                                                                     |
 | `defaultLocale` | تحتوي على اللغة المحلية الافتراضية المضبوطة (إن كانت مفعّلة).                                                                                                                                                                |
 
 ## القيم التي يُرجعها getServerSideProps
 
-يجب أن تُرجع الدالة `getServerSideProps` كائنًا يحتوي على **واحدة فقط من الخصائص التالية**:
+يجب أن تُرجع الدالة `getServerSideProps` كائنًا (object) يحتوي على **واحدة فقط من الخصائص (property) التالية**:
 
 ### `props`
 
-يتكوّن الكائن `props` من أزواج مفتاح وقيمة، ويستقبل مكوّن الصفحة كل قيمة منها. ويجب أن يكون [كائنًا قابلًا للتسلسل](https://developer.mozilla.org/docs/Glossary/Serialization) حتى يمكن تسلسل أي خصائص ممرَّرة باستخدام [`JSON.stringify`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify).
+يتكوّن الكائن `props` من أزواج مفتاح (key) وقيمة، ويستقبل الـ component الخاص بالصفحة كل قيمة منها. ويجب أن يكون [كائنًا (object) serializable](https://developer.mozilla.org/docs/Glossary/Serialization) حتى يمكن عمل serialize لأي props ممرَّرة باستخدام [`JSON.stringify`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify).
 
 ```jsx
 export async function getServerSideProps(context) {
@@ -109,7 +109,7 @@ export async function getServerSideProps(context) {
 
 ### `redirect`
 
-يتيح الكائن `redirect` إعادة التوجيه إلى موارد داخلية وخارجية. ويجب أن يطابق الشكل `{ destination: string, permanent: boolean }`. وفي بعض الحالات النادرة، قد تحتاج إلى تعيين رمز حالة مخصص حتى يعيد عملاء `HTTP` الأقدم التوجيه بشكل صحيح. وفي هذه الحالات يمكنك استخدام الخاصية `statusCode` بدلًا من الخاصية `permanent`، ولكن ليس الاثنتين معًا.
+يتيح الكائن `redirect` عمل redirect إلى موارد داخلية وخارجية. ويجب أن يطابق الشكل `{ destination: string, permanent: boolean }`. وفي بعض الحالات النادرة، قد تحتاج إلى تعيين رمز حالة مخصص حتى يعمل عملاء `HTTP` الأقدم redirect بشكل صحيح. وفي هذه الحالات يمكنك استخدام الخاصية `statusCode` بدلًا من الخاصية `permanent`، ولكن ليس الاثنتين معًا.
 
 ```js
 export async function getServerSideProps(context) {

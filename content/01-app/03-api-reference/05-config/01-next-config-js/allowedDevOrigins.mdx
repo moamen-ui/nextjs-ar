@@ -1,11 +1,11 @@
 ---
 title: allowedDevOrigins
-description: استخدم `allowedDevOrigins` لضبط أصول (origins) إضافية يمكنها إرسال طلبات إلى خادم التطوير.
+description: استخدم `allowedDevOrigins` لضبط أصول (origins) إضافية يمكنها إرسال طلبات (requests) إلى خادم (server) التطوير.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يحجب Next.js افتراضيًا الطلبات عبر الأصول (cross-origin) إلى الملفات (assets) ونقاط النهاية الخاصة بالتطوير فقط أثناء التطوير، لمنع الوصول غير المصرّح به.
+يحجب Next.js افتراضيًا الطلبات عبر الأصول (cross-origin) إلى الملفات (assets) والـ endpoints الخاصة بالتطوير فقط أثناء التطوير، لمنع الوصول غير المصرّح به.
 
 ولضبط تطبيق Next.js بحيث يسمح بطلبات من أصول غير `localhost` وعناوين IP الخاصة بالحلقة المحلية (loopback) واسم المضيف الذي بدأ به الخادم، استخدم خيار الإعداد `allowedDevOrigins`.
 
@@ -17,9 +17,9 @@ module.exports = {
 }
 ```
 
-لا يُطابَق مع مدخلاتك إلا [`hostname`](https://developer.mozilla.org/en-US/docs/Web/API/URL/hostname) الخاص بالترويسة `Origin` في الطلب. فبالنسبة إلى طلب من `http://local-origin.dev:3000/dashboard?tab=1`، يكون هذا `local-origin.dev`. ويُتجاهل المخطط (scheme) والمنفذ والمسار وسلسلة الاستعلام. واكتب مدخلاتك بالطريقة نفسها، بدون `https://` وبدون منفذ.
+لا يُطابَق مع مدخلاتك إلا [`hostname`](https://developer.mozilla.org/en-US/docs/Web/API/URL/hostname) الخاص بالـ header `Origin` في الطلب. فبالنسبة إلى طلب من `http://local-origin.dev:3000/dashboard?tab=1`، يكون هذا `local-origin.dev`. ويُتجاهل المخطط (scheme) والمنفذ والمسار وسلسلة الاستعلام. واكتب مدخلاتك بالطريقة نفسها، بدون `https://` وبدون منفذ.
 
-أما الطلب عبر المواقع من دون CORS (no-cors)، مثل وسم script يحمّل أحد ملفات التطوير، فلا يرسل ترويسة `Origin`. وتُطابَق هذه الطلبات بدلًا من ذلك على اسم المضيف في `Referer`.
+أما الطلب عبر المواقع من دون CORS (no-cors)، مثل وسم script يحمّل أحد ملفات التطوير، فلا يرسل الـ header `Origin`. وتُطابَق هذه الطلبات بدلًا من ذلك على اسم المضيف في `Referer`.
 
 ويمكن أيضًا أن تتوسع المدخلات عبر محرفَي بدل: يحل `*` محل مقطع واحد بالضبط من اسم المضيف، ويحل `**` محل مقطع واحد أو أكثر. ولهذا يسرد المثال أعلاه مدخلين، أحدهما لاسم المضيف المجرد والآخر لنطاقاته الفرعية.
 

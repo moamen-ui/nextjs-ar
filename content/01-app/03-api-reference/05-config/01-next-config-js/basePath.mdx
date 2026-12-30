@@ -7,7 +7,7 @@ description: استخدم `basePath` لنشر تطبيق Next.js تحت مسار
 
 لنشر تطبيق Next.js تحت مسار فرعي من النطاق، يمكنك استخدام خيار الإعداد `basePath`.
 
-يتيح لك `basePath` تعيين بادئة مسار للتطبيق. فمثلًا، لاستخدام `/docs` بدلًا من `''` (سلسلة نصية فارغة، وهي القيمة الافتراضية)، افتح `next.config.js` وأضف إعداد `basePath`:
+يتيح لك `basePath` تعيين بادئة مسار للتطبيق. فمثلًا، لاستخدام `/docs` بدلًا من سلسلة نصية (string) فارغة `''` (وهي القيمة الافتراضية)، افتح `next.config.js` وأضف إعداد `basePath`:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -15,7 +15,7 @@ module.exports = {
 }
 ```
 
-> **معلومة مفيدة**: يجب تعيين هذه القيمة وقت البناء، ولا يمكن تغييرها دون إعادة البناء، لأن القيمة تُدمج مباشرةً في حزم جهة العميل.
+> **معلومة مفيدة**: يجب تعيين هذه القيمة وقت البناء (build time)، ولا يمكن تغييرها دون إعادة البناء، لأن القيمة تُدمج مباشرةً في الـ bundles الخاصة بجهة العميل (client).
 
 ### الروابط
 
@@ -45,13 +45,13 @@ export default function HomePage() {
 
 <AppOnly>
 
-عند استخدام المكوّن [`next/image`](/docs/app/api-reference/components/image)، ستحتاج إلى إضافة `basePath` قبل `src`.
+عند استخدام الـ component [`next/image`](/docs/app/api-reference/components/image)، ستحتاج إلى إضافة `basePath` قبل `src`.
 
 </AppOnly>
 
 <PagesOnly>
 
-عند استخدام المكوّن [`next/image`](/docs/pages/api-reference/components/image)، ستحتاج إلى إضافة `basePath` قبل `src`.
+عند استخدام الـ component [`next/image`](/docs/pages/api-reference/components/image)، ستحتاج إلى إضافة `basePath` قبل `src`.
 
 </PagesOnly>
 

@@ -1,12 +1,12 @@
 ---
 title: staleTimes
-description: تعرّف على كيفية تجاوز مدة إبطال ذاكرة العميل المؤقتة.
+description: تعرّف على كيفية تجاوز مدة إبطال الـ client cache.
 version: experimental
 ---
 
-`staleTimes` ميزة تجريبية تتيح تخزين مقاطع الصفحات مؤقتًا في [ذاكرة العميل المؤقتة (Client Cache)](/docs/app/glossary#client-cache). وللحصول على بديل مستقر يتيح تحديد مدة الصلاحية (stale time) لدى العميل لكل نطاق على حدة، استخدم [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents) مع [`use cache`](/docs/app/api-reference/directives/use-cache) و[`cacheLife`](/docs/app/api-reference/functions/cacheLife).
+الخيار `staleTimes` ميزة تجريبية (experimental) تتيح عمل cache للـ segments الخاصة بالصفحات في [الـ Client Cache](/docs/app/glossary#client-cache). وللحصول على بديل مستقر يتيح تحديد مدة الصلاحية (stale time) لدى العميل (client) لكل نطاق على حدة، استخدم [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents) مع [`use cache`](/docs/app/api-reference/directives/use-cache) و[`cacheLife`](/docs/app/api-reference/functions/cacheLife).
 
-يمكنك تفعيل هذه الميزة التجريبية وتحديد مدد إعادة التحقق (revalidation) المخصصة بضبط الراية (flag) التجريبية `staleTimes`:
+يمكنك تفعيل هذه الميزة التجريبية وتحديد مدد الـ revalidation المخصصة بضبط الخيار التجريبي `staleTimes`:
 
 ```js filename="next.config.js"
 /** @type {import('next').NextConfig} */
@@ -22,18 +22,18 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-تقابل الخاصيتان `static` و`dynamic` المدة الزمنية (بالثواني) بحسب نوع [الجلب المسبق للروابط](/docs/app/api-reference/components/link#prefetch).
+تقابل الخاصيتان `static` و`dynamic` المدة الزمنية (بالثواني) بحسب نوع [الـ prefetching للروابط](/docs/app/api-reference/components/link#prefetch).
 
-- تُستخدم الخاصية `dynamic` عندما لا تكون الصفحة مولّدة توليدًا ثابتًا ولا مجلوبة مسبقًا بالكامل (أي باستخدام `prefetch={true}` مثلًا).
-  - الافتراضي: 0 ثانية (دون تخزين مؤقت)
-- تُستخدم الخاصية `static` للصفحات المولّدة توليدًا ثابتًا، أو عندما تكون الخاصية `prefetch` في `Link` مضبوطة على `true`، أو عند استدعاء [`router.prefetch`](/docs/app/api-reference/functions/use-router).
+- تُستخدم الخاصية `dynamic` عندما لا تكون الصفحة مولّدة توليدًا ثابتًا (static) ولا يعمل Next.js prefetch لها بالكامل (أي باستخدام `prefetch={true}` مثلًا).
+  - الافتراضي: 0 ثانية (دون cache)
+- تُستخدم الخاصية `static` للصفحات المولّدة توليدًا ثابتًا، أو عندما يكون الـ prop `prefetch` في `Link` مضبوطًا على `true`، أو عند استدعاء [`router.prefetch`](/docs/app/api-reference/functions/use-router).
   - الافتراضي: 5 دقائق
 
 > **معلومة مفيدة**:
 >
-> - تُعدّ [حدود التحميل (Loading boundaries)](/docs/app/api-reference/file-conventions/loading) قابلة لإعادة الاستخدام طوال مدة `static` المحددة في هذا الإعداد.
-> - لا يؤثر هذا في [التصيير الجزئي](/docs/app/getting-started/linking-and-navigating#client-side-transitions)، **أي أن التخطيطات المشتركة لا يُعاد جلبها تلقائيًا عند كل تنقل، بل يُعاد جلب مقطع الصفحة الذي تغيّر فقط.**
-> - لا يغيّر هذا سلوك [التخزين المؤقت للتنقل للخلف/للأمام](/docs/app/glossary#client-cache) وذلك لمنع انزياح التخطيط (layout shift) ولمنع فقدان موضع التمرير في المتصفح.
+> - تُعدّ [حدود (boundary) التحميل](/docs/app/api-reference/file-conventions/loading) قابلة لإعادة الاستخدام طوال مدة `static` المحددة في هذا الإعداد.
+> - لا يؤثر هذا في [الـ partial rendering](/docs/app/getting-started/linking-and-navigating#client-side-transitions)، **أي أن الـ layouts المشتركة لا يُعاد جلبها تلقائيًا عند كل تنقل، بل يُعاد جلب الـ page segment الذي تغيّر فقط.**
+> - لا يغيّر هذا سلوك [الـ caching الخاص بالتنقل للخلف/للأمام](/docs/app/glossary#client-cache) وذلك لمنع انزياح التخطيط (layout shift) ولمنع فقدان موضع التمرير في المتصفح.
 
 ### سجل الإصدارات
 

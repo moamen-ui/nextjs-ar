@@ -1,13 +1,13 @@
 ---
 title: useReportWebVitals
-description: "قِس Core Web Vitals (LCP وCLS وINP) إضافةً إلى FCP وTTFB، وأبلغ بها أي مزوّد تحليلات باستخدام الخطّاف `useReportWebVitals`."
+description: "قِس Core Web Vitals (LCP وCLS وINP) إضافةً إلى FCP وTTFB، وأبلغ بها أي provider للتحليلات باستخدام الـ hook `useReportWebVitals`."
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يتيح لك الخطّاف (Hook) `useReportWebVitals` الإبلاغ عن [Core Web Vitals](https://web.dev/vitals/)، ويمكن استخدامه مع خدمة التحليلات لديك.
+يتيح لك الـ hook `useReportWebVitals` الإبلاغ عن [Core Web Vitals](https://web.dev/vitals/)، ويمكن استخدامه مع خدمة التحليلات لديك.
 
-تُستدعى الدوال الجديدة الممرَّرة إلى `useReportWebVitals` بالمقاييس المتاحة حتى تلك اللحظة. ولتجنّب الإبلاغ عن بيانات مكررة، تأكد من أن مرجع دالة رد النداء (callback) لا يتغيّر (كما في أمثلة الشيفرة أدناه).
+تُستدعى الدوال (function) الجديدة الممرَّرة إلى `useReportWebVitals` بالمقاييس المتاحة حتى تلك اللحظة. ولتجنّب الإبلاغ عن بيانات مكررة، تأكد من أن مرجع دالة الـ callback لا يتغيّر (كما في أمثلة الشيفرة أدناه).
 
 <PagesOnly>
 
@@ -60,25 +60,25 @@ export default function Layout({ children }) {
 }
 ```
 
-> بما أن الخطّاف `useReportWebVitals` يجب استخدامه في مكوّن عميل (Client Component)، أنشئ ملفًا منفصلًا للمكوّن `WebVitals` وضع `'use client'` في أعلاه، قبل أي عبارات استيراد. ثم استورد هذا المكوّن في التخطيط الجذر (root layout) ليبقى حدّ العميل مقتصرًا على هذه الوحدة وما تستورده.
+> بما أن الـ hook `useReportWebVitals` يجب استخدامه في Client Component، أنشئ ملفًا منفصلًا للـ component `WebVitals` وضع `'use client'` في أعلاه، قبل أي عبارات استيراد. ثم استورد هذا الـ component في الـ root layout ليبقى حدّ (boundary) العميل (client) مقتصرًا على هذا الـ module وما يستورده.
 
 </AppOnly>
 
 ## useReportWebVitals
 
-يتكون الكائن `metric` الممرَّر وسيطًا للخطّاف من عدد من الخصائص:
+يتكون الكائن (object) `metric` الممرَّر وسيطًا (argument) للـ hook من عدد من الخصائص (property):
 
 - `id`: معرّف فريد للمقياس ضمن سياق تحميل الصفحة الحالي
 - `name`: اسم مقياس الأداء. تتضمن القيم الممكنة أسماء مقاييس [Web Vitals](#web-vitals) (TTFB وFCP وLCP وINP وCLS) الخاصة بتطبيقات الويب.
 - `delta`: الفرق بين القيمة الحالية والقيمة السابقة للمقياس. وتكون القيمة عادةً بالمللي ثانية، وتمثل التغيّر في قيمة المقياس مع مرور الوقت.
-- `entries`: مصفوفة من [Performance Entries](https://developer.mozilla.org/docs/Web/API/PerformanceEntry) المرتبطة بالمقياس. وتوفر هذه المدخلات معلومات تفصيلية عن أحداث الأداء المتعلقة بالمقياس.
+- `entries`: مصفوفة (array) من [Performance Entries](https://developer.mozilla.org/docs/Web/API/PerformanceEntry) المرتبطة بالمقياس. وتوفر هذه المدخلات معلومات تفصيلية عن أحداث (event) الأداء المتعلقة بالمقياس.
 - `navigationType`: يشير إلى نوع التنقل الذي أدى إلى جمع المقياس. وتُشتق القيم من [PerformanceNavigationTiming.type](https://developer.mozilla.org/docs/Web/API/PerformanceNavigationTiming/type)، وقد تشمل `"navigate"` و`"reload"` و`"prerender"` و`"back-forward"` (بعد تطبيعها من `"back_forward"`) و`"back-forward-cache"` (استعادة من BFCache) و`"restore"` (صفحة استُعيدت بعد التخلص منها) و`"soft-navigation"`.
 - `navigationId`: معرّف التنقل الذي قِيس المقياس من أجله.
-- `navigationURL`: عنوان URL للتنقل الذي قِيس المقياس من أجله. وهذا مفيد خصوصًا في التنقلات السلسة (soft navigations) لأن المقياس قد يُبلَّغ عنه بعد أن يتغير عنوان URL مرة أخرى.
+- `navigationURL`: عنوان URL للتنقل الذي قِيس المقياس من أجله. وهذا مفيد خصوصًا في الـ soft navigations لأن المقياس قد يُبلَّغ عنه بعد أن يتغير عنوان URL مرة أخرى.
 - `navigationStartTime`: وقت بدء التنقل الذي قِيس المقياس من أجله.
-- `navigationInteractionId`: في التنقلات السلسة، معرّف التفاعل الذي أدى إلى التنقل.
+- `navigationInteractionId`: في الـ soft navigations، معرّف التفاعل الذي أدى إلى التنقل.
 - `rating`: تقييم نوعي لقيمة المقياس يعطي حكمًا على الأداء. والقيم الممكنة هي `"good"` و`"needs-improvement"` و`"poor"`. ويُحدَّد التقييم عادةً بمقارنة قيمة المقياس بعتبات محددة مسبقًا تدل على أداء مقبول أو دون المستوى.
-- `value`: القيمة الفعلية أو مدة مدخل الأداء، وتكون عادةً بالمللي ثانية. وتوفر القيمة قياسًا كميًا لجانب الأداء الذي يتتبعه المقياس. ويعتمد مصدر القيمة على المقياس المحدد، وقد يأتي من [واجهات Performance API](https://developer.mozilla.org/docs/Web/API/Performance_API) المختلفة.
+- `value`: القيمة الفعلية أو مدة مدخل الأداء، وتكون عادةً بالمللي ثانية. وتوفر القيمة قياسًا كميًا لجانب الأداء الذي يتتبعه المقياس. ويعتمد مصدر القيمة على المقياس المحدد، وقد يأتي من الـ [Performance APIs](https://developer.mozilla.org/docs/Web/API/Performance_API) المختلفة.
 
 ## Web Vitals
 
@@ -174,16 +174,16 @@ export function WebVitals() {
 ## مقاييس مخصصة
 
 إضافةً إلى المقاييس الأساسية المذكورة أعلاه، هناك بعض المقاييس المخصصة الإضافية
-التي تقيس الوقت الذي تستغرقه الصفحة للترطيب (hydration) والتصيير:
+التي تقيس الوقت الذي تستغرقه الصفحة للـ hydration والـ render:
 
-- `Next.js-hydration`: المدة التي تستغرقها الصفحة لبدء الترطيب وإنهائه (بالمللي ثانية)
-- `Next.js-route-change-to-render`: المدة التي تستغرقها الصفحة لبدء التصيير بعد
-  تغيّر المسار (بالمللي ثانية)
-- `Next.js-render`: المدة التي تستغرقها الصفحة لإنهاء التصيير بعد تغيّر المسار (بالمللي ثانية)
+- `Next.js-hydration`: المدة التي تستغرقها الصفحة لبدء الـ hydration وإنهائه (بالمللي ثانية)
+- `Next.js-route-change-to-render`: المدة التي تستغرقها الصفحة لبدء الـ render بعد
+  تغيّر الـ route (بالمللي ثانية)
+- `Next.js-render`: المدة التي تستغرقها الصفحة لإنهاء الـ render بعد تغيّر الـ route (بالمللي ثانية)
 
 يُبلّغ Next.js عن هذه المقاييس المخصصة إلى الدالة `reportWebVitals` المُصدَّرة من
 `pages/_app`، ويُبلّغ عن مقاييس [Web Vitals](#web-vitals) المذكورة أعلاه إلى `useReportWebVitals`.
-ولكل نقطة دخول مجموعتها الخاصة، لذا صدِّر `reportWebVitals` إلى جانب الخطّاف
+ولكل نقطة دخول مجموعتها الخاصة، لذا صدِّر `reportWebVitals` إلى جانب الـ hook
 لتستقبل المجموعتين معًا:
 
 ```jsx filename="pages/_app.js"
@@ -222,7 +222,7 @@ export function reportWebVitals(metric) {
 
 ## إرسال النتائج إلى أنظمة خارجية
 
-يمكنك إرسال النتائج إلى أي نقطة نهاية (endpoint) لقياس
+يمكنك إرسال النتائج إلى أي endpoint لقياس
 الأداء الفعلي لموقعك لدى المستخدمين وتتبّعه. على سبيل المثال:
 
 ```js

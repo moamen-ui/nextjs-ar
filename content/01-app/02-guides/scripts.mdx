@@ -1,10 +1,10 @@
 ---
 title: كيفية تحميل السكربتات وتحسينها
 nav_title: السكربتات
-description: حسّن السكربتات الخارجية باستخدام المكوّن Script المدمج.
+description: حسّن السكربتات الخارجية باستخدام الـ component Script المدمج.
 related:
-  title: مرجع API
-  description: اعرف المزيد عن واجهة next/script البرمجية.
+  title: مرجع الـ API
+  description: اعرف المزيد عن الـ API الخاص بـ next/script.
   links:
     - app/api-reference/components/script
 ---
@@ -13,9 +13,9 @@ related:
 
 <AppOnly>
 
-### سكربتات التخطيط
+### سكربتات الـ layout
 
-لتحميل سكربت خارجي لعدة مسارات (routes)، استورد `next/script` وضمّن السكربت مباشرةً في مكوّن (component) التخطيط (layout):
+لتحميل سكربت خارجي لعدة routes، استورد `next/script` وضمّن السكربت مباشرةً في الـ layout:
 
 ```tsx filename="app/dashboard/layout.tsx" switcher
 import Script from 'next/script'
@@ -47,7 +47,7 @@ export default function DashboardLayout({ children }) {
 }
 ```
 
-يُجلب السكربت الخارجي عندما يصل المستخدم إلى مسار المجلد (مثل `dashboard/page.js`) أو إلى أي مسار متداخل (مثل `dashboard/settings/page.js`). ويضمن Next.js أن السكربت **سيُحمَّل مرة واحدة فقط**، حتى لو تنقّل المستخدم بين عدة مسارات داخل التخطيط نفسه.
+يُجلب السكربت الخارجي عندما يصل المستخدم إلى الـ route الخاص بالمجلد (مثل `dashboard/page.js`) أو إلى أي route متداخل (nested) (مثل `dashboard/settings/page.js`). ويضمن Next.js أن السكربت **سيُحمَّل مرة واحدة فقط**، حتى لو تنقّل المستخدم بين عدة routes داخل الـ layout نفسه.
 
 </AppOnly>
 
@@ -55,7 +55,7 @@ export default function DashboardLayout({ children }) {
 
 <AppOnly>
 
-لتحميل سكربت خارجي لجميع المسارات، استورد `next/script` وضمّن السكربت مباشرةً في التخطيط الجذر:
+لتحميل سكربت خارجي لجميع الـ routes، استورد `next/script` وضمّن السكربت مباشرةً في الـ root layout:
 
 ```tsx filename="app/layout.tsx" switcher
 import Script from 'next/script'
@@ -91,7 +91,7 @@ export default function RootLayout({ children }) {
 
 <PagesOnly>
 
-لتحميل سكربت خارجي لجميع المسارات، استورد `next/script` وضمّن السكربت مباشرةً في `_app` المخصص:
+لتحميل سكربت خارجي لجميع الـ routes، استورد `next/script` وضمّن السكربت مباشرةً في `_app` المخصص:
 
 ```jsx filename="pages/_app.js"
 import Script from 'next/script'
@@ -108,20 +108,20 @@ export default function MyApp({ Component, pageProps }) {
 
 </PagesOnly>
 
-سيُحمَّل هذا السكربت ويُنفَّذ عند الوصول إلى _أي_ مسار في تطبيقك. ويضمن Next.js أن السكربت **سيُحمَّل مرة واحدة فقط**، حتى لو تنقّل المستخدم بين عدة صفحات.
+سيُحمَّل هذا السكربت ويُنفَّذ عند الوصول إلى _أي_ route في تطبيقك. ويضمن Next.js أن السكربت **سيُحمَّل مرة واحدة فقط**، حتى لو تنقّل المستخدم بين عدة صفحات.
 
-> **توصية**: نوصي بتضمين السكربتات الخارجية في صفحات أو تخطيطات محددة فقط، لتقليل أي تأثير غير ضروري على الأداء.
+> **توصية**: نوصي بتضمين السكربتات الخارجية في صفحات أو layouts محددة فقط، لتقليل أي تأثير غير ضروري على الأداء.
 
 ### الاستراتيجية
 
-على الرغم من أن السلوك الافتراضي لـ `next/script` يتيح لك تحميل السكربتات الخارجية في أي صفحة أو تخطيط، يمكنك ضبط سلوك التحميل بدقة باستخدام الخاصية `strategy`:
+على الرغم من أن السلوك الافتراضي لـ `next/script` يتيح لك تحميل السكربتات الخارجية في أي صفحة أو layout، يمكنك ضبط سلوك التحميل بدقة باستخدام الخاصية `strategy`:
 
-- `beforeInteractive`: يحمّل السكربت قبل أي شيفرة من Next.js وقبل حدوث أي ترطيب (hydration) للصفحة.
-- `afterInteractive`: (**الافتراضي**) يحمّل السكربت مبكرًا، ولكن بعد حدوث بعض الترطيب في الصفحة.
+- `beforeInteractive`: يحمّل السكربت قبل أي شيفرة من Next.js وقبل حدوث أي hydration للصفحة.
+- `afterInteractive`: (**الافتراضي**) يحمّل السكربت مبكرًا، ولكن بعد حدوث بعض الـ hydration في الصفحة.
 - `lazyOnload`: يحمّل السكربت لاحقًا، أثناء خمول المتصفح.
-- `worker`: (تجريبي) يحمّل السكربت في عامل ويب (web worker).
+- `worker`: تجريبي (experimental)، يحمّل السكربت في عامل ويب (web worker).
 
-راجع مرجع [`next/script`](/docs/app/api-reference/components/script#strategy) لمعرفة المزيد عن كل استراتيجية وحالات استخدامها.
+راجع مرجع الـ API [`next/script`](/docs/app/api-reference/components/script#strategy) لمعرفة المزيد عن كل استراتيجية وحالات استخدامها.
 
 ### نقل السكربتات إلى عامل ويب (تجريبي)
 
@@ -129,7 +129,7 @@ export default function MyApp({ Component, pageProps }) {
 
 تُنقل السكربتات التي تستخدم الاستراتيجية `worker` وتُنفَّذ في عامل ويب باستخدام [Partytown](https://partytown.qwik.dev/). وهذا قد يحسّن أداء موقعك، لأنه يخصص الخيط الرئيسي لبقية شيفرة تطبيقك.
 
-ما زالت هذه الاستراتيجية تجريبية، ولا يمكن استخدامها إلا إذا فُعِّلت الراية (flag) `nextScriptWorkers` في `next.config.js`:
+ما زالت هذه الاستراتيجية تجريبية (experimental)، ولا يمكن استخدامها إلا إذا فُعِّل الخيار `nextScriptWorkers` في `next.config.js`:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -139,7 +139,7 @@ module.exports = {
 }
 ```
 
-بعد ذلك شغّل خادم التطوير، وسيرشدك Next.js خلال تثبيت الحزم المطلوبة لإكمال الإعداد:
+بعد ذلك شغّل خادم (server) التطوير، وسيرشدك Next.js خلال تثبيت الـ packages المطلوبة لإكمال الإعداد:
 
 ```bash package="pnpm"
 pnpm dev
@@ -191,9 +191,9 @@ export default function Home() {
 
 #### استخدام إعدادات Partytown مخصصة
 
-على الرغم من أن الاستراتيجية `worker` لا تتطلب أي إعدادات إضافية لتعمل، فإن Partytown يدعم استخدام كائن إعدادات لتعديل بعض إعداداته، ومنها تفعيل وضع `debug` وتمرير الأحداث والمشغِّلات (triggers).
+على الرغم من أن الاستراتيجية `worker` لا تتطلب أي إعدادات إضافية لتعمل، فإن Partytown يدعم استخدام كائن (object) إعدادات لتعديل بعض إعداداته، ومنها تفعيل وضع `debug` وتمرير الأحداث (event) والمشغِّلات (triggers).
 
-إذا أردت إضافة خيارات إعداد، فيمكنك تضمينها داخل المكوّن `<Head />` المستخدم في [`_document.js` المخصص](/docs/pages/building-your-application/routing/custom-document):
+إذا أردت إضافة خيارات إعداد، فيمكنك تضمينها داخل الـ component `<Head />` المستخدم في [`_document.js` المخصص](/docs/pages/building-your-application/routing/custom-document):
 
 ```jsx filename="pages/_document.js"
 import { Html, Head, Main, NextScript } from 'next/document'
@@ -230,13 +230,13 @@ export default function Document() {
 
 > **ملاحظة**: إذا كنت تستخدم [بادئة الأصول (asset prefix)](/docs/pages/api-reference/config/next-config-js/assetPrefix) وتريد تعديل الإعدادات الافتراضية لـ Partytown، فيجب أن تضمّنها كجزء من المسار `lib`.
 
-اطّلع على [خيارات إعدادات](https://partytown.qwik.dev/configuration) Partytown لمعرفة القائمة الكاملة للخصائص الأخرى التي يمكن إضافتها.
+اطّلع على [خيارات إعدادات](https://partytown.qwik.dev/configuration) Partytown لمعرفة القائمة الكاملة للخصائص (property) الأخرى التي يمكن إضافتها.
 
 </PagesOnly>
 
 ### السكربتات المضمّنة
 
-يدعم المكوّن Script أيضًا السكربتات المضمّنة (inline)، أي السكربتات التي لا تُحمَّل من ملف خارجي. ويمكن كتابتها بوضع شيفرة JavaScript داخل أقواس معقوصة:
+يدعم الـ component Script أيضًا السكربتات المضمّنة (inline)، أي السكربتات التي لا تُحمَّل من ملف خارجي. ويمكن كتابتها بوضع شيفرة JavaScript داخل أقواس معقوصة:
 
 ```jsx
 <Script id="show-banner">
@@ -259,15 +259,15 @@ export default function Document() {
 
 ### تنفيذ شيفرة إضافية
 
-يمكن استخدام معالجات الأحداث مع المكوّن Script لتنفيذ شيفرة إضافية بعد وقوع حدث معين:
+يمكن استخدام معالجات الأحداث (event handler) مع الـ component Script لتنفيذ شيفرة إضافية بعد وقوع حدث (event) معين:
 
 - `onLoad`: ينفّذ الشيفرة بعد انتهاء تحميل السكربت.
-- `onReady`: ينفّذ الشيفرة بعد انتهاء تحميل السكربت وفي كل مرة يُركَّب فيها المكوّن.
+- `onReady`: ينفّذ الشيفرة بعد انتهاء تحميل السكربت وفي كل مرة يعمل الـ component mount.
 - `onError`: ينفّذ الشيفرة إذا فشل تحميل السكربت.
 
 <AppOnly>
 
-لا تعمل هذه المعالجات إلا عند استيراد `next/script` واستخدامه داخل [مكوّن عميل (Client Component)](/docs/app/getting-started/server-and-client-components). لإنشاء نقطة دخول للعميل، أضف `"use client"` في أعلى الملف، قبل أي عمليات استيراد:
+لا تعمل هذه المعالجات إلا عند استيراد `next/script` واستخدامه داخل [الـ Client Component](/docs/app/getting-started/server-and-client-components). لإنشاء نقطة دخول للعميل (client)، أضف `"use client"` في أعلى الملف، قبل أي عمليات استيراد:
 
 ```tsx filename="app/page.tsx" switcher
 'use client'
@@ -307,13 +307,13 @@ export default function Page() {
 }
 ```
 
-راجع مرجع [`next/script`](/docs/app/api-reference/components/script#onload) لمعرفة المزيد عن كل معالج حدث ولعرض أمثلة.
+راجع مرجع الـ API [`next/script`](/docs/app/api-reference/components/script#onload) لمعرفة المزيد عن كل معالج حدث ولعرض أمثلة.
 
 </AppOnly>
 
 <PagesOnly>
 
-في Pages Router يمكنك استخدام هذه المعالجات في مكوّناتك دون إضافة التوجيه `"use client"`:
+في Pages Router يمكنك استخدام هذه المعالجات في الـ components دون إضافة الـ directive `"use client"`:
 
 ```tsx filename="pages/index.tsx" switcher
 import Script from 'next/script'
@@ -349,13 +349,13 @@ export default function Page() {
 }
 ```
 
-راجع مرجع [`next/script`](/docs/pages/api-reference/components/script#onload) لمعرفة المزيد عن كل معالج حدث ولعرض أمثلة.
+راجع مرجع الـ API [`next/script`](/docs/pages/api-reference/components/script#onload) لمعرفة المزيد عن كل معالج حدث ولعرض أمثلة.
 
 </PagesOnly>
 
 ### سمات إضافية
 
-هناك سمات DOM كثيرة يمكن تعيينها لعنصر `<script>` ولا يستخدمها المكوّن Script، مثل [`nonce`](https://developer.mozilla.org/docs/Web/HTML/Global_attributes/nonce) أو [سمات البيانات المخصصة](https://developer.mozilla.org/docs/Web/HTML/Global_attributes/data-*). وعند تضمين أي سمات إضافية فستُمرَّر تلقائيًا إلى عنصر `<script>` النهائي المحسَّن الذي يُضمَّن في HTML.
+هناك سمات (attribute) DOM كثيرة يمكن تعيينها لعنصر `<script>` ولا يستخدمها الـ component Script، مثل [`nonce`](https://developer.mozilla.org/docs/Web/HTML/Global_attributes/nonce) أو [سمات البيانات المخصصة](https://developer.mozilla.org/docs/Web/HTML/Global_attributes/data-*). وعند تضمين أي سمات إضافية فستُمرَّر تلقائيًا إلى عنصر `<script>` النهائي المحسَّن الذي يُضمَّن في HTML.
 
 <AppOnly>
 

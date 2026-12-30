@@ -1,12 +1,12 @@
 ---
 title: unstable_noStore
-description: مرجع API للدالة unstable_noStore.
+description: مرجع الـ API للدالة (function) unstable_noStore.
 version: legacy
 ---
 
 **في الإصدار 15، نوصي باستخدام [`connection`](/docs/app/api-reference/functions/connection) بدلًا من `unstable_noStore`.**
 
-يمكن استخدام `unstable_noStore` للانسحاب تصريحيًا من العرض المسبق (prerendering) والإشارة إلى أن مكوّنًا معينًا لا ينبغي تخزينه مؤقتًا.
+يمكن استخدام `unstable_noStore` لاستثناء الصفحة تصريحيًا (declarative) من الـ prerendering والإشارة إلى أن component معينًا لا ينبغي عمل cache له.
 
 ```jsx
 import { unstable_noStore as noStore } from 'next/cache';
@@ -21,9 +21,9 @@ export default async function ServerComponent() {
 > **معلومة مفيدة**:
 >
 > - `unstable_noStore` يعادل `cache: 'no-store'` في `fetch`
-> - يُفضَّل `unstable_noStore` على `export const dynamic = 'force-dynamic'` لأنه أدق ويمكن استخدامه لكل مكوّن على حدة
+> - يُفضَّل `unstable_noStore` على `export const dynamic = 'force-dynamic'` لأنه أدق ويمكن استخدامه لكل component على حدة
 
-- لا يؤدي استخدام `unstable_noStore` داخل [`unstable_cache`](/docs/app/api-reference/functions/unstable_cache) إلى الانسحاب من التوليد الثابت. بل يُترك لإعداد التخزين المؤقت تحديد ما إذا كانت النتيجة ستُخزَّن مؤقتًا أم لا.
+- لا يؤدي استخدام `unstable_noStore` داخل [`unstable_cache`](/docs/app/api-reference/functions/unstable_cache) إلى استثناء الصفحة من الـ static generation. بل يُترك لإعداد الـ cache تحديد ما إذا كانت النتيجة ستُحفَظ في الـ cache أم لا.
 
 ## الاستخدام
 
@@ -43,5 +43,5 @@ export default async function ServerComponent() {
 
 | الإصدار   | التغييرات                                       |
 | --------- | ----------------------------------------------- |
-| `v15.0.0` | أُهملت `unstable_noStore` لصالح `connection`.   |
+| `v15.0.0` | أُهملت (deprecated) `unstable_noStore` لصالح `connection`.   |
 | `v14.0.0` | أُضيف `unstable_noStore`.                      |

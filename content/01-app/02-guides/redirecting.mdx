@@ -1,7 +1,7 @@
 ---
-title: كيف تعالج إعادة التوجيه في Next.js
-nav_title: إعادة التوجيه
-description: تعرّف على الطرق المختلفة لمعالجة إعادة التوجيه في Next.js.
+title: كيف تعالج الـ redirects في Next.js
+nav_title: الـ redirects
+description: تعرّف على الطرق المختلفة لمعالجة الـ redirects في Next.js.
 related:
   links:
     - app/api-reference/functions/redirect
@@ -10,27 +10,27 @@ related:
     - app/api-reference/config/next-config-js/redirects
 ---
 
-هناك عدة طرق لمعالجة إعادة التوجيه (redirects) في Next.js. ستستعرض هذه الصفحة كل خيار متاح وحالات استخدامه، وكيفية إدارة أعداد كبيرة من عمليات إعادة التوجيه.
+هناك عدة طرق لمعالجة الـ redirects في Next.js. ستستعرض هذه الصفحة كل خيار متاح وحالات استخدامه، وكيفية إدارة أعداد كبيرة من الـ redirects.
 
 <AppOnly>
 
-| الواجهة (API)                                                 | الغرض                                             | المكان                                              | رمز الحالة                             |
+| الـ API                                                       | الغرض                                             | المكان                                              | رمز الحالة                             |
 | ------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------- | -------------------------------------- |
-| [`redirect`](#redirect-function)                              | إعادة توجيه المستخدم بعد تعديل البيانات أو حدث    | مكوّنات الخادم، دوال الخادم، معالجات المسار         | 307 (مؤقت) أو 303 (إجراء الخادم)       |
-| [`permanentRedirect`](#permanentredirect-function)            | إعادة توجيه المستخدم بعد تعديل البيانات أو حدث    | مكوّنات الخادم، دوال الخادم، معالجات المسار         | 308 (دائم)                             |
-| [`useRouter`](#userouter-hook)                                | تنفيذ تنقل من جهة العميل                          | معالجات الأحداث في مكوّنات العميل                   | لا ينطبق                               |
-| [الخيار `redirects` في `next.config.js`](#redirects-in-nextconfigjs) | إعادة توجيه طلب وارد بناءً على المسار             | الملف `next.config.js`                              | 307 (مؤقت) أو 308 (دائم)               |
-| [`NextResponse.redirect`](#nextresponseredirect-in-proxy)     | إعادة توجيه طلب وارد بناءً على شرط                | Proxy                                               | أي رمز                                 |
+| [`redirect`](#redirect-function)                              | عمل redirect للمستخدم بعد تعديل البيانات (mutation) أو حدث (event) | الـ Server Components، الـ Server Functions، الـ Route Handlers | 307 (مؤقت) أو 303 (Server Action)       |
+| [`permanentRedirect`](#permanentredirect-function)            | عمل redirect للمستخدم بعد تعديل البيانات أو حدث    | الـ Server Components، الـ Server Functions، الـ Route Handlers | 308 (دائم)                             |
+| [`useRouter`](#userouter-hook)                                | تنفيذ الـ client-side navigation                  | معالجات الأحداث (event handler) في الـ Client Components | لا ينطبق                               |
+| [الخيار `redirects` في `next.config.js`](#redirects-in-nextconfigjs) | عمل redirect لطلب (request) وارد بناءً على المسار | الملف `next.config.js`                              | 307 (مؤقت) أو 308 (دائم)               |
+| [`NextResponse.redirect`](#nextresponseredirect-in-proxy)     | عمل redirect لطلب وارد بناءً على شرط              | Proxy                                               | أي رمز                                 |
 
 </AppOnly>
 
 <PagesOnly>
 
-| الواجهة (API)                                                 | الغرض                                             | المكان                | رمز الحالة                         |
+| الـ API                                                       | الغرض                                             | المكان                | رمز الحالة                         |
 | ------------------------------------------------------------- | ------------------------------------------------- | --------------------- | ---------------------------------- |
-| [`useRouter`](#userouter-hook)                                | تنفيذ تنقل من جهة العميل                          | المكوّنات             | لا ينطبق                           |
-| [الخيار `redirects` في `next.config.js`](#redirects-in-nextconfigjs) | إعادة توجيه طلب وارد بناءً على المسار             | الملف `next.config.js` | 307 (مؤقت) أو 308 (دائم)           |
-| [`NextResponse.redirect`](#nextresponseredirect-in-proxy)     | إعادة توجيه طلب وارد بناءً على شرط                | Proxy                 | أي رمز                             |
+| [`useRouter`](#userouter-hook)                                | تنفيذ الـ client-side navigation                  | الـ components        | لا ينطبق                           |
+| [الخيار `redirects` في `next.config.js`](#redirects-in-nextconfigjs) | عمل redirect لطلب وارد بناءً على المسار           | الملف `next.config.js` | 307 (مؤقت) أو 308 (دائم)           |
+| [`NextResponse.redirect`](#nextresponseredirect-in-proxy)     | عمل redirect لطلب وارد بناءً على شرط              | Proxy                 | أي رمز                             |
 
 </PagesOnly>
 
@@ -38,9 +38,9 @@ related:
 
 ## الدالة `redirect`
 
-تتيح لك الدالة `redirect` إعادة توجيه المستخدم إلى عنوان URL آخر. يمكنك استدعاء `redirect` في [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) و[معالجات المسار](/docs/app/api-reference/file-conventions/route) و[دوال الخادم](/docs/app/getting-started/mutating-data).
+تتيح لك الدالة `redirect` تحويل المستخدم إلى عنوان URL آخر. يمكنك استدعاء `redirect` في [الـ Server Components](/docs/app/getting-started/server-and-client-components) و[الـ Route Handlers](/docs/app/api-reference/file-conventions/route) و[الـ Server Functions](/docs/app/getting-started/mutating-data).
 
-يُستخدم `redirect` غالبًا بعد تعديل البيانات أو حدث. على سبيل المثال، عند إنشاء منشور:
+يُستخدم `redirect` غالبًا بعد تعديل البيانات (mutation) أو حدث (event). على سبيل المثال، عند إنشاء منشور:
 
 ```ts filename="app/actions.ts" switcher
 'use server'
@@ -80,19 +80,19 @@ export async function createPost(id) {
 
 > **معلومة مفيدة**:
 >
-> - في إجراء الخادم (Server Action)، ينفّذ `redirect` تنقلًا من جهة العميل عندما يكون JavaScript متاحًا. وبدون JavaScript، يستخدم إرسال النموذج الرمز 303 (See Other). وفي السياقات الأخرى، يستخدم `redirect` الرمز 307 (Temporary Redirect).
+> - في الـ Server Action، ينفّذ `redirect` client-side navigation عندما يكون JavaScript متاحًا. وبدون JavaScript، يستخدم إرسال النموذج الرمز 303 (See Other). وفي السياقات الأخرى، يستخدم `redirect` الرمز 307 (Temporary Redirect).
 > - يرمي `redirect` خطأً، لذلك ينبغي استدعاؤه **خارج** كتلة `try` عند استخدام عبارات `try/catch`.
-> - يمكن استدعاء `redirect` في مكوّنات العميل أثناء عملية التصيير، لكن ليس في معالجات الأحداث. ويمكنك استخدام [الخطّاف `useRouter`](#userouter-hook) بدلًا من ذلك.
-> - يقبل `redirect` أيضًا عناوين URL المطلقة، ويمكن استخدامه لإعادة التوجيه إلى روابط خارجية.
-> - إذا أردت إعادة التوجيه قبل عملية التصيير، فاستخدم [`next.config.js`](#redirects-in-nextconfigjs) أو [Proxy](#nextresponseredirect-in-proxy).
+> - يمكن استدعاء `redirect` في الـ Client Components أثناء عملية الـ render، لكن ليس في معالجات الأحداث (event handler). ويمكنك استخدام [الـ hook `useRouter`](#userouter-hook) بدلًا من ذلك.
+> - يقبل `redirect` أيضًا عناوين URL المطلقة، ويمكن استخدامه لعمل redirect إلى روابط خارجية.
+> - إذا أردت عمل redirect قبل عملية الـ render، فاستخدم [`next.config.js`](#redirects-in-nextconfigjs) أو [Proxy](#nextresponseredirect-in-proxy).
 
 راجع [مرجع `redirect`](/docs/app/api-reference/functions/redirect) لمزيد من المعلومات.
 
 ## الدالة `permanentRedirect`
 
-تتيح لك الدالة `permanentRedirect` إعادة توجيه المستخدم **بشكل دائم** إلى عنوان URL آخر. يمكنك استدعاء `permanentRedirect` في [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) و[معالجات المسار](/docs/app/api-reference/file-conventions/route) و[دوال الخادم](/docs/app/getting-started/mutating-data).
+تتيح لك الدالة `permanentRedirect` تحويل المستخدم **بشكل دائم** إلى عنوان URL آخر. يمكنك استدعاء `permanentRedirect` في [الـ Server Components](/docs/app/getting-started/server-and-client-components) و[الـ Route Handlers](/docs/app/api-reference/file-conventions/route) و[الـ Server Functions](/docs/app/getting-started/mutating-data).
 
-يُستخدم `permanentRedirect` غالبًا بعد تعديل للبيانات أو حدث يغيّر عنوان URL المعتمد لكيان ما، مثل تحديث عنوان URL للملف الشخصي للمستخدم بعد أن يغيّر اسم المستخدم:
+يُستخدم `permanentRedirect` غالبًا بعد تعديل البيانات (mutation) أو حدث (event) يغيّر عنوان URL المعتمد لكيان ما، مثل تحديث عنوان URL للملف الشخصي للمستخدم بعد أن يغيّر اسم المستخدم:
 
 ```ts filename="app/actions.ts" switcher
 'use server'
@@ -132,19 +132,19 @@ export async function updateUsername(username, formData) {
 
 > **معلومة مفيدة**:
 >
-> - في إجراء الخادم (Server Action)، ينفّذ `permanentRedirect` تنقلًا من جهة العميل عندما يكون JavaScript متاحًا. وبدون JavaScript، يستخدم إرسال النموذج الرمز 303 (See Other). وفي السياقات الأخرى، يستخدم `permanentRedirect` الرمز 308 (Permanent Redirect).
-> - يقبل `permanentRedirect` أيضًا عناوين URL المطلقة، ويمكن استخدامه لإعادة التوجيه إلى روابط خارجية.
-> - إذا أردت إعادة التوجيه قبل عملية التصيير، فاستخدم [`next.config.js`](#redirects-in-nextconfigjs) أو [Proxy](#nextresponseredirect-in-proxy).
+> - في الـ Server Action، ينفّذ `permanentRedirect` client-side navigation عندما يكون JavaScript متاحًا. وبدون JavaScript، يستخدم إرسال النموذج الرمز 303 (See Other). وفي السياقات الأخرى، يستخدم `permanentRedirect` الرمز 308 (Permanent Redirect).
+> - يقبل `permanentRedirect` أيضًا عناوين URL المطلقة، ويمكن استخدامه لعمل redirect إلى روابط خارجية.
+> - إذا أردت عمل redirect قبل عملية الـ render، فاستخدم [`next.config.js`](#redirects-in-nextconfigjs) أو [Proxy](#nextresponseredirect-in-proxy).
 
 راجع [مرجع `permanentRedirect`](/docs/app/api-reference/functions/permanentRedirect) لمزيد من المعلومات.
 
 </AppOnly>
 
-## الخطّاف `useRouter()`
+## الـ hook `useRouter()`
 
 <AppOnly>
 
-إذا احتجت إلى إعادة التوجيه داخل معالج حدث في مكوّن عميل، فيمكنك استخدام الدالة `push` من الخطّاف `useRouter`. على سبيل المثال:
+إذا احتجت إلى عمل redirect داخل معالج حدث (event handler) في Client Component، فيمكنك استخدام الدالة `push` من الـ hook `useRouter`. على سبيل المثال:
 
 ```tsx filename="app/page.tsx" switcher
 'use client'
@@ -182,7 +182,7 @@ export default function Page() {
 
 <PagesOnly>
 
-إذا احتجت إلى إعادة التوجيه داخل مكوّن، فيمكنك استخدام الدالة `push` من الخطّاف `useRouter`. على سبيل المثال:
+إذا احتجت إلى عمل redirect داخل component، فيمكنك استخدام الدالة `push` من الـ hook `useRouter`. على سبيل المثال:
 
 ```tsx filename="pages/index.tsx" switcher
 import { useRouter } from 'next/router'
@@ -216,7 +216,7 @@ export default function Page() {
 
 > **معلومة مفيدة**:
 >
-> - إذا لم تكن بحاجة إلى نقل المستخدم برمجيًا، فينبغي أن تستخدم المكوّن [`<Link>`](/docs/app/api-reference/components/link).
+> - إذا لم تكن بحاجة إلى نقل المستخدم برمجيًا، فينبغي أن تستخدم الـ component [`<Link>`](/docs/app/api-reference/components/link).
 
 <AppOnly>
 
@@ -232,9 +232,9 @@ export default function Page() {
 
 ## الخيار `redirects` في `next.config.js`
 
-يتيح لك الخيار `redirects` في الملف `next.config.js` إعادة توجيه مسار طلب وارد إلى مسار وجهة مختلف. وهذا مفيد عندما تغيّر بنية عناوين URL للصفحات أو عندما تكون لديك قائمة بعمليات إعادة التوجيه معروفة مسبقًا.
+يتيح لك الخيار `redirects` في الملف `next.config.js` عمل redirect لمسار طلب (request) وارد إلى مسار وجهة مختلف. وهذا مفيد عندما تغيّر بنية عناوين URL للصفحات أو عندما تكون لديك قائمة بالـ redirects معروفة مسبقًا.
 
-يدعم `redirects` المطابقة بحسب [المسار](/docs/app/api-reference/config/next-config-js/redirects#path-matching) و[الترويسة وملف تعريف الارتباط (cookie) والاستعلام](/docs/app/api-reference/config/next-config-js/redirects#header-cookie-and-query-matching)، مما يمنحك مرونة في إعادة توجيه المستخدمين بناءً على الطلب الوارد.
+يدعم `redirects` المطابقة بحسب [المسار](/docs/app/api-reference/config/next-config-js/redirects#path-matching) و[الـ header والـ cookie والاستعلام](/docs/app/api-reference/config/next-config-js/redirects#header-cookie-and-query-matching)، مما يمنحك مرونة في تحويل المستخدمين بناءً على الطلب الوارد.
 
 لاستخدام `redirects`، أضف الخيار إلى الملف `next.config.js`:
 
@@ -289,14 +289,14 @@ module.exports = {
 > **معلومة مفيدة**:
 >
 > - يمكن لـ `redirects` أن يُرجع رمز الحالة 307 (Temporary Redirect) أو 308 (Permanent Redirect) بحسب الخيار `permanent`.
-> - قد يكون لـ `redirects` حدّ أقصى على بعض المنصات. فعلى سبيل المثال، يوجد على Vercel حدّ يبلغ 1,024 عملية إعادة توجيه. ولإدارة عدد كبير من عمليات إعادة التوجيه (أكثر من 1000)، فكّر في إنشاء حل مخصص باستخدام [Proxy](/docs/app/api-reference/file-conventions/proxy). راجع [إدارة إعادة التوجيه على نطاق واسع](#managing-redirects-at-scale-advanced) لمزيد من التفاصيل.
+> - قد يكون لـ `redirects` حدّ أقصى على بعض المنصات. فعلى سبيل المثال، يوجد على Vercel حدّ يبلغ 1,024 redirects. ولإدارة عدد كبير من الـ redirects (أكثر من 1000)، فكّر في إنشاء حل مخصص باستخدام [Proxy](/docs/app/api-reference/file-conventions/proxy). راجع [إدارة الـ redirects على نطاق واسع](#managing-redirects-at-scale-advanced) لمزيد من التفاصيل.
 > - يعمل `redirects` **قبل** Proxy.
 
 ## الدالة `NextResponse.redirect` في Proxy
 
-يتيح لك الوكيل (Proxy) تشغيل شيفرة قبل اكتمال الطلب. ثم، بناءً على الطلب الوارد، يمكنك إعادة التوجيه إلى عنوان URL مختلف باستخدام `NextResponse.redirect`. وهذا مفيد إذا أردت إعادة توجيه المستخدمين بناءً على شرط (مثل المصادقة وإدارة الجلسة وغيرها) أو كانت لديك [أعداد كبيرة من عمليات إعادة التوجيه](#managing-redirects-at-scale-advanced).
+يتيح لك Proxy تشغيل شيفرة قبل اكتمال الطلب (request). ثم، بناءً على الطلب الوارد، يمكنك عمل redirect إلى عنوان URL مختلف باستخدام `NextResponse.redirect`. وهذا مفيد إذا أردت تحويل المستخدمين بناءً على شرط، مثل المصادقة (authentication) وإدارة الـ session وغيرها، أو كانت لديك [أعداد كبيرة من الـ redirects](#managing-redirects-at-scale-advanced).
 
-على سبيل المثال، لإعادة توجيه المستخدم إلى الصفحة `/login` إذا لم يكن مصادَقًا عليه:
+على سبيل المثال، لتحويل المستخدم إلى الصفحة `/login` إذا لم يكن مصادَقًا عليه:
 
 ```ts filename="proxy.ts" switcher
 import { NextResponse, NextRequest } from 'next/server'
@@ -342,24 +342,24 @@ export const config = {
 
 > **معلومة مفيدة**:
 >
-> - يعمل Proxy **بعد** `redirects` في `next.config.js` و**قبل** التصيير.
+> - يعمل Proxy **بعد** `redirects` في `next.config.js` و**قبل** الـ render.
 
 راجع توثيق [Proxy](/docs/app/api-reference/file-conventions/proxy) لمزيد من المعلومات.
 
-## إدارة إعادة التوجيه على نطاق واسع (متقدم)
+## إدارة الـ redirects على نطاق واسع (متقدم)
 
-لإدارة عدد كبير من عمليات إعادة التوجيه (أكثر من 1000)، يمكنك التفكير في إنشاء حل مخصص باستخدام Proxy. وهذا يتيح لك معالجة إعادة التوجيه برمجيًا دون الحاجة إلى إعادة نشر تطبيقك.
+لإدارة عدد كبير من الـ redirects (أكثر من 1000)، يمكنك التفكير في إنشاء حل مخصص باستخدام Proxy. وهذا يتيح لك معالجة الـ redirects برمجيًا دون الحاجة إلى إعادة نشر تطبيقك.
 
 ولتحقيق ذلك، ستحتاج إلى النظر في:
 
-1. إنشاء خريطة إعادة التوجيه وتخزينها.
+1. إنشاء خريطة الـ redirects وتخزينها.
 2. تحسين أداء البحث في البيانات.
 
 > **مثال Next.js**: راجع مثال [Proxy مع مرشّح بلوم (Bloom filter)](https://redirects-bloom-filter.vercel.app/) للاطلاع على تنفيذ للتوصيات الواردة أدناه.
 
-### 1. إنشاء خريطة إعادة التوجيه وتخزينها
+### 1. إنشاء خريطة الـ redirects وتخزينها
 
-خريطة إعادة التوجيه هي قائمة بعمليات إعادة التوجيه يمكنك تخزينها في قاعدة بيانات (عادةً مخزن مفتاح-قيمة) أو في ملف JSON.
+خريطة الـ redirects هي قائمة بالـ redirects يمكنك تخزينها في قاعدة بيانات (عادةً مخزن مفتاح-قيمة) أو في ملف JSON.
 
 لنأخذ بنية البيانات التالية:
 
@@ -376,7 +376,7 @@ export const config = {
 }
 ```
 
-في [Proxy](/docs/app/api-reference/file-conventions/proxy)، يمكنك القراءة من قاعدة بيانات مثل [Global Config](https://vercel.com/docs/global-config/get-started) أو [Redis](https://vercel.com/docs/redis) من Vercel، ثم إعادة توجيه المستخدم بناءً على الطلب الوارد:
+في [Proxy](/docs/app/api-reference/file-conventions/proxy)، يمكنك القراءة من قاعدة بيانات مثل [Global Config](https://vercel.com/docs/global-config/get-started) أو [Redis](https://vercel.com/docs/redis) من Vercel، ثم تحويل المستخدم بناءً على الطلب (request) الوارد:
 
 ```ts filename="proxy.ts" switcher
 import { NextResponse, NextRequest } from 'next/server'
@@ -423,14 +423,14 @@ export async function proxy(request) {
 
 ### 2. تحسين أداء البحث في البيانات
 
-قد تكون قراءة مجموعة بيانات كبيرة مع كل طلب وارد بطيئة ومكلفة. وهناك طريقتان لتحسين أداء البحث في البيانات:
+قد تكون قراءة مجموعة بيانات كبيرة مع كل طلب (request) وارد بطيئة ومكلفة. وهناك طريقتان لتحسين أداء البحث في البيانات:
 
 - استخدام قاعدة بيانات محسَّنة للقراءة السريعة
-- استخدام استراتيجية بحث في البيانات مثل [مرشّح بلوم (Bloom filter)](https://en.wikipedia.org/wiki/Bloom_filter) للتحقق بكفاءة من وجود عملية إعادة توجيه **قبل** قراءة ملف إعادة التوجيه الأكبر أو قاعدة البيانات.
+- استخدام استراتيجية بحث في البيانات مثل [مرشّح بلوم (Bloom filter)](https://en.wikipedia.org/wiki/Bloom_filter) للتحقق بكفاءة من وجود redirect **قبل** قراءة ملف الـ redirects الأكبر أو قاعدة البيانات.
 
 وبالاستناد إلى المثال السابق، يمكنك استيراد ملف مرشّح بلوم المولَّد إلى Proxy، ثم التحقق من وجود مسار الطلب الوارد في مرشّح بلوم.
 
-وإذا كان موجودًا، فمرّر الطلب إلى <AppOnly>[معالج المسار](/docs/app/api-reference/file-conventions/route)</AppOnly> <PagesOnly>[مسارات API](/docs/pages/building-your-application/routing/api-routes)</PagesOnly> الذي سيتحقق من الملف الفعلي ويعيد توجيه المستخدم إلى عنوان URL المناسب. وهذا يتجنب استيراد ملف إعادة توجيه كبير إلى Proxy، الأمر الذي قد يبطّئ كل طلب وارد.
+وإذا كان موجودًا، فمرّر الطلب إلى <AppOnly>[الـ Route Handler](/docs/app/api-reference/file-conventions/route)</AppOnly> <PagesOnly>[الـ API Routes](/docs/pages/building-your-application/routing/api-routes)</PagesOnly>، حيث يجري التحقق من الملف الفعلي وتحويل المستخدم إلى عنوان URL المناسب. وهذا يتجنب استيراد ملف redirects كبير إلى Proxy، الأمر الذي قد يبطّئ كل طلب وارد.
 
 ```ts filename="proxy.ts" switcher
 import { NextResponse, NextRequest } from 'next/server'
@@ -530,7 +530,7 @@ export async function proxy(request) {
 
 <AppOnly>
 
-ثم، في معالج المسار:
+ثم، في الـ Route Handler:
 
 ```ts filename="app/api/redirects/route.ts" switcher
 import { NextRequest, NextResponse } from 'next/server'
@@ -587,7 +587,7 @@ export function GET(request) {
 
 <PagesOnly>
 
-ثم، في مسار API:
+ثم، في الـ API Route:
 
 ```ts filename="pages/api/redirects.ts" switcher
 import type { NextApiRequest, NextApiResponse } from 'next'
@@ -644,4 +644,4 @@ export default function handler(req, res) {
 > **معلومة مفيدة**:
 >
 > - لتوليد مرشّح بلوم، يمكنك استخدام مكتبة مثل [`bloom-filters`](https://www.npmjs.com/package/bloom-filters).
-> - ينبغي أن تتحقق من صحة الطلبات المرسلة إلى معالج المسار لديك لمنع الطلبات الخبيثة.
+> - ينبغي أن تتحقق من صحة الطلبات المرسلة إلى الـ Route Handler لديك لمنع الطلبات الخبيثة.

@@ -1,9 +1,9 @@
 ---
 title: getStaticProps
-description: اجلب البيانات وولّد صفحات ثابتة باستخدام `getStaticProps`. اعرف المزيد عن واجهة API هذه لجلب البيانات في Next.js.
+description: اجلب البيانات وولّد صفحات ثابتة باستخدام `getStaticProps`. اعرف المزيد عن هذا الـ API لجلب البيانات في Next.js.
 ---
 
-إذا صدّرت من صفحة دالة اسمها `getStaticProps` (توليد المواقع الثابتة)، فسيعرض Next.js هذه الصفحة عرضًا مسبقًا وقت البناء باستخدام الخصائص (props) التي يُرجعها `getStaticProps`.
+إذا صدّرت من صفحة دالة (function) اسمها `getStaticProps` (توليد المواقع الثابتة)، فسيعمل Next.js prerender لهذه الصفحة وقت البناء (build time) باستخدام الـ props التي يُرجعها `getStaticProps`.
 
 ```tsx filename="pages/index.tsx" switcher
 import type { InferGetStaticPropsType, GetStaticProps } from 'next'
@@ -40,32 +40,32 @@ export default function Page({ repo }) {
 }
 ```
 
-> لاحظ أنه بغض النظر عن نوع التصيير، تُمرَّر أي `props` إلى مكوّن الصفحة ويمكن الاطلاع عليها في جهة العميل ضمن HTML الأولي. والهدف من ذلك أن يجري [ترطيب (hydration)](https://react.dev/reference/react-dom/hydrate) الصفحة بصورة صحيحة. تأكد من ألا تمرر في `props` أي معلومات حساسة لا ينبغي أن تكون متاحة في جهة العميل.
+> لاحظ أنه بغض النظر عن نوع الـ rendering، تُمرَّر أي `props` إلى الـ component الخاص بالصفحة ويمكن الاطلاع عليها في جهة العميل (client) ضمن HTML الأولي. والهدف من ذلك أن يجري الـ [hydration](https://react.dev/reference/react-dom/hydrate) للصفحة بصورة صحيحة. تأكد من ألا تمرر في `props` أي معلومات حساسة لا ينبغي أن تكون متاحة في جهة العميل.
 
-يغطي [مرجع API الخاص بـ `getStaticProps`](/docs/pages/api-reference/functions/get-static-props) جميع المعاملات والخصائص التي يمكن استخدامها مع `getStaticProps`.
+يغطي [مرجع الـ API الخاص بـ `getStaticProps`](/docs/pages/api-reference/functions/get-static-props) جميع المعاملات (parameter) والـ props التي يمكن استخدامها مع `getStaticProps`.
 
 ## متى ينبغي أن أستخدم getStaticProps؟
 
 ينبغي أن تستخدم `getStaticProps` إذا:
 
-- كانت البيانات اللازمة لتصيير الصفحة متاحة وقت البناء، قبل طلب المستخدم
-- كانت البيانات تأتي من نظام إدارة محتوى بلا واجهة (headless CMS)
-- كان لا بد من عرض الصفحة مسبقًا (لأغراض SEO) وأن تكون سريعة جدًا — فـ `getStaticProps` يولّد ملفات `HTML` و`JSON`، ويمكن لـ CDN تخزين كليهما مؤقتًا لتحسين الأداء
-- كان يمكن تخزين البيانات في ذاكرة تخزين مؤقت عامة (أي أنها ليست خاصة بمستخدم معين). ويمكن تجاوز هذا الشرط في بعض الحالات المحددة باستخدام الوكيل (Proxy) لإعادة كتابة المسار.
+- كانت البيانات اللازمة لعمل render للصفحة متاحة وقت البناء (build time)، قبل طلب (request) المستخدم
+- كانت البيانات تأتي من headless CMS
+- كان لا بد من عمل prerender للصفحة (لأغراض SEO) وأن تكون سريعة جدًا — فـ `getStaticProps` يولّد ملفات `HTML` و`JSON`، ويمكن لـ CDN حفظ كليهما في الـ cache لتحسين الأداء
+- كان يمكن حفظ البيانات في الـ cache بشكل عام (أي أنها ليست خاصة بمستخدم معين). ويمكن تجاوز هذا الشرط في بعض الحالات المحددة باستخدام Proxy لعمل rewrite للمسار.
 
 ## متى تعمل getStaticProps
 
-يعمل `getStaticProps` دائمًا على الخادم ولا يعمل أبدًا على العميل. ويمكنك التحقق من أن الشيفرة المكتوبة داخل `getStaticProps` تُزال من حزمة جهة العميل [بواسطة هذه الأداة](https://next-code-elimination.vercel.app/).
+يعمل `getStaticProps` دائمًا على الخادم (server) ولا يعمل أبدًا على العميل (client). ويمكنك التحقق من أن الشيفرة المكتوبة داخل `getStaticProps` تُزال من الـ bundle الخاص بجهة العميل [بواسطة هذه الأداة](https://next-code-elimination.vercel.app/).
 
 - يعمل `getStaticProps` دائمًا أثناء `next build`
 - يعمل `getStaticProps` في الخلفية عند استخدام [`fallback: true`](/docs/pages/api-reference/functions/get-static-paths#fallback-true)
-- يُستدعى `getStaticProps` قبل التصيير الأول عند استخدام [`fallback: blocking`](/docs/pages/api-reference/functions/get-static-paths#fallback-blocking)
+- يُستدعى `getStaticProps` قبل الـ render الأول عند استخدام [`fallback: blocking`](/docs/pages/api-reference/functions/get-static-paths#fallback-blocking)
 - يعمل `getStaticProps` في الخلفية عند استخدام `revalidate`
 - يعمل `getStaticProps` عند الطلب في الخلفية عند استخدام [`revalidate()`](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate)
 
-وعند دمجه مع [إعادة التوليد الثابت التدريجي (Incremental Static Regeneration)](/docs/pages/guides/incremental-static-regeneration)، سيعمل `getStaticProps` في الخلفية أثناء إعادة التحقق من الصفحة القديمة (stale)، وتُقدَّم الصفحة الجديدة إلى المتصفح.
+وعند دمجه مع [Incremental Static Regeneration](/docs/pages/guides/incremental-static-regeneration)، سيعمل `getStaticProps` في الخلفية أثناء عمل revalidate للصفحة القديمة (stale)، وتُقدَّم الصفحة الجديدة إلى المتصفح.
 
-لا يستطيع `getStaticProps` الوصول إلى الطلب الوارد (مثل معاملات الاستعلام أو ترويسات HTTP) لأنه يولّد HTML ثابتًا. وإذا كنت تحتاج إلى الوصول إلى الطلب في صفحتك، ففكّر في استخدام [Proxy](/docs/pages/api-reference/file-conventions/proxy) إضافةً إلى `getStaticProps`.
+لا يستطيع `getStaticProps` الوصول إلى الطلب (request) الوارد (مثل معاملات (parameter) الاستعلام أو الـ HTTP headers) لأنه يولّد HTML ثابتًا (static). وإذا كنت تحتاج إلى الوصول إلى الطلب في صفحتك، ففكّر في استخدام [Proxy](/docs/pages/api-reference/file-conventions/proxy) إضافةً إلى `getStaticProps`.
 
 ## استخدام getStaticProps لجلب البيانات من CMS
 
@@ -133,15 +133,15 @@ export async function getStaticProps() {
 }
 ```
 
-يغطي [مرجع API الخاص بـ `getStaticProps`](/docs/pages/api-reference/functions/get-static-props) جميع المعاملات والخصائص التي يمكن استخدامها مع `getStaticProps`.
+يغطي [مرجع الـ API الخاص بـ `getStaticProps`](/docs/pages/api-reference/functions/get-static-props) جميع المعاملات (parameter) والـ props التي يمكن استخدامها مع `getStaticProps`.
 
 ## اكتب شيفرة الخادم مباشرةً
 
-بما أن `getStaticProps` يعمل على الخادم فقط، فلن يعمل أبدًا في جهة العميل. ولن يُضمَّن حتى في حزمة JS الخاصة بالمتصفح، لذا يمكنك كتابة استعلامات قاعدة البيانات مباشرةً دون أن تُرسل إلى المتصفحات.
+بما أن `getStaticProps` يعمل على الخادم (server) فقط، فلن يعمل أبدًا في جهة العميل (client). ولن يُضمَّن حتى في الـ JS bundle الخاص بالمتصفح، لذا يمكنك كتابة استعلامات قاعدة البيانات مباشرةً دون أن تُرسل إلى المتصفحات.
 
-وهذا يعني أنه بدلًا من جلب **مسار API** من `getStaticProps` (يجلب هو نفسه البيانات من مصدر خارجي)، يمكنك كتابة شيفرة الخادم مباشرةً في `getStaticProps`.
+وهذا يعني أنه بدلًا من جلب **API Route** من `getStaticProps` (يجلب هو نفسه البيانات من مصدر خارجي)، يمكنك كتابة شيفرة الخادم مباشرةً في `getStaticProps`.
 
-لنأخذ المثال التالي. يُستخدم مسار API لجلب بعض البيانات من CMS. ثم يُستدعى مسار API هذا مباشرةً من `getStaticProps`. وهذا ينتج استدعاءً إضافيًا يقلل الأداء. وبدلًا من ذلك، يمكن مشاركة منطق جلب البيانات من CMS باستخدام مجلد `lib/`، ثم مشاركته مع `getStaticProps`.
+لنأخذ المثال التالي. يُستخدم API Route لجلب بعض البيانات من CMS. ثم يُستدعى هذا الـ API Route مباشرةً من `getStaticProps`. وهذا ينتج استدعاءً إضافيًا يقلل الأداء. وبدلًا من ذلك، يمكن مشاركة منطق جلب البيانات من CMS باستخدام مجلد `lib/`، ثم مشاركته مع `getStaticProps`.
 
 ```js filename="lib/load-posts.js"
 // The following function is shared
@@ -171,32 +171,32 @@ export async function getStaticProps() {
 }
 ```
 
-وبدلًا من ذلك، إذا كنت **لا** تستخدم مسارات API لجلب البيانات، فـ _يمكن_ استخدام واجهة [`fetch()`](https://developer.mozilla.org/docs/Web/API/Fetch_API) مباشرةً في `getStaticProps` لجلب البيانات.
+وبدلًا من ذلك، إذا كنت **لا** تستخدم API Routes لجلب البيانات، فـ _يمكن_ استخدام الـ API [`fetch()`](https://developer.mozilla.org/docs/Web/API/Fetch_API) مباشرةً في `getStaticProps` لجلب البيانات.
 
-وللتحقق مما يزيله Next.js من حزمة جهة العميل، يمكنك استخدام [أداة next-code-elimination](https://next-code-elimination.vercel.app/).
+وللتحقق مما يزيله Next.js من الـ bundle الخاص بجهة العميل، يمكنك استخدام [أداة next-code-elimination](https://next-code-elimination.vercel.app/).
 
 ## تولّد HTML وJSON توليدًا ثابتًا
 
-عندما تُعرض صفحة تستخدم `getStaticProps` عرضًا مسبقًا وقت البناء، يولّد Next.js، إضافةً إلى ملف HTML للصفحة، ملف JSON يحتوي على نتيجة تشغيل `getStaticProps`.
+عندما يعمل Next.js prerender لصفحة تستخدم `getStaticProps` وقت البناء (build time)، يولّد، إضافةً إلى ملف HTML للصفحة، ملف JSON يحتوي على نتيجة تشغيل `getStaticProps`.
 
-يُستخدم ملف JSON هذا في التوجيه من جهة العميل عبر [`next/link`](/docs/pages/api-reference/components/link) أو [`next/router`](/docs/pages/api-reference/functions/use-router). فعندما تنتقل إلى صفحة معروضة مسبقًا باستخدام `getStaticProps`، يجلب Next.js ملف JSON هذا (المحسوب مسبقًا وقت البناء) ويستخدمه بوصفه خصائص (props) لمكوّن الصفحة. وهذا يعني أن انتقالات الصفحات من جهة العميل **لن** تستدعي `getStaticProps`، إذ لا يُستخدم سوى ملف JSON المُصدَّر.
+يُستخدم ملف JSON هذا في الـ client-side routing عبر [`next/link`](/docs/pages/api-reference/components/link) أو [`next/router`](/docs/pages/api-reference/functions/use-router). فعندما تنتقل إلى صفحة عُمل لها prerender باستخدام `getStaticProps`، يجلب Next.js ملف JSON هذا (المحسوب مسبقًا وقت البناء) ويستخدمه بوصفه الـ props للـ component الخاص بالصفحة. وهذا يعني أن الـ client-side page transitions **لن** تستدعي `getStaticProps`، إذ لا يُستخدم سوى ملف JSON المُصدَّر.
 
-وعند استخدام إعادة التوليد الثابت التدريجي، سيُنفَّذ `getStaticProps` في الخلفية لتوليد ملف JSON اللازم للتنقل من جهة العميل. وقد ترى ذلك على شكل عدة طلبات تُرسَل للصفحة نفسها، لكن هذا مقصود ولا يؤثر في أداء المستخدم النهائي.
+وعند استخدام Incremental Static Regeneration، سيُنفَّذ `getStaticProps` في الخلفية لتوليد ملف JSON اللازم للـ client-side navigation. وقد ترى ذلك على شكل عدة طلبات (request) تُرسَل للصفحة نفسها، لكن هذا مقصود ولا يؤثر في أداء المستخدم النهائي.
 
 ## أين يمكنني استخدام getStaticProps
 
 لا يمكن تصدير `getStaticProps` إلا من **صفحة**. و**لا يمكنك** تصديره من ملفات ليست صفحات، ولا من `_app` أو `_document` أو `_error`.
 
-ومن أسباب هذا القيد أن React يحتاج إلى جميع البيانات المطلوبة قبل تصيير الصفحة.
+ومن أسباب هذا القيد أن React يحتاج إلى جميع البيانات المطلوبة قبل عمل render للصفحة.
 
-كذلك، يجب أن تصدّر `getStaticProps` بوصفه دالة مستقلة — و**لن** يعمل إذا أضفت `getStaticProps` خاصيةً إلى مكوّن الصفحة.
+كذلك، يجب أن تصدّر `getStaticProps` بوصفه دالة (function) مستقلة — و**لن** يعمل إذا أضفت `getStaticProps` خاصيةً (property) إلى الـ component الخاص بالصفحة.
 
-> **معلومة مفيدة**: إذا أنشأت [تطبيقًا مخصصًا (custom app)](/docs/pages/building-your-application/routing/custom-app)، فتأكد من تمرير `pageProps` إلى مكوّن الصفحة كما هو موضح في المستند المرتبط، وإلا فستكون الخصائص فارغة.
+> **معلومة مفيدة**: إذا أنشأت [تطبيقًا مخصصًا (custom app)](/docs/pages/building-your-application/routing/custom-app)، فتأكد من تمرير `pageProps` إلى الـ component الخاص بالصفحة كما هو موضح في المستند المرتبط، وإلا فستكون الـ props فارغة.
 
 ## يعمل عند كل طلب في التطوير
 
-في التطوير (`next dev`)، يُستدعى `getStaticProps` عند كل طلب.
+في التطوير (`next dev`)، يُستدعى `getStaticProps` عند كل طلب (request).
 
 ## وضع المعاينة
 
-يمكنك تجاوز التوليد الثابت مؤقتًا وتصيير الصفحة **وقت الطلب** بدلًا من وقت البناء باستخدام [**وضع المعاينة (Preview Mode)**](/docs/pages/guides/preview-mode). على سبيل المثال، قد تستخدم نظام إدارة محتوى بلا واجهة وتريد معاينة المسودات قبل نشرها.
+يمكنك تجاوز الـ static generation مؤقتًا وعمل render للصفحة **وقت الطلب** (request time) بدلًا من وقت البناء (build time) باستخدام [**وضع المعاينة (Preview Mode)**](/docs/pages/guides/preview-mode). على سبيل المثال، قد تستخدم headless CMS وتريد معاينة المسودات قبل نشرها.

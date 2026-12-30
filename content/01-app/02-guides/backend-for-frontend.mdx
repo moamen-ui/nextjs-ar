@@ -1,19 +1,19 @@
 ---
-title: كيف تستخدم Next.js كواجهة خلفية لواجهتك الأمامية
-nav_title: الواجهة الخلفية للواجهة الأمامية
-description: تعرّف على كيفية استخدام Next.js كإطار عمل للواجهة الخلفية
+title: كيف تستخدم Next.js كـ backend لواجهتك الأمامية
+nav_title: الـ backend للواجهة الأمامية
+description: تعرّف على كيفية استخدام Next.js كإطار عمل (framework) للـ backend
 related:
-  title: مرجع API
-  description: اعرف المزيد عن معالجات المسار وProxy وعمليات إعادة الكتابة
+  title: مرجع الـ API
+  description: اعرف المزيد عن الـ Route Handlers وProxy والـ rewrites
   links:
     - app/api-reference/file-conventions/route
     - app/api-reference/file-conventions/proxy
     - app/api-reference/config/next-config-js/rewrites
 ---
 
-يدعم Next.js نمط "الواجهة الخلفية للواجهة الأمامية" (Backend for Frontend). يتيح لك هذا النمط إنشاء نقاط نهاية عامة لمعالجة طلبات HTTP وإرجاع أي نوع من المحتوى، وليس HTML فقط. ويمكنك أيضًا الوصول إلى مصادر البيانات وتنفيذ آثار جانبية (side effects) مثل تحديث بيانات بعيدة.
+يدعم Next.js نمط "الـ backend للواجهة الأمامية" (Backend for Frontend). يتيح لك هذا النمط إنشاء endpoints عامة لمعالجة طلبات (request) HTTP وإرجاع أي نوع من المحتوى، وليس HTML فقط. ويمكنك أيضًا الوصول إلى مصادر البيانات وتنفيذ side effects مثل تحديث بيانات بعيدة.
 
-إذا كنت تبدأ مشروعًا جديدًا، فإن استخدام `create-next-app` مع الراية (flag) `--api` يضيف تلقائيًا ملف `route.ts` كمثال في المجلد `app/` الخاص بمشروعك الجديد، ليوضح كيفية إنشاء نقطة نهاية API.
+إذا كنت تبدأ مشروعًا جديدًا، فإن استخدام `create-next-app` مع خيار سطر الأوامر (flag) `--api` يضيف تلقائيًا ملف `route.ts` كمثال في المجلد `app/` الخاص بمشروعك الجديد، ليوضح كيفية إنشاء API endpoint.
 
 ```bash package="pnpm"
 pnpm create next-app --api
@@ -31,7 +31,7 @@ yarn create next-app --api
 bun create next-app --api
 ```
 
-> **معلومة مفيدة**: إمكانات الواجهة الخلفية في Next.js ليست بديلًا كاملًا للواجهة الخلفية. بل تعمل كطبقة API:
+> **معلومة مفيدة**: إمكانات الـ backend في Next.js ليست بديلًا كاملًا للـ backend. بل تعمل كطبقة API:
 >
 > - يمكن الوصول إليها علنًا
 > - تعالج أي طلب HTTP
@@ -39,15 +39,15 @@ bun create next-app --api
 
 لتنفيذ هذا النمط، استخدم:
 
-- [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route)
+- [الـ Route Handlers](/docs/app/api-reference/file-conventions/route)
 - [`proxy`](/docs/app/api-reference/file-conventions/proxy)
-- في Pages Router، [مسارات API](/docs/pages/building-your-application/routing/api-routes)
+- في Pages Router، [الـ API Routes](/docs/pages/building-your-application/routing/api-routes)
 
-## نقاط النهاية العامة
+## الـ endpoints العامة
 
-معالجات المسار هي نقاط نهاية HTTP عامة. يمكن لأي عميل الوصول إليها.
+الـ Route Handlers هي endpoints HTTP عامة. يمكن لأي عميل (client) الوصول إليها.
 
-أنشئ معالج مسار باستخدام اصطلاح الملف `route.ts` أو `route.js`:
+أنشئ Route Handler باستخدام اصطلاح الملف `route.ts` أو `route.js`:
 
 ```ts filename="/app/api/route.ts" switcher
 export function GET(request: Request) {}
@@ -57,7 +57,7 @@ export function GET(request: Request) {}
 export function GET(request) {}
 ```
 
-يعالج هذا طلبات `GET` المرسلة إلى `/api`.
+يعالج هذا طلبات (request) `GET` المرسلة إلى `/api`.
 
 استخدم كتل `try/catch` للعمليات التي قد ترمي استثناءً:
 
@@ -95,13 +95,13 @@ export async function POST(request) {
 
 تجنّب كشف المعلومات الحساسة في رسائل الخطأ المرسلة إلى العميل.
 
-لتقييد الوصول، نفّذ المصادقة والتفويض. راجع [المصادقة](/docs/app/guides/authentication).
+لتقييد الوصول، نفّذ المصادقة (authentication) والتفويض (authorization). راجع [المصادقة](/docs/app/guides/authentication).
 
 ## أنواع المحتوى
 
-تتيح لك معالجات المسار تقديم استجابات لا تتعلق بواجهة المستخدم، بما في ذلك JSON وXML والصور والملفات والنص العادي.
+تتيح لك الـ Route Handlers تقديم استجابات (response) لا تتعلق بواجهة المستخدم، بما في ذلك JSON وXML والصور والملفات والنص العادي.
 
-يستخدم Next.js اصطلاحات الملفات لنقاط النهاية الشائعة:
+يستخدم Next.js اصطلاحات الملفات لـ endpoints الشائعة:
 
 - [`sitemap.xml`](/docs/app/api-reference/file-conventions/metadata/sitemap)
 - [`opengraph-image.jpg`, `twitter-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image)
@@ -115,7 +115,7 @@ export async function POST(request) {
 - `rss.xml`
 - `.well-known`
 
-على سبيل المثال، ينشئ `app/rss.xml/route.ts` معالج مسار للملف `rss.xml`.
+على سبيل المثال، ينشئ `app/rss.xml/route.ts` Route Handler للملف `rss.xml`.
 
 ```ts filename="/app/rss.xml/route.ts" switcher
 export async function GET(request: Request) {
@@ -177,15 +177,15 @@ export async function GET(request) {
 }
 ```
 
-نظّف (sanitize) أي مُدخل يُستخدم لتوليد الترميز.
+نظّف (sanitize) أي مُدخل يُستخدم لتوليد الترميز (markup).
 
 ### التفاوض على المحتوى
 
-يمكنك استخدام [عمليات إعادة الكتابة (rewrites)](/docs/app/api-reference/config/next-config-js/rewrites) مع مطابقة الترويسات لتقديم أنواع محتوى مختلفة من عنوان URL نفسه بحسب ترويسة `Accept` في الطلب. يُعرف هذا بـ[التفاوض على المحتوى (content negotiation)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Content_negotiation).
+يمكنك استخدام [الـ rewrites](/docs/app/api-reference/config/next-config-js/rewrites) مع مطابقة الـ headers لتقديم أنواع محتوى مختلفة من عنوان URL نفسه بحسب الـ header `Accept` في الطلب (request). يُعرف هذا بـ[التفاوض على المحتوى (content negotiation)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Content_negotiation).
 
-على سبيل المثال، قد يقدّم موقع توثيق صفحات HTML إلى المتصفحات وMarkdown خامًا إلى وكلاء الذكاء الاصطناعي من عناوين URL نفسها `/docs/…`.
+على سبيل المثال، قد يقدّم موقع توثيق صفحات HTML إلى المتصفحات وMarkdown خامًا إلى AI agents من عناوين URL نفسها `/docs/…`.
 
-**1. اضبط عملية إعادة كتابة تطابق ترويسة `Accept`:**
+**1. اضبط rewrite يطابق الـ header `Accept`:**
 
 ```js filename="next.config.js"
 module.exports = {
@@ -207,9 +207,9 @@ module.exports = {
 }
 ```
 
-عندما يتضمن طلب إلى `/docs/getting-started` الترويسة `Accept: text/markdown`، توجّهه عملية إعادة الكتابة إلى `/docs/md/getting-started`. ويُرجع معالج مسار في ذلك المسار استجابة Markdown. أما العملاء الذين لا يرسلون `text/markdown` في ترويسة `Accept` فيواصلون تلقي صفحة HTML العادية.
+عندما يتضمن طلب إلى `/docs/getting-started` الـ header `Accept: text/markdown`، يوجّهه الـ rewrite إلى `/docs/md/getting-started`. ويُرجع Route Handler في ذلك المسار استجابة (response) Markdown. أما العملاء الذين لا يرسلون `text/markdown` في الـ header `Accept` فيواصلون تلقي صفحة HTML العادية.
 
-**2. أنشئ معالج مسار لاستجابة Markdown:**
+**2. أنشئ Route Handler لاستجابة Markdown:**
 
 ```ts filename="app/docs/md/[...slug]/route.ts" switcher
 import { getDocsMd, generateDocsStaticParams } from '@/lib/docs'
@@ -259,9 +259,9 @@ export async function GET(_, { params }) {
 }
 ```
 
-تخبر ترويسة الاستجابة [`Vary: Accept`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Vary) ذاكرات التخزين المؤقت بأن جسم الاستجابة يعتمد على ترويسة الطلب `Accept`. وبدونها، قد تقدّم ذاكرة تخزين مؤقت مشتركة استجابة Markdown مخزّنة إلى متصفح (أو العكس). تُدرج معظم شركات الاستضافة ترويسة `Accept` في مفتاح التخزين المؤقت لديها، لكن ضبط `Vary` صراحةً يضمن السلوك الصحيح عبر جميع شبكات CDN وذاكرات الوكيل المؤقتة.
+يخبر الـ header [`Vary: Accept`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Vary) في الاستجابة الـ caches بأن جسم الاستجابة يعتمد على الـ header `Accept` في الطلب. وبدونه، قد يقدّم cache مشترك استجابة Markdown محفوظة في الـ cache إلى متصفح (أو العكس). تُدرج معظم الـ hosting providers الـ header `Accept` في مفتاح (key) الـ cache لديها، لكن ضبط `Vary` صراحةً يضمن السلوك الصحيح عبر جميع شبكات CDN والـ proxy caches.
 
-تتيح لك `generateStaticParams` عرض نسخ Markdown مسبقًا (prerendering) وقت البناء، بحيث يمكن تقديمها من الحافة (edge) دون الوصول إلى الخادم الأصلي مع كل طلب.
+تتيح لك `generateStaticParams` أن تعمل prerender لنسخ Markdown وقت البناء (build time)، بحيث يمكن تقديمها من الحافة (edge) دون الوصول إلى الخادم (server) الأصلي مع كل طلب.
 
 **3. اختبرها باستخدام `curl`:**
 
@@ -275,12 +275,12 @@ curl https://example.com/docs/getting-started
 
 > **معلومة مفيدة**:
 >
-> - المسار `/docs/md/...` ما زال متاحًا مباشرةً دون عملية إعادة الكتابة. وإذا أردت قصره على التقديم عبر عملية إعادة الكتابة فقط، فاستخدم [`proxy`](/docs/app/api-reference/file-conventions/proxy) لحجب الطلبات المباشرة التي لا تتضمن ترويسة `Accept` المتوقعة.
-> - لمنطق تفاوض أكثر تقدمًا، يمكنك استخدام [`proxy`](/docs/app/api-reference/file-conventions/proxy) بدلًا من عمليات إعادة الكتابة للحصول على مرونة أكبر.
+> - الـ route `/docs/md/...` ما زال متاحًا مباشرةً دون الـ rewrite. وإذا أردت قصره على التقديم عبر الـ rewrite فقط، فاستخدم [`proxy`](/docs/app/api-reference/file-conventions/proxy) لحجب الطلبات المباشرة التي لا تتضمن الـ header `Accept` المتوقع.
+> - لمنطق تفاوض أكثر تقدمًا، يمكنك استخدام [`proxy`](/docs/app/api-reference/file-conventions/proxy) بدلًا من الـ rewrites للحصول على مرونة أكبر.
 
 ### استهلاك حمولات الطلبات
 
-استخدم [دوال النسخة (instance methods)](https://developer.mozilla.org/en-US/docs/Web/API/Request#instance_methods) الخاصة بالكائن Request مثل `.json()` أو `.formData()` أو `.text()` للوصول إلى جسم الطلب.
+استخدم [دوال النسخة (instance methods)](https://developer.mozilla.org/en-US/docs/Web/API/Request#instance_methods) الخاصة بالكائن Request مثل `.json()` أو `.formData()` أو `.text()` للوصول إلى جسم الطلب (request).
 
 طلبات `GET` و`HEAD` لا تحمل جسمًا.
 
@@ -380,26 +380,26 @@ export async function POST(request) {
 
 ## التعامل مع الملفات
 
-لا يخزّن Next.js الملفات المرفوعة نيابةً عنك. ففي البيئات بلا خادم (serverless) وخدمات الاستضافة متعددة النُّسخ، تملك كل نسخة نظام ملفات مؤقتًا خاصًّا بها، راجع [بيئة النشر](#deployment-environment)، كما أن `next start` يقدّم فقط الملفات التي كانت في `public` عند بدء تشغيله.
+لا يخزّن Next.js الملفات المرفوعة نيابةً عنك. ففي خدمات الاستضافة serverless ومتعددة النُّسخ، تملك كل نسخة نظام ملفات مؤقتًا خاصًّا بها، راجع [بيئة النشر](#deployment-environment)، كما أن `next start` يقدّم فقط الملفات التي كانت في `public` عند بدء تشغيله.
 
 للتعامل مع رفع الملفات وتقديم الملفات المولّدة ديناميكيًا، استخدم خدمة تخزين مخصصة.
 
-يتطلب رفع الملفات وتقديمها عادةً التحقق من أن المستخدم مسموح له بالوصول إلى المورد، راجع [المصادقة](/docs/app/guides/authentication) و[الوصول إلى الموارد المحمية](#access-to-protected-resources). تستخدم الأمثلة أدناه دالة مساعدة `auth()` تُرجع الجلسة الحالية، وأداة مساعدة `storage` تمثّل SDK الخاص بمزوّد التخزين لديك.
+يتطلب رفع الملفات وتقديمها عادةً التحقق من أن المستخدم مسموح له بالوصول إلى المورد، راجع [المصادقة (authentication)](/docs/app/guides/authentication) و[الوصول إلى الموارد المحمية](#access-to-protected-resources). تستخدم الأمثلة أدناه دالة مساعدة `auth()` تُرجع الـ session الحالي، وأداة مساعدة `storage` تمثّل SDK الخاص بالـ storage provider لديك.
 
 ### الرفع مباشرةً إلى التخزين
 
-الرفع من المتصفح مباشرةً إلى مزوّد التخزين هو النهج الموصى به، لأن الملف لا يمر عبر Next.js:
+الرفع من المتصفح مباشرةً إلى الـ storage provider هو النهج الموصى به، لأن الملف لا يمر عبر Next.js:
 
-1. يطلب العميل من تطبيقك عنوان URL للرفع، مثلًا عبر إجراء خادم (Server Action).
-2. على الخادم، تحقق من المستخدم وأنشئ عنوان URL للرفع قصير العمر ومفوَّضًا مسبقًا باستخدام SDK الخاص بمزوّد التخزين. تسميه كثير من خدمات تخزين الكائنات عنوان URL موقَّعًا مسبقًا (presigned أو signed URL).
+1. يطلب العميل (client) من تطبيقك عنوان URL للرفع، مثلًا عبر الـ Server Action.
+2. على الخادم (server)، تحقق من المستخدم وأنشئ عنوان URL للرفع قصير العمر ومفوَّضًا مسبقًا باستخدام SDK الخاص بالـ storage provider. تسميه كثير من خدمات تخزين الكائنات (object storage) عنوان URL موقَّعًا مسبقًا (presigned أو signed URL).
 3. يرسل العميل الملف مباشرةً إلى ذلك العنوان باستخدام `fetch`.
 4. اختياريًا، يُخبر العميل تطبيقك بأن الرفع انتهى، لتتمكن من تسجيله.
 
-وبما أن المتصفح يرسل الملف إلى أصل (origin) مختلف، فيجب أن تسمح خدمة التخزين بالرفع من أصل تطبيقك عبر [CORS](https://developer.mozilla.org/docs/Web/HTTP/CORS)، وإلا حجبها المتصفح. راجع توثيق مزوّد التخزين لمعرفة كيفية إنشاء عناوين URL للرفع وضبط CORS.
+وبما أن المتصفح يرسل الملف إلى أصل (origin) مختلف، فيجب أن تسمح خدمة التخزين بالرفع من أصل تطبيقك عبر [CORS](https://developer.mozilla.org/docs/Web/HTTP/CORS)، وإلا حجبها المتصفح. راجع توثيق الـ storage provider لمعرفة كيفية إنشاء عناوين URL للرفع وضبط CORS.
 
-### استقبال الملفات المرفوعة في معالج مسار
+### استقبال الملفات المرفوعة في Route Handler
 
-عندما يجب أن يمر الملف عبر خادمك، مرّر [`request.body`](https://developer.mozilla.org/docs/Web/API/Request/body) كتدفق (stream) إلى وجهته أثناء وصوله، بدلًا من قراءة الجسم كاملًا في الذاكرة باستخدام `request.formData()`. وفي جهة العميل، أرسل `File` كجسم للطلب، وليس `FormData`.
+عندما يجب أن يمر الملف عبر خادمك (server)، اعمل stream لـ [`request.body`](https://developer.mozilla.org/docs/Web/API/Request/body) إلى وجهته أثناء وصوله، بدلًا من قراءة الجسم كاملًا في الذاكرة باستخدام `request.formData()`. وفي جهة العميل (client)، أرسل `File` كجسم للطلب (request)، وليس `FormData`.
 
 ```ts filename="app/api/upload/route.ts"
 import { auth } from '@/lib/auth'
@@ -420,11 +420,11 @@ export async function POST(request: Request) {
 
 يُولَّد اسم الملف على الخادم بدلًا من الوثوق بالعميل. سجّل من يملك الملف حتى يمكن التحقق منه قبل تقديمه، وارفض الأجسام التي تتجاوز حدّ الحجم لديك، راجع [التحقق من الحمولات](#verify-payloads).
 
-يخزّن [Proxy](#proxy) أجسام الطلبات مؤقتًا في الذاكرة ويقتطعها عند تجاوز حدّه. وإذا كان يعمل على هذا المسار، فراجع الملاحظة في ذلك القسم.
+يخزّن [Proxy](#proxy) أجسام الطلبات مؤقتًا في الذاكرة ويقتطعها عند تجاوز حدّه. وإذا كان يعمل على هذا الـ route، فراجع الملاحظة في ذلك القسم.
 
-### إجراءات الخادم للملفات الصغيرة
+### الـ Server Actions للملفات الصغيرة
 
-يُرسَل الملف إلى إجراء الخادم داخل [`FormData`](https://developer.mozilla.org/docs/Web/API/FormData)، حيث يصل كائن [`File`](https://developer.mozilla.org/docs/Web/API/File). راجع [النماذج](/docs/app/guides/forms) لمعرفة كيفية إرسال نموذج إلى إجراء خادم. يُحتفظ بالملف كاملًا في الذاكرة، ويقتصر جسم الطلب افتراضيًا على 1MB، راجع [`serverActions.bodySizeLimit`](/docs/app/api-reference/config/next-config-js/serverActions#bodysizelimit). وللملفات الأكبر، ارفعها مباشرةً إلى التخزين أو استخدم معالج مسار.
+يُرسَل الملف إلى الـ Server Action داخل [`FormData`](https://developer.mozilla.org/docs/Web/API/FormData)، حيث يصل كائن [`File`](https://developer.mozilla.org/docs/Web/API/File). راجع [النماذج](/docs/app/guides/forms) لمعرفة كيفية إرسال نموذج إلى Server Action. يُحتفظ بالملف كاملًا في الذاكرة، ويقتصر جسم الطلب (request) افتراضيًا على 1MB، راجع [`serverActions.bodySizeLimit`](/docs/app/api-reference/config/next-config-js/serverActions#bodysizelimit). وللملفات الأكبر، ارفعها مباشرةً إلى التخزين أو استخدم Route Handler.
 
 ```ts filename="app/actions.ts"
 'use server'
@@ -447,7 +447,7 @@ export async function uploadAvatar(formData: FormData) {
 
 ### تقديم الملفات
 
-تُقدَّم الملفات الموجودة في المجلد `public` نيابةً عنك. استخدم معالج مسار للملفات التي تحتاج إلى فحص صلاحية الوصول أو التي تُنشأ بعد البناء، مثل الملفات التي يرفعها المستخدمون. إن فحص الملكية هو ما يحمي الملف، وليس اسمًا يصعب تخمينه: فالدالة `getAuthorizedUpload` لا تُرجع الملف المرفوع إلا إذا كان المستخدم الحالي يملكه، لذلك لا تكشف استجابة `404` ما إذا كان الملف موجودًا. ويُبثّ الملف من التخزين إلى الاستجابة:
+تُقدَّم الملفات الموجودة في المجلد `public` نيابةً عنك. استخدم Route Handler للملفات التي تحتاج إلى فحص صلاحية الوصول أو التي تُنشأ بعد البناء، مثل الملفات التي يرفعها المستخدمون. إن فحص الملكية هو ما يحمي الملف، وليس اسمًا يصعب تخمينه: فالدالة `getAuthorizedUpload` لا تُرجع الملف المرفوع إلا إذا كان المستخدم الحالي يملكه، لذلك لا تكشف استجابة `404` ما إذا كان الملف موجودًا. ويُنقل الملف من التخزين إلى الاستجابة (response) كـ stream:
 
 ```ts filename="app/api/files/[id]/route.ts"
 import { getAuthorizedUpload } from '@/lib/uploads'
@@ -470,13 +470,13 @@ export async function GET(_: Request, ctx: RouteContext<'/api/files/[id]'>) {
 }
 ```
 
-تخبر الترويسة [`Content-Disposition`](https://developer.mozilla.org/docs/Web/HTTP/Headers/Content-Disposition) المضبوطة على `attachment` المتصفح بتنزيل الملف بدلًا من عرضه، فلا يمكن لملف HTML أو SVG مرفوع أن ينفّذ سكربتات داخل تطبيقك.
+يخبر الـ header [`Content-Disposition`](https://developer.mozilla.org/docs/Web/HTTP/Headers/Content-Disposition) المضبوط على `attachment` المتصفح بتنزيل الملف بدلًا من عرضه، فلا يمكن لملف HTML أو SVG مرفوع أن ينفّذ سكربتات داخل تطبيقك.
 
 ## معالجة البيانات
 
-يمكن لمعالجات المسار تحويل البيانات من مصدر واحد أو أكثر وتصفيتها وتجميعها. يُبقي هذا المنطق خارج الواجهة الأمامية ويتجنب كشف الأنظمة الداخلية.
+يمكن للـ Route Handlers تحويل البيانات من مصدر واحد أو أكثر وتصفيتها وتجميعها. يُبقي هذا المنطق خارج الواجهة الأمامية ويتجنب كشف الأنظمة الداخلية.
 
-ويمكنك أيضًا نقل الحسابات الثقيلة إلى الخادم وتقليل استهلاك بطارية العميل وبياناته.
+ويمكنك أيضًا نقل الحسابات الثقيلة إلى الخادم (server) وتقليل استهلاك بطارية العميل (client) وبياناته.
 
 ```ts file="/app/api/weather/route.ts" switcher
 import { parseWeatherData } from '@/lib/weather'
@@ -532,15 +532,15 @@ export async function POST(request) {
 }
 ```
 
-> **معلومة مفيدة**: يستخدم هذا المثال `POST` لتجنّب وضع بيانات الموقع الجغرافي في عنوان URL. فقد تُخزَّن طلبات `GET` مؤقتًا أو تُسجَّل في السجلات، مما قد يكشف معلومات حساسة.
+> **معلومة مفيدة**: يستخدم هذا المثال `POST` لتجنّب وضع بيانات الموقع الجغرافي في عنوان URL. فقد تُحفظ طلبات `GET` في الـ cache أو تُسجَّل في السجلات، مما قد يكشف معلومات حساسة.
 
-## التمرير إلى واجهة خلفية (Proxying)
+## الـ proxying إلى backend
 
-لتمرير الطلبات إلى واجهة خلفية أخرى، استخدم [`rewrites`](/docs/app/api-reference/config/next-config-js/rewrites) في `next.config.js` أو [إعادة كتابة عبر `proxy`](#proxy). وعندما تحتاج إلى التحقق من الطلبات، أو المصادقة مع الواجهة الخلفية، أو تحويل استجابتها، فاستخدم معالج مسار.
+لتمرير الطلبات (request) إلى backend آخر، استخدم [`rewrites`](/docs/app/api-reference/config/next-config-js/rewrites) في `next.config.js` أو [rewrite عبر `proxy`](#proxy). وعندما تحتاج إلى التحقق من الطلبات، أو المصادقة (authentication) مع الـ backend، أو تحويل استجابته (response)، فاستخدم Route Handler.
 
-أرسل إلى الواجهة الخلفية الترويسات وبيانات الاعتماد التي تحتاج إليها فقط. فنسخ كل ترويسة واردة يمرّر أيضًا قيمتي `Cookie` و`Authorization` الخاصتين بالمستخدم. وإذا أرفقت بيانات اعتماد، فتأكد من أن الطلب لا يمكن أن يصل إلى خادم آخر.
+أرسل إلى الـ backend الـ headers وبيانات الاعتماد التي يحتاج إليها فقط. فنسخ كل header وارد يمرّر أيضًا قيمتي `Cookie` و`Authorization` الخاصتين بالمستخدم. وإذا أرفقت بيانات اعتماد، فتأكد من أن الطلب لا يمكن أن يصل إلى خادم (server) آخر.
 
-يكشف معالج المسار هذا مجموعة ثابتة من نقاط نهاية الواجهة الخلفية، ويتحقق من صحة طلب JSON الوارد، ويستدعي الواجهة الخلفية برمز يُحفظ على الخادم، ويحوّل الاستجابة قبل إرجاعها. وبما أن مسار الخادم المصدر (upstream) يأتي من الخريطة `ENDPOINTS` وليس من عنوان URL للطلب، فلا يستطيع المستدعي توجيه الطلب، أو رمزه، إلى وجهة أخرى.
+يكشف Route Handler هذا مجموعة ثابتة من endpoints الـ backend، ويتحقق من صحة طلب JSON الوارد، ويستدعي الـ backend بـ token يُحفظ على الخادم، ويحوّل الاستجابة قبل إرجاعها. وبما أن مسار الخادم المصدر (upstream) يأتي من الخريطة `ENDPOINTS` وليس من عنوان URL للطلب، فلا يستطيع المستدعي توجيه الطلب، أو الـ token الخاص به، إلى وجهة أخرى.
 
 ```ts filename="/app/api/[...slug]/route.ts" switcher
 import { isValidRequest } from '@/lib/utils'
@@ -644,15 +644,15 @@ export async function POST(request, { params }) {
 }
 ```
 
-> **معلومة مفيدة**: يقرأ هذا المثال الطلب كاملًا واستجابة الخادم المصدر كاملة في الذاكرة. وللحمولات الكبيرة أو الاستجابات المبثوثة، استخدم عمليات إعادة الكتابة بدلًا من ذلك.
+> **معلومة مفيدة**: يقرأ هذا المثال الطلب كاملًا واستجابة الخادم المصدر كاملة في الذاكرة. وللحمولات الكبيرة أو استجابات الـ streaming، استخدم الـ rewrites بدلًا من ذلك.
 
 ## NextRequest وNextResponse
 
-يوسّع Next.js واجهتَي الويب [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) و[`Response`](https://developer.mozilla.org/en-US/docs/Web/API/Response) بدوال تبسّط العمليات الشائعة. تتوفر هذه الامتدادات في معالجات المسار وProxy معًا.
+يوسّع Next.js واجهتَي الويب [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) و[`Response`](https://developer.mozilla.org/en-US/docs/Web/API/Response) بدوال (function) تبسّط العمليات الشائعة. تتوفر هذه الامتدادات في الـ Route Handlers وProxy معًا.
 
-وكلاهما يوفّر دوال لقراءة ملفات تعريف الارتباط (cookies) ومعالجتها.
+وكلاهما يوفّر دوال لقراءة الـ cookies ومعالجتها.
 
-يتضمن `NextRequest` الخاصية [`nextUrl`](/docs/app/api-reference/functions/next-request#nexturl)، التي تتيح القيم المحلَّلة من الطلب الوارد، فتسهّل مثلًا الوصول إلى مسار الطلب (pathname) ومعاملات البحث.
+يتضمن `NextRequest` الخاصية [`nextUrl`](/docs/app/api-reference/functions/next-request#nexturl)، التي تتيح القيم المحلَّلة من الطلب (request) الوارد، فتسهّل مثلًا الوصول إلى مسار الطلب (pathname) ومعاملات البحث.
 
 ويوفّر `NextResponse` دوال مساعدة مثل `next()` و`json()` و`redirect()` و`rewrite()`.
 
@@ -696,11 +696,11 @@ export async function GET(request) {
 
 اعرف المزيد عن [`NextRequest`](/docs/app/api-reference/functions/next-request) و[`NextResponse`](/docs/app/api-reference/functions/next-response).
 
-## Webhooks وعناوين URL لرد النداء
+## الـ webhooks وعناوين URL للـ callback
 
-استخدم معالجات المسار لاستقبال إشعارات الأحداث من تطبيقات الجهات الخارجية.
+استخدم الـ Route Handlers لاستقبال إشعارات الأحداث (event) من تطبيقات الجهات الخارجية.
 
-على سبيل المثال، أعد التحقق من مسار (revalidate) عند تغيّر المحتوى في نظام إدارة المحتوى (CMS). اضبط نظام CMS ليستدعي نقطة نهاية محددة عند حدوث التغييرات.
+على سبيل المثال، اعمل revalidate للـ route عند تغيّر المحتوى في نظام إدارة المحتوى (CMS). اضبط نظام CMS ليستدعي endpoint محددًا عند حدوث التغييرات.
 
 ```ts filename="/app/webhook/route.ts" switcher
 import { revalidateTag } from 'next/cache'
@@ -748,9 +748,9 @@ export async function GET(request) {
 }
 ```
 
-> **معلومة مفيدة**: يتوقع مزوّدو webhooks عادةً استجابة سريعة ويعيدون محاولة التسليم عند انتهاء المهلة. ولتنفيذ عمل بطيء أو متعدد الخطوات لحدث ما، ابدأ [مهمة خلفية](/docs/app/guides/background-jobs) وأجب فورًا. وتعيد المهمة محاولة الخطوات الفاشلة، فلا يضيع الحدث بسبب فشل في منتصف التنفيذ.
+> **معلومة مفيدة**: تتوقع الـ webhook providers عادةً استجابة (response) سريعة وتعيد محاولة التسليم عند انتهاء المهلة. ولتنفيذ عمل بطيء أو متعدد الخطوات لحدث ما، ابدأ [مهمة خلفية](/docs/app/guides/background-jobs) وأجب فورًا. وتعيد المهمة محاولة الخطوات الفاشلة، فلا يضيع الحدث بسبب فشل في منتصف التنفيذ.
 
-وتُعد عناوين URL لرد النداء (callback URLs) حالة استخدام أخرى. فعندما يُكمل المستخدم عملية لدى جهة خارجية، ترسله هذه الجهة إلى عنوان URL لرد النداء. استخدم معالج مسار للتحقق من الاستجابة وتحديد الوجهة التي سيُعاد توجيه المستخدم إليها.
+وتُعد عناوين URL للـ callback حالة استخدام أخرى. فعندما يُكمل المستخدم عملية لدى جهة خارجية، ترسله هذه الجهة إلى عنوان URL للـ callback. استخدم Route Handler للتحقق من الاستجابة وتحديد الوجهة التي سيُحوَّل المستخدم إليها.
 
 ```ts filename="/app/auth/callback/route.ts" switcher
 import { type NextRequest, NextResponse } from 'next/server'
@@ -808,7 +808,7 @@ export async function GET(request) {
 }
 ```
 
-## إعادة التوجيه
+## الـ redirects
 
 ```ts filename="app/api/route.ts" switcher
 import { redirect } from 'next/navigation'
@@ -826,13 +826,13 @@ export async function GET(request) {
 }
 ```
 
-اعرف المزيد عن عمليات إعادة التوجيه في [`redirect`](/docs/app/api-reference/functions/redirect) و[`permanentRedirect`](/docs/app/api-reference/functions/permanentRedirect)
+اعرف المزيد عن الـ redirects في [`redirect`](/docs/app/api-reference/functions/redirect) و[`permanentRedirect`](/docs/app/api-reference/functions/permanentRedirect)
 
-## الوكيل (Proxy)
+## Proxy
 
 يُسمح بملف `proxy` واحد فقط لكل مشروع. استخدم `config.matcher` لاستهداف مسارات محددة. اعرف المزيد عن [`proxy`](/docs/app/api-reference/file-conventions/proxy).
 
-استخدم `proxy` لتوليد استجابة قبل أن يصل الطلب إلى مسار.
+استخدم `proxy` لتوليد استجابة (response) قبل أن يصل الطلب (request) إلى الـ route.
 
 ```ts filename="proxy.ts" switcher
 import { isAuthenticated } from '@lib/auth'
@@ -868,7 +868,7 @@ export function proxy(request) {
 }
 ```
 
-يمكنك أيضًا تمرير الطلبات (proxying) باستخدام `proxy`. يقرأ هذا المثال `request.nextUrl`، لذلك يُحدَّد نوع `request` بأنه [`NextRequest`](#nextrequest-and-nextresponse):
+يمكنك أيضًا عمل proxy للطلبات باستخدام `proxy`. يقرأ هذا المثال `request.nextUrl`، لذلك يُحدَّد نوع `request` بأنه [`NextRequest`](#nextrequest-and-nextresponse):
 
 ```ts filename="proxy.ts" switcher
 import { type NextRequest, NextResponse } from 'next/server'
@@ -892,7 +892,7 @@ export function proxy(request) {
 }
 ```
 
-ومن أنواع الاستجابات الأخرى التي يستطيع `proxy` إنتاجها عمليات إعادة التوجيه:
+ومن أنواع الاستجابات الأخرى التي يستطيع `proxy` إنتاجها الـ redirects:
 
 ```ts filename="proxy.ts" switcher
 import { type NextRequest, NextResponse } from 'next/server'
@@ -916,22 +916,22 @@ export function proxy(request) {
 }
 ```
 
-> **معلومة مفيدة**: عندما يعمل Proxy على طلب ما، يخزّن Next.js جسم الطلب مؤقتًا في الذاكرة ليتمكن Proxy والمسار كلاهما من قراءته. وتُقتطع الأجسام الأكبر من [`proxyClientMaxBodySize`](/docs/app/api-reference/config/next-config-js/proxyClientMaxBodySize) (10MB افتراضيًا) ويسجّل Next.js تحذيرًا، لذلك استثنِ المسارات التي تستقبل ملفات مرفوعة باستخدام [`matcher`](/docs/app/api-reference/file-conventions/proxy#matcher)، ونفّذ داخل المسار نفسه أي فحوصات يجريها Proxy لها، مثل المصادقة.
+> **معلومة مفيدة**: عندما يعمل Proxy على طلب ما، يخزّن Next.js جسم الطلب مؤقتًا في الذاكرة ليتمكن Proxy والـ route كلاهما من قراءته. وتُقتطع الأجسام الأكبر من [`proxyClientMaxBodySize`](/docs/app/api-reference/config/next-config-js/proxyClientMaxBodySize) (10MB افتراضيًا) ويسجّل Next.js تحذيرًا، لذلك استثنِ الـ routes التي تستقبل ملفات مرفوعة باستخدام [`matcher`](/docs/app/api-reference/file-conventions/proxy#matcher)، ونفّذ داخل الـ route نفسه أي فحوصات يجريها Proxy لها، مثل المصادقة (authentication).
 
 ## الأمان
 
-### التعامل مع الترويسات
+### التعامل مع الـ headers
 
-حدّد وجهة الترويسات بعناية، وتجنّب تمرير ترويسات الطلب الوارد مباشرةً إلى الاستجابة الصادرة.
+حدّد وجهة الـ headers بعناية، وتجنّب تمرير الـ headers الخاصة بالطلب (request) الوارد مباشرةً إلى الاستجابة (response) الصادرة.
 
-- **ترويسات الطلب الممرَّرة إلى الخادم (upstream)**: في Proxy، تعدّل `NextResponse.next({ request: { headers } })` الترويسات التي يتلقاها خادمك ولا تكشفها للعميل.
-- **ترويسات الاستجابة**: تُرسل `new Response(..., { headers })` و`NextResponse.json(..., { headers })` و`NextResponse.next({ headers })` و`response.headers.set(...)` الترويسات إلى العميل. وإذا أُضيفت قيم حساسة إلى هذه الترويسات، فستكون مرئية للعملاء.
+- **الـ headers الخاصة بالطلب الممرَّر إلى الخادم (upstream)**: في Proxy، تعدّل `NextResponse.next({ request: { headers } })` الـ headers التي يتلقاها خادمك (server) ولا تكشفها للعميل (client).
+- **الـ headers الخاصة بالاستجابة**: تُرسل `new Response(..., { headers })` و`NextResponse.json(..., { headers })` و`NextResponse.next({ headers })` و`response.headers.set(...)` الـ headers إلى العميل. وإذا أُضيفت قيم حساسة إلى هذه الـ headers، فستكون مرئية للعملاء.
 
-اعرف المزيد في [ترويسات NextResponse في Proxy](/docs/app/api-reference/functions/next-response#next).
+اعرف المزيد في [الـ headers الخاصة بـ NextResponse في Proxy](/docs/app/api-reference/functions/next-response#next).
 
 ### تحديد معدل الطلبات
 
-يمكنك تنفيذ تحديد معدل الطلبات (rate limiting) في الواجهة الخلفية لـNext.js. وبالإضافة إلى الفحوصات المعتمدة على الشيفرة، فعّل أي ميزات لتحديد المعدل يوفّرها مزوّد الاستضافة لديك.
+يمكنك تنفيذ تحديد معدل الطلبات (rate limiting) في الـ backend الخاص بـ Next.js. وبالإضافة إلى الفحوصات المعتمدة على الشيفرة، فعّل أي ميزات لتحديد المعدل يوفّرها الـ hosting provider لديك.
 
 ```ts filename="/app/resource/route.ts" switcher
 import { NextResponse } from 'next/server'
@@ -963,37 +963,37 @@ export async function POST(request) {
 }
 ```
 
-أداة تحديد المعدل التي تحتفظ بعدّاداتها في الذاكرة تتتبّع كل نسخة خادم على حدة، وتُصفَّر العدّادات عند إعادة تشغيل النسخة. وإذا كان تطبيقك يعمل على أكثر من نسخة، فاحتفظ بالعدّادات في مخزن بيانات مشترك أو استخدم ميزة تحديد المعدل لدى مزوّد الاستضافة.
+أداة تحديد المعدل التي تحتفظ بعدّاداتها في الذاكرة تتتبّع كل نسخة خادم (server) على حدة، وتُصفَّر العدّادات عند إعادة تشغيل النسخة. وإذا كان تطبيقك يعمل على أكثر من نسخة، فاحتفظ بالعدّادات في مخزن بيانات مشترك أو استخدم ميزة تحديد المعدل لدى الـ hosting provider.
 
 ### التحقق من الحمولات
 
-لا تثق أبدًا ببيانات الطلب الوارد. تحقق من نوع المحتوى وحجمه، ونظّف البيانات للحماية من XSS قبل استخدامها.
+لا تثق أبدًا ببيانات الطلب (request) الوارد. تحقق من نوع المحتوى وحجمه، ونظّف البيانات للحماية من XSS قبل استخدامها.
 
-استخدم المهل الزمنية (timeouts) لمنع إساءة الاستخدام وحماية موارد الخادم.
+استخدم المهل الزمنية (timeouts) لمنع إساءة الاستخدام وحماية موارد الخادم (server).
 
 خزّن الأصول الثابتة التي ينشئها المستخدمون في خدمات مخصصة. وحيثما أمكن، ارفعها من المتصفح وخزّن المعرّف (URI) المُرجَع في قاعدة بياناتك لتقليل حجم الطلب. راجع [التعامل مع الملفات](#handling-files).
 
 ### الوصول إلى الموارد المحمية
 
-تحقق دائمًا من بيانات الاعتماد قبل منح الوصول. لا تعتمد على proxy وحده في المصادقة والتفويض.
+تحقق دائمًا من بيانات الاعتماد قبل منح الوصول. لا تعتمد على proxy وحده في المصادقة (authentication) والتفويض (authorization).
 
-لا تعمل الفحوصات في معالج المسار إلا عند تشغيل المعالج. وعندما تضبط استجابة الترويسة `Cache-Control: public` مع `max-age` أو `s-maxage`، يمكن لشبكة CDN تخزينها وتقديمها للطلبات اللاحقة على عنوان URL نفسه دون استدعاء المعالج. وتعتمد الترويسات التي تقرؤها CDN وما تدرجه في مفتاح التخزين المؤقت على مزوّد الاستضافة لديك. لا تنطبق فحوصات بيانات الاعتماد وحدود المعدل على الطلبات التي تُقدَّم من ذاكرة التخزين المؤقت، لذلك خزّن مؤقتًا فقط الاستجابات التي يكون تقديمها لأي شخص يملك عنوان URL آمنًا.
+لا تعمل الفحوصات في الـ Route Handler إلا عند تشغيل المعالج. وعندما تضبط الاستجابة (response) الـ header `Cache-Control: public` مع `max-age` أو `s-maxage`، يمكن لشبكة CDN حفظها في الـ cache وتقديمها للطلبات (request) اللاحقة على عنوان URL نفسه دون استدعاء المعالج. وتعتمد الـ headers التي تقرؤها CDN وما تدرجه في مفتاح (key) الـ cache على الـ hosting provider لديك. لا تنطبق فحوصات بيانات الاعتماد وحدود المعدل على الطلبات التي تُقدَّم من الـ cache، لذلك احفظ في الـ cache فقط الاستجابات التي يكون تقديمها لأي شخص يملك عنوان URL آمنًا.
 
-أزل البيانات الحساسة أو غير الضرورية من الاستجابات وسجلات الواجهة الخلفية.
+أزل البيانات الحساسة أو غير الضرورية من الاستجابات وسجلات الـ backend.
 
 بدّل بيانات الاعتماد ومفاتيح API بانتظام.
 
-## طلبات الفحص المسبق (Preflight)
+## طلبات الفحص المسبق
 
-تستخدم طلبات الفحص المسبق الطريقة `OPTIONS` لسؤال الخادم عما إذا كان الطلب مسموحًا به بحسب الأصل والطريقة والترويسات.
+تستخدم طلبات الفحص المسبق (preflight) الطريقة `OPTIONS` لسؤال الخادم (server) عما إذا كان الطلب (request) مسموحًا به بحسب الأصل والطريقة والـ headers.
 
-إذا لم تُعرَّف `OPTIONS`، يضيفها Next.js تلقائيًا ويضبط الترويسة `Allow` بناءً على الطرق الأخرى المعرَّفة.
+إذا لم تُعرَّف `OPTIONS`، يضيفها Next.js تلقائيًا ويضبط الـ header `Allow` بناءً على الطرق الأخرى المعرَّفة.
 
 - [CORS](/docs/app/api-reference/file-conventions/route#cors)
 
 ## أنماط المكتبات
 
-تستخدم مكتبات المجتمع غالبًا نمط المصنع (factory pattern) لمعالجات المسار.
+تستخدم مكتبات المجتمع غالبًا نمط المصنع (factory pattern) للـ Route Handlers.
 
 ```ts filename="/app/api/[...path]/route.ts"
 import { createHandler } from 'third-party-library'
@@ -1005,7 +1005,7 @@ export const GET = handler
 export { handler as POST }
 ```
 
-ينشئ هذا معالجًا مشتركًا لطلبات `GET` و`POST`. وتخصّص المكتبة السلوك بناءً على `method` و`pathname` في الطلب.
+ينشئ هذا معالجًا مشتركًا لطلبات `GET` و`POST`. وتخصّص المكتبة السلوك بناءً على `method` و`pathname` في الطلب (request).
 
 ويمكن للمكتبات أيضًا توفير مصنع `proxy`.
 
@@ -1019,44 +1019,44 @@ export default createMiddleware()
 
 ## المزيد من الأمثلة
 
-اطّلع على المزيد من الأمثلة عن استخدام [معالجات المسار](/docs/app/api-reference/file-conventions/route#examples) و[`proxy`](/docs/app/api-reference/file-conventions/proxy#examples) في مرجع API.
+اطّلع على المزيد من الأمثلة عن استخدام [الـ Route Handlers](/docs/app/api-reference/file-conventions/route#examples) و[`proxy`](/docs/app/api-reference/file-conventions/proxy#examples) في مرجع الـ API.
 
-تتضمن هذه الأمثلة التعامل مع [ملفات تعريف الارتباط](/docs/app/api-reference/file-conventions/route#cookies)، و[الترويسات](/docs/app/api-reference/file-conventions/route#headers)، و[البثّ](/docs/app/api-reference/file-conventions/route#streaming)، و[المطابقة السالبة](/docs/app/api-reference/file-conventions/proxy#negative-matching) في Proxy، ومقتطفات شيفرة مفيدة أخرى.
+تتضمن هذه الأمثلة التعامل مع [الـ cookies](/docs/app/api-reference/file-conventions/route#cookies)، و[الـ headers](/docs/app/api-reference/file-conventions/route#headers)، و[الـ streaming](/docs/app/api-reference/file-conventions/route#streaming)، و[المطابقة السالبة](/docs/app/api-reference/file-conventions/proxy#negative-matching) في Proxy، ومقتطفات شيفرة مفيدة أخرى.
 
 ## محاذير
 
-### مكوّنات الخادم
+### الـ Server Components
 
-اجلب البيانات في مكوّنات الخادم مباشرةً من مصدرها، وليس عبر معالجات المسار.
+اجلب البيانات في الـ Server Components مباشرةً من مصدرها، وليس عبر الـ Route Handlers.
 
-بالنسبة إلى مكوّنات الخادم التي تُعرض مسبقًا وقت البناء، فإن استخدام معالجات المسار يُفشل خطوة البناء. والسبب أنه لا يوجد خادم يستمع إلى هذه الطلبات أثناء البناء.
+بالنسبة إلى الـ Server Components التي تخضع للـ prerendering وقت البناء (build time)، فإن استخدام الـ Route Handlers يُفشل خطوة البناء. والسبب أنه لا يوجد خادم (server) يستمع إلى هذه الطلبات (request) أثناء البناء.
 
-وبالنسبة إلى مكوّنات الخادم التي تُصيَّر عند الطلب، فإن الجلب من معالجات المسار أبطأ بسبب رحلة HTTP إضافية ذهابًا وإيابًا بين المعالج وعملية التصيير.
+وبالنسبة إلى الـ Server Components التي تخضع للـ render عند الطلب، فإن الجلب من الـ Route Handlers أبطأ بسبب رحلة HTTP إضافية ذهابًا وإيابًا بين المعالج وعملية الـ render.
 
-> يستخدم طلب `fetch` من جهة الخادم عناوين URL مطلقة. وهذا يعني رحلة HTTP ذهابًا وإيابًا إلى خادم خارجي. أثناء التطوير، يعمل خادم التطوير الخاص بك كخادم خارجي. وفي وقت البناء لا يوجد خادم، وفي وقت التشغيل يتاح الخادم عبر نطاقك العام.
+> يستخدم طلب `fetch` من جهة الخادم عناوين URL مطلقة. وهذا يعني رحلة HTTP ذهابًا وإيابًا إلى خادم خارجي. أثناء التطوير، يعمل خادم التطوير الخاص بك كخادم خارجي. وفي وقت البناء لا يوجد خادم، وفي وقت التشغيل (runtime) يتاح الخادم عبر نطاقك العام.
 
-تغطي مكوّنات الخادم معظم احتياجات جلب البيانات. ومع ذلك، قد يكون جلب البيانات من جهة العميل ضروريًا في الحالات التالية:
+تغطي الـ Server Components معظم احتياجات جلب البيانات. ومع ذلك، قد يكون جلب البيانات من جهة العميل (client) ضروريًا في الحالات التالية:
 
 - البيانات التي تعتمد على واجهات الويب المتاحة في العميل فقط:
   - واجهة الموقع الجغرافي (Geo-location API)
   - واجهة التخزين (Storage API)
   - واجهة الصوت (Audio API)
   - واجهة الملفات (File API)
-- البيانات التي تُستطلع بشكل متكرر (polling)
+- البيانات التي تخضع لـ polling بشكل متكرر
 
 ولهذه الحالات، استخدم مكتبات المجتمع مثل [`swr`](https://swr.vercel.app/) أو [`react-query`](https://tanstack.com/query/latest/docs/framework/react/overview).
 
-### إجراءات الخادم
+### الـ Server Actions
 
-تتيح لك [إجراءات الخادم](/docs/app/guides/server-actions) تشغيل شيفرة من جهة الخادم انطلاقًا من العميل. وغرضها الأساسي تعديل البيانات من الواجهة الأمامية لدى العميل.
+تتيح لك [الـ Server Actions](/docs/app/guides/server-actions) تشغيل شيفرة من جهة الخادم (server) انطلاقًا من العميل (client). وغرضها الأساسي تعديل البيانات (mutation) من الواجهة الأمامية لدى العميل.
 
-إجراءات الخادم توضع في قائمة انتظار. واستخدامها لجلب البيانات يجعل التنفيذ متسلسلًا.
+الـ Server Actions توضع في قائمة انتظار. واستخدامها لجلب البيانات يجعل التنفيذ متسلسلًا.
 
 ### وضع `export`
 
-يُخرج وضع `export` موقعًا ثابتًا بلا خادم يعمل وقت التشغيل. والميزات التي تتطلب بيئة تشغيل Next.js [غير مدعومة](/docs/app/guides/static-exports#unsupported-features)، لأن هذا الوضع ينتج موقعًا ثابتًا ولا يوجد خادم وقت التشغيل.
+يُخرج وضع `export` موقعًا ثابتًا (static) بلا خادم (server) يعمل وقت التشغيل (runtime). والميزات التي تتطلب بيئة تشغيل Next.js [غير مدعومة](/docs/app/guides/static-exports#unsupported-features)، لأن هذا الوضع ينتج موقعًا ثابتًا ولا يوجد خادم وقت التشغيل.
 
-في `export mode`، لا يُدعم إلا معالجات المسار من نوع `GET`، مع إعداد مقطع المسار [`dynamic`](/docs/app/guides/caching-without-cache-components#dynamic) على القيمة `'force-static'`.
+في `export mode`، لا تُدعم إلا الـ Route Handlers من نوع `GET`، مع إعداد الـ route segment [`dynamic`](/docs/app/guides/caching-without-cache-components#dynamic) على القيمة `'force-static'`.
 
 يمكن استخدام هذا لتوليد HTML أو JSON أو TXT ثابتة أو ملفات أخرى.
 
@@ -1070,9 +1070,9 @@ export function GET() {
 
 ### بيئة النشر
 
-تنشر بعض خدمات الاستضافة معالجات المسار كدوال lambda. وهذا يعني:
+تنشر بعض خدمات الاستضافة الـ Route Handlers كدوال (function) lambda. وهذا يعني:
 
-- لا يمكن لمعالجات المسار مشاركة البيانات بين الطلبات.
+- لا يمكن للـ Route Handlers مشاركة البيانات بين الطلبات (request).
 - قد لا تدعم البيئة الكتابة إلى نظام الملفات.
 - قد تُنهى المعالجات طويلة التشغيل بسبب انتهاء المهلة. ولتشغيل مهام طويلة خارج الطلب، راجع [المهام الخلفية](/docs/app/guides/background-jobs).
-- لن تعمل WebSockets لأن الاتصال يُغلق عند انتهاء المهلة، أو بعد توليد الاستجابة.
+- لن تعمل WebSockets لأن الاتصال يُغلق عند انتهاء المهلة، أو بعد توليد الاستجابة (response).

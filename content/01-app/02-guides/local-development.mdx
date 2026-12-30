@@ -10,7 +10,7 @@ description: تعرّف على كيفية تحسين بيئة التطوير ا�
 
 تختلف عملية التطوير باستخدام `next dev` عن `next build` و`next start`.
 
-يصرّف `next dev` المسارات (routes) في تطبيقك عند فتحها أو التنقل إليها. وهذا يتيح لك تشغيل خادم التطوير دون انتظار تصريف كل مسار في تطبيقك، مما يجعله أسرع ويستهلك ذاكرة أقل. أما تشغيل بناء الإنتاج فيطبّق تحسينات أخرى، مثل تصغير الملفات وإنشاء تجزئات المحتوى (content hashes)، وهي غير لازمة للتطوير المحلي.
+يصرّف `next dev` الـ routes في تطبيقك عند فتحها أو التنقل إليها. وهذا يتيح لك تشغيل خادم (server) التطوير دون انتظار تصريف كل route في تطبيقك، مما يجعله أسرع ويستهلك ذاكرة أقل. أما تشغيل بناء الإنتاج فيطبّق تحسينات أخرى، مثل تصغير الملفات وإنشاء تجزئات المحتوى (content hashes)، وهي غير لازمة للتطوير المحلي.
 
 ## إعدادات النظام
 
@@ -56,15 +56,15 @@ description: تعرّف على كيفية تحسين بيئة التطوير ا�
 
 لا يمثّل هذا عادةً مشكلة في الإنتاج أو عندما يعمل Docker بشكل أصلي على Linux، لأن ملفات المشروع لا تعبر طبقة مشاركة الملفات بين المضيف والآلة الافتراضية (VM) في Docker Desktop.
 
-عندما تُخزَّن ملفات المشروع على المضيف الذي يعمل بنظام macOS أو Windows وتُركَّب داخل حاوية عبر Docker Desktop أو أدوات مشابهة، قد تؤخر طبقة مشاركة الملفات بين المضيف والآلة الافتراضية وصول أحداث نظام الملفات أو تفشل في إيصالها. وقد يؤدي ذلك إلى أن يستغرق [Fast Refresh](/docs/architecture/fast-refresh) ثوانيَ أو حتى دقائق، بينما يعرض التطبيق نفسه التحديثات بسرعة عند تطويره على المضيف دون Docker.
+عندما تُخزَّن ملفات المشروع على المضيف الذي يعمل بنظام macOS أو Windows وتُركَّب داخل حاوية عبر Docker Desktop أو أدوات مشابهة، قد تؤخر طبقة مشاركة الملفات بين المضيف والآلة الافتراضية وصول أحداث (events) نظام الملفات أو تفشل في إيصالها. وقد يؤدي ذلك إلى أن يستغرق [Fast Refresh](/docs/architecture/fast-refresh) ثوانيَ أو حتى دقائق، بينما يعرض التطبيق نفسه التحديثات بسرعة عند تطويره على المضيف دون Docker.
 
 للحصول على أفضل تجربة تطوير:
 
 - شغّل Next.js دون Docker (`npm run dev` أو `pnpm dev`) أثناء التطوير.
 - اقصر استخدام Docker على عمليات النشر في الإنتاج واختبار بناءات الإنتاج.
 - إذا كان لا بد من استخدام Docker للتطوير، ففكّر في تشغيل Docker بشكل أصلي على جهاز Linux أو على آلة افتراضية مُعدّة يدويًا. وإذا كنت تستخدم آلة افتراضية مُعدّة يدويًا، فانقل الشيفرة المصدرية إلى داخل الآلة ولا تشاركها من المضيف.
-- إذا كنت تستخدم Docker Desktop، فجرّب [مشاركات الملفات المتزامنة](https://docs.docker.com/desktop/features/synchronized-file-sharing/). لا تزال مشاركات الملفات المتزامنة تضيف تأخيرًا مقارنةً بتشغيل Next.js مباشرةً على المضيف، لكنها قد تحسّن موثوقية مراقبة الملفات دون اللجوء إلى الاستطلاع (polling).
-- تجنّب استخدام `watchOptions.pollIntervalMs` في `next.config.js` للالتفاف على مشكلات Fast Refresh. ولا تستخدمه إلا ملاذًا أخيرًا. فالاستطلاع يضيف تأخيرًا كبيرًا وقد يزيد استهلاك المعالج والإدخال/الإخراج زيادة كبيرة.
+- إذا كنت تستخدم Docker Desktop، فجرّب [مشاركات الملفات المتزامنة](https://docs.docker.com/desktop/features/synchronized-file-sharing/). لا تزال مشاركات الملفات المتزامنة تضيف تأخيرًا مقارنةً بتشغيل Next.js مباشرةً على المضيف، لكنها قد تحسّن موثوقية مراقبة الملفات دون اللجوء إلى الـ polling.
+- تجنّب استخدام `watchOptions.pollIntervalMs` في `next.config.js` للالتفاف على مشكلات Fast Refresh. ولا تستخدمه إلا ملاذًا أخيرًا. فالـ polling يضيف تأخيرًا كبيرًا وقد يزيد استهلاك المعالج والإدخال/الإخراج زيادة كبيرة.
 
 [اعرف المزيد عن النشر باستخدام Docker](/docs/app/getting-started/deploying#docker) في الإنتاج.
 
@@ -82,7 +82,7 @@ description: تعرّف على كيفية تحسين بيئة التطوير ا�
 
 تأكد من أنك تستخدم أحدث إصدار من Next.js. فكل إصدار جديد يتضمن في الغالب تحسينات في الأداء.
 
-أصبح Turbopack الآن أداة التحزيم الافتراضية لتطوير Next.js، ويوفّر تحسينات كبيرة في الأداء مقارنةً بـ webpack.
+أصبح Turbopack الآن الـ bundler الافتراضي لتطوير Next.js، ويوفّر تحسينات كبيرة في الأداء مقارنةً بـ webpack.
 
 ```bash package="pnpm"
 pnpm add next@latest
@@ -104,7 +104,7 @@ bun add next@latest
 bun dev  # Turbopack is used by default
 ```
 
-وإذا احتجت إلى استخدام Webpack بدلًا من Turbopack، فيمكنك اختياره صراحةً:
+وإذا احتجت إلى استخدام Webpack بدلًا من Turbopack، فيمكنك تفعيله صراحةً:
 
 ```bash package="pnpm"
 pnpm dev --webpack
@@ -122,11 +122,11 @@ yarn dev --webpack
 bun run dev --webpack
 ```
 
-[اعرف المزيد عن Turbopack](/blog/turbopack-for-development-stable). راجع [أدلة الترقية](/docs/app/guides/upgrading) وأدوات تعديل الشيفرة (codemods) لمزيد من المعلومات.
+[اعرف المزيد عن Turbopack](/blog/turbopack-for-development-stable). راجع [أدلة الترقية](/docs/app/guides/upgrading) والـ codemods لمزيد من المعلومات.
 
 ### 2. تحقق من عمليات الاستيراد
 
-يمكن أن تؤثر طريقة استيراد الشيفرة تأثيرًا كبيرًا في وقت التصريف والتحزيم. اعرف المزيد عن [تحسين تحزيم الحزم](/docs/app/guides/package-bundling) واستكشف أدوات مثل [Dependency Cruiser](https://github.com/sverweij/dependency-cruiser) أو [Madge](https://github.com/pahen/madge).
+يمكن أن تؤثر طريقة استيراد الشيفرة تأثيرًا كبيرًا في وقت التصريف والـ bundling. اعرف المزيد عن [تحسين الـ package bundling](/docs/app/guides/package-bundling) واستكشف أدوات مثل [Dependency Cruiser](https://github.com/sverweij/dependency-cruiser) أو [Madge](https://github.com/pahen/madge).
 
 #### مكتبات الأيقونات
 
@@ -151,17 +151,17 @@ import { TriangleIcon } from '@phosphor-icons/react/dist/csr/Triangle'
 - `tb` (tabler-icons)
 - `cg` (cssgg)
 
-فسيبلغ مجموعها عشرات الآلاف من الوحدات التي يتعين على المصرِّف معالجتها، حتى لو لم تستخدم سوى استيراد واحد من كل مجموعة.
+فسيبلغ مجموعها عشرات الآلاف من الـ modules التي يتعين على المصرِّف (compiler) معالجتها، حتى لو لم تستخدم سوى استيراد واحد من كل مجموعة.
 
 #### ملفات Barrel
 
-"ملفات Barrel" هي ملفات تصدّر عناصر كثيرة من ملفات أخرى. وقد تبطّئ عمليات البناء لأن المصرِّف يضطر إلى تحليلها ليعرف ما إذا كانت هناك آثار جانبية في نطاق الوحدة عند استخدام الاستيراد.
+"ملفات Barrel" هي ملفات تصدّر عناصر كثيرة من ملفات أخرى. وقد تبطّئ عمليات البناء لأن المصرِّف (compiler) يضطر إلى تحليلها ليعرف ما إذا كانت هناك side effects في نطاق الـ module عند استخدام الاستيراد.
 
 حاول الاستيراد مباشرةً من ملفات محددة كلما أمكن. [اعرف المزيد عن ملفات Barrel](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js) والتحسينات المدمجة في Next.js.
 
-#### تحسين استيراد الحزم
+#### تحسين استيراد الـ packages
 
-يمكن لـ Next.js تحسين عمليات الاستيراد تلقائيًا لبعض الحزم. إذا كنت تستخدم حزمًا تعتمد على ملفات Barrel، فأضفها إلى `next.config.js`:
+يمكن لـ Next.js تحسين عمليات الاستيراد تلقائيًا لبعض الـ packages. إذا كنت تستخدم packages تعتمد على ملفات Barrel، فأضفها إلى `next.config.js`:
 
 ```jsx
 module.exports = {
@@ -209,7 +209,7 @@ module.exports = {
 
 إذا أضفت إعدادات webpack مخصصة، فقد تكون سببًا في إبطاء التصريف.
 
-فكّر فيما إذا كنت تحتاج إليها فعلًا في التطوير المحلي. يمكنك اختياريًا تضمين أدوات معينة في بناءات الإنتاج فقط، أو استكشاف استخدام أداة التحزيم الافتراضية Turbopack وضبط [المحمّلات (loaders)](/docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders) بدلًا من ذلك.
+فكّر فيما إذا كنت تحتاج إليها فعلًا في التطوير المحلي. يمكنك اختياريًا تضمين أدوات معينة في بناءات الإنتاج فقط، أو استكشاف استخدام الـ bundler الافتراضي Turbopack وضبط [الـ loaders](/docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders) بدلًا من ذلك.
 
 ### 5. حسّن استخدام الذاكرة
 
@@ -217,13 +217,13 @@ module.exports = {
 
 [اعرف المزيد عن تحسين استخدام الذاكرة](/docs/app/guides/memory-usage).
 
-### 6. مكوّنات الخادم وجلب البيانات
+### 6. الـ Server Components وجلب البيانات
 
-تؤدي التغييرات في مكوّنات الخادم (Server Components) إلى إعادة تصيير الصفحة بأكملها محليًا لإظهار التغييرات الجديدة، بما في ذلك جلب بيانات جديدة للمكوّن.
+تؤدي التغييرات في الـ Server Components إلى عمل re-render للصفحة بأكملها محليًا لإظهار التغييرات الجديدة، بما في ذلك جلب بيانات جديدة للـ component.
 
-يتيح لك الخيار التجريبي `serverComponentsHmrCache` تخزين استجابات `fetch` مؤقتًا في مكوّنات الخادم عبر تحديثات الاستبدال الفوري للوحدات (HMR) في التطوير المحلي. وينتج عن ذلك استجابات أسرع وتكاليف أقل لاستدعاءات واجهات API المدفوعة.
+يتيح لك الخيار التجريبي `serverComponentsHmrCache` عمل cache لاستجابات `fetch` في الـ Server Components عبر تحديثات Hot Module Replacement (HMR) في التطوير المحلي. وينتج عن ذلك استجابات (response) أسرع وتكاليف أقل لاستدعاءات الـ APIs المدفوعة.
 
-[اعرف المزيد عن الخيار التجريبي](/docs/app/api-reference/config/next-config-js/serverComponentsHmrCache).
+[اعرف المزيد عن الخيار التجريبي (experimental)](/docs/app/api-reference/config/next-config-js/serverComponentsHmrCache).
 
 ## أدوات لاكتشاف المشكلات
 
@@ -246,10 +246,10 @@ module.exports = {
 ### تتبّع Turbopack
 
 تتبّع Turbopack أداة تساعدك على فهم أداء تطبيقك أثناء التطوير المحلي.
-وهي توفّر معلومات مفصّلة عن الوقت الذي تستغرقه كل وحدة في التصريف وعن ارتباط الوحدات بعضها ببعض.
+وهي توفّر معلومات مفصّلة عن الوقت الذي تستغرقه كل module في التصريف وعن ارتباط الـ modules بعضها ببعض.
 
 1. تأكد من تثبيت أحدث إصدار من Next.js.
-1. أنشئ ملف تتبّع Turbopack:
+1. أنشئ ملف trace لـ Turbopack:
 
    ```bash package="pnpm"
    pnpm dev --internal-trace
@@ -268,7 +268,7 @@ module.exports = {
    ```
 
 1. تنقّل داخل تطبيقك أو عدّل بعض الملفات لإعادة إنتاج المشكلة.
-1. أوقف خادم تطوير Next.js.
+1. أوقف خادم (server) تطوير Next.js.
 1. سيتوفر ملف باسم `trace-turbopack.bin` في المجلد `.next-profiles`.
 1. يمكنك تفسير الملف باستخدام `npx next internal trace [path-to-file]`:
 
@@ -282,11 +282,11 @@ module.exports = {
    npx next internal turbo-trace-server .next-profiles/trace-turbopack.bin
    ```
 
-1. بمجرد تشغيل خادم التتبّع، يمكنك عرض التتبّع على https://trace.nextjs.org/.
-1. يجمّع عارض التتبّع الأوقات افتراضيًا، ولرؤية كل وقت على حدة يمكنك التبديل من "Aggregated in order" إلى "Spans in order" في أعلى يمين العارض.
+1. بمجرد تشغيل خادم الـ trace، يمكنك عرض الـ trace على https://trace.nextjs.org/.
+1. يجمّع عارض الـ trace الأوقات افتراضيًا، ولرؤية كل وقت على حدة يمكنك التبديل من "Aggregated in order" إلى "Spans in order" في أعلى يمين العارض.
 
-> **معلومة مفيدة**: يوضع ملف التتبّع في المجلد `.next-profiles` في جذر المشروع.
+> **معلومة مفيدة**: يوضع ملف الـ trace في المجلد `.next-profiles` في جذر المشروع.
 
 ### ما زلت تواجه مشكلات؟
 
-شارك ملف التتبّع الذي أنشأته في قسم [تتبّع Turbopack](#turbopack-tracing) على [GitHub Discussions](https://github.com/vercel/next.js/discussions) أو [Discord](https://nextjs.org/discord).
+شارك ملف الـ trace الذي أنشأته في قسم [تتبّع Turbopack](#turbopack-tracing) على [GitHub Discussions](https://github.com/vercel/next.js/discussions) أو [Discord](https://nextjs.org/discord).

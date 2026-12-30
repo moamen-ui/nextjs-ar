@@ -34,9 +34,9 @@ bunx next build --custom-webpack
 
 **استخدم إصدار webpack مخصصًا على مسؤوليتك الخاصة.** لا يتحقق Next.js من إصدار webpack المثبَّت، ولا يضمن التوافق مع الإصدارات الأخرى. تستخدم الأمثلة `^5.98.0`؛ وقد اختُبرت هذه الميزة مع webpack 5.98.0 و5.111.0.
 
-شغّل أمر التثبيت من مجلد تطبيقك. يكون الإصدار المخصص متاحًا عندما يقيّم Next.js الملف `next.config.js`، لذا يمكن لإعدادات webpack والإضافات (plugins) لديك استيراده. وإذا لم يكن webpack مثبَّتًا في التطبيق، فسيوضح الخيار `--custom-webpack` كيفية تثبيته.
+شغّل أمر التثبيت من مجلد تطبيقك. يكون الإصدار المخصص متاحًا عندما يقيّم Next.js الملف `next.config.js`، لذا يمكن لإعدادات webpack والـ plugins لديك استيراده. وإذا لم يكن webpack مثبَّتًا في التطبيق، فسيوضح الخيار `--custom-webpack` كيفية تثبيته.
 
-**عند استخدام pnpm مع تقييد الرفع (hoisting):** يحدد Next.js موقع webpack مباشرةً من تطبيقك، حتى عندما لا يرفعه pnpm. لكن إضافات webpack المخصصة أو أدوات مساحة العمل الأخرى قد تبحث عن webpack في مواقع حزمها الخاصة. وإذا لم تجده لأنك قيّدت [الرفع (hoisting)](https://pnpm.io/settings/node-modules#hoistpattern) في pnpm، فأضف `webpack` إلى `hoistPattern` الحالي في الملف `pnpm-workspace.yaml` في جذر مساحة العمل:
+**عند استخدام pnpm مع تقييد الرفع (hoisting):** يحدد Next.js موقع webpack مباشرةً من تطبيقك، حتى عندما لا يرفعه pnpm. لكن الـ plugins المخصصة لـ webpack أو أدوات مساحة العمل الأخرى قد تبحث عن webpack في مواقع الـ packages الخاصة بها. وإذا لم تجده لأنك قيّدت [الرفع](https://pnpm.io/settings/node-modules#hoistpattern) في pnpm، فأضف `webpack` إلى `hoistPattern` الحالي في الملف `pnpm-workspace.yaml` في جذر مساحة العمل:
 
 ```yaml filename="pnpm-workspace.yaml"
 hoistPattern:

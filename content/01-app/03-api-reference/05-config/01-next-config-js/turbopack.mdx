@@ -5,11 +5,11 @@ description: اضبط Next.js بخيارات خاصة بـ Turbopack
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يتيح لك الخيار `turbopack` تخصيص [Turbopack](/docs/app/api-reference/turbopack) لتحويل ملفات مختلفة وتغيير طريقة حل الوحدات.
+يتيح لك الخيار `turbopack` تخصيص [Turbopack](/docs/app/api-reference/turbopack) لتحويل ملفات مختلفة وتغيير طريقة حل الـ modules.
 
-> **معلومة مفيدة**: كان الخيار `turbopack` يُسمى سابقًا `experimental.turbo` في إصدارات Next.js من 13.0.0 إلى 15.2.x، وما زال هذا الاسم يعمل كاسم بديل، لكن ينبغي أن تستخدم الإعدادات الجديدة الخيار `turbopack` على المستوى الأعلى.
+> **معلومة مفيدة**: كان الخيار `turbopack` يُسمى سابقًا `experimental.turbo` في إصدارات Next.js من 13.0.0 إلى 15.2.x، وما زال هذا الاسم يعمل كاسم مستعار (alias)، لكن ينبغي أن تستخدم الإعدادات الجديدة الخيار `turbopack` على المستوى الأعلى.
 >
-> إذا كنت تستخدم إصدارًا أقدم من Next.js، فشغّل `npx @next/codemod@latest next-experimental-turbo-to-turbopack .` لترحيل إعداداتك تلقائيًا.
+> إذا كنت تستخدم إصدارًا أقدم من Next.js، فشغّل `npx @next/codemod@latest next-experimental-turbo-to-turbopack .` لتنتقل إعداداتك تلقائيًا.
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -36,7 +36,7 @@ module.exports = nextConfig
 
 > **معلومة مفيدة**:
 >
-> - لا يتطلب Turbopack في Next.js محمّلات (loaders) أو إعداد محمّلات للوظائف المدمجة. فلدى Turbopack دعم مدمج لـ CSS ولتصريف JavaScript الحديثة، لذا لا حاجة إلى `css-loader` أو `postcss-loader` أو `babel-loader` إذا كنت تستخدم `@babel/preset-env`.
+> - لا يتطلب Turbopack في Next.js الـ loaders أو إعدادها للوظائف المدمجة. فلدى Turbopack دعم مدمج لـ CSS ولتصريف JavaScript الحديثة، لذا لا حاجة إلى `css-loader` أو `postcss-loader` أو `babel-loader` إذا كنت تستخدم `@babel/preset-env`.
 
 ## المرجع
 
@@ -47,14 +47,14 @@ module.exports = nextConfig
 | الخيار              | الوصف                                                                                                                              |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `root`              | يحدد المجلد الجذر للتطبيق. ينبغي أن يكون مسارًا مطلقًا.                                                                         |
-| `rules`             | قائمة بمحمّلات webpack المدعومة التي تُطبَّق عند التشغيل مع Turbopack.                                                                  |
-| `resolveAlias`      | يربط الاستيرادات ذات الأسماء المستعارة (aliases) بالوحدات التي تُحمَّل بدلًا منها.                                                                                   |
+| `rules`             | قائمة بالـ loaders المدعومة من webpack التي تُطبَّق عند التشغيل مع Turbopack.                                                                  |
+| `resolveAlias`      | يربط الاستيرادات ذات الأسماء المستعارة (aliases) بالـ modules التي تُحمَّل بدلًا منها.                                                                                   |
 | `resolveExtensions` | قائمة بالامتدادات التي تُحَلّ عند استيراد الملفات.                                                                                      |
-| `debugIds`          | يفعّل توليد [معرّفات التصحيح (debug IDs)](https://github.com/tc39/ecma426/blob/main/proposals/debug-id.md) في حزم JavaScript وخرائط المصدر. |
+| `debugIds`          | يفعّل توليد [معرّفات التصحيح (debug IDs)](https://github.com/tc39/ecma426/blob/main/proposals/debug-id.md) في الـ bundles الخاصة بـ JavaScript والـ source maps. |
 
-### المحمّلات المدعومة
+### الـ loaders المدعومة
 
-جُرّبت المحمّلات التالية وثبت أنها تعمل مع تنفيذ Turbopack لمحمّلات webpack، لكن يُتوقع أن تعمل محمّلات webpack كثيرة أخرى أيضًا حتى لو لم تُذكر هنا:
+جُرّبت الـ loaders التالية وثبت أنها تعمل مع تنفيذ Turbopack لـ loaders الخاصة بـ webpack، لكن يُتوقع أن تعمل أيضًا loaders كثيرة أخرى لـ webpack حتى لو لم تُذكر هنا:
 
 - [`babel-loader`](https://www.npmjs.com/package/babel-loader) [_(يُضبط تلقائيًا إذا عُثر على ملف إعداد Babel)_](/docs/app/api-reference/turbopack#language-features)
 - [`@svgr/webpack`](https://www.npmjs.com/package/@svgr/webpack)
@@ -65,34 +65,34 @@ module.exports = nextConfig
 - [`sass-loader`](https://www.npmjs.com/package/sass-loader) [_(يُضبط تلقائيًا)_](/docs/app/api-reference/turbopack#css-and-styling)
 - [`graphql-tag/loader`](https://www.npmjs.com/package/graphql-tag)
 
-يمكن للمحمّلات استخدام [`this.emitFile(name, content)`](https://webpack.js.org/api/loaders/#thisemitfile) لإخراج أصول ناتجة بمحتوى من نوع سلسلة نصية أو `Buffer`. وتُكتب الملفات المُخرَجة برسائل `asset` الخاصة بـ PostCSS بالطريقة نفسها.
+يمكن للـ loaders استخدام [`this.emitFile(name, content)`](https://webpack.js.org/api/loaders/#thisemitfile) لإخراج أصول ناتجة بمحتوى من نوع سلسلة نصية (string) أو `Buffer`. وتُكتب الملفات المُخرَجة برسائل `asset` الخاصة بـ PostCSS بالطريقة نفسها.
 
-إخراج محتويات مختلفة إلى المسار نفسه يُعدّ خطأً، بما في ذلك عندما تأتي الملفات من مسارات مختلفة أثناء `next build` (أما في `next dev` فيُفحص كل مسار على حدة) أو من مصرِّفَي المتصفح والخادم معًا. أما الملفات المتطابقة فتُكتب مرة واحدة. وتُعدّ أسماء الملفات التي تشير إلى خارج مجلد ناتج البناء أو التي تسمّي مجلدًا أخطاءً.
+إخراج محتويات مختلفة إلى المسار نفسه يُعدّ خطأً، بما في ذلك عندما تأتي الملفات من routes مختلفة أثناء `next build` (أما في `next dev` فيُفحص كل route على حدة) أو من مصرِّف (compiler) المتصفح ومصرِّف الخادم (server) معًا. أما الملفات المتطابقة فتُكتب مرة واحدة. وتُعدّ أسماء الملفات التي تشير إلى خارج مجلد ناتج البناء أو التي تسمّي مجلدًا أخطاءً.
 
-وعلى خلاف webpack، لا يكتب Turbopack الملفات المُخرَجة من وحدة ما إلا إذا كانت الوحدة جزءًا من الناتج. فالملفات الآتية من تبعيات تُخطّيت لأنها بلا آثار جانبية، أو من وحدات تحذفها بالكامل عملية إزالة الشيفرة غير المستخدمة (tree shaking)، لا تُكتب. أما إزالة بعض صادرات الوحدة فقط فتُبقي ملفاتها.
+وعلى خلاف webpack، لا يكتب Turbopack الملفات المُخرَجة من module ما إلا إذا كان الـ module جزءًا من الناتج. فالملفات الآتية من dependencies تُخطّيت لأنها بلا side effects، أو من modules تحذفها بالكامل عملية الـ tree shaking، لا تُكتب. أما إزالة بعض صادرات الـ module فقط فتُبقي ملفاتها.
 
-#### ميزات محمّلات webpack غير المتوفرة
+#### ميزات الـ loaders في webpack غير المتوفرة
 
-يستخدم Turbopack المكتبة [`loader-runner`](https://github.com/webpack/loader-runner) لتنفيذ محمّلات webpack، وهي توفر معظم واجهة المحمّلات القياسية. غير أن بعض الميزات غير مدعومة:
+يستخدم Turbopack المكتبة [`loader-runner`](https://github.com/webpack/loader-runner) لتنفيذ الـ loaders الخاصة بـ webpack، وهي توفر معظم الـ API القياسي للـ loaders. غير أن بعض الميزات غير مدعومة:
 
-**تحميل الوحدات:**
+**تحميل الـ modules:**
 
 - [`importModule`](https://webpack.js.org/api/loaders/#thisimportmodule) - دعم جزئي: يُتجاهل الوسيط `options`.
 - [`loadModule`](https://webpack.js.org/api/loaders/#thisloadmodule) - غير مدعوم
 
 **نظام الملفات والناتج:**
 
-- [`fs`](https://webpack.js.org/api/loaders/#thisfs) - دعم جزئي: نُفّذت الدالتان غير المتزامنتان `fs.readFile` و`fs.stat`. أما الطرق الأخرى، بما فيها طرق نظام الملفات المتزامنة، فغير مدعومة.
+- [`fs`](https://webpack.js.org/api/loaders/#thisfs) - دعم جزئي: نُفّذت الدالتان غير المتزامنتان `fs.readFile` و`fs.stat`. أما بقية الدوال، بما فيها المتزامنة منها، فغير مدعومة.
 
-إذا كان لديك محمّل يعتمد اعتمادًا حاسمًا على إحدى هذه الميزات، فيُرجى فتح بلاغ (issue).
+إذا كان لديك loader يعتمد اعتمادًا حاسمًا على إحدى هذه الميزات، فيُرجى فتح بلاغ (issue).
 
 ## أمثلة
 
 ### المجلد الجذر
 
-يستخدم Turbopack المجلد الجذر لحل الوحدات. ولا تُحَلّ الملفات الواقعة خارج جذر المشروع.
+يستخدم Turbopack المجلد الجذر لحل الـ modules. ولا تُحَلّ الملفات الواقعة خارج جذر المشروع.
 
-والغرض من عدم حل الملفات خارج جذر المشروع هو تحسين التحقق من الذاكرة المؤقتة، وتقليل كلفة مراقبة نظام الملفات، وتقليل عدد [خطوات الحل](https://nodejs.org/api/esm.html#resolution-algorithm) اللازمة.
+والغرض من عدم حل الملفات خارج جذر المشروع هو تحسين التحقق من الـ cache، وتقليل كلفة مراقبة نظام الملفات، وتقليل عدد [خطوات الحل](https://nodejs.org/api/esm.html#resolution-algorithm) اللازمة.
 
 يكتشف Next.js المجلد الجذر لمشروعك تلقائيًا، وذلك بالبحث عن أحد هذه الملفات:
 
@@ -115,9 +115,9 @@ module.exports = {
 
 ينبغي أن يكون الجذر مسارًا مطلقًا، ويجب أن يكون مجلد المشروع أو أحد المجلدات الأعلى منه. وينطبق الأمر نفسه على `outputFileTracingRoot` الذي يشارك هذه القيمة. والروابط الرمزية (symbolic links) غير مدعومة: فإذا كان المسار يمر عبر رابط رمزي فمرّر المسار الفعلي الذي يشير إليه بدلًا منه (مثلًا باستخدام `fs.realpathSync`).
 
-ولحل الملفات من تبعيات مرتبطة تقع خارج جذر المشروع (مثل [`npm link`])، يجب أن تضبط `turbopack.root` على المجلد الأعلى الذي يضم المشروع والتبعيات المرتبطة معًا، أو أن تضبط جذرًا إضافيًا.
+ولحل الملفات من dependencies مرتبطة تقع خارج جذر المشروع (مثل [`npm link`])، يجب أن تضبط `turbopack.root` على المجلد الأعلى الذي يضم المشروع والـ dependencies المرتبطة معًا، أو أن تضبط جذرًا إضافيًا.
 
-استخدم هذا الخيار لضبط الجذر عند العمل في مستودع أحادي (monorepo). ولا توسّع المجلد الجذر أكثر من اللازم (مثل مجلد المستخدم الرئيسي home). فقد يراقب Turbopack جميع الملفات داخل الجذور، وضبط مجلد جذر واسع جدًا قد يسبب مشكلات أداء كبيرة.
+استخدم هذا الخيار لضبط الجذر عند العمل في monorepo. ولا توسّع المجلد الجذر أكثر من اللازم (مثل مجلد المستخدم الرئيسي home). فقد يراقب Turbopack جميع الملفات داخل الجذور، وضبط مجلد جذر واسع جدًا قد يسبب مشكلات أداء كبيرة.
 
 [`npm link`]: https://docs.npmjs.com/cli/commands/npm-link
 
@@ -125,9 +125,9 @@ module.exports = {
 
 يتيح `experimental.turbopackAdditionalRoots` لـ Turbopack اتباع الروابط الرمزية التي تقع أهدافها خارج `turbopack.root`.
 
-وهو مفيد للحزم المرتبطة التي تقع خارج المشروع (مثل [`npm link`](https://docs.npmjs.com/cli/commands/npm-link) أو [المخزن الافتراضي العام (global virtual store)](https://pnpm.io/global-virtual-store) في pnpm).
+وهو مفيد للـ packages المرتبطة التي تقع خارج المشروع (مثل [`npm link`](https://docs.npmjs.com/cli/commands/npm-link) أو [المخزن الافتراضي العام (global virtual store)](https://pnpm.io/global-virtual-store) في pnpm).
 
-لا يمكن عبور الجذور الإضافية إلا عند حدود الروابط الرمزية. أما الاستيرادات النسبية المباشرة التي تخرج من جذر فغير مدعومة.
+لا يمكن عبور الجذور الإضافية إلا عند حدود (boundary) الروابط الرمزية. أما الاستيرادات النسبية المباشرة التي تخرج من جذر فغير مدعومة.
 
 ```js filename="next.config.js"
 const path = require('path')
@@ -141,7 +141,7 @@ module.exports = {
 }
 ```
 
-كل مفتاح يعرّف جذرًا واحدًا. ويمكن أن يكون `path` مسارًا مطلقًا أو نسبيًا إلى المجلد الذي تشغّل فيه Next.js.
+كل مفتاح (key) يعرّف جذرًا واحدًا. ويمكن أن يكون `path` مسارًا مطلقًا أو نسبيًا إلى المجلد الذي تشغّل فيه Next.js.
 
 > **معلومة مفيدة**:
 >
@@ -162,11 +162,11 @@ module.exports = {
 
 تغيّر الجذور الإضافية [`trace format`](/docs/app/api-reference/config/next-config-js/output#turbopack-nft-extensions) في Next.js.
 
-وعند استخدام [`output: "standalone"`](/docs/app/api-reference/config/next-config-js/output#automatically-copying-traced-files) تُنسخ الملفات غير المحزَّمة المخزّنة في هذه الجذور الإضافية إلى مجلد فرعي من مجلد الناتج يحمل اسم الجذر. وبالنسبة إلى الجذور المضبوطة في `next.config.js` يكون هذا الاسم هو الاسم المضبوط مسبوقًا بـ `@` (مثل `next_additional_roots/@linkedPackages`).
+وعند استخدام [`output: "standalone"`](/docs/app/api-reference/config/next-config-js/output#automatically-copying-traced-files) تُنسخ الملفات غير المضمَّنة في الـ bundle والمخزّنة في هذه الجذور الإضافية إلى مجلد فرعي من مجلد الناتج يحمل اسم الجذر. وبالنسبة إلى الجذور المضبوطة في `next.config.js` يكون هذا الاسم هو الاسم المضبوط مسبوقًا بـ `@` (مثل `next_additional_roots/@linkedPackages`).
 
 #### المخزن الافتراضي العام
 
-يستطيع بعض مديري الحزم تثبيت الحزم في مخزن افتراضي عام يقع خارج المشروع. اضبط `experimental.turbopackDetectGlobalVirtualStore` على `true` لاكتشاف المخزن وإضافته كجذر إضافي باسم `gvs`. يُدعم حاليًا pnpm 11 أو أحدث فقط، مع تفعيل [المخزن الافتراضي العام](https://pnpm.io/global-virtual-store).
+يستطيع بعض مديري الـ packages تثبيت الـ packages في مخزن افتراضي عام يقع خارج المشروع. اضبط `experimental.turbopackDetectGlobalVirtualStore` على `true` لاكتشاف المخزن وإضافته كجذر إضافي باسم `gvs`. يُدعم حاليًا pnpm 11 أو أحدث فقط، مع تفعيل [المخزن الافتراضي العام](https://pnpm.io/global-virtual-store).
 
 ```js filename="next.config.js"
 module.exports = {
@@ -178,16 +178,16 @@ module.exports = {
 
 يقرأ Next.js الخيار `virtualStoreDir` في `node_modules/.modules.yaml`، ويبحث من مجلد المشروع صعودًا حتى `turbopack.root`. ولا يُضاف الجذر إلا إذا كان المخزن خارج `turbopack.root`.
 
-### ضبط محمّلات webpack
+### ضبط الـ loaders الخاصة بـ webpack
 
-إذا احتجت إلى دعم محمّلات يتجاوز المدمج، فإن كثيرًا من محمّلات webpack تعمل أصلًا مع Turbopack. وتوجد حاليًا بعض القيود:
+إذا احتجت إلى دعم loaders يتجاوز المدمج، فإن كثيرًا من الـ loaders الخاصة بـ webpack تعمل أصلًا مع Turbopack. وتوجد حاليًا بعض القيود:
 
-- لم يُنفَّذ إلا مجموعة فرعية أساسية من واجهة محمّلات webpack. وتوجد حاليًا تغطية كافية لبعض المحمّلات الشائعة، وسنوسّع دعم الواجهة مستقبلًا.
-- يجب أن تكون الخيارات الممرَّرة إلى محمّلات webpack قيمًا أولية وكائنات ومصفوفات JavaScript عادية. فمثلًا لا يمكن تمرير وحدات إضافات (plugins) عبر `require()` كقيم للخيارات.
+- لم يُنفَّذ إلا مجموعة فرعية أساسية من الـ API الخاص بـ loaders في webpack. وتوجد حاليًا تغطية كافية لبعض الـ loaders الشائعة، وسنوسّع دعم الـ API مستقبلًا.
+- يجب أن تكون الخيارات الممرَّرة إلى الـ loaders الخاصة بـ webpack قيمًا أولية وكائنات (object) ومصفوفات (array) JavaScript عادية. فمثلًا لا يمكن تمرير الـ modules الخاصة بالـ plugins عبر `require()` كقيم للخيارات.
 
-لضبط المحمّلات، أضف أسماء المحمّلات التي ثبّتها وأي خيارات في `next.config.js`، مع ربط امتدادات الملفات بقائمة من المحمّلات. وتُقيَّم القواعد بالترتيب.
+لضبط الـ loaders، أضف أسماء الـ loaders التي ثبّتها وأي خيارات في `next.config.js`، مع ربط امتدادات الملفات بقائمة من الـ loaders. وتُقيَّم القواعد بالترتيب.
 
-وفيما يلي مثال باستخدام المحمّل [`@svgr/webpack`](https://www.npmjs.com/package/@svgr/webpack)، الذي يتيح استيراد ملفات `.svg` وتصييرها كمكوّنات React.
+وفيما يلي مثال باستخدام الـ loader [`@svgr/webpack`](https://www.npmjs.com/package/@svgr/webpack)، الذي يتيح استيراد ملفات `.svg` وعرضها كـ React components.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -206,11 +206,11 @@ module.exports = {
 >
 > يستخدم Turbopack نسخة معدّلة من [مكتبة Rust `globset`](https://docs.rs/globset/latest/globset/).
 >
-> يعيد `as` تسمية الملف لأغراض مطابقة القواعد. ويمثّل `*` اسم الملف الأصلي، لذا فإن `as: '*.js'` يجعل `icon.svg` يُعامَل كأنه `icon.svg.js`. وعندما يحتوي `as` على `*` واحد في البداية تتبعه لاحقة ينتهي بها اسم الملف أصلًا، يُترك الاسم كما هو. فمثلًا `as: '*.css'` في قاعدة `'*.css'` يترك `styles.module.css` دون تغيير، فيظل يُعالَج بوصفه [وحدة CSS (CSS Module)](/docs/app/getting-started/css#css-modules).
+> يعيد `as` تسمية الملف لأغراض مطابقة القواعد. ويمثّل `*` اسم الملف الأصلي، لذا فإن `as: '*.js'` يجعل `icon.svg` يُعامَل كأنه `icon.svg.js`. وعندما يحتوي `as` على `*` واحد في البداية تتبعه لاحقة ينتهي بها اسم الملف أصلًا، يُترك الاسم كما هو. فمثلًا `as: '*.css'` في قاعدة `'*.css'` يترك `styles.module.css` دون تغيير، فيظل يُعالَج بوصفه [CSS Module](/docs/app/getting-started/css#css-modules).
 
 يمكنك استخدام `as` دون `loaders`. فمثلًا تتيح قاعدة مثل `'*.custom': { as: '*.js' }` لـ Turbopack مطابقة القواعد مع اسم الملف الجديد دون تغيير محتوى الملف.
 
-وبالنسبة إلى المحمّلات التي تتطلب خيارات إعداد، يمكنك استخدام صيغة الكائن بدلًا من السلسلة النصية:
+وبالنسبة إلى الـ loaders التي تتطلب خيارات إعداد، يمكنك استخدام صيغة الكائن بدلًا من السلسلة النصية (string):
 
 ```js filename="next.config.js"
 module.exports = {
@@ -234,9 +234,9 @@ module.exports = {
 
 > **معلومة مفيدة**: قبل الإصدار 13.4.4 من Next.js كان `turbopack.rules` يُسمى `turbo.loaders` ولا يقبل إلا امتدادات الملفات مثل `.mdx` بدلًا من `*.mdx`.
 
-### شروط محمّلات webpack المتقدمة
+### شروط الـ loaders المتقدمة الخاصة بـ webpack
 
-يمكنك تقييد المواضع التي يعمل فيها المحمّل بصورة أدق باستخدام صياغة `condition` المتقدمة:
+يمكنك تقييد المواضع التي يعمل فيها الـ loader بصورة أدق باستخدام صياغة `condition` المتقدمة:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -273,23 +273,23 @@ module.exports = {
 }
 ```
 
-- العوامل المنطقية المدعومة هي `{all: [...]}` و`{any: [...]}` و`{not: ...}`.
-- العوامل القابلة للتخصيص المدعومة هي `{path: string | RegExp}` و`{content: RegExp}` و`{query: string | RegExp}` و`{contentType: string | RegExp}`. وإذا حُدِّد أكثر من عامل في الكائن نفسه فإن العوامل ترتبط بـ `and` ضمنية.
-  - يطابق `path` مسار الملف نسبةً إلى المشروع. وتُعامَل السلسلة النصية كنمط glob، بينما يمكن استخدام RegExp لمطابقة جزء من المسار.
+- العوامل المنطقية (boolean) المدعومة هي `{all: [...]}` و`{any: [...]}` و`{not: ...}`.
+- العوامل القابلة للتخصيص المدعومة هي `{path: string | RegExp}` و`{content: RegExp}` و`{query: string | RegExp}` و`{contentType: string | RegExp}`. وإذا حُدِّد أكثر من عامل في الكائن (object) نفسه فإن العوامل ترتبط بـ `and` ضمنية.
+  - يطابق `path` مسار الملف نسبةً إلى المشروع. وتُعامَل السلسلة النصية (string) كنمط glob، بينما يمكن استخدام RegExp لمطابقة جزء من المسار.
   - يطابق `content` أي موضع في محتوى الملف.
   - يطابق `query` سلسلة استعلام الاستيراد (مثل `?foo` في `import './file?foo'`). ويجب أن تطابق السلسلة النصية تمامًا، بينما يمكن استخدام RegExp لمطابقة جزء من سلسلة الاستعلام.
   - يطابق `contentType` نوع محتوى MIME للمورد (مثل ما يأتي من عناوين البيانات data URLs كـ `data:text/plain,...`). وتُعامَل السلسلة النصية كنمط glob (مثل `text/*` و`image/*`)، بينما يمكن استخدام RegExp لمطابقة جزء من نوع المحتوى.
 
 وإضافة إلى ذلك يُدعم عدد من الشروط المدمجة:
 
-- `browser`: يطابق الشيفرة التي ستُنفَّذ على العميل. ويمكن مطابقة شيفرة الخادم باستخدام `{not: 'browser'}`.
-- `foreign`: يطابق الشيفرة في `node_modules`، وبعض أجزاء Next.js الداخلية. وغالبًا ستريد تقييد المحمّلات بـ `{not: 'foreign'}`. وقد يحسّن ذلك الأداء بتقليل عدد الملفات التي يُستدعى عليها المحمّل.
+- `browser`: يطابق الشيفرة التي ستُنفَّذ على العميل (client). ويمكن مطابقة شيفرة الخادم (server) باستخدام `{not: 'browser'}`.
+- `foreign`: يطابق الشيفرة في `node_modules`، وبعض أجزاء Next.js الداخلية. وغالبًا ستريد تقييد الـ loaders بـ `{not: 'foreign'}`. وقد يحسّن ذلك الأداء بتقليل عدد الملفات التي يُستدعى عليها الـ loader.
 - `development`: يطابق عند استخدام `next dev`.
 - `production`: يطابق عند استخدام `next build`.
-- `node`: يطابق الشيفرة التي ستعمل على بيئة تشغيل Node.js الافتراضية.
-- `edge-light`: يطابق الشيفرة التي ستعمل على [Edge Runtime](/docs/app/api-reference/edge) (مهمل).
+- `node`: يطابق الشيفرة التي ستعمل على بيئة تشغيل (runtime) Node.js الافتراضية.
+- `edge-light`: يطابق الشيفرة التي ستعمل على [Edge Runtime](/docs/app/api-reference/edge)، وهو مهمل (deprecated).
 
-يمكن أن تكون القواعد كائنًا أو مصفوفة من الكائنات. وغالبًا ما تفيد المصفوفة في نمذجة الشروط المنفصلة:
+يمكن أن تكون القواعد كائنًا أو مصفوفة (array) من الكائنات. وغالبًا ما تفيد المصفوفة في نمذجة الشروط المنفصلة:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -312,11 +312,11 @@ module.exports = {
 }
 ```
 
-> **معلومة مفيدة**: تُنفَّذ القواعد المطابقة بالترتيب حتى يحدد Turbopack نوع الوحدة.
+> **معلومة مفيدة**: تُنفَّذ القواعد المطابقة بالترتيب حتى يحدد Turbopack نوع الـ module.
 
-### أنواع الوحدات
+### أنواع الـ modules
 
-يمكنك تحديد نوع الوحدة مباشرةً دون استخدام محمّل. وهذا مفيد لتغيير طريقة معالجة الملفات، على غرار الخيار [`type`](https://webpack.js.org/configuration/module/#ruletype) في webpack.
+يمكنك تحديد نوع الـ module مباشرةً دون استخدام loader. وهذا مفيد لتغيير طريقة معالجة الملفات، على غرار الخيار [`type`](https://webpack.js.org/configuration/module/#ruletype) في webpack.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -340,12 +340,12 @@ export default function Page() {
 }
 ```
 
-وعندما تجمع بين `type` و`loaders` تعمل المحمّلات في تلك القاعدة أولًا. ولمعالجة ملف أو ناتج محمّل بوصفه JavaScript، اختر بحسب ما إذا كان ينبغي أن تُطبَّق قواعد أخرى:
+وعندما تجمع بين `type` و`loaders` تعمل الـ loaders في تلك القاعدة أولًا. ولمعالجة ملف أو ناتج loader بوصفه JavaScript، اختر بحسب ما إذا كان ينبغي أن تُطبَّق قواعد أخرى:
 
 - `as: '*.js'` يعيد تسمية الملف لأغراض مطابقة القواعد. ويبدأ Turbopack مطابقة القواعد من جديد باسم الملف الجديد، لذا يمكن أن تعمل قواعد أخرى مطابقة.
-- `type: 'ecmascript'` يختار نوع وحدة JavaScript مباشرةً. ولا يقيّم Turbopack أي قواعد أخرى لتلك الوحدة.
+- `type: 'ecmascript'` يختار نوع الـ module الخاص بـ JavaScript مباشرةً. ولا يقيّم Turbopack أي قواعد أخرى لذلك الـ module.
 
-أنواع الوحدات المتاحة:
+أنواع الـ modules المتاحة:
 
 | النوع         | الوصف                                              |
 | ------------ | -------------------------------------------------------- |
@@ -353,19 +353,19 @@ export default function Page() {
 | `ecmascript` | يُعالَج بوصفه JavaScript                                    |
 | `typescript` | يُعالَج بوصفه TypeScript                                    |
 | `css`        | يُعالَج بوصفه CSS                                           |
-| `css-module` | يُعالَج بوصفه وحدة CSS                                    |
+| `css-module` | يُعالَج بوصفه CSS module                                  |
 | `json`       | يُحلَّل بوصفه JSON ويُصدَّر                              |
 | `wasm`       | يُعالَج بوصفه WebAssembly                                   |
 | `node`       | يُعالَج بوصفه إضافة أصلية (native addon) لـ Node.js                        |
-| `raw`        | يُصدَّر المحتوى كسلسلة نصية (اسم بديل لـ `text`)     |
+| `raw`        | يُصدَّر المحتوى كسلسلة نصية (اسم مستعار لـ `text`)     |
 | `text`       | يُصدَّر المحتوى كسلسلة نصية                                    |
 | `bytes`      | يُصدَّر المحتوى كـ `Uint8Array`                    |
 
-### ضبط المحمّلات داخل جملة الاستيراد عبر سمات الاستيراد
+### ضبط الـ loaders داخل جملة الاستيراد عبر سمات الاستيراد
 
-يمكنك تطبيق محمّل Turbopack على استيراد واحد بعينه باستخدام الجملة `with` (سمات الاستيراد، import attributes). وتُحدَّد هذه لكل استيراد على حدة بدلًا من تحديدها عامةً عبر `turbopack.rules`.
+يمكنك تطبيق loader خاص بـ Turbopack على استيراد واحد بعينه باستخدام الجملة `with` (سمات الاستيراد، import attributes). وتُحدَّد هذه لكل استيراد على حدة بدلًا من تحديدها عامةً عبر `turbopack.rules`.
 
-وهذا مفيد عندما تريد تطبيق محمّل على استيراد محدد دون التأثير في جميع الملفات من ذلك النوع.
+وهذا مفيد عندما تريد تطبيق loader على استيراد محدد دون التأثير في جميع الملفات من ذلك النوع.
 
 ```tsx filename="app/page.tsx"
 // Apply a raw loader to import a .txt file as a JavaScript module
@@ -383,12 +383,12 @@ export default function Page() {
 
 | السمة                | الوصف                                                                                                                                                                 |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `turbopackLoader`        | المحمّل الذي سيُطبَّق (مثل `'raw-loader'`).                                                                                                                                  |
-| `turbopackLoaderOptions` | سلسلة JSON نصية بخيارات المحمّل (مثل `'{"search":"X","replace":"Y"}'`).                                                                                                      |
-| `turbopackAs`            | نمط إعادة التسمية للناتج (يماثل `turbopack.rules[].as`). فمثلًا، `'*.js'` يعامل ناتج المحمّل بوصفه JavaScript. ولا يمكن جمعه مع `turbopackModuleType`. |
-| `turbopackModuleType`    | يحدد نوع الوحدة للناتج (يماثل `turbopack.rules[].type`). ولا يمكن جمعه مع `turbopackAs`.                                                                |
+| `turbopackLoader`        | الـ loader الذي سيُطبَّق (مثل `'raw-loader'`).                                                                                                                                  |
+| `turbopackLoaderOptions` | سلسلة JSON نصية بخيارات الـ loader (مثل `'{"search":"X","replace":"Y"}'`).                                                                                                      |
+| `turbopackAs`            | نمط إعادة التسمية للناتج (يماثل `turbopack.rules[].as`). فمثلًا، `'*.js'` يعامل ناتج الـ loader بوصفه JavaScript. ولا يمكن جمعه مع `turbopackModuleType`. |
+| `turbopackModuleType`    | يحدد نوع الـ module للناتج (يماثل `turbopack.rules[].type`). ولا يمكن جمعه مع `turbopackAs`.                                                                |
 
-تعمل `turbopackAs` و`turbopackModuleType` أيضًا دون `turbopackLoader`. وعندئذٍ تنطبقان على الملف المستورَد نفسه لذلك الاستيراد فقط. تعيد `turbopackAs` تسمية الملف، ثم تنطبق قواعد الاسم الجديد. أما `turbopackModuleType` فتحدد نوع الوحدة مباشرةً وتتجاوز المعالجة المدمجة و`turbopack.rules`. فمثلًا يمكنك استيراد ملف SVG كسلسلة نصية بدلًا من استيراده بوصفه [صورة ثابتة](/docs/app/getting-started/images#local-images):
+تعمل `turbopackAs` و`turbopackModuleType` أيضًا دون `turbopackLoader`. وعندئذٍ تنطبقان على الملف المستورَد نفسه لذلك الاستيراد فقط. تعيد `turbopackAs` تسمية الملف، ثم تنطبق قواعد الاسم الجديد. أما `turbopackModuleType` فتحدد نوع الـ module مباشرةً وتتجاوز المعالجة المدمجة و`turbopack.rules`. فمثلًا يمكنك استيراد ملف SVG كسلسلة نصية (string) بدلًا من استيراده بوصفه [صورة ثابتة](/docs/app/getting-started/images#local-images):
 
 ```tsx filename="app/page.tsx"
 // Export the file contents as a string
@@ -397,11 +397,11 @@ import iconSource from './icon.svg' with { turbopackModuleType: 'raw' }
 import icon from './icon.svg'
 ```
 
-يعمل المحمّل أولًا، ثم تعيد `turbopackAs` تسمية الناتج أو تحدد `turbopackModuleType` نوع وحدته. ولا يمكن الجمع بين `turbopackAs` و`turbopackModuleType`: فـ `turbopackModuleType` تحدد نوع الوحدة مباشرةً، فلا يكون لإعادة التسمية أي أثر. واستخدام الاثنتين معًا في استيراد واحد خطأ. راجع [أنواع الوحدات](#module-types) للاطلاع على القيم المتاحة.
+يعمل الـ loader أولًا، ثم تعيد `turbopackAs` تسمية الناتج أو تحدد `turbopackModuleType` نوع الـ module الخاص به. ولا يمكن الجمع بين `turbopackAs` و`turbopackModuleType`: فـ `turbopackModuleType` تحدد نوع الـ module مباشرةً، فلا يكون لإعادة التسمية أي أثر. واستخدام الاثنتين معًا في استيراد واحد خطأ. راجع [أنواع الـ modules](#module-types) للاطلاع على القيم المتاحة.
 
-تُستخدم `turbopackModuleType` بدلًا من `turbopack.rules` والمعالجة المدمجة المطابقة للملف، حتى لو كان النوع نفسه. ويحصل الاستيراد على وحدته الخاصة، المنفصلة عن استيراد الملف نفسه دون السمة، ولا تعمل المحمّلات المضبوطة عليه.
+تُستخدم `turbopackModuleType` بدلًا من `turbopack.rules` والمعالجة المدمجة المطابقة للملف، حتى لو كان النوع نفسه. ويحصل الاستيراد على module خاص به، منفصل عن استيراد الملف نفسه دون السمة، ولا تعمل الـ loaders المضبوطة عليه.
 
-وتمرّر المحمّلات ذات الخيارات سلسلة نصية مرمَّزة بصيغة JSON عبر `turbopackLoaderOptions`:
+وتمرّر الـ loaders ذات الخيارات سلسلة نصية مرمَّزة بصيغة JSON عبر `turbopackLoaderOptions`:
 
 ```tsx filename="app/page.tsx"
 import value from '../data.js' with {
@@ -414,7 +414,7 @@ import value from '../data.js' with {
 
 ### حل الأسماء المستعارة
 
-يمكن ضبط Turbopack لتعديل حل الوحدات عبر الأسماء المستعارة (aliases)، على غرار إعداد [`resolve.alias`](https://webpack.js.org/configuration/resolve/#resolvealias) في webpack.
+يمكن ضبط Turbopack لتعديل حل الـ modules عبر الأسماء المستعارة (aliases)، على غرار إعداد [`resolve.alias`](https://webpack.js.org/configuration/resolve/#resolvealias) في webpack.
 
 لضبط الأسماء المستعارة للحل، اربط الأنماط المستوردة بوجهتها الجديدة في `next.config.js`:
 
@@ -429,13 +429,13 @@ module.exports = {
 }
 ```
 
-يجعل هذا الاستيرادات من الحزمة `underscore` تشير إلى الحزمة `lodash`. أي أن `import underscore from 'underscore'` سيحمّل الوحدة `lodash` بدلًا من `underscore`.
+يجعل هذا الاستيرادات من الـ package `underscore` تشير إلى الـ package `lodash`. أي أن `import underscore from 'underscore'` سيحمّل الـ module `lodash` بدلًا من `underscore`.
 
-ويدعم Turbopack أيضًا الأسماء المستعارة الشرطية عبر هذا الحقل، على غرار [الصادرات الشرطية (conditional exports)](https://nodejs.org/docs/latest-v18.x/api/packages.html#conditional-exports) في Node.js. وفي الوقت الحالي لا يُدعم إلا الشرط `browser`. ففي الحالة أعلاه ستُحوَّل الاستيرادات من الوحدة `mocha` إلى `mocha/browser-entry.js` عندما يستهدف Turbopack بيئات المتصفح.
+ويدعم Turbopack أيضًا الأسماء المستعارة الشرطية عبر هذا الحقل، على غرار [الصادرات الشرطية (conditional exports)](https://nodejs.org/docs/latest-v18.x/api/packages.html#conditional-exports) في Node.js. وفي الوقت الحالي لا يُدعم إلا الشرط `browser`. ففي الحالة أعلاه ستُحوَّل الاستيرادات من الـ module `mocha` إلى `mocha/browser-entry.js` عندما يستهدف Turbopack بيئات المتصفح.
 
 ### حل الامتدادات المخصصة
 
-يمكن ضبط Turbopack لحل الوحدات ذات الامتدادات المخصصة، على غرار إعداد [`resolve.extensions`](https://webpack.js.org/configuration/resolve/#resolveextensions) في webpack.
+يمكن ضبط Turbopack لحل الـ modules ذات الامتدادات المخصصة، على غرار إعداد [`resolve.extensions`](https://webpack.js.org/configuration/resolve/#resolveextensions) في webpack.
 
 لضبط امتدادات الحل، استخدم الحقل `resolveExtensions` في `next.config.js`:
 
@@ -456,15 +456,15 @@ module.exports = {
 }
 ```
 
-تحل القائمة التي تقدّمها هنا محل امتدادات الحل الافتراضية بالكامل، لذا ضمِّنها كل امتداد ما زلت بحاجة إليه. والامتدادات الافتراضية هي `.tsx` و`.ts` و`.jsx` و`.js` و`.mjs` و`.json`، ويضيف الحل من جهة الخادم `.node` للوحدات الأصلية. وإدراج `.node` على العميل لا ضرر فيه، لذا يمكن لقائمة واحدة أن تغطي الحالتين.
+تحل القائمة التي تقدّمها هنا محل امتدادات الحل الافتراضية بالكامل، لذا ضمِّنها كل امتداد ما زلت بحاجة إليه. والامتدادات الافتراضية هي `.tsx` و`.ts` و`.jsx` و`.js` و`.mjs` و`.json`، ويضيف الحل من جهة الخادم (server) `.node` للـ modules الأصلية. وإدراج `.node` على العميل (client) لا ضرر فيه، لذا يمكن لقائمة واحدة أن تغطي الحالتين.
 
 > **معلومة مفيدة**: ينطبق هذا على ملفات المصدر الخاصة بك. أما الاستيرادات التي تُحَلّ داخل `node_modules` فتحتفظ بقائمة امتداداتها الخاصة ولا يؤثر فيها هذا الخيار.
 
-لمزيد من المعلومات والإرشادات حول كيفية ترحيل تطبيقك من webpack إلى Turbopack، راجع [توثيق Turbopack حول التوافق مع webpack](https://turbo.build/pack/docs/migrating-from-webpack).
+لمزيد من المعلومات والإرشادات حول كيفية انتقال تطبيقك من webpack إلى Turbopack، راجع [توثيق Turbopack حول التوافق مع webpack](https://turbo.build/pack/docs/migrating-from-webpack).
 
 ### معرّفات التصحيح
 
-يمكن ضبط Turbopack لتوليد [معرّفات التصحيح (debug IDs)](https://github.com/tc39/ecma426/blob/main/proposals/debug-id.md) في حزم JavaScript وخرائط المصدر.
+يمكن ضبط Turbopack لتوليد [معرّفات التصحيح (debug IDs)](https://github.com/tc39/ecma426/blob/main/proposals/debug-id.md) في الـ bundles الخاصة بـ JavaScript والـ source maps.
 
 لضبط معرّفات التصحيح، استخدم الحقل `debugIds` في `next.config.js`:
 
@@ -476,7 +476,7 @@ module.exports = {
 }
 ```
 
-يضيف الخيار تلقائيًا polyfill لمعرّفات التصحيح إلى حزمة JavaScript لضمان التوافق. وتتوفر معرّفات التصحيح في المتغير العام `globalThis._debugIds`.
+يضيف الخيار تلقائيًا polyfill لمعرّفات التصحيح إلى الـ bundle الخاص بـ JavaScript لضمان التوافق. وتتوفر معرّفات التصحيح في المتغير (variable) العام `globalThis._debugIds`.
 
 ## سجل الإصدارات
 
@@ -484,7 +484,7 @@ module.exports = {
 | -------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `16.6.0` | تعمل سمتا الاستيراد `turbopackAs` و`turbopackModuleType` دون `turbopackLoader`. والجمع بينهما خطأ. |
 | `16.5.0` | أُضيف `experimental.turbopackDetectGlobalVirtualStore`                                                            |
-| `16.5.0` | دُعمت `utils` و`fs.stat` في محمّلات webpack.                                                                   |
+| `16.5.0` | دُعمت `utils` و`fs.stat` في الـ loaders الخاصة بـ webpack.                                                                   |
 | `16.4.0` | أُضيف `experimental.turbopackAdditionalRoots`                                                                     |
 | `16.2.0` | أُضيفت سمات الاستيراد `turbopackLoader`.                                                                     |
 | `16.2.0` | أُضيف `turbopack.rules.*.type`.                                                                                   |

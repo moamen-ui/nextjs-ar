@@ -13,28 +13,28 @@ description: تعرّف على كيفية تخصيص إعداد webpack الذي
 <AppOnly>
 
 - [استيراد CSS](/docs/app/getting-started/css)
-- [وحدات CSS](/docs/app/getting-started/css#css-modules)
+- [CSS modules](/docs/app/getting-started/css#css-modules)
 - [استيراد Sass/SCSS](/docs/app/guides/sass)
-- [وحدات Sass/SCSS](/docs/app/guides/sass)
+- [Sass/SCSS modules](/docs/app/guides/sass)
 
 </AppOnly>
 
 <PagesOnly>
 
 - [استيراد CSS](/docs/app/getting-started/css)
-- [وحدات CSS](/docs/app/getting-started/css)
+- [CSS modules](/docs/app/getting-started/css)
 - [استيراد Sass/SCSS](/docs/pages/guides/sass)
-- [وحدات Sass/SCSS](/docs/pages/guides/sass)
+- [Sass/SCSS modules](/docs/pages/guides/sass)
 - [تخصيص إعداد babel](/docs/pages/guides/babel)
 
 </PagesOnly>
 
-بعض الميزات التي يُطلب توفيرها كثيرًا متاحة في صورة إضافات (plugins):
+بعض الميزات التي يُطلب توفيرها كثيرًا متاحة في صورة plugins:
 
 - [@next/mdx](https://github.com/vercel/next.js/tree/canary/packages/next-mdx)
 - [@next/bundle-analyzer](https://github.com/vercel/next.js/tree/canary/packages/next-bundle-analyzer)
 
-لتوسيع استخدامنا لـ `webpack`، يمكنك تعريف دالة توسّع إعداده داخل `next.config.js`، على النحو التالي:
+لتوسيع استخدامنا لـ `webpack`، يمكنك تعريف دالة (function) توسّع إعداده داخل `next.config.js`، على النحو التالي:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -48,15 +48,15 @@ module.exports = {
 }
 ```
 
-> تُنفَّذ الدالة `webpack` ثلاث مرات: مرتين للخادم (بيئة Node.js وEdge Runtime) ومرة للعميل. وهذا يتيح لك التمييز بين إعداد العميل وإعداد الخادم باستخدام الخاصية `isServer`.
+> تُنفَّذ الدالة `webpack` ثلاث مرات: مرتين للخادم (server)، في بيئة Node.js وبيئة Edge Runtime، ومرة للعميل (client). وهذا يتيح لك التمييز بين إعداد العميل وإعداد الخادم باستخدام الخاصية `isServer`.
 
-الوسيط الثاني للدالة `webpack` كائن له الخصائص التالية:
+الوسيط (argument) الثاني للدالة `webpack` كائن (object) له الخصائص (property) التالية:
 
 - `buildId`: `String` - معرّف البناء، ويُستخدم معرّفًا فريدًا بين عمليات البناء.
 - `dev`: `Boolean` - يشير إلى ما إذا كان التصريف سيجري في وضع التطوير.
 - `isServer`: `Boolean` - تكون قيمته `true` للتصريف من جهة الخادم، و`false` للتصريف من جهة العميل.
-- `nextRuntime`: `String | undefined` - بيئة التشغيل المستهدفة للتصريف من جهة الخادم؛ إما `"edge"` أو `"nodejs"`، وتكون `undefined` للتصريف من جهة العميل.
-- `defaultLoaders`: `Object` - المحمّلات (loaders) الافتراضية التي يستخدمها Next.js داخليًا:
+- `nextRuntime`: `String | undefined` - بيئة التشغيل (runtime) المستهدفة للتصريف من جهة الخادم؛ إما `"edge"` أو `"nodejs"`، وتكون `undefined` للتصريف من جهة العميل.
+- `defaultLoaders`: `Object` - الـ loaders الافتراضية التي يستخدمها Next.js داخليًا:
   - `babel`: `Object` - إعداد `babel-loader` الافتراضي.
 
 مثال على استخدام `defaultLoaders.babel`:
@@ -85,4 +85,4 @@ module.exports = {
 
 #### `nextRuntime`
 
-لاحظ أن `isServer` تكون `true` عندما تكون `nextRuntime` هي `"edge"` أو `"nodejs"`، وأن `nextRuntime` بالقيمة `"edge"` مخصصة حاليًا لـ Proxy ومكوّنات الخادم في Edge Runtime فقط.
+لاحظ أن `isServer` تكون `true` عندما تكون `nextRuntime` هي `"edge"` أو `"nodejs"`، وأن `nextRuntime` بالقيمة `"edge"` مخصصة حاليًا لـ Proxy والـ Server Components في Edge Runtime فقط.

@@ -1,15 +1,15 @@
 ---
 title: generateStaticParams
-description: مرجع API للدالة generateStaticParams.
+description: مرجع الـ API للدالة (function) generateStaticParams.
 ---
 
-يمكن استخدام الدالة `generateStaticParams` مع [مقاطع المسار الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes) من أجل [**التوليد الثابت**](/docs/app/glossary#prerendering) للمسارات (routes) وقت البناء، بدلًا من توليدها عند الطلب في وقت الطلب.
+يمكن استخدام الدالة `generateStaticParams` مع [الـ dynamic route segments](/docs/app/api-reference/file-conventions/dynamic-routes) من أجل [**الـ static generation**](/docs/app/glossary#prerendering) للـ routes وقت البناء (build time)، بدلًا من توليدها عند الطلب في وقت الطلب (request time).
 
 يمكن استخدام `generateStaticParams` مع:
 
 - [الصفحات](/docs/app/api-reference/file-conventions/page) (`page.tsx`/`page.js`)
-- [التخطيطات (layouts)](/docs/app/api-reference/file-conventions/layout) (`layout.tsx`/`layout.js`)
-- [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) (`route.ts`/`route.js`)
+- [الـ layouts](/docs/app/api-reference/file-conventions/layout) (`layout.tsx`/`layout.js`)
+- [الـ Route Handlers](/docs/app/api-reference/file-conventions/route) (`route.ts`/`route.js`)
 
 ```tsx filename="app/blog/[slug]/page.tsx" switcher
 // Return a list of `params` to populate the [slug] dynamic segment
@@ -53,36 +53,36 @@ export default async function Page({ params }) {
 
 > **معلومة مفيدة**:
 >
-> - يتحكم الخيار [`dynamicParams`](/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams) في إمكانية تصيير المسارات التي لم تُولَّد وقت البناء. وهو متاح فقط عند عدم استخدام Cache Components.
-> - يجب أن يُرجع المسار الديناميكي الذي يستخدم [`ensureStatic = 'navigation'`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic#navigation) كائن params واحدًا على الأقل، ويجب أن يتضمن كل كائن جميع المعاملات الديناميكية للمسار. راجع [دليل أخطاء `generateStaticParams`](/docs/messages/generate-static-params#with-ensurestatic).
-> - يجب أن تُرجع [مصفوفة فارغة من `generateStaticParams`](#all-paths-at-runtime) أو أن تستخدم [`export const dynamic = 'force-static'`](/docs/app/guides/caching-without-cache-components#dynamic) من أجل إعادة التحقق (ISR) من [المسارات في وقت التشغيل](#all-paths-at-runtime).
-> - أثناء `next dev`، يُستدعى `generateStaticParams` عند التنقل إلى المسار.
-> - أثناء `next build`، يعمل `generateStaticParams` قبل توليد التخطيطات أو الصفحات المقابلة.
-> - أثناء إعادة التحقق (ISR)، لا يُستدعى `generateStaticParams` مرة أخرى.
+> - يتحكم الخيار [`dynamicParams`](/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams) في إمكانية عمل render للمسارات التي لم تُولَّد وقت البناء. وهو متاح فقط عند عدم استخدام Cache Components.
+> - يجب أن يُرجع الـ dynamic route الذي يستخدم [`ensureStatic = 'navigation'`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic#navigation) كائن (object) params واحدًا على الأقل، ويجب أن يتضمن كل كائن جميع المعاملات (parameter) الديناميكية للـ route. راجع [دليل أخطاء `generateStaticParams`](/docs/messages/generate-static-params#with-ensurestatic).
+> - يجب أن تُرجع [مصفوفة (array) فارغة من `generateStaticParams`](#all-paths-at-runtime) أو أن تستخدم [`export const dynamic = 'force-static'`](/docs/app/guides/caching-without-cache-components#dynamic) لعمل revalidate (ISR) لـ[المسارات في وقت التشغيل (runtime)](#all-paths-at-runtime).
+> - أثناء `next dev`، يُستدعى `generateStaticParams` عند التنقل إلى الـ route.
+> - أثناء `next build`، يعمل `generateStaticParams` قبل توليد الـ layouts أو الصفحات المقابلة.
+> - أثناء الـ revalidation (ISR)، لا يُستدعى `generateStaticParams` مرة أخرى.
 > - يحل `generateStaticParams` محل الدالة [`getStaticPaths`](/docs/pages/api-reference/functions/get-static-paths) في Pages Router.
 
 ## المعاملات
 
 `options.params` (اختياري)
 
-إذا استخدمت عدة مقاطع ديناميكية في مسار واحد الدالة `generateStaticParams`، فإن الدالة `generateStaticParams` الخاصة بالابن تُنفَّذ مرة واحدة لكل مجموعة من `params` يولّدها الأب.
+إذا كانت عدة dynamic segments في route واحد تستخدم الدالة `generateStaticParams`، فإن الدالة `generateStaticParams` الخاصة بالابن (child) تُنفَّذ مرة واحدة لكل مجموعة من `params` يولّدها الأب (parent).
 
-يحتوي الكائن `params` على قيم `params` المملوءة من `generateStaticParams` الخاص بالأب، ويمكن استخدامه في [توليد قيم `params` لمقطع ابن](#multiple-dynamic-segments-in-a-route).
+يحتوي الكائن `params` على قيم `params` المملوءة من `generateStaticParams` الخاص بالأب، ويمكن استخدامه في [توليد قيم `params` لـ segment ابن](#multiple-dynamic-segments-in-a-route).
 
 ## القيمة المُرجعة
 
-يجب أن يُرجع `generateStaticParams` مصفوفة من الكائنات، يمثل كل كائن منها المقاطع الديناميكية المملوءة لمسار واحد.
+يجب أن يُرجع `generateStaticParams` مصفوفة (array) من الكائنات (object)، يمثل كل كائن منها الـ dynamic segments المملوءة لـ route واحد.
 
-- كل خاصية في الكائن هي مقطع ديناميكي يجب ملؤه في المسار.
-- اسم الخاصية هو اسم المقطع، وقيمة الخاصية هي ما يجب ملء المقطع به.
+- كل خاصية (property) في الكائن هي dynamic segment يجب ملؤه في الـ route.
+- اسم الخاصية هو اسم الـ segment، وقيمة الخاصية هي ما يجب ملء الـ segment به.
 
-| مثال على المسار                  | نوع القيمة التي يُرجعها `generateStaticParams` |
+| مثال على الـ route               | نوع القيمة التي يُرجعها `generateStaticParams` |
 | -------------------------------- | ----------------------------------------- |
 | `/product/[id]`                  | `{ id: string }[]`                        |
 | `/products/[category]/[product]` | `{ category: string, product: string }[]` |
 | `/products/[...slug]`            | `{ slug: string[] }[]`                    |
 
-## مقطع ديناميكي واحد
+## الـ dynamic segment الواحد
 
 ```tsx filename="app/product/[id]/page.tsx" switcher
 export function generateStaticParams() {
@@ -120,7 +120,7 @@ export default async function Page({ params }) {
 }
 ```
 
-## عدة مقاطع ديناميكية
+## عدة dynamic segments
 
 ```tsx filename="app/products/[category]/[product]/page.tsx" switcher
 export function generateStaticParams() {
@@ -166,7 +166,7 @@ export default async function Page({ params }) {
 }
 ```
 
-## مقطع ديناميكي شامل (Catch-all)
+## الـ catch-all dynamic segment
 
 ```tsx filename="app/product/[...slug]/page.tsx" switcher
 export function generateStaticParams() {
@@ -206,11 +206,11 @@ export default async function Page({ params }) {
 
 ## أمثلة
 
-### العرض المسبق
+### الـ prerendering
 
 #### جميع المسارات وقت البناء
 
-لتصيير جميع المسارات تصييرًا ثابتًا وقت البناء، مرّر القائمة الكاملة للمسارات إلى `generateStaticParams`:
+لعمل static rendering لجميع المسارات وقت البناء (build time)، مرّر القائمة الكاملة للمسارات إلى `generateStaticParams`:
 
 ```tsx filename="app/blog/[slug]/page.tsx" switcher
 export async function generateStaticParams() {
@@ -234,7 +234,7 @@ export async function generateStaticParams() {
 
 #### مجموعة جزئية من المسارات وقت البناء
 
-لتصيير مجموعة جزئية من المسارات تصييرًا ثابتًا وقت البناء، وتصيير الباقي عند أول زيارة له في وقت التشغيل، أرجع قائمة جزئية من المسارات:
+لعمل static rendering لمجموعة جزئية من المسارات وقت البناء (build time)، وعمل render للباقي عند أول زيارة له في وقت التشغيل (runtime)، أرجع قائمة جزئية من المسارات:
 
 ```tsx filename="app/blog/[slug]/page.tsx" switcher
 export async function generateStaticParams() {
@@ -258,7 +258,7 @@ export async function generateStaticParams() {
 }
 ```
 
-ثم يمكنك، باستخدام خيار إعداد المقطع [`dynamicParams`](/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams)، التحكم فيما يحدث عند زيارة مقطع ديناميكي لم يُولَّد باستخدام `generateStaticParams`.
+ثم يمكنك، باستخدام خيار إعداد الـ segment [`dynamicParams`](/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams)، التحكم فيما يحدث عند زيارة dynamic segment لم يُولَّد باستخدام `generateStaticParams`.
 
 ```tsx filename="app/blog/[slug]/page.tsx" switcher
 // All posts besides the top 10 will be a 404
@@ -290,7 +290,7 @@ export async function generateStaticParams() {
 
 #### جميع المسارات في وقت التشغيل
 
-لتصيير جميع المسارات تصييرًا ثابتًا عند أول زيارة لها، أرجع مصفوفة فارغة (فلن يُصيَّر أي مسار وقت البناء) أو استخدم [`export const dynamic = 'force-static'`](/docs/app/guides/caching-without-cache-components#dynamic):
+لعمل static rendering لجميع المسارات عند أول زيارة لها، أرجع مصفوفة (array) فارغة (فلن يعمل Next.js render لأي مسار وقت البناء (build time)) أو استخدم [`export const dynamic = 'force-static'`](/docs/app/guides/caching-without-cache-components#dynamic):
 
 ```jsx filename="app/blog/[slug]/page.js"
 export async function generateStaticParams() {
@@ -300,7 +300,7 @@ export async function generateStaticParams() {
 
 > **معلومة مفيدة**:
 >
-> - يجب أن تُرجع دائمًا مصفوفة من `generateStaticParams`، حتى لو كانت فارغة. وإلا فسيُصيَّر المسار تصييرًا ديناميكيًا.
+> - يجب أن تُرجع دائمًا مصفوفة من `generateStaticParams`، حتى لو كانت فارغة. وإلا فسيعمل Next.js dynamic rendering للـ route.
 
 ```jsx filename="app/changelog/[slug]/page.js"
 export const dynamic = 'force-static'
@@ -308,15 +308,15 @@ export const dynamic = 'force-static'
 
 #### مع Cache Components
 
-عند استخدام [Cache Components](/docs/app/getting-started/caching) مع المسارات الديناميكية، يجب أن يُرجع `generateStaticParams` **معامل params واحدًا على الأقل**. تسبب المصفوفات الفارغة [خطأ في البناء](/docs/messages/empty-generate-static-params). يتيح ذلك لـ Cache Components التحقق من أن مسارك لا يصل عن طريق الخطأ إلى `cookies()` أو `headers()` أو `searchParams` في وقت التشغيل.
+عند استخدام [Cache Components](/docs/app/getting-started/caching) مع الـ dynamic routes، يجب أن يُرجع `generateStaticParams` **معامل params واحدًا على الأقل**. تسبب المصفوفات (array) الفارغة [خطأ في البناء](/docs/messages/empty-generate-static-params). يتيح ذلك لـ Cache Components التحقق من أن الـ route لا يصل عن طريق الخطأ إلى `cookies()` أو `headers()` أو `searchParams` في وقت التشغيل (runtime).
 
-> **معلومة مفيدة**: إذا كنت لا تعرف قيم المعاملات الفعلية وقت البناء، يمكنك إرجاع معامل نائب (placeholder) (مثل `[{ slug: '__placeholder__' }]`) لأغراض التحقق، ثم التعامل معه في صفحتك باستخدام `notFound()`. لكن ذلك يمنع التحقق وقت البناء من العمل بفعالية، وقد يسبب أخطاء في وقت التشغيل.
+> **معلومة مفيدة**: إذا كنت لا تعرف قيم المعاملات الفعلية وقت البناء (build time)، يمكنك إرجاع معامل نائب (placeholder) (مثل `[{ slug: '__placeholder__' }]`) لأغراض التحقق، ثم التعامل معه في صفحتك باستخدام `notFound()`. لكن ذلك يمنع التحقق وقت البناء من العمل بفعالية، وقد يسبب أخطاء في وقت التشغيل.
 
-راجع [قسم المسارات الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes#with-cache-components) للاطلاع على شروحات مفصلة، أو [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components) للعرض المسبق لمجموعة جزئية من المسارات وتقديم App Shells للباقي.
+راجع [قسم الـ dynamic routes](/docs/app/api-reference/file-conventions/dynamic-routes#with-cache-components) للاطلاع على شروحات مفصلة، أو [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components) لعمل prerendering لمجموعة جزئية من الـ routes وتقديم App Shells للباقي.
 
-### مع معالجات المسار
+### مع الـ Route Handlers
 
-يمكنك استخدام `generateStaticParams` مع [معالجات المسار](/docs/app/api-reference/file-conventions/route) لتوليد استجابات API توليدًا ثابتًا وقت البناء:
+يمكنك استخدام `generateStaticParams` مع [الـ Route Handlers](/docs/app/api-reference/file-conventions/route) لتوليد استجابات (response) API توليدًا ثابتًا (static) وقت البناء (build time):
 
 ```ts filename="app/api/posts/[id]/route.ts" switcher
 export async function generateStaticParams() {
@@ -345,9 +345,9 @@ export async function GET(request, { params }) {
 }
 ```
 
-### معالجات المسار مع Cache Components
+### الـ Route Handlers مع Cache Components
 
-عند استخدام [Cache Components](/docs/app/getting-started/caching)، اجمعها مع `use cache` للحصول على أفضل تخزين مؤقت:
+عند استخدام [Cache Components](/docs/app/getting-started/caching)، اجمعها مع `use cache` للحصول على أفضل caching:
 
 ```ts filename="app/api/posts/[id]/route.ts"
 export async function generateStaticParams() {
@@ -370,24 +370,24 @@ export async function GET(
 }
 ```
 
-راجع [توثيق معالجات المسار](/docs/app/api-reference/file-conventions/route#static-generation-with-generatestaticparams) لمزيد من التفاصيل.
+راجع [توثيق الـ Route Handlers](/docs/app/api-reference/file-conventions/route#static-generation-with-generatestaticparams) لمزيد من التفاصيل.
 
-### تعطيل التصيير للمسارات غير المحددة
+### تعطيل الـ rendering للمسارات غير المحددة
 
-لمنع العرض المسبق للمسارات غير المحددة في وقت التشغيل، أضف الخيار `export const dynamicParams = false` في مقطع المسار. عند استخدام هذا الخيار، لن تُقدَّم إلا المسارات التي يوفرها `generateStaticParams`، أما المسارات غير المحددة فتُرجع الخطأ 404 أو تُطابَق (في حالة [المسارات الشاملة (catch-all)](/docs/app/api-reference/file-conventions/dynamic-routes#catch-all-segments)).
+لمنع عمل prerender للمسارات غير المحددة في وقت التشغيل (runtime)، أضف الخيار `export const dynamicParams = false` في الـ route segment. عند استخدام هذا الخيار، لن تُقدَّم إلا المسارات التي يوفرها `generateStaticParams`، أما الـ routes غير المحددة فتُرجع الخطأ 404 أو تُطابَق (في حالة [الـ catch-all routes](/docs/app/api-reference/file-conventions/dynamic-routes#catch-all-segments)).
 
-### عدة مقاطع ديناميكية في مسار واحد
+### عدة dynamic segments في route واحد
 
-يمكنك توليد قيم params للمقاطع الديناميكية الواقعة فوق التخطيط أو الصفحة الحالية، لكن **ليس تلك الواقعة تحتها**. على سبيل المثال، في المسار `app/products/[category]/[product]`:
+يمكنك توليد قيم params للـ dynamic segments الواقعة فوق الـ layout أو الصفحة الحالية، لكن **ليس تلك الواقعة تحتها**. على سبيل المثال، في الـ route `app/products/[category]/[product]`:
 
 - يمكن للملف `app/products/[category]/[product]/page.js` توليد قيم params لكل من `[category]` و`[product]` **معًا**.
-- يمكن للملف `app/products/[category]/layout.js` توليد قيم params للمقطع `[category]` **فقط**.
+- يمكن للملف `app/products/[category]/layout.js` توليد قيم params للـ segment `[category]` **فقط**.
 
-هناك طريقتان لتوليد قيم params لمسار يحتوي على عدة مقاطع ديناميكية:
+هناك طريقتان لتوليد قيم params لـ route يحتوي على عدة dynamic segments:
 
 #### توليد params من الأسفل إلى الأعلى
 
-ولّد عدة مقاطع ديناميكية من مقطع المسار الابن.
+ولّد عدة dynamic segments من الـ route segment الابن (child).
 
 ```tsx filename="app/products/[category]/[product]/page.tsx" switcher
 // Generate segments for both [category] and [product]
@@ -427,7 +427,7 @@ export default function Page({ params }) {
 
 #### توليد params من الأعلى إلى الأسفل
 
-ولّد المقاطع الآباء أولًا، ثم استخدم النتيجة لتوليد المقاطع الأبناء.
+ولّد الـ segments الآباء (parent) أولًا، ثم استخدم النتيجة لتوليد الـ segments الأبناء (child).
 
 ```tsx filename="app/products/[category]/layout.tsx" switcher
 // Generate segments for [category]
@@ -463,9 +463,9 @@ export default function Layout({ params }) {
 }
 ```
 
-تُنفَّذ الدالة `generateStaticParams` الخاصة بمقطع المسار الابن مرة واحدة لكل مقطع يولّده `generateStaticParams` الخاص بالأب.
+تُنفَّذ الدالة `generateStaticParams` الخاصة بالـ route segment الابن مرة واحدة لكل segment يولّده `generateStaticParams` الخاص بالأب.
 
-يمكن للدالة `generateStaticParams` الخاصة بالابن استخدام `params` التي أرجعها `generateStaticParams` الخاص بالأب لتوليد مقاطعها ديناميكيًا.
+يمكن للدالة `generateStaticParams` الخاصة بالابن استخدام `params` التي أرجعها `generateStaticParams` الخاص بالأب لتوليد الـ segments الخاصة بها ديناميكيًا.
 
 ```tsx filename="app/products/[category]/[product]/page.tsx" switcher
 // Generate segments for [product] using the `params` passed from
@@ -511,9 +511,9 @@ export default function Page({ params }) {
 }
 ```
 
-لاحظ أنه يمكن الوصول إلى الوسيط params بشكل متزامن، وأنه يتضمن فقط params المقاطع الآباء.
+لاحظ أنه يمكن الوصول إلى الوسيط (argument) params بشكل متزامن (synchronous)، وأنه يتضمن فقط params الـ segments الآباء.
 
-> **معلومة مفيدة**: عندما يكون المقطع الديناميكي الأب [أحد معاملات الجذر (root parameters)](/docs/app/api-reference/functions/next-root-params)، يمكنك أيضًا قراءته داخل `generateStaticParams` متداخلة باستدعاء دالة القراءة (getter) الخاصة به من الوحدة `next/root-params`.
+> **معلومة مفيدة**: عندما يكون الـ dynamic segment الأب [أحد معاملات (parameter) الـ root](/docs/app/api-reference/functions/next-root-params)، يمكنك أيضًا قراءته داخل `generateStaticParams` متداخلة (nested) باستدعاء دالة القراءة (getter) الخاصة به من الـ module `next/root-params`.
 
 لإكمال الأنواع تلقائيًا، يمكنك استخدام المساعد `Awaited` في TypeScript مع [`Page Props helper`](/docs/app/api-reference/file-conventions/page#page-props-helper) أو [`Layout Props helper`](/docs/app/api-reference/file-conventions/layout#layout-props-helper):
 
@@ -533,7 +533,7 @@ export async function generateStaticParams({
 }
 ```
 
-> **معلومة مفيدة**: تُحفظ نتائج طلبات `fetch` تلقائيًا ([memoization](/docs/app/glossary#memoization)) للبيانات نفسها عبر جميع الدوال التي تبدأ بالبادئة `generate`، وكذلك التخطيطات والصفحات ومكوّنات الخادم. ويمكن استخدام [`cache` من React](https://react.dev/reference/react/cache) إذا لم يكن `fetch` متاحًا.
+> **معلومة مفيدة**: تكون طلبات `fetch` [memoized](/docs/app/glossary#memoization) تلقائيًا للبيانات نفسها عبر جميع الدوال (function) التي تبدأ بالبادئة `generate`، وكذلك الـ layouts والصفحات والـ Server Components. ويمكن استخدام [`cache` من React](https://react.dev/reference/react/cache) إذا لم يكن `fetch` متاحًا.
 
 ## سجل الإصدارات
 

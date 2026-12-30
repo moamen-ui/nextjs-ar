@@ -1,13 +1,13 @@
 ---
 title: headers
-description: أضف ترويسات HTTP مخصصة إلى تطبيق Next.js الخاص بك.
+description: أضف HTTP headers مخصصة إلى تطبيق Next.js الخاص بك.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-تتيح لك الترويسات (Headers) تعيين ترويسات HTTP مخصصة على الاستجابة لطلب وارد على مسار معيّن.
+تتيح لك الـ headers تعيين HTTP headers مخصصة على الاستجابة (response) لطلب (request) وارد على مسار معيّن.
 
-لتعيين ترويسات HTTP مخصصة، يمكنك استخدام المفتاح `headers` في `next.config.js`:
+لتعيين HTTP headers مخصصة، يمكنك استخدام المفتاح `headers` في `next.config.js`:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -31,20 +31,20 @@ module.exports = {
 }
 ```
 
-يمكن تعريف `headers` بوصفه دالة متزامنة أو غير متزامنة (async). ويجب أن تُرجع، أو تُحَلّ إلى، مصفوفة من الكائنات ذات الخاصيتين `source` و`headers`:
+يمكن تعريف `headers` بوصفه دالة (function) متزامنة (synchronous) أو غير متزامنة (asynchronous). ويجب أن تُرجع، أو تُحَلّ إلى، مصفوفة (array) من الكائنات (object) ذات الخاصيتين `source` و`headers`:
 
 - `source` هو نمط مسار الطلب الوارد.
-- `headers` هي مصفوفة من كائنات ترويسات الاستجابة، لكل منها الخاصيتان `key` و`value`.
-- `basePath`: `false` أو `undefined` - إذا كانت false فلن يُضمَّن basePath عند المطابقة، ويمكن استخدامها لعمليات إعادة الكتابة الخارجية فقط.
+- `headers` هي مصفوفة من كائنات الـ headers الخاصة بالاستجابة، لكل منها الخاصيتان `key` و`value`.
+- `basePath`: `false` أو `undefined` - إذا كانت false فلن يُضمَّن basePath عند المطابقة، ويمكن استخدامها للـ rewrites الخارجية فقط.
 - `locale`: `false` أو `undefined` - تحدد ما إذا كان ينبغي عدم تضمين اللغة المحلية (locale) عند المطابقة.
 - `has` هي مصفوفة من [كائنات has](#header-cookie-and-query-matching) ذات الخصائص `type` و`key` و`value`.
 - `missing` هي مصفوفة من [كائنات missing](#header-cookie-and-query-matching) ذات الخصائص `type` و`key` و`value`.
 
-تُفحص الترويسات قبل نظام الملفات الذي يشمل الصفحات وملفات `/public`.
+تُفحص الـ headers قبل نظام الملفات الذي يشمل الصفحات وملفات `/public`.
 
-## سلوك تجاوز الترويسات
+## سلوك تجاوز الـ headers
 
-إذا طابقت ترويستان المسار نفسه وعيّنتا مفتاح الترويسة نفسه، فإن مفتاح الترويسة الأخير يتجاوز الأول. وباستخدام الترويسات أدناه، سينتج عن المسار `/hello` أن تكون الترويسة `x-hello` هي `world`، لأن آخر قيمة معيَّنة للترويسة هي `world`.
+إذا طابق اثنان من الـ headers المسار نفسه وعيّنا مفتاح (key) الـ header نفسه، فإن مفتاح الـ header الأخير يتجاوز الأول. وباستخدام الـ headers أدناه، سينتج عن المسار `/hello` أن يكون الـ header `x-hello` هو `world`، لأن آخر قيمة معيَّنة للـ header هي `world`.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -75,9 +75,9 @@ module.exports = {
 
 ## مطابقة المسار
 
-تطابق الترويسات المسار `source` دون مراعاة حالة الأحرف، وليس في `next.config.js` خيار مستقر لجعلها تراعي حالة الأحرف. فمثلًا، الترويسات ذات المصدر `/blog/:slug` تُعيَّن أيضًا على `/Blog/first-post` و`/BLOG/first-post`.
+تطابق الـ headers المسار `source` دون مراعاة حالة الأحرف، وليس في `next.config.js` خيار مستقر لجعلها تراعي حالة الأحرف. فمثلًا، الـ headers ذات المصدر `/blog/:slug` تُعيَّن أيضًا على `/Blog/first-post` و`/BLOG/first-post`.
 
-ولمطابقة تهجئة واحدة بعينها، افحص `request.nextUrl.pathname` في [Proxy](/docs/app/api-reference/file-conventions/proxy) وعيّن الترويسة على الاستجابة هناك بدلًا من ذلك.
+ولمطابقة تهجئة واحدة بعينها، افحص `request.nextUrl.pathname` في [Proxy](/docs/app/api-reference/file-conventions/proxy) وعيّن الـ header على الاستجابة (response) هناك بدلًا من ذلك.
 
 مطابقة المسارات مسموح بها، فمثلًا `/blog/:slug` سيطابق `/blog/first-post` (دون مسارات متداخلة):
 
@@ -103,15 +103,15 @@ module.exports = {
 }
 ```
 
-يطابق النمط `/blog/:slug` المسارين `/blog/first-post` و`/blog/post-1` لكنه لا يطابق مسارًا متداخلًا مثل `/blog/a/b`. والأنماط مثبّتة عند البداية، فلن يطابق `/blog/:slug` المسار `/archive/blog/first-post`.
+يطابق النمط `/blog/:slug` المسارين `/blog/first-post` و`/blog/post-1` لكنه لا يطابق مسارًا متداخلًا (nested) مثل `/blog/a/b`. والأنماط مثبّتة عند البداية، فلن يطابق `/blog/:slug` المسار `/archive/blog/first-post`.
 
-يمكنك استخدام المُعدِّلات على المعاملات: `*` (صفر أو أكثر)، `+` (واحد أو أكثر)، `?` (صفر أو واحد). فمثلًا، يطابق `/blog/:slug*` المسارات `/blog` و`/blog/a` و`/blog/a/b/c`.
+يمكنك استخدام المُعدِّلات على المعاملات (parameter): `*` (صفر أو أكثر)، `+` (واحد أو أكثر)، `?` (صفر أو واحد). فمثلًا، يطابق `/blog/:slug*` المسارات `/blog` و`/blog/a` و`/blog/a/b/c`.
 
 اقرأ تفاصيل أكثر في وثائق [path-to-regexp](https://github.com/pillarjs/path-to-regexp).
 
 ### مطابقة المسار بحرف بدل
 
-لمطابقة مسار بحرف بدل (wildcard) يمكنك استخدام `*` بعد المعامل، فمثلًا `/blog/:slug*` سيطابق `/blog/a/b/c/d/hello-world`:
+لمطابقة مسار بحرف بدل (wildcard) يمكنك استخدام `*` بعد المعامل (parameter)، فمثلًا `/blog/:slug*` سيطابق `/blog/a/b/c/d/hello-world`:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -137,7 +137,7 @@ module.exports = {
 
 ### مطابقة المسار بتعبير نمطي
 
-لمطابقة مسار بتعبير نمطي (regex) يمكنك وضع التعبير النمطي بين قوسين بعد المعامل، فمثلًا `/blog/:slug(\\d{1,})` سيطابق `/blog/123` لكنه لن يطابق `/blog/abc`:
+لمطابقة مسار بتعبير نمطي (regex) يمكنك وضع التعبير النمطي بين قوسين بعد المعامل (parameter)، فمثلًا `/blog/:slug(\\d{1,})` سيطابق `/blog/123` لكنه لن يطابق `/blog/abc`:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -178,15 +178,15 @@ module.exports = {
 }
 ```
 
-## مطابقة الترويسة وملف تعريف الارتباط والاستعلام
+## مطابقة الـ header والـ cookie والاستعلام
 
-لتطبيق ترويسة فقط عندما تطابق قيم الترويسة أو ملف تعريف الارتباط (cookie) أو الاستعلام الحقل `has` أو لا تطابق الحقل `missing`، يمكن استخدام هذين الحقلين. يجب أن يتطابق `source` وجميع عناصر `has`، وألا يتطابق أي من عناصر `missing`، حتى تُطبَّق الترويسة.
+لتطبيق header فقط عندما تطابق قيم الـ header أو الـ cookie أو الاستعلام الحقل `has` أو لا تطابق الحقل `missing`، يمكن استخدام هذين الحقلين. يجب أن يتطابق `source` وجميع عناصر `has`، وألا يتطابق أي من عناصر `missing`، حتى يُطبَّق الـ header.
 
 يمكن أن تحتوي عناصر `has` و`missing` على الحقول التالية:
 
 - `type`: `String` - يجب أن تكون إما `header` أو `cookie` أو `host` أو `query`.
-- `key`: `String` - المفتاح من النوع المحدد الذي تجري المطابقة معه.
-- `value`: `String` أو `undefined` - القيمة المراد التحقق منها، وإذا كانت undefined فستطابق أي قيمة. ويمكن استخدام سلسلة شبيهة بالتعبير النمطي لالتقاط جزء معيّن من القيمة، فمثلًا إذا استُخدمت القيمة `first-(?<paramName>.*)` مع `first-second` فسيمكن استخدام `second` في الوجهة عبر `:paramName`.
+- `key`: `String` - المفتاح (key) من النوع (type) المحدد الذي تجري المطابقة معه.
+- `value`: `String` أو `undefined` - القيمة المراد التحقق منها، وإذا كانت undefined فستطابق أي قيمة. ويمكن استخدام سلسلة نصية (string) شبيهة بالتعبير النمطي لالتقاط جزء معيّن من القيمة، فمثلًا إذا استُخدمت القيمة `first-(?<paramName>.*)` مع `first-second` فسيمكن استخدام `second` في الوجهة عبر `:paramName`.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -292,9 +292,9 @@ module.exports = {
 }
 ```
 
-## الترويسات مع دعم basePath
+## الـ headers مع دعم basePath
 
-عند الاستفادة من [دعم `basePath`](/docs/app/api-reference/config/next-config-js/basePath) مع الترويسات، يُسبق كل `source` تلقائيًا بـ `basePath` ما لم تضف `basePath: false` إلى الترويسة:
+عند الاستفادة من [دعم `basePath`](/docs/app/api-reference/config/next-config-js/basePath) مع الـ headers، يُسبق كل `source` تلقائيًا بـ `basePath` ما لم تضف `basePath: false` إلى الـ header:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -326,17 +326,17 @@ module.exports = {
 }
 ```
 
-## الترويسات مع دعم i18n
+## الـ headers مع دعم i18n
 
 <AppOnly>
 
-عند الاستفادة من [دعم `i18n`](/docs/app/guides/internationalization) مع الترويسات، تُضاف تلقائيًا بادئة إلى كل `source` للتعامل مع `locales` المضبوطة ما لم تضف `locale: false` إلى الترويسة. وإذا استخدمت `locale: false` فعليك أن تسبق `source` بلغة محلية (locale) ليُطابَق بشكل صحيح.
+عند الاستفادة من [دعم `i18n`](/docs/app/guides/internationalization) مع الـ headers، تُضاف تلقائيًا بادئة إلى كل `source` للتعامل مع `locales` المضبوطة ما لم تضف `locale: false` إلى الـ header. وإذا استخدمت `locale: false` فعليك أن تسبق `source` بلغة محلية (locale) ليُطابَق بشكل صحيح.
 
 </AppOnly>
 
 <PagesOnly>
 
-عند الاستفادة من [دعم `i18n`](/docs/pages/guides/internationalization) مع الترويسات، تُضاف تلقائيًا بادئة إلى كل `source` للتعامل مع `locales` المضبوطة ما لم تضف `locale: false` إلى الترويسة. وإذا استخدمت `locale: false` فعليك أن تسبق `source` بلغة محلية (locale) ليُطابَق بشكل صحيح.
+عند الاستفادة من [دعم `i18n`](/docs/pages/guides/internationalization) مع الـ headers، تُضاف تلقائيًا بادئة إلى كل `source` للتعامل مع `locales` المضبوطة ما لم تضف `locale: false` إلى الـ header. وإذا استخدمت `locale: false` فعليك أن تسبق `source` بلغة محلية ليُطابَق بشكل صحيح.
 
 </PagesOnly>
 
@@ -398,21 +398,21 @@ module.exports = {
 
 ## Cache-Control
 
-يعيّن Next.js الترويسة `Cache-Control` بالقيمة `public, max-age=31536000, immutable` للأصول غير القابلة للتغيير فعلًا. ولا يمكن تجاوزها. تحتوي هذه الملفات غير القابلة للتغيير على تجزئة SHA في اسم الملف، لذا يمكن تخزينها مؤقتًا بأمان إلى أجل غير مسمى. ومن أمثلتها [استيراد الصور الثابتة](/docs/app/getting-started/images#local-images). ولا يمكنك تعيين ترويسات `Cache-Control` لهذه الأصول في `next.config.js`.
+يعيّن Next.js الـ header `Cache-Control` بالقيمة `public, max-age=31536000, immutable` للأصول الـ immutable فعلًا. ولا يمكن تجاوزه. تحتوي هذه الملفات الـ immutable على تجزئة SHA في اسم الملف، لذا يمكن حفظها في الـ cache بأمان إلى أجل غير مسمى. ومن أمثلتها [استيراد الصور الثابتة](/docs/app/getting-started/images#local-images). ولا يمكنك تعيين الـ headers `Cache-Control` لهذه الأصول في `next.config.js`.
 
-ومع ذلك، يمكنك تعيين ترويسات `Cache-Control` للاستجابات أو البيانات الأخرى.
+ومع ذلك، يمكنك تعيين الـ headers `Cache-Control` للاستجابات (response) أو البيانات الأخرى.
 
 <AppOnly>
 
-اعرف المزيد عن [التخزين المؤقت](/docs/app/getting-started/caching) مع App Router.
+اعرف المزيد عن [الـ caching](/docs/app/getting-started/caching) مع App Router.
 
 </AppOnly>
 
 <PagesOnly>
 
-إذا احتجت إلى إعادة التحقق من ذاكرة التخزين المؤقت لصفحة [مولَّدة توليدًا ثابتًا](/docs/pages/building-your-application/rendering/static-site-generation)، فيمكنك ذلك بتعيين الخاصية `revalidate` في الدالة [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) الخاصة بالصفحة.
+إذا احتجت إلى عمل revalidate للـ cache الخاص بصفحة [مولَّدة توليدًا ثابتًا](/docs/pages/building-your-application/rendering/static-site-generation)، فيمكنك ذلك بتعيين الخاصية `revalidate` في الدالة [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) الخاصة بالصفحة.
 
-ولتخزين استجابة [مسار API (API Route)](/docs/pages/building-your-application/routing/api-routes) مؤقتًا، يمكنك استخدام `res.setHeader`:
+ولعمل cache لاستجابة [API Route](/docs/pages/building-your-application/routing/api-routes)، يمكنك استخدام `res.setHeader`:
 
 ```ts filename="pages/api/hello.ts" switcher
 import type { NextApiRequest, NextApiResponse } from 'next'
@@ -437,7 +437,7 @@ export default function handler(req, res) {
 }
 ```
 
-يمكنك أيضًا استخدام ترويسات التخزين المؤقت (`Cache-Control`) داخل `getServerSideProps` لتخزين الاستجابات الديناميكية مؤقتًا، مثلًا باستخدام [`stale-while-revalidate`](https://web.dev/stale-while-revalidate/).
+يمكنك أيضًا استخدام الـ caching headers (`Cache-Control`) داخل `getServerSideProps` لعمل cache للاستجابات الديناميكية (dynamic)، مثلًا باستخدام [`stale-while-revalidate`](https://web.dev/stale-while-revalidate/).
 
 ```ts filename="pages/index.tsx" switcher
 import { GetStaticProps, GetStaticPaths, GetServerSideProps } from 'next'
@@ -487,7 +487,7 @@ export async function getServerSideProps({ req, res }) {
 
 ### CORS
 
-[مشاركة الموارد عبر الأصول المختلفة (Cross-Origin Resource Sharing أو CORS)](https://developer.mozilla.org/docs/Web/HTTP/CORS) ميزة أمان تتيح لك التحكم في المواقع التي يمكنها الوصول إلى مواردك. يمكنك تعيين الترويسة `Access-Control-Allow-Origin` للسماح لأصل (origin) معيّن بالوصول إلى <PagesOnly>نقاط نهاية API</PagesOnly><AppOnly>معالجات المسار (Route Handlers)</AppOnly> لديك.
+[مشاركة الموارد عبر الأصول المختلفة (Cross-Origin Resource Sharing أو CORS)](https://developer.mozilla.org/docs/Web/HTTP/CORS) ميزة أمان تتيح لك التحكم في المواقع التي يمكنها الوصول إلى مواردك. يمكنك تعيين الـ header `Access-Control-Allow-Origin` للسماح لأصل (origin) معيّن بالوصول إلى <PagesOnly>الـ API endpoints</PagesOnly><AppOnly>الـ Route Handlers</AppOnly> لديك.
 
 ```js
 headers() {
@@ -515,7 +515,7 @@ headers() {
 
 ### X-DNS-Prefetch-Control
 
-[تتحكم هذه الترويسة](https://developer.mozilla.org/docs/Web/HTTP/Headers/X-DNS-Prefetch-Control) في الجلب المسبق لـ DNS، مما يتيح للمتصفحات إجراء تحليل أسماء النطاقات استباقيًا للروابط الخارجية والصور وCSS وJavaScript وغيرها. ويجري هذا الجلب المسبق في الخلفية، فيكون من الأرجح أن يكون [DNS](https://developer.mozilla.org/docs/Glossary/DNS) قد حُلّ عند الحاجة إلى العناصر المشار إليها. وهذا يقلل زمن الاستجابة عندما ينقر المستخدم على رابط.
+[يتحكم هذا الـ header](https://developer.mozilla.org/docs/Web/HTTP/Headers/X-DNS-Prefetch-Control) في الـ DNS prefetching، مما يتيح للمتصفحات إجراء تحليل أسماء النطاقات استباقيًا للروابط الخارجية والصور وCSS وJavaScript وغيرها. ويجري هذا الـ prefetching في الخلفية، فيكون من الأرجح أن يكون [DNS](https://developer.mozilla.org/docs/Glossary/DNS) قد حُلّ عند الحاجة إلى العناصر المشار إليها. وهذا يقلل زمن الاستجابة عندما ينقر المستخدم على رابط.
 
 ```js
 {
@@ -526,7 +526,7 @@ headers() {
 
 ### Strict-Transport-Security
 
-[تُعلم هذه الترويسة](https://developer.mozilla.org/docs/Web/HTTP/Headers/Strict-Transport-Security) المتصفحات بأنه ينبغي الوصول إلى الموقع باستخدام HTTPS فقط بدلًا من HTTP. وباستخدام الإعداد أدناه، ستستخدم جميع النطاقات الفرعية الحالية والمستقبلية HTTPS لمدة `max-age` قدرها سنتان. وهذا يحجب الوصول إلى الصفحات أو النطاقات الفرعية التي لا يمكن تقديمها إلا عبر HTTP.
+[يُعلم هذا الـ header](https://developer.mozilla.org/docs/Web/HTTP/Headers/Strict-Transport-Security) المتصفحات بأنه ينبغي الوصول إلى الموقع باستخدام HTTPS فقط بدلًا من HTTP. وباستخدام الإعداد أدناه، ستستخدم جميع النطاقات الفرعية الحالية والمستقبلية HTTPS لمدة `max-age` قدرها سنتان. وهذا يحجب الوصول إلى الصفحات أو النطاقات الفرعية التي لا يمكن تقديمها إلا عبر HTTP.
 
 ```js
 {
@@ -537,9 +537,9 @@ headers() {
 
 ### X-Frame-Options
 
-[تشير هذه الترويسة](https://developer.mozilla.org/docs/Web/HTTP/Headers/X-Frame-Options) إلى ما إذا كان يُسمح بعرض الموقع داخل `iframe`. وقد يحمي هذا من هجمات اختطاف النقرات (clickjacking).
+[يشير هذا الـ header](https://developer.mozilla.org/docs/Web/HTTP/Headers/X-Frame-Options) إلى ما إذا كان يُسمح بعرض الموقع داخل `iframe`. وقد يحمي هذا من هجمات اختطاف النقرات (clickjacking).
 
-**حلّ الخيار `frame-ancestors` في CSP محل هذه الترويسة**، وهو أفضل دعمًا في المتصفحات الحديثة (راجع [سياسة أمان المحتوى (Content Security Policy)](/docs/app/guides/content-security-policy) لتفاصيل الإعداد).
+**حلّ الخيار `frame-ancestors` في CSP محل هذا الـ header**، وهو أفضل دعمًا في المتصفحات الحديثة (راجع [سياسة أمان المحتوى (Content Security Policy)](/docs/app/guides/content-security-policy) لتفاصيل الإعداد).
 
 ```js
 {
@@ -550,7 +550,7 @@ headers() {
 
 ### Permissions-Policy
 
-[تتيح لك هذه الترويسة](https://developer.mozilla.org/docs/Web/HTTP/Headers/Permissions-Policy) التحكم في الميزات وواجهات API التي يمكن استخدامها في المتصفح. وكان اسمها سابقًا `Feature-Policy`.
+[يتيح لك هذا الـ header](https://developer.mozilla.org/docs/Web/HTTP/Headers/Permissions-Policy) التحكم في الميزات والـ APIs التي يمكن استخدامها في المتصفح. وكان اسمه سابقًا `Feature-Policy`.
 
 ```js
 {
@@ -561,9 +561,9 @@ headers() {
 
 ### X-Content-Type-Options
 
-[تمنع هذه الترويسة](https://developer.mozilla.org/docs/Web/HTTP/Headers/X-Content-Type-Options) المتصفح من محاولة تخمين نوع المحتوى إذا لم تُعيَّن الترويسة `Content-Type` صراحةً. وقد يمنع هذا استغلال ثغرات XSS في المواقع التي تتيح للمستخدمين رفع الملفات ومشاركتها.
+[يمنع هذا الـ header](https://developer.mozilla.org/docs/Web/HTTP/Headers/X-Content-Type-Options) المتصفح من محاولة تخمين نوع المحتوى إذا لم يُعيَّن الـ header `Content-Type` صراحةً. وقد يمنع هذا استغلال ثغرات XSS في المواقع التي تتيح للمستخدمين رفع الملفات ومشاركتها.
 
-فمثلًا، قد يحاول مستخدم تنزيل صورة فتُعامل على أنها `Content-Type` مختلف مثل ملف تنفيذي، وقد يكون ضارًا. وتنطبق هذه الترويسة أيضًا على تنزيل إضافات المتصفح. والقيمة الصالحة الوحيدة لهذه الترويسة هي `nosniff`.
+فمثلًا، قد يحاول مستخدم تنزيل صورة فتُعامل على أنها `Content-Type` مختلف مثل ملف تنفيذي، وقد يكون ضارًا. وينطبق هذا الـ header أيضًا على تنزيل إضافات المتصفح. والقيمة الصالحة الوحيدة لهذا الـ header هي `nosniff`.
 
 ```js
 {
@@ -574,7 +574,7 @@ headers() {
 
 ### Referrer-Policy
 
-[تتحكم هذه الترويسة](https://developer.mozilla.org/docs/Web/HTTP/Headers/Referrer-Policy) في مقدار المعلومات التي يضمّنها المتصفح عند التنقل من الموقع الحالي (الأصل) إلى موقع آخر.
+[يتحكم هذا الـ header](https://developer.mozilla.org/docs/Web/HTTP/Headers/Referrer-Policy) في مقدار المعلومات التي يضمّنها المتصفح عند التنقل من الموقع الحالي (الأصل) إلى موقع آخر.
 
 ```js
 {
@@ -593,4 +593,4 @@ headers() {
 | --------- | ---------------- |
 | `v13.3.0` | أُضيف `missing`. |
 | `v10.2.0` | أُضيف `has`.     |
-| `v9.5.0`  | أُضيفت الترويسات. |
+| `v9.5.0`  | أُضيفت الـ headers. |

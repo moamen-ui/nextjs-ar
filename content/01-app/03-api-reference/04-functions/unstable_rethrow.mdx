@@ -1,12 +1,12 @@
 ---
 title: unstable_rethrow
-description: مرجع API للدالة unstable_rethrow.
+description: مرجع الـ API للدالة (function) unstable_rethrow.
 version: unstable
 ---
 
 يمكن استخدام `unstable_rethrow` لتفادي التقاط الأخطاء الداخلية التي يرميها Next.js عند محاولة معالجة الأخطاء المرمية في شيفرة تطبيقك.
 
-فمثلًا، يؤدي استدعاء الدالة `notFound` إلى رمي خطأ داخلي في Next.js وتصيير المكوّن [`not-found.js`](/docs/app/api-reference/file-conventions/not-found). لكن إذا استُخدمت داخل الكتلة `try` في عبارة `try/catch`، فسيُلتقط الخطأ، ويمنع ذلك تصيير `not-found.js`:
+فمثلًا، يؤدي استدعاء الدالة `notFound` إلى رمي خطأ داخلي في Next.js وعرض الـ component [`not-found.js`](/docs/app/api-reference/file-conventions/not-found). لكن إذا استُخدمت داخل الكتلة `try` في عبارة `try/catch`، فسيُلتقط الخطأ، ويمنع ذلك عرض `not-found.js`:
 
 ```tsx filename="@/app/ui/component.tsx"
 import { notFound } from 'next/navigation'
@@ -24,7 +24,7 @@ export default async function Page() {
 }
 ```
 
-يمكنك استخدام الواجهة `unstable_rethrow` لإعادة رمي الخطأ الداخلي ومتابعة السلوك المتوقع:
+يمكنك استخدام الـ API `unstable_rethrow` لإعادة رمي الخطأ الداخلي ومتابعة السلوك المتوقع:
 
 ```tsx filename="@/app/ui/component.tsx"
 import { notFound, unstable_rethrow } from 'next/navigation'
@@ -43,13 +43,13 @@ export default async function Page() {
 }
 ```
 
-تعتمد واجهات Next.js التالية على رمي خطأ ينبغي إعادة رميه ليعالجه Next.js نفسه:
+تعتمد الـ APIs التالية في Next.js على رمي خطأ ينبغي إعادة رميه ليعالجه Next.js نفسه:
 
 - [`notFound()`](/docs/app/api-reference/functions/not-found)
 - [`redirect()`](/docs/app/guides/redirecting#redirect-function)
 - [`permanentRedirect()`](/docs/app/guides/redirecting#permanentredirect-function)
 
-وإذا ضُبط مقطع مسار (route segment) على رمي خطأ ما لم يكن ثابتًا، فإن استدعاء أي واجهة تعمل وقت الطلب يرمي خطأً أيضًا، وينبغي ألا يلتقطه المطوّر كذلك. لاحظ أن العرض المسبق الجزئي (Partial Prerendering أو PPR) يؤثر في هذا السلوك أيضًا. وهذه الواجهات هي:
+وإذا ضُبط route segment على رمي خطأ ما لم يكن ثابتًا (static)، فإن استدعاء أي API خاص بوقت الطلب (request time) يرمي خطأً أيضًا، وينبغي ألا يلتقطه المطوّر كذلك. لاحظ أن Partial Prerendering (PPR) يؤثر في هذا السلوك أيضًا. وهذه الـ APIs هي:
 
 - [`cookies`](/docs/app/api-reference/functions/cookies)
 - [`headers`](/docs/app/api-reference/functions/headers)
@@ -59,7 +59,7 @@ export default async function Page() {
 
 > **معلومة مفيدة**:
 >
-> - ينبغي استدعاء هذه الدالة في أعلى كتلة catch، مع تمرير كائن الخطأ وسيطًا وحيدًا لها. ويمكن أيضًا استخدامها داخل معالج `.catch` لوعد (promise).
-> - قد تستغني عن `unstable_rethrow` إذا غلّفت استدعاءات الواجهات التي ترمي أخطاءً وتركت **المستدعي** يعالج الاستثناء.
-> - لا تستخدم `unstable_rethrow` إلا إذا كانت الاستثناءات التي تلتقطها قد تشمل أخطاء التطبيق والاستثناءات التي يتحكم فيها إطار العمل معًا (مثل `redirect()` أو `notFound()`).
+> - ينبغي استدعاء هذه الدالة في أعلى كتلة catch، مع تمرير كائن (object) الخطأ وسيطًا (argument) وحيدًا لها. ويمكن أيضًا استخدامها داخل معالج `.catch` لـ promise.
+> - قد تستغني عن `unstable_rethrow` إذا غلّفت استدعاءات الـ APIs التي ترمي أخطاءً وتركت **المستدعي** يعالج الاستثناء.
+> - لا تستخدم `unstable_rethrow` إلا إذا كانت الاستثناءات التي تلتقطها قد تشمل أخطاء التطبيق والاستثناءات التي يتحكم فيها إطار العمل (framework) معًا (مثل `redirect()` أو `notFound()`).
 > - يجب أن يحدث أي تنظيف للموارد (مثل إلغاء المؤقتات الدورية (intervals) والمؤقتات (timers) وغيرها) قبل استدعاء `unstable_rethrow` أو داخل كتلة `finally`.

@@ -1,11 +1,11 @@
 ---
 title: getInitialProps
-description: اجلب بيانات ديناميكية على الخادم لمكوّن React الخاص بك باستخدام getInitialProps.
+description: اجلب بيانات ديناميكية على الخادم للـ React component باستخدام getInitialProps.
 ---
 
-> **معلومة مفيدة**: `getInitialProps` واجهة API قديمة. نوصي باستخدام [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) أو [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props) بدلًا منها.
+> **معلومة مفيدة**: `getInitialProps` هو API قديم. نوصي باستخدام [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) أو [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props) بدلًا منه.
 
-`getInitialProps` دالة `async` يمكن إضافتها إلى مكوّن React المصدَّر افتراضيًا للصفحة. تعمل على جهة الخادم، ثم تعمل مرة أخرى على جهة العميل أثناء الانتقال بين الصفحات. وتُمرَّر نتيجة الدالة إلى مكوّن React على شكل `props`.
+`getInitialProps` دالة (function) `async` يمكن إضافتها إلى الـ React component المصدَّر افتراضيًا للصفحة. تعمل على جهة الخادم (server)، ثم تعمل مرة أخرى على جهة العميل (client) أثناء الانتقال بين الصفحات. وتُمرَّر نتيجة الدالة إلى الـ React component على شكل `props`.
 
 ```tsx filename="pages/index.tsx" switcher
 import { NextPageContext } from 'next'
@@ -35,24 +35,24 @@ export default function Page({ stars }) {
 
 > **معلومة مفيدة**:
 >
-> - البيانات التي يُرجعها `getInitialProps` تُسلسَل عند التصيير على الخادم. تأكد من أن الكائن المُرجَع من `getInitialProps` هو `Object` عادي، وألا يستخدم `Date` أو `Map` أو `Set`.
-> - عند التحميل الأول للصفحة، يعمل `getInitialProps` على الخادم فقط. ثم يعمل أيضًا على العميل عند التنقل إلى مسار مختلف باستخدام المكوّن [`next/link`](/docs/pages/api-reference/components/link) أو باستخدام [`next/router`](/docs/pages/api-reference/functions/use-router).
+> - البيانات التي يُرجعها `getInitialProps` تخضع للـ serialization عند الـ server rendering. تأكد من أن الكائن (object) المُرجَع من `getInitialProps` هو `Object` عادي، وألا يستخدم `Date` أو `Map` أو `Set`.
+> - عند التحميل الأول للصفحة، يعمل `getInitialProps` على الخادم فقط. ثم يعمل أيضًا على العميل عند التنقل إلى route مختلف باستخدام الـ component [`next/link`](/docs/pages/api-reference/components/link) أو باستخدام [`next/router`](/docs/pages/api-reference/functions/use-router).
 > - إذا استُخدم `getInitialProps` في ملف `_app.js` مخصص، وكانت الصفحة التي يجري التنقل إليها تستخدم `getServerSideProps`، فسيعمل `getInitialProps` على الخادم **فقط**.
 
 ## كائن السياق
 
-يستقبل `getInitialProps` وسيطًا واحدًا اسمه `context`، وهو كائن يحتوي على الخصائص التالية:
+يستقبل `getInitialProps` وسيطًا (argument) واحدًا اسمه `context`، وهو كائن (object) يحتوي على الخصائص (property) التالية:
 
 | الاسم      | الوصف                                                                                                 |
 | ---------- | ----------------------------------------------------------------------------------------------------- |
-| `pathname` | المسار الحالي، أي مسار الصفحة في `/pages`                                                             |
+| `pathname` | الـ route الحالي، أي مسار الصفحة في `/pages`                                                             |
 | `query`    | سلسلة الاستعلام في عنوان URL، مُحلَّلة على شكل كائن                                                   |
 | `asPath`   | `String` للمسار الفعلي (بما في ذلك الاستعلام) الظاهر في المتصفح                                       |
 | `req`      | [كائن طلب HTTP](https://nodejs.org/api/http.html#http_class_http_incomingmessage) (على الخادم فقط)   |
 | `res`      | [كائن استجابة HTTP](https://nodejs.org/api/http.html#http_class_http_serverresponse) (على الخادم فقط) |
-| `err`      | كائن الخطأ إن حدث أي خطأ أثناء التصيير                                                                |
+| `err`      | كائن الخطأ إن حدث أي خطأ أثناء الـ render                                                                |
 
 ## محاذير
 
-- لا يمكن استخدام `getInitialProps` إلا في الملفات الموجودة في المستوى الأعلى من `pages/`، وليس في المكوّنات المتداخلة. لجلب البيانات على مستوى المكوّنات المتداخلة، فكّر في استكشاف [App Router](/docs/app/getting-started/fetching-data).
-- سواء كان مسارك ثابتًا أو ديناميكيًا، فإن أي بيانات يُرجعها `getInitialProps` على شكل `props` ستكون قابلة للفحص في جهة العميل ضمن HTML الأولي. وذلك لكي يتم [ترطيب (hydrate)](https://react.dev/reference/react-dom/hydrate) الصفحة بشكل صحيح. تأكد من ألا تمرر في `props` أي معلومات حساسة لا ينبغي أن تكون متاحة في جهة العميل.
+- لا يمكن استخدام `getInitialProps` إلا في الملفات الموجودة في المستوى الأعلى من `pages/`، وليس في الـ components المتداخلة (nested). لجلب البيانات بشكل متداخل على مستوى الـ component، فكّر في استكشاف [App Router](/docs/app/getting-started/fetching-data).
+- سواء كان الـ route ثابتًا (static) أو ديناميكيًا (dynamic)، فإن أي بيانات يُرجعها `getInitialProps` على شكل `props` ستكون قابلة للفحص في جهة العميل (client) ضمن HTML الأولي. وذلك للسماح بعمل [hydrate](https://react.dev/reference/react-dom/hydrate) للصفحة بشكل صحيح. تأكد من ألا تمرر في `props` أي معلومات حساسة لا ينبغي أن تكون متاحة في جهة العميل.

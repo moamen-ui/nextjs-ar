@@ -1,6 +1,6 @@
 ---
 title: draftMode
-description: مرجع API للدالة draftMode.
+description: مرجع الـ API للدالة draftMode.
 related:
   title: الخطوات التالية
   description: تعلّم كيفية استخدام وضع المسودة (Draft Mode) من خلال هذا الدليل خطوة بخطوة.
@@ -8,7 +8,7 @@ related:
     - app/guides/draft-mode
 ---
 
-`draftMode` دالة **غير متزامنة (async)** تتيح لك تفعيل [وضع المسودة (Draft Mode)](/docs/app/guides/draft-mode) وتعطيله، وكذلك التحقق مما إذا كان وضع المسودة مفعّلًا في [مكوّن خادم](/docs/app/getting-started/server-and-client-components).
+`draftMode` دالة (function) **غير متزامنة (async)** تتيح لك تفعيل [وضع المسودة](/docs/app/guides/draft-mode) وتعطيله، وكذلك التحقق مما إذا كان وضع المسودة مفعّلًا في [الـ Server Component](/docs/app/getting-started/server-and-client-components).
 
 ```tsx filename="app/page.tsx" switcher
 import { draftMode } from 'next/headers'
@@ -28,29 +28,29 @@ export default async function Page() {
 
 ## المرجع
 
-الدوال والخصائص التالية متاحة:
+الدوال (function) والخصائص (property) التالية متاحة:
 
 | الدالة      | الوصف                                                                               |
 | ----------- | ----------------------------------------------------------------------------------- |
-| `isEnabled` | قيمة منطقية تبيّن ما إذا كان وضع المسودة مفعّلًا.                                   |
-| `enable()`  | تفعّل وضع المسودة في معالج المسار (Route Handler) بضبط ملف تعريف الارتباط (cookie) `__prerender_bypass`. |
-| `disable()` | تعطّل وضع المسودة في معالج المسار بحذف ملف تعريف الارتباط.                                      |
+| `isEnabled` | قيمة منطقية (boolean) تبيّن ما إذا كان وضع المسودة مفعّلًا.                                   |
+| `enable()`  | تفعّل وضع المسودة في الـ Route Handler بضبط الـ cookie `__prerender_bypass`. |
+| `disable()` | تعطّل وضع المسودة في الـ Route Handler بحذف الـ cookie.                                      |
 
 ## معلومة مفيدة
 
-- `draftMode` دالة **غير متزامنة** تُرجع وعدًا (promise). يجب أن تستخدم `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) في React.
-  - في الإصدار 14 وما قبله، كان `draftMode` دالة متزامنة. ولتسهيل التوافق مع الإصدارات السابقة، ما يزال بإمكانك الوصول إليه بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا في المستقبل.
-- تُولَّد قيمة جديدة لملف تعريف الارتباط الخاص بالتجاوز (bypass cookie) في كل مرة تشغّل فيها `next build`. وهذا يضمن عدم إمكانية تخمين هذه القيمة.
-- لاختبار وضع المسودة محليًا عبر HTTP، يجب أن يسمح متصفحك بملفات تعريف الارتباط الخاصة بأطراف ثالثة وبالوصول إلى التخزين المحلي.
-- يمكن قراءة [`isEnabled`](#checking-if-draft-mode-is-enabled) داخل نطاق [توجيه التخزين المؤقت (caching directive)](/docs/app/api-reference/directives/use-cache). أما واجهات وقت التشغيل الأخرى مثل `cookies()` و`headers()` فغير مسموح بها داخل نطاقات توجيهات التخزين المؤقت، حتى عندما يكون وضع المسودة نشطًا.
-- يؤدي استدعاء `enable()` أو `disable()` داخل نطاق توجيه التخزين المؤقت إلى رمي خطأ.
-- عندما يكون وضع المسودة مفعّلًا، تُنفَّذ جميع الدوال والمكوّنات الواقعة ضمن نطاق توجيه التخزين المؤقت من جديد في كل طلب، ولا تُحفظ النتائج في ذاكرة التخزين المؤقت. وهذا يضمن أن يكون محتوى المسودة حديثًا دائمًا.
+- `draftMode` دالة (function) **غير متزامنة (asynchronous)** تُرجع promise. يجب أن تستخدم `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) في React.
+  - في الإصدار 14 وما قبله، كان `draftMode` دالة متزامنة (synchronous). ولتسهيل التوافق مع الإصدارات السابقة، ما يزال بإمكانك الوصول إليه بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا (deprecated) في المستقبل.
+- تُولَّد قيمة جديدة للـ bypass cookie في كل مرة تشغّل فيها `next build`. وهذا يضمن عدم إمكانية تخمين هذه القيمة.
+- لاختبار وضع المسودة محليًا عبر HTTP، يجب أن يسمح متصفحك بالـ cookies الخاصة بأطراف ثالثة وبالوصول إلى التخزين المحلي.
+- يمكن قراءة [`isEnabled`](#checking-if-draft-mode-is-enabled) داخل نطاق [الـ caching directive](/docs/app/api-reference/directives/use-cache). أما الـ APIs الخاصة بوقت التشغيل (runtime) الأخرى مثل `cookies()` و`headers()` فغير مسموح بها داخل نطاقات الـ caching directives، حتى عندما يكون وضع المسودة نشطًا.
+- يؤدي استدعاء `enable()` أو `disable()` داخل نطاق الـ caching directive إلى رمي خطأ.
+- عندما يكون وضع المسودة مفعّلًا، تُنفَّذ جميع الدوال والـ components الواقعة ضمن نطاق الـ caching directive من جديد في كل طلب (request)، ولا تُحفظ النتائج في الـ cache. وهذا يضمن أن يكون محتوى المسودة حديثًا دائمًا.
 
 ## أمثلة
 
 ### تفعيل وضع المسودة
 
-لتفعيل وضع المسودة، أنشئ [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route) جديدًا واستدعِ الدالة `enable()`:
+لتفعيل وضع المسودة، أنشئ [Route Handler](/docs/app/api-reference/file-conventions/route) جديدًا واستدعِ الدالة `enable()`:
 
 ```tsx filename="app/draft/route.ts" switcher
 import { draftMode } from 'next/headers'
@@ -76,7 +76,7 @@ export async function GET(request) {
 
 افتراضيًا، تنتهي جلسة وضع المسودة عند إغلاق المتصفح.
 
-لتعطيل وضع المسودة يدويًا، استدعِ الدالة `disable()` في [معالج المسار](/docs/app/api-reference/file-conventions/route):
+لتعطيل وضع المسودة يدويًا، استدعِ الدالة `disable()` في [الـ Route Handler](/docs/app/api-reference/file-conventions/route):
 
 ```tsx filename="app/draft/route.ts" switcher
 import { draftMode } from 'next/headers'
@@ -98,11 +98,11 @@ export async function GET(request) {
 }
 ```
 
-ثم أرسل طلبًا لاستدعاء معالج المسار. وإذا استدعيت المسار باستخدام [المكوّن `<Link>`](/docs/app/api-reference/components/link)، فيجب أن تمرّر `prefetch={false}` لتجنب حذف ملف تعريف الارتباط عن غير قصد أثناء الجلب المسبق (prefetching).
+ثم أرسل طلبًا (request) لاستدعاء الـ Route Handler. وإذا استدعيت الـ route باستخدام [الـ component `<Link>`](/docs/app/api-reference/components/link)، فيجب أن تمرّر `prefetch={false}` لتجنب حذف الـ cookie عن غير قصد أثناء الـ prefetch.
 
 ### التحقق مما إذا كان وضع المسودة مفعّلًا
 
-يمكنك التحقق مما إذا كان وضع المسودة مفعّلًا في مكوّن خادم باستخدام الخاصية `isEnabled`:
+يمكنك التحقق مما إذا كان وضع المسودة مفعّلًا في الـ Server Component باستخدام الخاصية `isEnabled`:
 
 ```tsx filename="app/page.tsx" switcher
 import { draftMode } from 'next/headers'
@@ -136,5 +136,5 @@ export default async function Page() {
 
 | الإصدار      | التغييرات                                                                                                        |
 | ------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `v15.0.0-RC` | أصبح `draftMode` دالة غير متزامنة. تتوفر [أداة تعديل الشيفرة (codemod)](/docs/app/guides/upgrading/codemods#150). |
+| `v15.0.0-RC` | أصبح `draftMode` دالة غير متزامنة. يتوفر [codemod](/docs/app/guides/upgrading/codemods#150). |
 | `v13.4.0`    | أُضيف `draftMode`.                                                                                              |

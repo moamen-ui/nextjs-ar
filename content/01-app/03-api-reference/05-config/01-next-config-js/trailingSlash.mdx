@@ -5,7 +5,7 @@ description: اضبط عناوين صفحات Next.js لتعمل بشرطة ما
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-افتراضيًا يعيد Next.js توجيه عناوين URL التي تنتهي بشرطة مائلة إلى نظيراتها بلا شرطة مائلة لاحقة. فعلى سبيل المثال يُعاد توجيه `/about/` إلى `/about`. ويمكنك ضبط هذا السلوك ليعمل بالعكس، بحيث يُعاد توجيه عناوين URL التي لا تنتهي بشرطة مائلة إلى نظيراتها التي تنتهي بشرطة مائلة.
+افتراضيًا يعمل Next.js redirect من عناوين URL التي تنتهي بشرطة مائلة إلى نظيراتها بلا شرطة مائلة لاحقة. فعلى سبيل المثال يعمل redirect من `/about/` إلى `/about`. ويمكنك ضبط هذا السلوك ليعمل بالعكس، بحيث يعمل redirect من عناوين URL التي لا تنتهي بشرطة مائلة إلى نظيراتها التي تنتهي بشرطة مائلة.
 
 افتح `next.config.js` وأضف إعداد `trailingSlash`:
 
@@ -15,11 +15,11 @@ module.exports = {
 }
 ```
 
-مع تفعيل هذا الخيار، يُعاد توجيه عناوين مثل `/about` إلى `/about/`.
+مع تفعيل هذا الخيار، يعمل redirect من عناوين مثل `/about` إلى `/about/`.
 
 عند استخدام `trailingSlash: true` توجد عناوين URL مستثناة لا تُضاف إليها شرطة مائلة لاحقة:
 
-- عناوين URL للملفات الثابتة، مثل الملفات التي لها امتدادات.
+- عناوين URL للملفات الثابتة (static)، مثل الملفات التي لها امتدادات.
 - أي مسارات تقع تحت `.well-known/`.
 
 فعلى سبيل المثال تبقى عناوين URL التالية دون تغيير: `/file.txt` و`images/photos/picture.png` و`.well-known/subfolder/config.json`.

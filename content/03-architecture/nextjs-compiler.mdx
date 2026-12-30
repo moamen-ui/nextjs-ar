@@ -3,15 +3,15 @@ title: مصرِّف Next.js
 description: مصرِّف Next.js المكتوب بلغة Rust، والذي يحوّل تطبيق Next.js ويصغّر حجمه (minify).
 ---
 
-يتيح مصرِّف Next.js (Next.js Compiler)، المكتوب بلغة Rust باستخدام [SWC](https://swc.rs/)، لـ Next.js تحويل شيفرة JavaScript وتصغير حجمها للإنتاج. وهو يحلّ محل Babel للملفات الفردية ومحل Terser لتصغير حزم الإخراج.
+يتيح مصرِّف Next.js (Next.js Compiler)، المكتوب بلغة Rust باستخدام [SWC](https://swc.rs/)، لـ Next.js تحويل شيفرة JavaScript وتصغير حجمها للإنتاج. وهو يحلّ محل Babel للملفات الفردية ومحل Terser لتصغير الـ bundles الناتجة.
 
-التصريف باستخدام مصرِّف Next.js أسرع بـ 17 مرة من Babel، وهو مفعّل افتراضيًا منذ الإصدار 12 من Next.js. وإذا كان لديك إعداد Babel موجود، أو كنت تستخدم [ميزات غير مدعومة](#unsupported-features)، فسيتخلى تطبيقك عن مصرِّف Next.js ويواصل استخدام Babel.
+التصريف باستخدام مصرِّف Next.js أسرع بـ 17 مرة من Babel، وهو مفعّل افتراضيًا منذ الإصدار 12 من Next.js. وإذا كان لديك إعداد Babel موجود، أو كنت تستخدم [ميزات غير مدعومة](#unsupported-features)، فسيُستثنى تطبيقك من مصرِّف Next.js ويواصل استخدام Babel.
 
 ## لماذا SWC؟
 
 [SWC](https://swc.rs/) منصة قابلة للتوسعة مبنية على Rust، مخصصة للجيل التالي من أدوات المطورين السريعة.
 
-يمكن استخدام SWC في التصريف والتصغير والتحزيم وغير ذلك، وهو مصمَّم ليكون قابلًا للتوسعة. ويمكنك استدعاؤه لتنفيذ تحويلات على الشيفرة (مدمجة أو مخصصة). ويجري تشغيل هذه التحويلات عبر أدوات أعلى مستوى مثل Next.js.
+يمكن استخدام SWC في التصريف والتصغير والـ bundling وغير ذلك، وهو مصمَّم ليكون قابلًا للتوسعة. ويمكنك استدعاؤه لتنفيذ تحويلات على الشيفرة (مدمجة أو مخصصة). ويجري تشغيل هذه التحويلات عبر أدوات أعلى مستوى مثل Next.js.
 
 اخترنا البناء على SWC لعدة أسباب:
 
@@ -24,7 +24,7 @@ description: مصرِّف Next.js المكتوب بلغة Rust، والذي يح
 
 ### Styled Components
 
-نعمل على نقل `babel-plugin-styled-components` إلى مصرِّف Next.js.
+نعمل على نقل `babel-plugin-styled-components` إلى مصرِّف (compiler) Next.js.
 
 أولًا، حدّث إلى أحدث إصدار من Next.js: `npm install next@latest`. ثم حدّث ملف `next.config.js`:
 
@@ -36,7 +36,7 @@ module.exports = {
 }
 ```
 
-وفي حالات الاستخدام المتقدمة، يمكنك ضبط خصائص فردية لتصريف styled-components.
+وفي حالات الاستخدام المتقدمة، يمكنك ضبط خصائص (property) فردية لتصريف styled-components.
 
 > ملاحظة: التحويلان `ssr` و`displayName` هما المطلب الرئيسي لاستخدام `styled-components` في Next.js.
 
@@ -73,14 +73,14 @@ module.exports = {
 
 ### Jest
 
-يحوّل مصرِّف Next.js اختباراتك (transpile) ويبسّط إعداد Jest مع Next.js، ويشمل ذلك:
+يحوّل مصرِّف (compiler) Next.js اختباراتك (transpile) ويبسّط إعداد Jest مع Next.js، ويشمل ذلك:
 
-- المحاكاة التلقائية (mocking) لملفات `.css` و`.module.css` (ونسخها `.scss`) واستيراد الصور
+- عمل mock تلقائي لملفات `.css` و`.module.css` (ونسخها `.scss`) واستيراد الصور
 - إعداد `transform` تلقائيًا باستخدام SWC
 - تحميل `.env` (وجميع صيغه) إلى `process.env`
 - تجاهل `node_modules` عند تحديد ملفات الاختبارات وفي التحويلات
 - تجاهل `.next` عند تحديد ملفات الاختبارات
-- تحميل `next.config.js` لقراءة الرايات (flags) التي تفعّل تحويلات SWC التجريبية
+- تحميل `next.config.js` لقراءة الخيارات التي تفعّل تحويلات SWC التجريبية (experimental)
 
 أولًا، حدّث إلى أحدث إصدار من Next.js: `npm install next@latest`. ثم حدّث ملف `jest.config.js`:
 
@@ -117,11 +117,11 @@ module.exports = {
 }
 ```
 
-> **معلومة مفيدة**: في Next.js تُعدّ جميع ملفات JavaScript في المجلد `pages` مسارات. لذلك ستحتاج مع `relay-compiler` إلى تحديد إعدادات `artifactDirectory` خارج `pages`، وإلا فسيولّد `relay-compiler` ملفات بجوار الملف المصدر في المجلد `__generated__`، وسيُعدّ هذا الملف مسارًا، مما سيعطّل عمليات البناء للإنتاج.
+> **معلومة مفيدة**: في Next.js تُعدّ جميع ملفات JavaScript في المجلد `pages` من الـ routes. لذلك ستحتاج مع `relay-compiler` إلى تحديد إعدادات `artifactDirectory` خارج `pages`، وإلا فسيولّد `relay-compiler` ملفات بجوار الملف المصدر في المجلد `__generated__`، وسيُعدّ هذا الملف route، مما سيعطّل عمليات البناء للإنتاج.
 
 ### إزالة خصائص React
 
-يتيح إزالة خصائص JSX. وغالبًا ما يُستخدم هذا في الاختبار. وهو مشابه لـ `babel-plugin-react-remove-properties`.
+يتيح إزالة خصائص (property) JSX. وغالبًا ما يُستخدم هذا في الاختبار. وهو مشابه لـ `babel-plugin-react-remove-properties`.
 
 لإزالة الخصائص المطابقة للتعبير النمطي الافتراضي `^data-test`:
 
@@ -145,7 +145,7 @@ module.exports = {
 }
 ```
 
-### إزالة Console
+### إزالة وحدة التحكم
 
 يتيح هذا التحويل إزالة جميع استدعاءات `console.*` في شيفرة التطبيق (لا في `node_modules`). وهو مشابه لـ `babel-plugin-transform-remove-console`.
 
@@ -171,11 +171,11 @@ module.exports = {
 }
 ```
 
-### المزخرفات القديمة (Legacy Decorators)
+### المزخرفات القديمة
 
-سيكتشف Next.js تلقائيًا `experimentalDecorators` في `jsconfig.json` أو `tsconfig.json`. وتُستخدم المزخرفات القديمة عادةً مع الإصدارات الأقدم من مكتبات مثل `mobx`.
+سيكتشف Next.js تلقائيًا `experimentalDecorators` في `jsconfig.json` أو `tsconfig.json`. وتُستخدم المزخرفات القديمة (legacy decorators) عادةً مع الإصدارات الأقدم من مكتبات مثل `mobx`.
 
-هذه الراية مدعومة فقط لأغراض التوافق مع التطبيقات الموجودة. ولا نوصي باستخدام المزخرفات القديمة في التطبيقات الجديدة.
+هذا الخيار مدعوم فقط لأغراض التوافق مع التطبيقات الموجودة. ولا نوصي باستخدام المزخرفات القديمة في التطبيقات الجديدة.
 
 أولًا، حدّث إلى أحدث إصدار من Next.js: `npm install next@latest`. ثم حدّث ملف `jsconfig.json` أو `tsconfig.json`:
 
@@ -203,7 +203,7 @@ module.exports = {
 
 ### Emotion
 
-نعمل على نقل `@emotion/babel-plugin` إلى مصرِّف Next.js.
+نعمل على نقل `@emotion/babel-plugin` إلى مصرِّف (compiler) Next.js.
 
 أولًا، حدّث إلى أحدث إصدار من Next.js: `npm install next@latest`. ثم حدّث ملف `next.config.js`:
 
@@ -240,15 +240,15 @@ module.exports = {
 }
 ```
 
-### التصغير (Minification)
+### التصغير
 
-يُستخدم مصرِّف swc في Next.js للتصغير افتراضيًا منذ الإصدار 13. وهو أسرع بـ 7 مرات من Terser.
+يُستخدم مصرِّف (compiler) swc في Next.js للتصغير (minification) افتراضيًا منذ الإصدار 13. وهو أسرع بـ 7 مرات من Terser.
 
-> **معلومة مفيدة**: بدءًا من الإصدار 15، لا يمكن تخصيص التصغير باستخدام `next.config.js`. فقد أُزيل دعم الراية `swcMinify`.
+> **معلومة مفيدة**: بدءًا من الإصدار 15، لا يمكن تخصيص التصغير باستخدام `next.config.js`. فقد أُزيل دعم الخيار `swcMinify`.
 
-### تحويل الوحدات (Module Transpilation)
+### تحويل الـ modules
 
-يمكن لـ Next.js تحويل التبعيات من الحزم المحلية (مثل المستودعات الأحادية monorepos) أو من التبعيات الخارجية (`node_modules`) وتحزيمها تلقائيًا. وهذا يحلّ محل الحزمة `next-transpile-modules`.
+يمكن لـ Next.js تحويل الـ dependencies من الـ packages المحلية (مثل الـ monorepos) أو من الـ dependencies الخارجية (`node_modules`) وعمل bundle لها تلقائيًا. وهذا يحلّ محل الـ package `next-transpile-modules`.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -262,10 +262,10 @@ module.exports = {
 
 ### Define (استبدال المتغيرات أثناء البناء)
 
-يتيح لك الخيار `define` استبدال المتغيرات في شيفرتك استبدالًا ثابتًا وقت البناء.
-ويأخذ الخيار كائنًا على شكل أزواج مفتاح-قيمة، حيث المفاتيح هي المتغيرات التي يجب استبدالها بالقيم المقابلة.
+يتيح لك الخيار `define` استبدال المتغيرات (variable) في شيفرتك استبدالًا ثابتًا (static) وقت البناء (build time).
+ويأخذ الخيار كائنًا (object) على شكل أزواج مفتاح (key)-قيمة، حيث المفاتيح هي المتغيرات التي يجب استبدالها بالقيم المقابلة.
 
-استخدم الحقل `compiler.define` في `next.config.js` لتعريف متغيرات لجميع البيئات (الخادم وedge والعميل). أو استخدم `compiler.defineServer` لتعريف متغيرات لشيفرة جهة الخادم فقط (الخادم وedge):
+استخدم الحقل `compiler.define` في `next.config.js` لتعريف متغيرات لجميع البيئات، وهي الخادم (server) وedge والعميل (client). أو استخدم `compiler.defineServer` لتعريف متغيرات لشيفرة جهة الخادم فقط (الخادم وedge):
 
 ```js filename="next.config.js"
 module.exports = {
@@ -281,13 +281,13 @@ module.exports = {
 }
 ```
 
-### خطّافات دورة حياة البناء (Build Lifecycle Hooks)
+### الـ hooks الخاصة بدورة حياة البناء
 
-يدعم مصرِّف Next.js خطّافات دورة الحياة التي تتيح لك تشغيل شيفرة مخصصة في نقاط محددة أثناء عملية البناء. وحاليًا، الخطّاف التالي مدعوم:
+يدعم مصرِّف (compiler) Next.js الـ hooks الخاصة بدورة الحياة (lifecycle) التي تتيح لك تشغيل شيفرة مخصصة في نقاط محددة أثناء عملية البناء. وحاليًا، الـ hook التالي مدعوم:
 
 #### runAfterProductionCompile
 
-دالة خطّاف تُنفَّذ بعد انتهاء تصريف بناء الإنتاج، وقبل تشغيل المهام التالية للتصريف مثل فحص الأنواع وتوليد الصفحات الثابتة. ويتيح هذا الخطّاف الوصول إلى بيانات المشروع الوصفية، ومنها مجلد المشروع ومجلد مخرجات البناء، مما يجعله مفيدًا للأدوات الخارجية لجمع مخرجات البناء مثل خرائط المصدر (sourcemaps).
+دالة (function) hook تُنفَّذ بعد انتهاء تصريف بناء الإنتاج، وقبل تشغيل المهام التالية للتصريف مثل فحص الأنواع (type) وتوليد الصفحات الثابتة (static). ويتيح هذا الـ hook الوصول إلى الـ metadata الخاص بالمشروع، ومنها مجلد المشروع ومجلد مخرجات البناء، مما يجعله مفيدًا للأدوات الخارجية لجمع مخرجات البناء مثل الـ sourcemaps.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -299,16 +299,16 @@ module.exports = {
 }
 ```
 
-يستقبل الخطّاف كائنًا بالخصائص التالية:
+يستقبل الـ hook كائنًا (object) بالخصائص (property) التالية:
 
 - `distDir`: مجلد مخرجات البناء (الافتراضي `.next`)
 - `projectDir`: المجلد الجذر للمشروع
 
 ## الميزات التجريبية
 
-### تتبّع أداء SWC (SWC Trace profiling)
+### الـ trace profiling في SWC
 
-يمكنك توليد تتبّعات التحويل الداخلية لـ SWC بصيغة [trace event format](https://docs.google.com/document/d/1CvAClvFfyA5R-PhYUmn5OOQtYMH4h6I0nSsKchNAySU/preview?mode=html#%21=) الخاصة بـ Chromium.
+يمكنك توليد الـ traces الداخلية للتحويل في SWC بصيغة [trace event format](https://docs.google.com/document/d/1CvAClvFfyA5R-PhYUmn5OOQtYMH4h6I0nSsKchNAySU/preview?mode=html#%21=) الخاصة بـ Chromium.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -318,11 +318,11 @@ module.exports = {
 }
 ```
 
-بعد التفعيل، سيولّد swc تتبّعًا باسم `swc-trace-profile-${timestamp}.json` ضمن `.next/`. ويمكن لعارض التتبّع في Chromium (chrome://tracing/، https://ui.perfetto.dev/)، أو لعارض مخططات اللهب (flamegraph) المتوافق (https://www.speedscope.app/) تحميل التتبّعات المولَّدة وعرضها بيانيًا.
+بعد التفعيل، سيولّد swc trace باسم `swc-trace-profile-${timestamp}.json` ضمن `.next/`. ويمكن لعارض الـ trace في Chromium (chrome://tracing/، https://ui.perfetto.dev/)، أو لعارض مخططات اللهب (flamegraph) المتوافق (https://www.speedscope.app/) تحميل الـ traces المولَّدة وعرضها بيانيًا.
 
-### إضافات SWC (تجريبية)
+### الـ plugins في SWC (تجريبية)
 
-يمكنك ضبط تحويل swc لاستخدام دعم الإضافات التجريبي في SWC المكتوب بلغة wasm لتخصيص سلوك التحويل.
+يمكنك ضبط تحويل swc لاستخدام دعم الـ plugins التجريبي (experimental) في SWC المكتوب بلغة wasm لتخصيص سلوك التحويل.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -339,21 +339,21 @@ module.exports = {
 }
 ```
 
-يقبل `swcPlugins` مصفوفة من الصفوف (tuples) لإعداد الإضافات. ويحتوي صف الإضافة على مسار الإضافة وكائن لإعدادها. ويمكن أن يكون مسار الإضافة اسم حزمة npm أو مسارًا مطلقًا إلى ملف `.wasm` الثنائي نفسه.
+يقبل `swcPlugins` مصفوفة (array) من الصفوف (tuples) لإعداد الـ plugins. ويحتوي صف الـ plugin على مسار الـ plugin وكائن (object) لإعداده. ويمكن أن يكون مسار الـ plugin اسم الـ package في npm أو مسارًا مطلقًا إلى ملف `.wasm` الثنائي نفسه.
 
 ## الميزات غير المدعومة
 
-عندما يحتوي تطبيقك على ملف `.babelrc`، سيعود Next.js تلقائيًا إلى استخدام Babel لتحويل الملفات الفردية. وهذا يضمن التوافق مع التطبيقات الموجودة التي تستفيد من إضافات Babel المخصصة.
+عندما يحتوي تطبيقك على ملف `.babelrc`، سيعود Next.js تلقائيًا إلى استخدام Babel لتحويل الملفات الفردية. وهذا يضمن التوافق مع التطبيقات الموجودة التي تستفيد من الـ plugins المخصصة في Babel.
 
-إذا كنت تستخدم إعداد Babel مخصصًا، [يُرجى مشاركة إعدادك](https://github.com/vercel/next.js/discussions/30174). فنحن نعمل على نقل أكبر عدد ممكن من تحويلات Babel الشائعة الاستخدام، ودعم الإضافات في المستقبل.
+إذا كنت تستخدم إعداد Babel مخصصًا، [يُرجى مشاركة إعدادك](https://github.com/vercel/next.js/discussions/30174). فنحن نعمل على نقل أكبر عدد ممكن من تحويلات Babel الشائعة الاستخدام، ودعم الـ plugins في المستقبل.
 
 ## سجل الإصدارات
 
 | الإصدار   | التغييرات                                                                                                                                                                                                |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `v13.1.0` | أصبح [تحويل الوحدات](https://nextjs.org/blog/next-13-1#built-in-module-transpilation-stable) و[Modularize Imports](https://nextjs.org/blog/next-13-1#import-resolution-for-smaller-bundles) مستقرَّين. |
+| `v13.1.0` | أصبح [تحويل الـ modules](https://nextjs.org/blog/next-13-1#built-in-module-transpilation-stable) و[Modularize Imports](https://nextjs.org/blog/next-13-1#import-resolution-for-smaller-bundles) مستقرَّين. |
 | `v13.0.0` | تفعيل مصغّر SWC افتراضيًا.                                                                                                                                                                              |
 | `v12.3.0` | مصغّر SWC [مستقر](https://nextjs.org/blog/next-12-3#swc-minifier-stable).                                                                                                                                |
-| `v12.2.0` | إضافة دعم تجريبي لـ [إضافات SWC](#swc-plugins-experimental).                                                                                                                                             |
-| `v12.1.0` | إضافة دعم لـ Styled Components وJest وRelay وإزالة خصائص React والمزخرفات القديمة وإزالة Console وjsxImportSource.                                                                                         |
+| `v12.2.0` | إضافة دعم تجريبي (experimental) لـ [SWC plugins](#swc-plugins-experimental).                                                                                                                                             |
+| `v12.1.0` | إضافة دعم لـ Styled Components وJest وRelay وإزالة خصائص React والمزخرفات القديمة وإزالة وحدة التحكم وjsxImportSource.                                                                                         |
 | `v12.0.0` | [تقديم](https://nextjs.org/blog/next-12) مصرِّف Next.js.                                                                                                                                                 |

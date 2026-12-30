@@ -1,20 +1,20 @@
 ---
-title: كيف تنشئ تصديرًا ثابتًا لتطبيق Next.js
-nav_title: التصدير الثابت
+title: كيف تنشئ static export لتطبيق Next.js
+nav_title: الـ static export
 description: يتيح لك Next.js البدء بموقع ثابت أو تطبيق من صفحة واحدة (SPA)، ثم الترقية لاحقًا، إن رغبت، إلى ميزات تتطلب خادمًا.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يتيح لك Next.js البدء بموقع ثابت أو تطبيق من صفحة واحدة (Single-Page Application أو SPA)، ثم الترقية لاحقًا، إن رغبت، إلى ميزات تتطلب خادمًا.
+يتيح لك Next.js البدء بموقع ثابت (static) أو تطبيق من صفحة واحدة (Single-Page Application أو SPA)، ثم الترقية لاحقًا، إن رغبت، إلى ميزات تتطلب خادمًا (server).
 
-عند تشغيل `next build`، يولّد Next.js ملف HTML لكل مسار (route). وبتقسيم تطبيق الصفحة الواحدة الصرف إلى ملفات HTML منفصلة، يتجنب Next.js تحميل شيفرة JavaScript غير الضرورية في جهة العميل، مما يقلل حجم الحزمة (bundle) ويسرّع تحميل الصفحات.
+عند تشغيل `next build`، يولّد Next.js ملف HTML لكل route. وبتقسيم تطبيق الصفحة الواحدة الصرف إلى ملفات HTML منفصلة، يتجنب Next.js تحميل شيفرة JavaScript غير الضرورية في جهة العميل (client)، مما يقلل حجم الـ bundle ويسرّع تحميل الصفحات.
 
-وبما أن Next.js يدعم هذا التصدير الثابت، يمكن نشر التطبيق واستضافته على أي خادم ويب قادر على تقديم الأصول الثابتة من HTML وCSS وJS.
+وبما أن Next.js يدعم هذا الـ static export، يمكن نشر التطبيق واستضافته على أي خادم ويب قادر على تقديم الأصول الثابتة من HTML وCSS وJS.
 
 ## الإعداد
 
-لتفعيل التصدير الثابت، غيّر وضع المخرجات داخل `next.config.js`:
+لتفعيل الـ static export، غيّر وضع المخرجات داخل `next.config.js`:
 
 ```js filename="next.config.js" highlight={5}
 /**
@@ -40,7 +40,7 @@ module.exports = nextConfig
 
 <PagesOnly>
 
-يمكنك استخدام [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) و[`getStaticPaths`](/docs/pages/building-your-application/data-fetching/get-static-paths) لتوليد ملف HTML لكل صفحة في مجلد `pages` (أو أكثر من ملف في حالة [المسارات الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes)).
+يمكنك استخدام [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) و[`getStaticPaths`](/docs/pages/building-your-application/data-fetching/get-static-paths) لتوليد ملف HTML لكل صفحة في مجلد `pages` (أو أكثر من ملف في حالة [الـ dynamic routes](/docs/app/api-reference/file-conventions/dynamic-routes)).
 
 </PagesOnly>
 
@@ -48,13 +48,13 @@ module.exports = nextConfig
 
 ## الميزات المدعومة
 
-صُمّمت نواة Next.js لدعم التصدير الثابت.
+صُمّمت نواة Next.js لدعم الـ static exports.
 
-### مكوّنات الخادم
+### الـ Server Components
 
-عند تشغيل `next build` لتوليد تصدير ثابت، تُنفَّذ مكوّنات الخادم (Server Components) المستخدمة داخل مجلد `app` أثناء البناء، على غرار التوليد التقليدي للمواقع الثابتة.
+عند تشغيل `next build` لتوليد static export، تُنفَّذ الـ Server Components المستخدمة داخل مجلد `app` أثناء البناء، على غرار التوليد التقليدي للمواقع الثابتة (static).
 
-يُصيَّر المكوّن الناتج إلى HTML ثابت لتحميل الصفحة الأول، وإلى حمولة ثابتة للتنقل بين المسارات من جهة العميل. لا تتطلب مكوّنات الخادم أي تعديل عند استخدام التصدير الثابت، ما لم تستخدم [دوال الخادم الديناميكية](#unsupported-features).
+يعمل Next.js render للـ component الناتج إلى HTML ثابت لتحميل الصفحة الأول، وإلى حمولة ثابتة للـ client-side navigation بين الـ routes. لا تتطلب الـ Server Components أي تعديل عند استخدام الـ static export، ما لم تستخدم [دوال (function) الخادم (server) الديناميكية](#unsupported-features).
 
 ```tsx filename="app/page.tsx" switcher
 export default async function Page() {
@@ -66,9 +66,9 @@ export default async function Page() {
 }
 ```
 
-### مكوّنات العميل
+### الـ Client Components
 
-إذا أردت جلب البيانات في جهة العميل، يمكنك استخدام مكوّن عميل (Client Component) مع [SWR](https://github.com/vercel/swr) لحفظ نتائج الطلبات (memoization).
+إذا أردت جلب البيانات في جهة العميل (client)، يمكنك استخدام الـ Client Component مع [SWR](https://github.com/vercel/swr) لعمل memoization للطلبات (request).
 
 ```tsx filename="app/other/page.tsx" switcher
 'use client'
@@ -108,7 +108,7 @@ export default function Page() {
 }
 ```
 
-وبما أن الانتقال بين المسارات يحدث في جهة العميل، فإن السلوك يشبه تطبيق الصفحة الواحدة التقليدي. فعلى سبيل المثال، يتيح لك مسار الفهرس التالي التنقل إلى مقالات مختلفة في جهة العميل:
+وبما أن الانتقال بين الـ routes يحدث في جهة العميل، فإن السلوك يشبه تطبيق الصفحة الواحدة التقليدي. فعلى سبيل المثال، يتيح لك الـ index route التالي التنقل إلى مقالات مختلفة في جهة العميل:
 
 ```tsx filename="app/page.tsx" switcher
 import Link from 'next/link'
@@ -158,14 +158,14 @@ export default function Page() {
 
 ## الميزات المدعومة
 
-تُدعم غالبية ميزات Next.js الأساسية اللازمة لبناء موقع ثابت، ومنها:
+تُدعم غالبية ميزات Next.js الأساسية اللازمة لبناء موقع ثابت (static)، ومنها:
 
-- [المسارات الديناميكية عند استخدام `getStaticPaths`](/docs/app/api-reference/file-conventions/dynamic-routes)
-- الجلب المسبق (prefetching) باستخدام `next/link`
-- التحميل المسبق لـ JavaScript
-- [الاستيراد الديناميكي](/docs/pages/guides/lazy-loading)
+- [الـ dynamic routes عند استخدام `getStaticPaths`](/docs/app/api-reference/file-conventions/dynamic-routes)
+- الـ prefetching باستخدام `next/link`
+- الـ preloading لـ JavaScript
+- [الاستيراد الديناميكي (dynamic)](/docs/pages/guides/lazy-loading)
 - أي خيارات للتنسيق (مثل CSS Modules وstyled-jsx)
-- [جلب البيانات من جهة العميل](/docs/pages/building-your-application/data-fetching/client-side)
+- [جلب البيانات من جهة العميل (client)](/docs/pages/building-your-application/data-fetching/client-side)
 - [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props)
 - [`getStaticPaths`](/docs/pages/building-your-application/data-fetching/get-static-paths)
 
@@ -173,7 +173,7 @@ export default function Page() {
 
 ### تحسين الصور
 
-يمكن استخدام [تحسين الصور](/docs/app/api-reference/components/image) عبر `next/image` مع التصدير الثابت بتعريف محمّل صور مخصص (custom image loader) في `next.config.js`. فعلى سبيل المثال، يمكنك تحسين الصور باستخدام خدمة مثل Cloudinary:
+يمكن استخدام [تحسين الصور](/docs/app/api-reference/components/image) عبر `next/image` مع الـ static export بتعريف image loader مخصص في `next.config.js`. فعلى سبيل المثال، يمكنك تحسين الصور باستخدام خدمة مثل Cloudinary:
 
 ```js filename="next.config.js"
 /** @type {import('next').NextConfig} */
@@ -188,7 +188,7 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-يحدد هذا المحمّل المخصص كيفية جلب الصور من مصدر بعيد. فعلى سبيل المثال، سيبني المحمّل التالي عنوان URL لخدمة Cloudinary:
+يحدد هذا الـ loader المخصص كيفية جلب الصور من مصدر بعيد. فعلى سبيل المثال، سيبني الـ loader التالي عنوان URL لخدمة Cloudinary:
 
 ```ts filename="my-loader.ts" switcher
 export default function cloudinaryLoader({
@@ -236,9 +236,9 @@ export default function Page() {
 
 <AppOnly>
 
-### معالجات المسار (Route Handlers)
+### الـ Route Handlers
 
-تصيّر معالجات المسار استجابة ثابتة عند تشغيل `next build`. ولا يُدعم من أفعال HTTP سوى `GET`. ويمكن استخدام ذلك لتوليد ملفات HTML أو JSON أو TXT ثابتة، أو غيرها، من بيانات مخزّنة مؤقتًا أو غير مخزّنة. ولضمان أن تُعرض معالجات المسار عرضًا مسبقًا، يجب أن تحدد المعالج صراحةً على أنه ثابت بإضافة `export const dynamic = 'force-static'` عند تفعيل التصدير الثابت. على سبيل المثال:
+تعمل الـ Route Handlers render لاستجابة (response) ثابتة (static) عند تشغيل `next build`. ولا يُدعم من أفعال HTTP سوى `GET`. ويمكن استخدام ذلك لتوليد ملفات HTML أو JSON أو TXT ثابتة، أو غيرها، من البيانات المحفوظة أو غير المحفوظة في الـ cache. ولضمان أن يعمل Next.js prerender للـ Route Handlers، يجب أن تحدد الـ Route Handler صراحةً على أنه ثابت بإضافة `export const dynamic = 'force-static'` عند تفعيل الـ static export. على سبيل المثال:
 
 ```ts filename="app/data.json/route.ts" switcher
 export const dynamic = 'force-static'
@@ -256,13 +256,13 @@ export async function GET() {
 }
 ```
 
-سيُصيَّر الملف `app/data.json/route.ts` أعلاه إلى ملف ثابت أثناء `next build`، فينتج `data.json` الذي يحتوي على `{ name: 'Lee' }`.
+سيعمل Next.js render للملف `app/data.json/route.ts` أعلاه إلى ملف ثابت أثناء `next build`، فينتج `data.json` الذي يحتوي على `{ name: 'Lee' }`.
 
-إذا احتجت إلى قراءة قيم ديناميكية من الطلب الوارد، فلا يمكنك استخدام التصدير الثابت.
+إذا احتجت إلى قراءة قيم ديناميكية (dynamic) من الطلب (request) الوارد، فلا يمكنك استخدام الـ static export.
 
-### واجهات المتصفح البرمجية
+### الـ APIs الخاصة بالمتصفح
 
-تُعرض مكوّنات العميل عرضًا مسبقًا إلى HTML أثناء `next build`. ولأن [واجهات الويب البرمجية (Web APIs)](https://developer.mozilla.org/docs/Web/API) مثل `window` و`localStorage` و`navigator` غير متاحة على الخادم، عليك الوصول إلى هذه الواجهات بأمان، وفقط عند التشغيل في المتصفح. على سبيل المثال:
+يعمل Next.js prerender للـ Client Components إلى HTML أثناء `next build`. ولأن [الـ Web APIs](https://developer.mozilla.org/docs/Web/API) مثل `window` و`localStorage` و`navigator` غير متاحة على الخادم (server)، عليك الوصول إلى هذه الـ APIs بأمان، وفقط عند التشغيل في المتصفح. على سبيل المثال:
 
 ```jsx
 'use client';
@@ -283,25 +283,25 @@ export default function ClientComponent() {
 
 ## الميزات غير المدعومة
 
-الميزات التي تتطلب خادم Node.js، أو المنطق الديناميكي الذي لا يمكن حسابه أثناء عملية البناء، **غير** مدعومة:
+الميزات التي تتطلب خادم (server) Node.js، أو المنطق الديناميكي (dynamic) الذي لا يمكن حسابه أثناء عملية البناء، **غير** مدعومة:
 
 <AppOnly>
 
-- [المسارات الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes) مع `dynamicParams: true`
-- [المسارات الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes) دون `generateStaticParams()`
-- [معالجات المسار](/docs/app/api-reference/file-conventions/route) التي تعتمد على Request
-- [ملفات تعريف الارتباط (cookies)](/docs/app/api-reference/functions/cookies)
-- [إعادة الكتابة (rewrites)](/docs/app/api-reference/config/next-config-js/rewrites)
-- [إعادة التوجيه](/docs/app/api-reference/config/next-config-js/redirects)
-- [الترويسات](/docs/app/api-reference/config/next-config-js/headers)
+- [الـ dynamic routes](/docs/app/api-reference/file-conventions/dynamic-routes) مع `dynamicParams: true`
+- [الـ dynamic routes](/docs/app/api-reference/file-conventions/dynamic-routes) دون `generateStaticParams()`
+- [الـ Route Handlers](/docs/app/api-reference/file-conventions/route) التي تعتمد على Request
+- [الـ cookies](/docs/app/api-reference/functions/cookies)
+- [الـ rewrites](/docs/app/api-reference/config/next-config-js/rewrites)
+- [الـ redirects](/docs/app/api-reference/config/next-config-js/redirects)
+- [الـ headers](/docs/app/api-reference/config/next-config-js/headers)
 - [Proxy](/docs/app/api-reference/file-conventions/proxy)
-- [إعادة التوليد الثابت التدريجي](/docs/app/guides/incremental-static-regeneration)
+- [الـ Incremental Static Regeneration](/docs/app/guides/incremental-static-regeneration)
 - [تحسين الصور](/docs/app/api-reference/components/image) مع `loader` الافتراضي
 - [Draft Mode](/docs/app/guides/draft-mode)
-- [إجراءات الخادم (Server Actions)](/docs/app/getting-started/mutating-data)
-- [المسارات الاعتراضية](/docs/app/api-reference/file-conventions/intercepting-routes)
+- [الـ Server Actions](/docs/app/getting-started/mutating-data)
+- [الـ Intercepting Routes](/docs/app/api-reference/file-conventions/intercepting-routes)
 
-ستؤدي محاولة استخدام أي من هذه الميزات مع `next dev` إلى حدوث خطأ، على غرار ضبط الخيار [`dynamic`](/docs/app/guides/caching-without-cache-components#dynamic) على `error` في التخطيط الجذر.
+ستؤدي محاولة استخدام أي من هذه الميزات مع `next dev` إلى حدوث خطأ، على غرار ضبط الخيار [`dynamic`](/docs/app/guides/caching-without-cache-components#dynamic) على `error` في الـ root layout.
 
 ```jsx
 export const dynamic = 'error'
@@ -309,21 +309,21 @@ export const dynamic = 'error'
 
 ### مع Cache Components
 
-لا تُدعم [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents) و[الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/api-reference/config/next-config-js/partialPrefetching) مع التصدير الثابت حتى الآن. عطّل `cacheComponents` و`partialPrefetching` عند استخدام `output: 'export'`.
+لا تُدعم [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents) و[Partial Prefetching](/docs/app/api-reference/config/next-config-js/partialPrefetching) مع الـ static exports حتى الآن. عطّل `cacheComponents` و`partialPrefetching` عند استخدام `output: 'export'`.
 
-لا يوجد خادم Next.js وقت الطلب في التصدير الثابت، لذا يجب توليد كل المحتوى المصيَّر على الخادم أثناء البناء.
+لا يوجد خادم (server) Next.js وقت الطلب (request time) في الـ static export، لذا يجب توليد كل المحتوى المعروض عبر الـ server rendering أثناء البناء.
 
 </AppOnly>
 
 <PagesOnly>
 
-- [التوجيه المدوَّل](/docs/pages/guides/internationalization)
-- [مسارات API](/docs/pages/building-your-application/routing/api-routes)
-- [إعادة الكتابة (rewrites)](/docs/pages/api-reference/config/next-config-js/rewrites)
-- [إعادة التوجيه](/docs/pages/api-reference/config/next-config-js/redirects)
-- [الترويسات](/docs/pages/api-reference/config/next-config-js/headers)
+- [الـ routing المدوَّل](/docs/pages/guides/internationalization)
+- [الـ API Routes](/docs/pages/building-your-application/routing/api-routes)
+- [الـ rewrites](/docs/pages/api-reference/config/next-config-js/rewrites)
+- [الـ redirects](/docs/pages/api-reference/config/next-config-js/redirects)
+- [الـ headers](/docs/pages/api-reference/config/next-config-js/headers)
 - [Proxy](/docs/pages/api-reference/file-conventions/proxy)
-- [إعادة التوليد الثابت التدريجي](/docs/pages/guides/incremental-static-regeneration)
+- [الـ Incremental Static Regeneration](/docs/pages/guides/incremental-static-regeneration)
 - [تحسين الصور](/docs/pages/api-reference/components/image) مع `loader` الافتراضي
 - [Draft Mode](/docs/pages/guides/draft-mode)
 - [`getStaticPaths` مع `fallback: true`](/docs/pages/api-reference/functions/get-static-paths#fallback-true)
@@ -334,9 +334,9 @@ export const dynamic = 'error'
 
 ## النشر
 
-مع التصدير الثابت، يمكن نشر Next.js واستضافته على أي خادم ويب قادر على تقديم الأصول الثابتة من HTML وCSS وJS.
+مع الـ static export، يمكن نشر Next.js واستضافته على أي خادم (server) ويب قادر على تقديم الأصول الثابتة (static) من HTML وCSS وJS.
 
-عند تشغيل `next build`، يولّد Next.js التصدير الثابت في مجلد `out`. فعلى سبيل المثال، لنفترض أن لديك المسارات التالية:
+عند تشغيل `next build`، يولّد Next.js الـ static export في مجلد `out`. فعلى سبيل المثال، لنفترض أن لديك الـ routes التالية:
 
 - `/`
 - `/blog/[id]`
@@ -348,7 +348,7 @@ export const dynamic = 'error'
 - `/out/blog/post-1.html`
 - `/out/blog/post-2.html`
 
-إذا كنت تستخدم مضيفًا ثابتًا مثل Nginx، فيمكنك ضبط إعادة كتابة (rewrite) الطلبات الواردة إلى الملفات الصحيحة:
+إذا كنت تستخدم مضيفًا ثابتًا مثل Nginx، فيمكنك ضبط الـ rewrites للطلبات (request) الواردة إلى الملفات الصحيحة:
 
 ```nginx filename="nginx.conf"
 server {
@@ -381,5 +381,5 @@ server {
 | الإصدار   | التغييرات                                                                                                            |
 | --------- | -------------------------------------------------------------------------------------------------------------------- |
 | `v14.0.0` | أُزيل `next export` لصالح `"output": "export"`                                                                      |
-| `v13.4.0` | أضاف App Router (المستقر) دعمًا محسّنًا للتصدير الثابت، ويشمل استخدام مكوّنات الخادم في React ومعالجات المسار. |
+| `v13.4.0` | أضاف App Router (المستقر) دعمًا محسّنًا للـ static export، ويشمل استخدام الـ Server Components في React والـ Route Handlers. |
 | `v13.3.0` | أصبح `next export` مهملًا وحلّ محله `"output": "export"`                                                           |

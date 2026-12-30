@@ -1,54 +1,54 @@
 ---
 title: كيفية معاينة المحتوى باستخدام Draft Mode في Next.js
 nav_title: Draft Mode
-description: تجاوز التخزين المؤقت في Next.js لطلب معيّن ليتمكن المحررون من معاينة المحتوى غير المنشور من نظام إدارة محتوى بلا واجهة (headless CMS).
+description: تجاوز الـ caching في Next.js لطلب (request) معيّن ليتمكن المحررون من معاينة المحتوى غير المنشور من headless CMS.
 related:
   title: الخطوات التالية
-  description: راجع مرجع API لمزيد من المعلومات حول كيفية استخدام Draft Mode.
+  description: راجع مرجع الـ API لمزيد من المعلومات حول كيفية استخدام Draft Mode.
   links:
     - app/api-reference/functions/draft-mode
 ---
 
-يتيح **Draft Mode** للمحررين رؤية كيف سيُصيَّر المحتوى المسوَّد أو قيد الإعداد في موقعك، دون انتظار إعادة التحقق (revalidation). وما دام المحرر في Draft Mode، يُتجاوز المحتوى المخزَّن مؤقتًا أو المعروض مسبقًا، ويُجلب مباشرةً من المصادر الأصلية. أما بقية الزوار فيواصلون رؤية النسخة المخزَّنة مؤقتًا أو المعروضة مسبقًا من الصفحة.
+يتيح **Draft Mode** للمحررين رؤية كيف سيُعرض المحتوى المسوَّد أو قيد الإعداد في موقعك، دون انتظار الـ revalidation. وما دام المحرر في Draft Mode، يُتجاوز المحتوى المحفوظ في الـ cache أو الذي أنتجه الـ prerendering، ويُجلب مباشرةً من المصادر الأصلية. أما بقية الزوار فيواصلون رؤية النسخة المحفوظة في الـ cache أو التي أنتجها الـ prerendering من الصفحة.
 
-لا تحتاج شيفرة جلب البيانات لديك إلى أي تغيير إذا كان نظام إدارة المحتوى (CMS) يقدّم المحتوى المسوَّد والمنشور من عنوان URL نفسه. وإلا فراجع [عندما يستخدم نظام إدارة المحتوى نقطة نهاية منفصلة للمسوّدات](#when-your-cms-uses-a-separate-draft-endpoint).
+لا تحتاج شيفرة جلب البيانات لديك إلى أي تغيير إذا كان نظام إدارة المحتوى (CMS) يقدّم المحتوى المسوَّد والمنشور من عنوان URL نفسه. وإلا فراجع [عندما يستخدم نظام إدارة المحتوى endpoint منفصلًا للمسوّدات](#when-your-cms-uses-a-separate-draft-endpoint).
 
 ## ما الذي يفعله Draft Mode
 
-عندما يكون Draft Mode مفعّلًا لطلب ما:
+عندما يكون Draft Mode مفعّلًا لطلب (request) ما:
 
-- تتخطى استدعاءات `fetch()` ذاكرة الجلب المؤقتة في Next.js وتصل إلى الشبكة مباشرةً.
-- يُعاد تنفيذ المكوّنات والدوال داخل [`'use cache'`](/docs/app/api-reference/directives/use-cache) مع كل طلب، ولا تُحفظ نتائجها في ذاكرة التخزين المؤقت.
+- تتخطى استدعاءات `fetch()` الـ fetch cache في Next.js وتصل إلى الشبكة مباشرةً.
+- يُعاد تنفيذ الـ components والدوال (function) داخل [`'use cache'`](/docs/app/api-reference/directives/use-cache) مع كل طلب، ولا تُحفظ نتائجها في الـ cache.
 - تُتجاوز عمليات القراءة من [`unstable_cache`](/docs/app/api-reference/functions/unstable_cache) والكتابة إليه بالطريقة نفسها.
-- تُستبعد الصفحة من ذاكرة استجابات ISR المؤقتة وتُقدَّم مع الترويسة `Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate`.
+- تُستبعد الصفحة من الـ cache الخاص باستجابات (response) ISR وتُقدَّم مع الـ header `Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate`.
 
-ينطبق هذا الأثر سواء كانت الصفحة مولَّدة توليدًا ثابتًا، أو مقدَّمة من ذاكرة التخزين المؤقت، أو يُعاد التحقق منها عبر ISR.
+ينطبق هذا الأثر سواء كانت الصفحة مولَّدة توليدًا ثابتًا (static)، أو مقدَّمة من الـ cache، أو يعمل Next.js revalidate لها عبر ISR.
 
 ## ما الذي يغطيه هذا الدليل
 
 يفترض هذا الدليل ما يلي:
 
-- يدعم نظام إدارة المحتوى بلا واجهة لديك عناوين معاينة قابلة للضبط (وهذا ما تفعله معظم الأنظمة).
-- يفتح نظام إدارة المحتوى عنوانًا مثل `/api/draft?secret=XXX&slug=/posts/foo` في تبويب جديد عندما ينقر المحرر على "Preview". السر (secret) رمز مشترك؛ والـ slug هو المسار المراد معاينته.
-- يتحقق تطبيق Next.js من السر، ويفعّل Draft Mode، ثم يعيد التوجيه إلى الـ slug.
+- يدعم الـ headless CMS لديك عناوين معاينة قابلة للضبط (وهذا ما تفعله معظم الأنظمة).
+- يفتح نظام إدارة المحتوى عنوانًا مثل `/api/draft?secret=XXX&slug=/posts/foo` في تبويب جديد عندما ينقر المحرر على "Preview". السر (secret) هو token مشترك؛ والـ slug هو المسار المراد معاينته.
+- يتحقق تطبيق Next.js من السر، ويفعّل Draft Mode، ثم يحوّل المستخدم إلى الـ slug.
 
 وبناءً على هذا الاتفاق، يشرح باقي الدليل ما يلي:
 
-1. إنشاء معالج مسار (Route Handler) يفعّل Draft Mode عبر ضبط ملف تعريف ارتباط (cookie).
-2. تأمين ذلك المعالج بالسر المشترك والـ slug القادمين من نظام إدارة المحتوى.
-3. تصيير صفحات تقرأ أحدث مسوّدة.
+1. إنشاء Route Handler يفعّل Draft Mode عبر ضبط cookie.
+2. تأمين الـ Route Handler بالسر المشترك والـ slug القادمين من نظام إدارة المحتوى.
+3. عمل render لصفحات تقرأ أحدث مسوّدة.
 4. عرض شعار معاينة مع نموذج للخروج.
 
 ثم بحسب إعدادك:
 
-- [Draft Mode مع Cache Components](#draft-mode-with-cache-components) لإظهار حالة المعاينة من حدّ `'use cache'`.
-- [عندما يستخدم نظام إدارة المحتوى نقطة نهاية منفصلة للمسوّدات](#when-your-cms-uses-a-separate-draft-endpoint) لتفريع عنوان الجلب بحسب `isEnabled`.
+- [Draft Mode مع Cache Components](#draft-mode-with-cache-components) لإظهار حالة (state) المعاينة من حدّ (boundary) `'use cache'`.
+- [عندما يستخدم نظام إدارة المحتوى endpoint منفصلًا للمسوّدات](#when-your-cms-uses-a-separate-draft-endpoint) لتفريع عنوان الجلب بحسب `isEnabled`.
 
-> **معلومة مفيدة**: يُفترض أن تكون `GET` طريقة آمنة للقراءة فقط. أما العمليات التي تؤثر في الطلبات المستقبلية، مثل تفعيل Draft Mode عبر ملف تعريف ارتباط، فينبغي أن تستخدم `POST`. يستخدم معالج الدخول `GET` لأننا نفترض تكامل معاينة مع نظام إدارة محتوى: إذ يفتح النظام العنوان في تبويب متصفح جديد، وهذا طلب `GET`. أما مسار الخروج في الخطوة 4 فيستخدم `POST` (عبر [إجراء الخادم (Server Action)](/docs/app/getting-started/mutating-data) أو معالج مسار من نوع `POST`).
+> **معلومة مفيدة**: يُفترض أن تكون `GET` طريقة HTTP (HTTP method) آمنة للقراءة فقط. أما العمليات التي تؤثر في الطلبات (request) المستقبلية، مثل تفعيل Draft Mode عبر cookie، فينبغي أن تستخدم `POST`. يستخدم الـ Route Handler الخاص بالدخول `GET` لأننا نفترض تكامل معاينة مع نظام إدارة محتوى: إذ يفتح النظام العنوان في تبويب متصفح جديد، وهذا طلب `GET`. أما مسار الخروج في الخطوة 4 فيستخدم `POST` (عبر [الـ Server Action](/docs/app/getting-started/mutating-data) أو Route Handler من نوع `POST`).
 
-## الخطوة 1: إنشاء معالج مسار
+## الخطوة 1: إنشاء Route Handler
 
-أنشئ [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route) يضبط ملف تعريف الارتباط الخاص بـ Draft Mode. يمكن أن يحمل أي اسم، مثل `app/api/draft/route.ts`.
+أنشئ [Route Handler](/docs/app/api-reference/file-conventions/route) يضبط الـ cookie الخاص بـ Draft Mode. يمكن أن يحمل أي اسم، مثل `app/api/draft/route.ts`.
 
 ```ts filename="app/api/draft/route.ts" switcher
 import { draftMode } from 'next/headers'
@@ -70,32 +70,32 @@ export async function GET(request) {
 }
 ```
 
-تضبط `draft.enable()` ملف تعريف ارتباط باسم `__prerender_bypass`. وتتخطى الطلبات اللاحقة التي تحمل هذا الملف كل طبقات التخزين المؤقت المذكورة أعلاه.
+تضبط `draft.enable()` cookie باسم `__prerender_bypass`. وتتخطى الطلبات (request) اللاحقة التي تحمل هذا الـ cookie كل طبقات الـ cache المذكورة أعلاه.
 
-يمكنك اختبار ذلك يدويًا بزيارة `/api/draft` والنظر في أدوات المطوّر في متصفحك. لاحظ ترويسة الاستجابة `Set-Cookie`.
+يمكنك اختبار ذلك يدويًا بزيارة `/api/draft` والنظر في أدوات المطوّر في متصفحك. لاحظ الـ header `Set-Cookie` في الاستجابة (response).
 
-بصيغته الحالية، المعالج عام: أي شخص يصل إلى `/api/draft` يفعّل Draft Mode لنفسه. وتعالج الخطوة 2 ذلك بسر مشترك بحيث لا يستطيع استدعاءه إلا نظام إدارة المحتوى لديك.
+بصيغته الحالية، الـ Route Handler عام: أي شخص يصل إلى `/api/draft` يفعّل Draft Mode لنفسه. وتعالج الخطوة 2 ذلك بسر مشترك بحيث لا يستطيع استدعاءه إلا نظام إدارة المحتوى لديك.
 
-## الخطوة 2: الوصول إلى معالج المسار من نظام إدارة المحتوى بلا واجهة
+## الخطوة 2: الوصول إلى الـ Route Handler من الـ headless CMS
 
-> تفترض هذه الخطوات أن نظام إدارة المحتوى بلا واجهة الذي تستخدمه يدعم ضبط **عناوين مسوّدات مخصصة**. وإذا لم يدعمها، فيمكنك مع ذلك استخدام هذه الطريقة لتأمين عناوين المسوّدات، لكن عليك بناء عنوان المسوّدة والوصول إليه يدويًا. وتختلف الخطوات المحددة بحسب نظام إدارة المحتوى الذي تستخدمه.
+> تفترض هذه الخطوات أن الـ headless CMS الذي تستخدمه يدعم ضبط **عناوين مسوّدات مخصصة**. وإذا لم يدعمها، فيمكنك مع ذلك استخدام هذه الطريقة لتأمين عناوين المسوّدات، لكن عليك بناء عنوان المسوّدة والوصول إليه يدويًا. وتختلف الخطوات المحددة بحسب نظام إدارة المحتوى الذي تستخدمه.
 
-للوصول بأمان إلى معالج المسار من نظام إدارة المحتوى بلا واجهة:
+للوصول بأمان إلى الـ Route Handler من الـ headless CMS:
 
-1. أنشئ **سلسلة رمز سري (secret token)** باستخدام مولّد رموز من اختيارك. هذا السر لا يعرفه إلا تطبيق Next.js ونظام إدارة المحتوى لديك.
-2. إذا كان نظام إدارة المحتوى يدعم ضبط عناوين مسوّدات مخصصة، فحدّد عنوان مسوّدة (يفترض هذا أن معالج المسار موجود في `app/api/draft/route.ts`). على سبيل المثال:
+1. أنشئ **سلسلة نصية (string) تمثل secret token** باستخدام مولّد tokens من اختيارك. هذا السر لا يعرفه إلا تطبيق Next.js والـ headless CMS لديك.
+2. إذا كان الـ headless CMS يدعم ضبط عناوين مسوّدات مخصصة، فحدّد عنوان مسوّدة (يفترض هذا أن الـ Route Handler موجود في `app/api/draft/route.ts`). على سبيل المثال:
 
 ```bash filename="Terminal"
 https://<your-site>/api/draft?secret=<token>&slug=<path>
 ```
 
 > - ينبغي أن يكون `<your-site>` نطاق النشر الخاص بك.
-> - ينبغي استبدال `<token>` بالرمز السري الذي أنشأته.
+> - ينبغي استبدال `<token>` بالـ secret token الذي أنشأته.
 > - ينبغي أن يكون `<path>` مسار الصفحة التي تريد عرضها. فإذا أردت عرض `/posts/one`، فاستخدم `&slug=/posts/one`.
 >
-> قد يتيح لك نظام إدارة المحتوى تضمين متغير في عنوان المسوّدة بحيث يمكن ضبط `<path>` ديناميكيًا بحسب بيانات النظام هكذا: `&slug=/posts/{entry.fields.slug}`
+> قد يتيح لك الـ headless CMS تضمين متغير (variable) في عنوان المسوّدة بحيث يمكن ضبط `<path>` ديناميكيًا (dynamic) بحسب بيانات النظام هكذا: `&slug=/posts/{entry.fields.slug}`
 
-3. في معالج المسار، تحقق من تطابق السر ومن وجود المعامل `slug` (وإلا ينبغي أن يفشل الطلب)، ثم استدعِ `draft.enable()` لضبط ملف تعريف الارتباط، ثم أعد توجيه المتصفح إلى المسار المحدد في `slug`:
+3. في الـ Route Handler، تحقق من تطابق السر ومن وجود المعامل `slug`، وإلا فينبغي أن يفشل الطلب (request)، ثم استدعِ `draft.enable()` لضبط الـ cookie، ثم حوّل المتصفح إلى المسار المحدد في `slug`:
 
 ```ts filename="app/api/draft/route.ts" switcher
 import { draftMode } from 'next/headers'
@@ -151,11 +151,11 @@ export async function GET(request) {
 }
 ```
 
-عند النجاح، يُعاد توجيه المتصفح إلى المسار المستهدف مع ضبط ملف تعريف الارتباط الخاص بـ Draft Mode.
+عند النجاح، يُحوَّل المتصفح إلى المسار المستهدف مع ضبط الـ cookie الخاص بـ Draft Mode.
 
 ## الخطوة 3: معاينة محتوى المسوّدة
 
-بما أن Draft Mode يتجاوز ذاكرة التخزين المؤقت تلقائيًا، فلا تحتاج صفحتك إلى معرفة ما إذا كان Draft Mode مفعّلًا لتستلم محتوى حديثًا. اجلب البيانات كما تفعل عادةً:
+بما أن Draft Mode يتجاوز الـ cache تلقائيًا، فلا تحتاج صفحتك إلى معرفة ما إذا كان Draft Mode مفعّلًا لتستلم محتوى حديثًا. اجلب البيانات كما تفعل عادةً:
 
 ```tsx filename="app/posts/[slug]/page.tsx" switcher
 async function getPost(slug: string) {
@@ -195,13 +195,13 @@ export default async function Page({ params }) {
 }
 ```
 
-عندما يكون ملف تعريف الارتباط الخاص بـ Draft Mode موجودًا، يتخطى `fetch` أعلاه ذاكرة الجلب المؤقتة في Next.js ويصل إلى نظام إدارة المحتوى لديك لجلب المسوّدة الحالية. وعندما لا يكون موجودًا، يمكن تقديم الطلب نفسه من ذاكرة التخزين المؤقت كالمعتاد.
+عندما يكون الـ cookie الخاص بـ Draft Mode موجودًا، يتخطى `fetch` أعلاه الـ fetch cache في Next.js ويصل إلى نظام إدارة المحتوى لديك لجلب المسوّدة الحالية. وعندما لا يكون موجودًا، يمكن تقديم الطلب (request) نفسه من الـ cache كالمعتاد.
 
-وإذا كان نظام إدارة المحتوى لديك يستخدم عنوانًا مختلفًا للمسوّدات بدلًا من تقديمها من نقطة النهاية نفسها، فراجع [عندما يستخدم نظام إدارة المحتوى نقطة نهاية منفصلة للمسوّدات](#when-your-cms-uses-a-separate-draft-endpoint).
+وإذا كان نظام إدارة المحتوى لديك يستخدم عنوانًا مختلفًا للمسوّدات بدلًا من تقديمها من الـ endpoint نفسه، فراجع [عندما يستخدم نظام إدارة المحتوى endpoint منفصلًا للمسوّدات](#when-your-cms-uses-a-separate-draft-endpoint).
 
 ## الخطوة 4: عرض مؤشر المعاينة
 
-تفيد `isEnabled` أكثر ما تفيد كإشارة للمحرر: شعار يؤكد له أنه يشاهد محتوى مسوّدة، مع طريقة للخروج. صيّر المؤشر من التخطيط الجذر (root layout) ليظهر في كل صفحة معاينة.
+تفيد `isEnabled` أكثر ما تفيد كإشارة للمحرر: شعار يؤكد له أنه يشاهد محتوى مسوّدة، مع طريقة للخروج. اعرض المؤشر من الـ root layout ليظهر في كل صفحة معاينة.
 
 ```tsx filename="app/preview-banner.tsx" switcher
 import { draftMode } from 'next/headers'
@@ -255,13 +255,13 @@ export async function PreviewBanner() {
 }
 ```
 
-يعمل الخروج من Draft Mode أيضًا مع معالج مسار من نوع `GET`، لكن `POST` أصح دلاليًا، على سبيل المثال عبر نموذج يُرسَل من خلال [إجراء خادم (Server Action)](/docs/app/getting-started/mutating-data) أو إلى معالج مسار من نوع `POST`.
+يعمل الخروج من Draft Mode أيضًا مع Route Handler من نوع `GET`، لكن `POST` أصح دلاليًا، على سبيل المثال عبر نموذج يُرسَل من خلال [Server Action](/docs/app/getting-started/mutating-data) أو إلى Route Handler من نوع `POST`.
 
-وإذا استخدمت معالج مسار من نوع `GET`، فشغّله من `<form method="GET">` بدلًا من [`<Link>`](/docs/app/api-reference/components/link). فـ Next.js يجلب مكوّنات `<Link>` مسبقًا (prefetch) افتراضيًا، مما سيمسح ملف تعريف الارتباط قبل أن ينقر المحرر. أما النماذج فلا تُجلب مسبقًا مهما كانت طريقتها.
+وإذا استخدمت Route Handler من نوع `GET`، فشغّله من `<form method="GET">` بدلًا من [`<Link>`](/docs/app/api-reference/components/link). فـ Next.js يعمل prefetch للـ components `<Link>` افتراضيًا، مما سيمسح الـ cookie قبل أن ينقر المحرر. أما النماذج فلا يعمل Next.js prefetch لها مهما كانت طريقة HTTP (HTTP method) المستخدمة.
 
 ## Draft Mode مع Cache Components
 
-يمكنك قراءة `isEnabled` داخل نطاق [`'use cache'`](/docs/app/api-reference/directives/use-cache) لتصيير مؤشر معاينة من مكوّن مخزَّن مؤقتًا. ويظل تجاوز ذاكرة التخزين المؤقت ساريًا، فيُعاد تنفيذ المكوّن ببيانات حديثة مع كل طلب مسوّدة.
+يمكنك قراءة `isEnabled` داخل نطاق [`'use cache'`](/docs/app/api-reference/directives/use-cache) لعرض مؤشر معاينة من component محفوظ في الـ cache. ويظل تجاوز الـ cache ساريًا، فيُعاد تنفيذ الـ component ببيانات حديثة مع كل طلب (request) مسوّدة.
 
 ```tsx filename="app/posts/[slug]/page.tsx" switcher
 import { draftMode } from 'next/headers'
@@ -305,9 +305,9 @@ async function Post({ slug }) {
 }
 ```
 
-> **معلومة مفيدة**: لا يمكن استدعاء `draftMode().enable()` و`draftMode().disable()` داخل نطاق توجيه تخزين مؤقت (caching directive)؛ بدّل Draft Mode بدلًا من ذلك من [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route) أو [إجراء خادم (Server Action)](/docs/app/getting-started/mutating-data).
+> **معلومة مفيدة**: لا يمكن استدعاء `draftMode().enable()` و`draftMode().disable()` داخل نطاق الـ caching directive؛ بدّل Draft Mode بدلًا من ذلك من [Route Handler](/docs/app/api-reference/file-conventions/route) أو [Server Action](/docs/app/getting-started/mutating-data).
 
-## عندما يستخدم نظام إدارة المحتوى نقطة نهاية منفصلة للمسوّدات
+## عندما يستخدم نظام إدارة المحتوى endpoint منفصلًا للمسوّدات
 
 إذا كان نظام إدارة المحتوى لديك يعرض محتوى المسوّدات على عنوان مختلف أو يتطلب بيانات اعتماد مختلفة، ففرّع عملية الجلب بحسب `isEnabled`:
 
@@ -339,4 +339,4 @@ async function getPost(slug) {
 }
 ```
 
-يظل تجاوز ذاكرة التخزين المؤقت ساريًا على الفرعين؛ والتفرّع يحدد فقط المكان الذي تُقرأ منه البيانات.
+يظل تجاوز الـ cache ساريًا على الفرعين؛ والتفرّع يحدد فقط المكان الذي تُقرأ منه البيانات.

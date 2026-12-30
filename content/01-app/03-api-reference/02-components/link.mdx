@@ -1,11 +1,11 @@
 ---
-title: مكوّن Link
-description: فعّل التنقل السريع من جهة العميل باستخدام المكوّن المدمج `next/link`.
+title: الـ component Link
+description: فعّل الـ client-side navigation السريع باستخدام الـ component المدمج `next/link`.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-`<Link>` هو مكوّن React يوسّع عنصر HTML `<a>` ليوفّر [الجلب المسبق (prefetching)](/docs/app/getting-started/linking-and-navigating#prefetching) والتنقل من جهة العميل بين المسارات. وهو الطريقة الأساسية للتنقل بين المسارات في Next.js.
+`<Link>` هو component في React يوسّع عنصر (element) HTML `<a>` ليوفّر [الـ prefetching](/docs/app/getting-started/linking-and-navigating#prefetching) والـ client-side navigation بين الـ routes. وهو الطريقة الأساسية للتنقل بين الـ routes في Next.js.
 
 الاستخدام الأساسي:
 
@@ -51,11 +51,11 @@ export default function Home() {
 
 ## المرجع
 
-يمكن تمرير الخصائص (props) التالية إلى المكوّن `<Link>`:
+يمكن تمرير الـ props التالية إلى الـ component `<Link>`:
 
 <PagesOnly>
 
-| الخاصية                     | مثال                     | النوع             | مطلوب    |
+| الـ prop                    | مثال                     | النوع             | مطلوب    |
 | --------------------------- | ------------------------ | ----------------- | -------- |
 | [`href`](#href-required)    | `href="/dashboard"`      | سلسلة نصية أو كائن | نعم      |
 | [`as`](#as)                 | `as="/post/abc"`         | سلسلة نصية أو كائن | -        |
@@ -70,7 +70,7 @@ export default function Home() {
 
 <AppOnly>
 
-| الخاصية                               | مثال                             | النوع                                                               | مطلوب    |
+| الـ prop                              | مثال                             | النوع                                                               | مطلوب    |
 | ------------------------------------- | -------------------------------- | ------------------------------------------------------------------- | -------- |
 | [`href`](#href-required)              | `href="/dashboard"`              | سلسلة نصية أو كائن                                                  | نعم      |
 | [`replace`](#replace)                 | `replace={false}`                | قيمة منطقية                                                         | -        |
@@ -81,7 +81,7 @@ export default function Home() {
 
 </AppOnly>
 
-> **معلومة مفيدة**: يمكن إضافة سمات وسم `<a>` مثل `className` أو `target="_blank"` إلى `<Link>` بوصفها خصائص (props)، وستُمرَّر إلى عنصر `<a>` الأساسي.
+> **معلومة مفيدة**: يمكن إضافة سمات (attribute) وسم `<a>` مثل `className` أو `target="_blank"` إلى `<Link>` بوصفها props، وستُمرَّر إلى عنصر `<a>` الأساسي.
 
 ### `href` (مطلوب)
 
@@ -169,7 +169,7 @@ export default function Home() {
 
 ### `replace`
 
-**القيمة الافتراضية `false`.** عندما تكون `true`، سيستبدل `next/link` حالة السجل الحالية بدلًا من إضافة عنوان URL جديد إلى مكدّس [سجل المتصفح](https://developer.mozilla.org/docs/Web/API/History_API).
+**القيمة الافتراضية `false`.** عندما تكون `true`، سيستبدل `next/link` حالة (state) السجل الحالية بدلًا من إضافة عنوان URL جديد إلى مكدّس [سجل المتصفح](https://developer.mozilla.org/docs/Web/API/History_API).
 
 <AppOnly>
 
@@ -229,11 +229,11 @@ export default function Home() {
 
 ### `scroll`
 
-**القيمة الافتراضية `true`.** سلوك التمرير الافتراضي لـ`<Link>` في Next.js **هو الحفاظ على موضع التمرير**، على غرار طريقة تعامل المتصفحات مع التنقل للخلف وللأمام. عندما تنتقل إلى [صفحة](/docs/app/api-reference/file-conventions/page) جديدة، سيبقى موضع التمرير كما هو ما دامت الصفحة ظاهرة في منفذ العرض (viewport). أما إذا لم تكن الصفحة ظاهرة في منفذ العرض، فسيمرّر Next.js إلى أعلى أول عنصر في الصفحة.
+**القيمة الافتراضية `true`.** سلوك التمرير الافتراضي لـ`<Link>` في Next.js **هو الحفاظ على موضع التمرير**، على غرار طريقة تعامل المتصفحات مع التنقل للخلف وللأمام. عندما تنتقل إلى [صفحة](/docs/app/api-reference/file-conventions/page) جديدة، سيبقى موضع التمرير كما هو ما دامت الصفحة ظاهرة في الـ viewport. أما إذا لم تكن الصفحة ظاهرة في الـ viewport، فسيمرّر Next.js إلى أعلى أول عنصر (element) في الصفحة.
 
 عندما تكون `scroll = {false}`، لن يحاول Next.js التمرير إلى أول عنصر في الصفحة.
 
-> **معلومة مفيدة**: يتحقق Next.js مما إذا كانت `scroll: false` قبل إدارة سلوك التمرير. إذا كان التمرير مفعّلًا، فإنه يحدد عقدة DOM المعنية بالتنقل ويفحص كل عنصر في المستوى الأعلى. تُتجاوز جميع العناصر غير القابلة للتمرير وتلك التي لا تحتوي على HTML مصيَّر، ويشمل ذلك العناصر ذات الموضع الملتصق (sticky) أو الثابت (fixed)، والعناصر غير المرئية مثل تلك المحسوبة باستخدام `getBoundingClientRect`. ثم يواصل Next.js المرور على العناصر الشقيقة حتى يجد عنصرًا قابلًا للتمرير وظاهرًا في منفذ العرض.
+> **معلومة مفيدة**: يتحقق Next.js مما إذا كانت `scroll: false` قبل إدارة سلوك التمرير. إذا كان التمرير مفعّلًا، فإنه يحدد عقدة (node) DOM المعنية بالتنقل ويفحص كل عنصر في المستوى الأعلى. تُتجاوز جميع العناصر غير القابلة للتمرير وتلك التي لا تحتوي على HTML ناتج عن الـ render، ويشمل ذلك العناصر ذات الموضع الملتصق (sticky) أو الثابت (fixed)، والعناصر غير المرئية مثل تلك المحسوبة باستخدام `getBoundingClientRect`. ثم يواصل Next.js المرور على العناصر الشقيقة (sibling) حتى يجد عنصرًا قابلًا للتمرير وظاهرًا في الـ viewport.
 
 <AppOnly>
 
@@ -295,18 +295,18 @@ export default function Home() {
 
 <AppOnly>
 
-يحدث الجلب المسبق عندما يدخل المكوّن `<Link />` منفذ عرض المستخدم (عند التحميل الأول أو بالتمرير). يجلب Next.js المسار المرتبط (المحدد بـ`href`) وبياناته ويحمّلهما في الخلفية لتحسين أداء التنقل من جهة العميل. إذا انتهت صلاحية البيانات المجلوبة مسبقًا حين يمرّر المستخدم المؤشر فوق `<Link />`، فسيحاول Next.js جلبها مسبقًا مرة أخرى. **الجلب المسبق مفعّل في الإنتاج فقط**.
+يحدث الـ prefetching عندما يدخل الـ component `<Link />` الـ viewport الخاص بالمستخدم (عند التحميل الأول أو بالتمرير). يعمل Next.js prefetch للـ route المرتبط (المحدد بـ`href`) ولبياناته، ويحمّلهما في الخلفية لتحسين أداء الـ client-side navigation. إذا انتهت صلاحية البيانات التي جلبها الـ prefetching حين يمرّر المستخدم المؤشر فوق `<Link />`، فسيعمل Next.js prefetch لها مرة أخرى. **الـ prefetching مفعّل في الإنتاج فقط**.
 
-يمكن تمرير القيم التالية إلى الخاصية `prefetch`:
+يمكن تمرير القيم التالية إلى الـ prop `prefetch`:
 
-- **`"auto"` أو `"shell"` أو `null` (الافتراضي)**: يعتمد سلوك الجلب المسبق على ما إذا كان المسار ثابتًا أم ديناميكيًا. في المسارات الثابتة يُجلب المسار كاملًا مسبقًا (بما في ذلك جميع بياناته). أما في المسارات الديناميكية فيُجلب مسبقًا الجزء من المسار وصولًا إلى أقرب مقطع يحتوي على حدّ [`loading.js`](/docs/app/api-reference/file-conventions/loading#instant-loading-states).
-- **`true` أو `"prefetch"`**: يُجلب المسار كاملًا مسبقًا في المسارات الثابتة والديناميكية على السواء. وعند تفعيل [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/guides/adopting-partial-prefetching)، يشمل الجلب المسبق [App Shell](/docs/app/glossary#app-shell) والمحتوى المخزَّن مؤقتًا الذي يعتمد على بيانات عنوان URL الخاص بالرابط. راجع [تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching).
-- **`"navigation"`**: عند تفعيل الجلب المسبق الجزئي، يصيّر الجلب المسبق أيضًا المحتوى المؤجَّل باستخدام [`navigation()`](/docs/app/api-reference/functions/navigation)، بحيث يظهر ذلك المحتوى بمجرد تنقل المستخدم. وعندما يقرأ ذلك المحتوى بيانات الطلب، مثل ملفات تعريف الارتباط (cookies)، تكون كل عملية من عمليات الجلب المسبق هذه تصييرًا على الخادم لمستخدم واحد ورابط واحد. وبدون الجلب المسبق الجزئي تعمل هذه القيمة مثل `true`. راجع [الجلب المسبق للمحتوى المؤجَّل لتنقل محتمل](/docs/app/api-reference/functions/navigation#prefetching-deferred-content-for-a-likely-navigation).
-- `false`: لن يحدث الجلب المسبق، لا عند دخول منفذ العرض ولا عند تمرير المؤشر.
+- **`"auto"` أو `"shell"` أو `null` (الافتراضي)**: يعتمد سلوك الـ prefetching على ما إذا كان الـ route ثابتًا (static) أم ديناميكيًا (dynamic). في الـ static routes يعمل Next.js prefetch للـ route كاملًا (بما في ذلك جميع بياناته). أما في الـ dynamic routes فيعمل prefetch للجزء من الـ route وصولًا إلى أقرب segment يحتوي على حدّ (boundary) [`loading.js`](/docs/app/api-reference/file-conventions/loading#instant-loading-states).
+- **`true` أو `"prefetch"`**: يعمل Next.js prefetch للـ route كاملًا في الـ static routes والـ dynamic routes على السواء. وعند تفعيل [Partial Prefetching](/docs/app/guides/adopting-partial-prefetching)، يشمل الـ prefetching الـ [App Shell](/docs/app/glossary#app-shell) والمحتوى المحفوظ في الـ cache الذي يعتمد على بيانات عنوان URL الخاص بالرابط. راجع [تحسين الـ prefetching](/docs/app/guides/optimizing-prefetching).
+- **`"navigation"`**: عند تفعيل Partial Prefetching، يشمل الـ prefetching أيضًا عمل render للمحتوى المؤجَّل باستخدام [`navigation()`](/docs/app/api-reference/functions/navigation)، بحيث يظهر ذلك المحتوى بمجرد تنقل المستخدم. وعندما يقرأ ذلك المحتوى بيانات الطلب (request)، مثل الـ cookies، تكون كل عملية من عمليات الـ prefetching هذه عملية server rendering لمستخدم واحد ورابط واحد. وبدون Partial Prefetching تعمل هذه القيمة مثل `true`. راجع [الـ prefetching للمحتوى المؤجَّل لتنقل محتمل](/docs/app/api-reference/functions/navigation#prefetching-deferred-content-for-a-likely-navigation).
+- `false`: لن يحدث الـ prefetching، لا عند دخول الـ viewport ولا عند تمرير المؤشر.
 
-القيمتان `"shell"` و`"prefetch"` هما اسمان مستعاران للقيمة الافتراضية ولـ`true`. يطابق كل اسم [مرحلة التنقل](/docs/app/glossary#navigation-stages) التي يحمّلها الجلب المسبق، كما في الدالتين [`prefetch()`](/docs/app/api-reference/functions/prefetch) و[`navigation()`](/docs/app/api-reference/functions/navigation). القيمة `"navigation"` وحدها هي التي تضيف سلوكًا جديدًا.
+القيمتان `"shell"` و`"prefetch"` هما اسمان مستعاران (alias) للقيمة الافتراضية ولـ`true`. يطابق كل اسم [مرحلة التنقل](/docs/app/glossary#navigation-stages) التي يحمّلها الـ prefetching، كما في الدالتين [`prefetch()`](/docs/app/api-reference/functions/prefetch) و[`navigation()`](/docs/app/api-reference/functions/navigation). القيمة `"navigation"` وحدها هي التي تضيف سلوكًا جديدًا.
 
-> **عند تفعيل الجلب المسبق الجزئي** ([`partialPrefetching: true`](/docs/app/api-reference/config/next-config-js/partialPrefetching)): يتغير السلوك الافتراضي. تجلب `auto` مسبقًا [App Shell](/docs/app/glossary#app-shell) الخاص بكل مسار (المحتوى الثابت والمخزَّن مؤقتًا للمسار) بدلًا من الصفحة الكاملة. راجع [اعتماد الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching) للاطلاع على التغيير الكامل في السلوك.
+> **عند تفعيل Partial Prefetching** ([`partialPrefetching: true`](/docs/app/api-reference/config/next-config-js/partialPrefetching)): يتغير السلوك الافتراضي. تعمل `auto` prefetch للـ [App Shell](/docs/app/glossary#app-shell) الخاص بكل route (المحتوى الثابت والمحفوظ في الـ cache للـ route) بدلًا من الصفحة الكاملة. راجع [اعتماد Partial Prefetching](/docs/app/guides/adopting-partial-prefetching) للاطلاع على التغيير الكامل في السلوك.
 
 ```tsx filename="app/page.tsx" switcher
 import Link from 'next/link'
@@ -336,12 +336,12 @@ export default function Page() {
 
 <PagesOnly>
 
-يحدث الجلب المسبق عندما يدخل المكوّن `<Link />` منفذ عرض المستخدم (عند التحميل الأول أو بالتمرير). يجلب Next.js المسار المرتبط (المحدد بـ`href`) والبيانات ويحمّلهما في الخلفية لتحسين أداء التنقل من جهة العميل. **الجلب المسبق مفعّل في الإنتاج فقط**.
+يحدث الـ prefetching عندما يدخل الـ component `<Link />` الـ viewport الخاص بالمستخدم (عند التحميل الأول أو بالتمرير). يعمل Next.js prefetch للـ route المرتبط (المحدد بـ`href`) وللبيانات، ويحمّلهما في الخلفية لتحسين أداء الـ client-side navigation. **الـ prefetching مفعّل في الإنتاج فقط**.
 
-يمكن تمرير القيم التالية إلى الخاصية `prefetch`:
+يمكن تمرير القيم التالية إلى الـ prop `prefetch`:
 
-- **`true` (الافتراضي)**: يُجلب المسار كاملًا وبياناته مسبقًا.
-- `false`: لن يحدث الجلب المسبق عند دخول منفذ العرض، لكنه سيحدث عند تمرير المؤشر. إذا أردت إزالة الجلب عند تمرير المؤشر أيضًا بالكامل، ففكّر في استخدام وسم `<a>` أو [الاعتماد التدريجي](/docs/app/guides/migrating/app-router-migration) لـApp Router، الذي يتيح تعطيل الجلب المسبق عند تمرير المؤشر أيضًا.
+- **`true` (الافتراضي)**: يعمل Next.js prefetch للـ route كاملًا ولبياناته.
+- `false`: لن يحدث الـ prefetching عند دخول الـ viewport، لكنه سيحدث عند تمرير المؤشر. إذا أردت إزالة الجلب عند تمرير المؤشر أيضًا بالكامل، ففكّر في استخدام وسم `<a>` أو [الاعتماد التدريجي](/docs/app/guides/migrating/app-router-migration) لـ App Router، الذي يتيح تعطيل الـ prefetching عند تمرير المؤشر أيضًا.
 
 ```tsx filename="pages/index.tsx" switcher
 import Link from 'next/link'
@@ -447,7 +447,7 @@ export default function Home() {
 
 ### `as`
 
-مُزخرِف اختياري للمسار الذي سيظهر في شريط عنوان URL في المتصفح. قبل Next.js 9.5.3 كان يُستخدم للمسارات الديناميكية، راجع [توثيقنا السابق](https://github.com/vercel/next.js/blob/v9.5.2/docs/api-reference/next/link.md#dynamic-routes) لمعرفة كيف كان يعمل.
+مُزخرِف اختياري للمسار الذي سيظهر في شريط عنوان URL في المتصفح. قبل Next.js 9.5.3 كان يُستخدم للـ dynamic routes، راجع [توثيقنا السابق](https://github.com/vercel/next.js/blob/v9.5.2/docs/api-reference/next/link.md#dynamic-routes) لمعرفة كيف كان يعمل.
 
 عندما يختلف هذا المسار عن المسار المعطى في `href`، يُستخدم سلوك `href`/`as` السابق كما هو موضح في [التوثيق السابق](https://github.com/vercel/next.js/blob/v9.5.2/docs/api-reference/next/link.md#dynamic-routes).
 
@@ -455,7 +455,7 @@ export default function Home() {
 
 ### `onNavigate`
 
-معالج حدث يُستدعى أثناء التنقل من جهة العميل. يستقبل المعالج كائن حدث يتضمن الدالة `preventDefault()`، مما يتيح لك إلغاء التنقل عند الحاجة.
+معالج الحدث (event handler) يُستدعى أثناء الـ client-side navigation. يستقبل المعالج كائن (object) حدث (event) يتضمن الدالة `preventDefault()`، مما يتيح لك إلغاء التنقل عند الحاجة.
 
 ```tsx filename="app/page.tsx" switcher
 import Link from 'next/link'
@@ -499,19 +499,19 @@ export default function Page() {
 }
 ```
 
-> **معلومة مفيدة**: قد تبدو `onClick` و`onNavigate` متشابهتين، لكنهما تؤديان غرضين مختلفين. تُنفَّذ `onClick` لجميع أحداث النقر، بينما لا تعمل `onNavigate` إلا أثناء التنقل من جهة العميل. ومن أهم الفروق:
+> **معلومة مفيدة**: قد تبدو `onClick` و`onNavigate` متشابهتين، لكنهما تؤديان غرضين مختلفين. تُنفَّذ `onClick` لجميع أحداث النقر، بينما لا تعمل `onNavigate` إلا أثناء الـ client-side navigation. ومن أهم الفروق:
 >
-> - عند استخدام مفاتيح التعديل (`Ctrl`/`Cmd` + نقر)، تُنفَّذ `onClick` ولا تُنفَّذ `onNavigate`، لأن Next.js يمنع التنقل الافتراضي عند الفتح في علامات تبويب جديدة.
-> - لا تؤدي عناوين URL الخارجية إلى تشغيل `onNavigate`، لأنها مخصصة للتنقل من جهة العميل وضمن الأصل نفسه (same-origin) فقط.
+> - عند استخدام مفاتيح (key) التعديل (`Ctrl`/`Cmd` + نقر)، تُنفَّذ `onClick` ولا تُنفَّذ `onNavigate`، لأن Next.js يمنع التنقل الافتراضي عند الفتح في علامات تبويب جديدة.
+> - لا تؤدي عناوين URL الخارجية إلى تشغيل `onNavigate`، لأنها مخصصة للـ client-side navigation وللتنقل ضمن الأصل نفسه (same-origin) فقط.
 > - الروابط ذات السمة `download` تعمل مع `onClick` ولا تعمل مع `onNavigate`، لأن المتصفح سيعامل عنوان URL المرتبط على أنه تنزيل.
 
 ### `transitionTypes`
 
 <AppOnly>
 
-قائمة بأنواع الانتقال (transition) التي تُطبَّق على التنقل. تُمرَّر هذه الأنواع إلى [`React.addTransitionType`](https://react.dev/reference/react/addTransitionType) داخل انتقال التنقل، مما يتيح للمكوّنات [`<ViewTransition>`](https://react.dev/reference/react/ViewTransition) تطبيق رسوم متحركة مختلفة بحسب نوع التنقل.
+قائمة بأنواع الـ Transition التي تُطبَّق على التنقل. تُمرَّر هذه الأنواع إلى [`React.addTransitionType`](https://react.dev/reference/react/addTransitionType) داخل الـ Transition الخاص بالتنقل، مما يتيح للـ components [`<ViewTransition>`](https://react.dev/reference/react/ViewTransition) تطبيق رسوم متحركة مختلفة بحسب نوع التنقل.
 
-تُطبَّق هذه الأنواع عند اتباع الرابط. أما العودة عبر زر الرجوع أو التقدم في المتصفح فلا تشغّل الرسوم المتحركة لانتقالات العرض (view transitions). راجع [انتقالات العرض أثناء التنقل في سجل المتصفح](/docs/app/guides/view-transitions#browser-history-navigation).
+تُطبَّق هذه الأنواع عند اتباع الرابط. أما العودة عبر زر الرجوع أو التقدم في المتصفح فلا تُطلق الرسوم المتحركة لانتقالات العرض (view transitions). راجع [انتقالات العرض أثناء التنقل في سجل المتصفح](/docs/app/guides/view-transitions#browser-history-navigation).
 
 ```tsx filename="app/page.tsx" switcher
 import Link from 'next/link'
@@ -541,13 +541,13 @@ export default function Page() {
 
 ## أمثلة
 
-توضح الأمثلة التالية كيفية استخدام المكوّن `<Link>` في سيناريوهات مختلفة.
+توضح الأمثلة التالية كيفية استخدام الـ component `<Link>` في سيناريوهات مختلفة.
 
 <AppOnly>
 
-### الربط بمقاطع مسار ديناميكية
+### الربط بالـ dynamic route segments
 
-عند الربط بـ[مقاطع ديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes)، يمكنك استخدام [القوالب النصية والاستيفاء (template literals and interpolation)](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Template_literals) لتوليد قائمة من الروابط. على سبيل المثال، لتوليد قائمة بمقالات المدونة:
+عند الربط بـ [dynamic segments](/docs/app/api-reference/file-conventions/dynamic-routes)، يمكنك استخدام [القوالب النصية والاستيفاء (template literals and interpolation)](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Template_literals) لتوليد قائمة من الروابط. على سبيل المثال، لتوليد قائمة بمقالات المدونة:
 
 ```tsx filename="app/blog/post-list.tsx" switcher
 import Link from 'next/link'
@@ -589,7 +589,7 @@ export default function PostList({ posts }) {
 
 ### التحقق من الروابط النشطة
 
-يمكنك استخدام [`usePathname()`](/docs/app/api-reference/functions/use-pathname) لمعرفة ما إذا كان الرابط نشطًا. على سبيل المثال، لإضافة class إلى الرابط النشط، يمكنك التحقق مما إذا كان `pathname` الحالي يطابق `href` الخاص بالرابط:
+يمكنك استخدام [`usePathname()`](/docs/app/api-reference/functions/use-pathname) لمعرفة ما إذا كان الرابط نشطًا. على سبيل المثال، لإضافة صنف CSS (CSS class) إلى الرابط النشط، يمكنك التحقق مما إذا كان `pathname` الحالي يطابق `href` الخاص بالرابط:
 
 ```tsx filename="app/ui/nav-links.tsx" switcher
 'use client'
@@ -647,11 +647,11 @@ export function Links() {
 
 <PagesOnly>
 
-### الربط بمقاطع مسار ديناميكية
+### الربط بالـ dynamic route segments
 
-بالنسبة إلى [مقاطع المسار الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes#convention)، قد يكون من المفيد استخدام القوالب النصية (template literals) لإنشاء مسار الرابط.
+بالنسبة إلى [الـ dynamic route segments](/docs/pages/building-your-application/routing/dynamic-routes#convention)، قد يكون من المفيد استخدام القوالب النصية (template literals) لإنشاء مسار الرابط.
 
-على سبيل المثال، يمكنك توليد قائمة بالروابط إلى المسار الديناميكي `pages/blog/[slug].js`
+على سبيل المثال، يمكنك توليد قائمة بالروابط إلى الـ dynamic route `pages/blog/[slug].js`
 
 ```tsx filename="pages/blog/index.tsx" switcher
 import Link from 'next/link'
@@ -693,7 +693,7 @@ export default Posts
 
 ### التمرير إلى `id`
 
-إذا أردت التمرير إلى `id` معيّن عند التنقل، يمكنك إلحاق رابط تجزئة `#` بعنوان URL أو تمرير رابط التجزئة مباشرةً إلى الخاصية `href`. وهذا ممكن لأن `<Link>` يُصيَّر إلى عنصر `<a>`.
+إذا أردت التمرير إلى `id` معيّن عند التنقل، يمكنك إلحاق رابط تجزئة `#` بعنوان URL أو تمرير رابط التجزئة مباشرةً إلى الـ prop `href`. وهذا ممكن لأن `<Link>` يعرض عنصر `<a>`.
 
 ```jsx
 <Link href="/dashboard#settings">Settings</Link>
@@ -706,7 +706,7 @@ export default Posts
 
 > **معلومة مفيدة**:
 >
-> - سيمرّر Next.js إلى [الصفحة](/docs/app/api-reference/file-conventions/page) إذا لم تكن ظاهرة في منفذ العرض عند التنقل.
+> - سيمرّر Next.js إلى [الصفحة](/docs/app/api-reference/file-conventions/page) إذا لم تكن ظاهرة في الـ viewport عند التنقل.
 
 </AppOnly>
 
@@ -714,7 +714,7 @@ export default Posts
 
 ### تمرير كائن URL
 
-يمكن أيضًا أن يستقبل `Link` كائن URL، وسينسّقه تلقائيًا لإنشاء سلسلة URL النصية:
+يمكن أيضًا أن يستقبل `Link` كائن (object) URL، وسينسّقه تلقائيًا لإنشاء سلسلة (string) URL النصية:
 
 ```tsx filename="pages/index.tsx" switcher
 import Link from 'next/link'
@@ -784,16 +784,16 @@ export default Home
 
 يتضمن المثال أعلاه رابطًا إلى:
 
-- مسار محدد مسبقًا: `/about?name=test`
-- [مسار ديناميكي](/docs/pages/building-your-application/routing/dynamic-routes#convention): `/blog/my-post`
+- الـ route المحدد مسبقًا: `/about?name=test`
+- [الـ dynamic route](/docs/pages/building-your-application/routing/dynamic-routes#convention): `/blog/my-post`
 
-يمكنك استخدام كل خاصية كما هي معرّفة في [توثيق وحدة URL في Node.js](https://nodejs.org/api/url.html#url_url_strings_and_url_objects).
+يمكنك استخدام كل خاصية (property) كما هي معرّفة في [توثيق الـ URL module في Node.js](https://nodejs.org/api/url.html#url_url_strings_and_url_objects).
 
 </PagesOnly>
 
 ### استبدال عنوان URL بدلًا من إضافته
 
-السلوك الافتراضي للمكوّن `Link` هو إضافة (`push`) عنوان URL جديد إلى مكدّس `history`. يمكنك استخدام الخاصية `replace` لمنع إضافة مُدخل جديد، كما في المثال التالي:
+السلوك الافتراضي للـ component `Link` هو إضافة (`push`) عنوان URL جديد إلى مكدّس `history`. يمكنك استخدام الـ prop `replace` لمنع إضافة مُدخل جديد، كما في المثال التالي:
 
 <AppOnly>
 
@@ -855,9 +855,9 @@ export default function Home() {
 
 <AppOnly>
 
-سلوك التمرير الافتراضي لـ`<Link>` في Next.js **هو الحفاظ على موضع التمرير**، على غرار طريقة تعامل المتصفحات مع التنقل للخلف وللأمام. عندما تنتقل إلى [صفحة](/docs/app/api-reference/file-conventions/page) جديدة، سيبقى موضع التمرير كما هو ما دامت الصفحة ظاهرة في منفذ العرض.
+سلوك التمرير الافتراضي لـ`<Link>` في Next.js **هو الحفاظ على موضع التمرير**، على غرار طريقة تعامل المتصفحات مع التنقل للخلف وللأمام. عندما تنتقل إلى [صفحة](/docs/app/api-reference/file-conventions/page) جديدة، سيبقى موضع التمرير كما هو ما دامت الصفحة ظاهرة في الـ viewport.
 
-أما إذا لم تكن الصفحة ظاهرة في منفذ العرض، فسيمرّر Next.js إلى أعلى أول عنصر في الصفحة. إذا أردت تعطيل هذا السلوك، فيمكنك تمرير `scroll={false}` إلى المكوّن `<Link>`، أو `scroll: false` إلى `router.push()` أو `router.replace()`.
+أما إذا لم تكن الصفحة ظاهرة في الـ viewport، فسيمرّر Next.js إلى أعلى أول عنصر (element) في الصفحة. إذا أردت تعطيل هذا السلوك، فيمكنك تمرير `scroll={false}` إلى الـ component `<Link>`، أو `scroll: false` إلى `router.push()` أو `router.replace()`.
 
 ```tsx filename="app/page.tsx" switcher
 import Link from 'next/link'
@@ -926,9 +926,9 @@ export default function Home() {
 
 </PagesOnly>
 
-### إزاحة التمرير مع رؤوس الصفحة الملتصقة (sticky headers)
+### إزاحة التمرير مع رؤوس الصفحة الملتصقة
 
-لأن Next.js يتجاوز العناصر ذات الموضع الملتصق (sticky) أو الثابت (fixed) عند البحث عن هدف التمرير، قد يستقر المحتوى خلف رأس صفحة ملتصق بعد التنقل. على سبيل المثال، إذا كان التخطيط (layout) لديك يحتوي على رأس صفحة ملتصق:
+لأن Next.js يتجاوز العناصر (element) ذات الموضع الملتصق (sticky) أو الثابت (fixed) عند البحث عن هدف التمرير، قد يستقر المحتوى خلف رأس صفحة ملتصق بعد التنقل. على سبيل المثال، إذا كان الـ layout يحتوي على رأس صفحة ملتصق:
 
 ```tsx filename="app/layout.tsx" switcher
 import './globals.css'
@@ -976,13 +976,13 @@ html {
 }
 ```
 
-هذه خاصية CSS في المتصفح تزيح التموضع المعتمد على التمرير. وتُطبَّق كلما استخدم Next.js واجهة [`scrollIntoView()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView) الأصلية، بما في ذلك التنقل بجزء التجزئة (`#id`). وبدلًا من ذلك، يمكنك استخدام [`scroll-margin-top`](https://developer.mozilla.org/en-US/docs/Web/CSS/scroll-margin-top) على عناصر الهدف نفسها بدلًا من تعيين إزاحة عامة.
+هذه خاصية (property) CSS في المتصفح تزيح التموضع المعتمد على التمرير. وتُطبَّق كلما استخدم Next.js الـ API الأصلي [`scrollIntoView()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView)، بما في ذلك التنقل بجزء التجزئة (`#id`). وبدلًا من ذلك، يمكنك استخدام [`scroll-margin-top`](https://developer.mozilla.org/en-US/docs/Web/CSS/scroll-margin-top) على عناصر الهدف نفسها بدلًا من تعيين إزاحة عامة.
 
-### الجلب المسبق للروابط في Proxy
+### الـ prefetching للروابط في Proxy
 
-من الشائع استخدام [الوكيل (Proxy)](/docs/app/api-reference/file-conventions/proxy) للمصادقة أو لأغراض أخرى تتضمن إعادة كتابة وجهة المستخدم إلى صفحة مختلفة. ولكي يجلب المكوّن `<Link />` الروابط التي تتضمن إعادة كتابة عبر Proxy جلبًا مسبقًا صحيحًا، عليك إخبار Next.js بعنوان URL المراد عرضه وعنوان URL المراد جلبه مسبقًا. وهذا مطلوب لتجنب عمليات جلب غير ضرورية إلى Proxy لمعرفة المسار الصحيح الذي يجب جلبه مسبقًا.
+من الشائع استخدام [Proxy](/docs/app/api-reference/file-conventions/proxy) للمصادقة (authentication) أو لأغراض أخرى تتضمن عمل rewrite لوجهة المستخدم إلى صفحة مختلفة. ولكي يعمل الـ component `<Link />` prefetch بصورة صحيحة للروابط التي تتضمن rewrites عبر Proxy، عليك إخبار Next.js بعنوان URL المراد عرضه وعنوان URL المراد عمل prefetch له. وهذا مطلوب لتجنب عمليات جلب غير ضرورية إلى Proxy لمعرفة الـ route الصحيح الذي يجب عمل prefetch له.
 
-على سبيل المثال، إذا أردت تقديم المسار `/dashboard` الذي له عرضان، أحدهما للمستخدم المصادَق عليه والآخر للزائر، فيمكنك إضافة ما يلي في Proxy لإعادة توجيه المستخدم إلى الصفحة الصحيحة:
+على سبيل المثال، إذا أردت تقديم الـ route `/dashboard` الذي له عرضان، أحدهما للمستخدم المصادَق عليه والآخر للزائر، فيمكنك إضافة ما يلي في Proxy لتحويل المستخدم إلى الصفحة الصحيحة:
 
 ```ts filename="proxy.ts" switcher
 import { NextResponse } from 'next/server'
@@ -1015,7 +1015,7 @@ export function proxy(request) {
 }
 ```
 
-في هذه الحالة، ستحتاج إلى استخدام الشيفرة التالية في المكوّن `<Link />`:
+في هذه الحالة، ستحتاج إلى استخدام الشيفرة التالية في الـ component `<Link />`:
 
 <AppOnly>
 
@@ -1091,7 +1091,7 @@ export default function Home() {
 }
 ```
 
-> **معلومة مفيدة**: إذا كنت تستخدم [المسارات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes#convention)، فستحتاج إلى تكييف الخاصيتين `as` و`href`. على سبيل المثال، إذا كان لديك مسار ديناميكي مثل `/dashboard/authed/[user]` وتريد عرضه بصورة مختلفة عبر Proxy، فاكتب: `<Link href={{ pathname: '/dashboard/authed/[user]', query: { user: username } }} as="/dashboard/[user]">Profile</Link>`.
+> **معلومة مفيدة**: إذا كنت تستخدم [الـ dynamic routes](/docs/pages/building-your-application/routing/dynamic-routes#convention)، فستحتاج إلى تكييف الـ props `as` و`href`. على سبيل المثال، إذا كان لديك dynamic route مثل `/dashboard/authed/[user]` وتريد عرضه بصورة مختلفة عبر Proxy، فاكتب: `<Link href={{ pathname: '/dashboard/authed/[user]', query: { user: username } }} as="/dashboard/[user]">Profile</Link>`.
 
 </PagesOnly>
 
@@ -1099,7 +1099,7 @@ export default function Home() {
 
 ### حظر التنقل
 
-يمكنك استخدام الخاصية `onNavigate` لحظر التنقل عند تحقق شروط معينة، مثل وجود تغييرات غير محفوظة في نموذج. وعندما تحتاج إلى حظر التنقل عبر عدة مكوّنات في تطبيقك (مثل منع التنقل من أي رابط أثناء تحرير نموذج)، يوفر السياق (context) في React طريقة نظيفة لمشاركة حالة الحظر هذه. أولًا، أنشئ سياقًا لتتبع حالة حظر التنقل:
+يمكنك استخدام الـ prop `onNavigate` لحظر التنقل عند تحقق شروط معينة، مثل وجود تغييرات غير محفوظة في نموذج. وعندما تحتاج إلى حظر التنقل عبر عدة components في تطبيقك (مثل منع التنقل من أي رابط أثناء تحرير نموذج)، يوفر الـ context في React طريقة نظيفة لمشاركة حالة (state) الحظر هذه. أولًا، أنشئ context لتتبع حالة حظر التنقل:
 
 ```tsx filename="app/contexts/navigation-blocker.tsx" switcher
 'use client'
@@ -1161,7 +1161,7 @@ export function useNavigationBlocker() {
 }
 ```
 
-أنشئ مكوّن نموذج يستخدم السياق:
+أنشئ component للنموذج يستخدم الـ context:
 
 ```tsx filename="app/components/form.tsx" switcher
 'use client'
@@ -1209,7 +1209,7 @@ export default function Form() {
 }
 ```
 
-أنشئ مكوّن Link مخصصًا يحظر التنقل:
+أنشئ component Link مخصصًا يحظر التنقل:
 
 ```tsx filename="app/components/custom-link.tsx" switcher
 'use client'
@@ -1269,7 +1269,7 @@ export function CustomLink({ children, ...props }) {
 }
 ```
 
-أنشئ مكوّن تنقل:
+أنشئ component للتنقل:
 
 ```tsx filename="app/components/nav.tsx" switcher
 'use client'
@@ -1301,7 +1301,7 @@ export default function Nav() {
 }
 ```
 
-أخيرًا، غلّف تطبيقك بـ`NavigationBlockerProvider` في التخطيط الجذر واستخدم المكوّنات في صفحتك:
+أخيرًا، غلّف تطبيقك بـ`NavigationBlockerProvider` في الـ root layout واستخدم الـ components في صفحتك:
 
 ```tsx filename="app/layout.tsx" switcher
 import { NavigationBlockerProvider } from './contexts/navigation-blocker'
@@ -1335,7 +1335,7 @@ export default function RootLayout({ children }) {
 }
 ```
 
-ثم استخدم المكوّنين `Nav` و`Form` في صفحتك:
+ثم استخدم الـ components `Nav` و`Form` في صفحتك:
 
 ```tsx filename="app/page.tsx" switcher
 import Nav from './components/nav'
@@ -1373,11 +1373,11 @@ export default function Page() {
 
 عندما يحاول المستخدم المغادرة باستخدام `CustomLink` بينما يحتوي النموذج على تغييرات غير محفوظة، ستظهر له رسالة لتأكيد المغادرة.
 
-### الربط بمعالجات المسار (Route Handlers) والتنزيلات
+### الربط بالـ Route Handlers والتنزيلات
 
-يفترض `<Link>` أن `href` يشير إلى صفحة. وعندما يشير بدلًا من ذلك إلى [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route)، قد يطلب Next.js عنوان URL أثناء [الجلب المسبق](#prefetch) وقبل التنقل عند النقر، مما يشغّل المعالج. وفي حالة تنزيل الملفات، قد يؤدي ذلك إلى تشغيل المعالج أكثر من مرة. أما في المعالجات ذات الآثار الجانبية، مثل تسجيل الخروج، فقد يحدث الأثر الجانبي قبل أن ينقر المستخدم.
+يفترض `<Link>` أن `href` يشير إلى صفحة. وعندما يشير بدلًا من ذلك إلى [الـ Route Handler](/docs/app/api-reference/file-conventions/route)، قد يطلب Next.js عنوان URL أثناء [الـ prefetching](#prefetch) وقبل التنقل عند النقر، مما يشغّل المعالج. وفي حالة تنزيل الملفات، قد يؤدي ذلك إلى تشغيل المعالج أكثر من مرة. أما في المعالجات ذات الـ side effects، مثل تسجيل الخروج، فقد يحدث الـ side effect قبل أن ينقر المستخدم.
 
-استخدم عنصر `<a>` عاديًا لمعالجات المسار (Route Handlers) وتنزيلات الملفات وعناوين URL الأخرى التي ليست صفحات:
+استخدم عنصر `<a>` عاديًا للـ Route Handlers وتنزيلات الملفات وعناوين URL الأخرى التي ليست صفحات:
 
 ```tsx filename="app/page.tsx" switcher
 export default function Page() {
@@ -1401,8 +1401,8 @@ export default function Page() {
 
 > **معلومة مفيدة**:
 >
-> - إذا كانت للمكوّن `<Link>` السمة `download`، فإن النقر عليه يتجاوز التنقل من جهة العميل ويترك المتصفح ينزّل الملف.
-> - ينبغي أن تكون معالجات المسار لطلبات `GET` آمنة للتشغيل في أي وقت. استخدم طلب `POST`، مثل [إجراء خادم (Server Action)](/docs/app/getting-started/mutating-data) يُستدعى من نموذج، لإجراءات مثل تسجيل الخروج.
+> - إذا كانت للـ component `<Link>` السمة `download`، فإن النقر عليه يتجاوز الـ client-side navigation ويترك المتصفح ينزّل الملف.
+> - ينبغي أن تكون الـ Route Handlers لطلبات `GET` آمنة للتشغيل في أي وقت. استخدم طلب `POST`، مثل [الـ Server Action](/docs/app/getting-started/mutating-data) يُستدعى من نموذج، لإجراءات مثل تسجيل الخروج.
 
 </AppOnly>
 
@@ -1411,10 +1411,10 @@ export default function Page() {
 | الإصدار   | التغييرات                                                                                                                                                                      |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `v16.5.0` | إضافة القيم `"shell"` و`"prefetch"` و`"navigation"` إلى `prefetch` في App Router.                                                                                              |
-| `v16.2.0` | إضافة الخاصية `transitionTypes`.                                                                                                                                               |
-| `v15.4.0` | إضافة `auto` اسمًا مستعارًا لسلوك `prefetch` الافتراضي.                                                                                                                        |
-| `v15.3.0` | إضافة واجهة `onNavigate`                                                                                                                                                       |
-| `v13.0.0` | لم يعد يتطلب وسم `<a>` ابنًا. تتوفر [أداة تعديل الشيفرة (codemod)](/docs/app/guides/upgrading/codemods#remove-a-tags-from-link-components) لتحديث قاعدة الشيفرة لديك تلقائيًا. |
-| `v10.0.0` | تُحَلّ الخصائص `href` التي تشير إلى مسار ديناميكي تلقائيًا ولم تعد تتطلب الخاصية `as`.                                                                                          |
-| `v8.0.0`  | تحسين أداء الجلب المسبق.                                                                                                                                                       |
+| `v16.2.0` | إضافة الـ prop `transitionTypes`.                                                                                                                                               |
+| `v15.4.0` | إضافة `auto` اسمًا مستعارًا (alias) لسلوك `prefetch` الافتراضي.                                                                                                                        |
+| `v15.3.0` | إضافة الـ API `onNavigate`                                                                                                                                                       |
+| `v13.0.0` | لم يعد يتطلب وسم `<a>` ابنًا (child). يتوفر [codemod](/docs/app/guides/upgrading/codemods#remove-a-tags-from-link-components) لتحديث قاعدة الشيفرة لديك تلقائيًا. |
+| `v10.0.0` | تُحَلّ الـ props `href` التي تشير إلى dynamic route تلقائيًا ولم تعد تتطلب الـ prop `as`.                                                                                          |
+| `v8.0.0`  | تحسين أداء الـ prefetching.                                                                                                                                                       |
 | `v1.0.0`  | أُضيف `next/link`.                                                                                                                                                             |

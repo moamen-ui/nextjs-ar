@@ -23,8 +23,11 @@ const problems = []
 // ---------- pages ----------
 const urlOf = (key) => '/docs/' + key.split('/').map((s) => s.replace(/^\d+-/, '')).filter((s) => s !== 'index').map((s) => s + '/').join('')
 
+/** Pages of this translation that nextjs.org does not have: they have no original to link to. */
+const OWN = { '05-terms': { own: true, ids: ['nextjs-terms', 'general-terms', 'programming-words'] } }
+
 const pages = new Map() // address → page
-for (const [key, info] of Object.entries(upstream.pages)) {
+for (const [key, info] of Object.entries({ ...upstream.pages, ...OWN })) {
   const url = urlOf(key)
   if (pages.has(url)) problems.push(`two pages at ${url}`)
   pages.set(url, { key, url, href: BASE + url, ...info })
@@ -173,8 +176,8 @@ function sidebar(page) {
   const twin = (from, to) => pages.get(page.url.replace(`/docs/${from}/`, `/docs/${to}/`)) ?? find(to)
   const tab = (name, p, on) => `<a href="${p.href}"${on ? ' aria-current="true"' : ''}>${name}</a>`
   const top = old ? pagesRouter : app
-  return `<nav class="routers" aria-label="الموجّه" dir="ltr">${tab('App Router', old ? twin('pages', 'app') : app.page, !old)}${tab('Pages Router', old ? pagesRouter.page : twin('app', 'pages'), old)}</nav><nav aria-label="الصفحات">` +
-    [...top.children, ...shared].map((n) => n.children.length
+  return `<nav class="routers" aria-label="الـ router" dir="ltr">${tab('App Router', old ? twin('pages', 'app') : app.page, !old)}${tab('Pages Router', old ? pagesRouter.page : twin('app', 'pages'), old)}</nav><nav aria-label="الصفحات">` +
+    [...shared.filter((n) => n.page.own), ...top.children, ...shared.filter((n) => !n.page.own)].map((n) => n.children.length
       ? `<h2><a href="${n.page.href}"${n.page === page ? ' aria-current="page"' : ''}>${inline(label(n.page))}</a></h2><ul>${n.children.map((c) => branch(c, page)).join('')}</ul>`
       : `<ul class="alone">${item(n.page, page)}</ul>`).join('') + '</nav>'
 }
@@ -238,7 +241,7 @@ ${text}
 ${related}
 <nav class="steps" aria-label="الصفحة السابقة والتالية">${step(order[i - 1], 'prev', 'السابق')}${step(order[i + 1], 'next', 'التالي')}</nav>`
   write(page.url.slice(1) + 'index.html', layout({
-    title: page.title, description: page.description, path: page.url, original: NEXT + page.url.replace(/\/$/, ''),
+    title: page.title, description: page.description, path: page.url, original: NEXT + (page.own ? '/docs' : page.url.replace(/\/$/, '')),
     sidebar: sidebar(page), toc, body, version,
   }))
 }
@@ -246,14 +249,14 @@ ${related}
 const start = (p, text) => `<a class="card" href="${find(p).href}"><b>${inline(label(find(p)))}</b><span>${text}</span></a>`
 write('index.html', layout({
   title: 'توثيق Next.js بالعربية', path: '/', original: NEXT + '/docs', version,
-  description: 'ترجمة عربية غير رسمية لتوثيق Next.js: البدء، والأدلة، ومرجع الواجهات البرمجية.',
+  description: 'ترجمة عربية غير رسمية لتوثيق Next.js: البدء، والأدلة، ومرجع الـ API.',
   body: `<div class="home"><h1>توثيق Next.js بالعربية</h1>
-<p>Next.js إطار عمل مبني على React لبناء تطبيقات الويب الكاملة. تجد هنا توثيقه كاملًا باللغة العربية: خطوات البدء، والأدلة، ومرجع الواجهات البرمجية.</p>
+<p>Next.js إطار عمل مبني على React لبناء تطبيقات الويب الكاملة. تجد هنا توثيقه كاملًا باللغة العربية: خطوات البدء، والأدلة، ومرجع الـ API.</p>
 <p class="actions"><a class="main" href="${find('app/getting-started/installation').href}">ابدأ بالتثبيت</a><a href="${find('').href}">عن هذا التوثيق</a></p>
-<h2 id="app"><bdi>App Router</bdi></h2><p>الموجّه الأحدث، وهو الخيار المناسب للمشاريع الجديدة.</p>
+<h2 id="app"><bdi>App Router</bdi></h2><p>الـ router الأحدث، وهو الخيار المناسب للمشاريع الجديدة.</p>
 <div class="cards">${start('app/getting-started', 'أنشئ تطبيقك الأول وتعلّم الأساسيات خطوة بخطوة.')}${start('app/guides', 'شروح لحالات محددة، اختر منها ما يناسب مشروعك.')}${start('app/api-reference', 'مرجع تقني مفصّل لكل ميزة.')}</div>
-<h2 id="pages"><bdi>Pages Router</bdi></h2><p>الموجّه الأصلي، وما زال مدعومًا.</p>
-<div class="cards">${start('pages/getting-started', 'أساسيات العمل مع مجلد <code dir="ltr">pages</code>.')}${start('pages/guides', 'شروح للمشاريع القائمة على هذا الموجّه.')}${start('pages/api-reference', 'المكوّنات والدوال وخيارات الإعداد.')}</div></div>`,
+<h2 id="pages"><bdi>Pages Router</bdi></h2><p>الـ router الأصلي، وما زال مدعومًا.</p>
+<div class="cards">${start('pages/getting-started', 'أساسيات العمل مع مجلد <code dir="ltr">pages</code>.')}${start('pages/guides', 'شروح للمشاريع القائمة على هذا الـ router.')}${start('pages/api-reference', 'الـ components والدوال وخيارات الإعداد.')}</div></div>`,
 }))
 write('404.html', layout({
   title: 'الصفحة غير موجودة', description: 'الصفحة غير موجودة', path: '', original: NEXT + '/docs', version,

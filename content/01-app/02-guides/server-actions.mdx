@@ -1,10 +1,10 @@
 ---
-title: إجراءات الخادم وتعديل البيانات
-nav_title: إجراءات الخادم
-description: كيف تعمل إجراءات الخادم (Server Actions) في Next.js، بما في ذلك نموذج الاستجابة بجولة واحدة، والإرسال المتسلسل، والأمان، والتكامل مع التخزين المؤقت.
+title: الـ Server Actions وتعديل البيانات
+nav_title: الـ Server Actions
+description: كيف تعمل الـ Server Actions في Next.js، بما في ذلك نموذج الاستجابة بجولة واحدة، والـ dispatch المتسلسل، والأمان، والتكامل مع الـ caching.
 related:
   title: الخطوات التالية
-  description: اعرف المزيد عن إنشاء إجراءات الخادم وتأمينها وضبطها.
+  description: اعرف المزيد عن إنشاء الـ Server Actions وتأمينها وضبطها.
   links:
     - app/getting-started/mutating-data
     - app/guides/forms
@@ -17,36 +17,36 @@ related:
     - app/api-reference/config/next-config-js/serverActions
 ---
 
-**إجراء الخادم (Server Action)** هو [دالة خادم في React (React Server Function)](https://react.dev/reference/rsc/server-functions) تُستدعى عبر آليات الإجراءات في React، مثل `<form action>` أو `<button formAction>` أو انتقال (Transition) من جهة العميل.
+**الـ Server Action** هو [Server Function في React](https://react.dev/reference/rsc/server-functions) يُستدعى عبر آليات الإجراءات في React، مثل `<form action>` أو `<button formAction>` أو الـ client-side transition.
 
-تنشئه بإضافة التوجيه [`'use server'`](/docs/app/api-reference/directives/use-server)، ثم تستدعيه من نموذج، أو من معالج حدث، أو من `useEffect` ملفوف بـ `startTransition`. وللاطلاع على أساسيات إنشاء دوال الخادم واستدعائها، راجع [تعديل البيانات](/docs/app/getting-started/mutating-data) و[دليل النماذج](/docs/app/guides/forms).
+تنشئه بإضافة الـ directive [`'use server'`](/docs/app/api-reference/directives/use-server)، ثم تستدعيه من نموذج، أو من معالج الحدث (event handler)، أو من `useEffect` ملفوف بـ `startTransition`. وللاطلاع على أساسيات إنشاء الـ Server Functions واستدعائها، راجع [تعديل البيانات](/docs/app/getting-started/mutating-data) و[دليل النماذج](/docs/app/guides/forms).
 
-تتناول هذه الصفحة الجوانب الخاصة بـ Next.js في إجراءات الخادم: كيف ترتبط عادةً بالتعديلات على البيانات، وكيف تحمل الاستجابة البيانات المُرجَعة وواجهة المستخدم المُعاد تصييرها معًا، وكيف يرسلها العميل، وحدّ الأمان الذي يفرضه إطار العمل، والإعدادات المتاحة.
+تتناول هذه الصفحة الجوانب الخاصة بـ Next.js في الـ Server Actions: كيف ترتبط عادةً بالتعديلات على البيانات (mutation)، وكيف تحمل الاستجابة (response) البيانات المُرجَعة وواجهة المستخدم بعد عمل re-render لها معًا، وكيف يرسلها العميل (client)، وحدّ (boundary) الأمان الذي يفرضه إطار العمل (framework)، والإعدادات المتاحة.
 
-## الإرسال المتسلسل على العميل
+## الـ dispatch المتسلسل على العميل
 
-يرسل Next.js إجراءات الخادم واحدًا تلو الآخر لكل عميل. فإذا شغّل المستخدم ثلاثة إجراءات في تتابع سريع، ينتظر الثاني حتى ينتهي الأول، ثم ينتظر الثالث حتى ينتهي الثاني. وهذا يُبقي شجرة الخادم المُعاد تصييرها متسقة مع نتيجة الإجراء الذي أنتجها.
+يعمل Next.js dispatch للـ Server Actions واحدًا تلو الآخر لكل عميل (client). فإذا أطلق المستخدم ثلاث Server Actions في تتابع سريع، تنتظر الثانية حتى تنتهي الأولى، ثم تنتظر الثالثة حتى تنتهي الثانية. وهذا يُبقي شجرة (tree) الخادم (server) التي عُمل لها re-render متسقة مع نتيجة الـ Server Action الذي أنتجها.
 
-ويترتب على ذلك أنه لا ينبغي الاعتماد على `Promise.all` لتنفيذ إجراءات الخادم بالتوازي من العميل. وإذا احتجت إلى عمل متوازٍ، فنفّذه داخل إجراء خادم واحد، أو اجلب البيانات بالتوازي من [مكوّن خادم (Server Component)](/docs/app/getting-started/fetching-data#server-components)، أو استخدم [معالج مسار (Route Handler)](/docs/app/guides/backend-for-frontend#manipulating-data) للطلبات التي لا تعدّل البيانات.
+ويترتب على ذلك أنه لا ينبغي الاعتماد على `Promise.all` لتنفيذ الـ Server Actions بالتوازي (parallel) من العميل. وإذا احتجت إلى عمل متوازٍ، فنفّذه داخل Server Action واحد، أو اجلب البيانات بالتوازي من [الـ Server Component](/docs/app/getting-started/fetching-data#server-components)، أو استخدم [الـ Route Handler](/docs/app/guides/backend-for-frontend#manipulating-data) للطلبات (request) التي لا تعدّل البيانات.
 
-> **معلومة مفيدة**: هذه خاصية في مُرسِل العميل، وليست في دوال الخادم عمومًا. فالخادم لا يضع إجراءات الخادم في قائمة انتظار. بل يعمل كل إجراء ضمن طلبه الخاص فور وصوله، ويمكنه فعل أي شيء تستطيع الدالة غير المتزامنة فعله.
+> **معلومة مفيدة**: هذه خاصية (property) في الـ dispatcher الخاص بالعميل، وليست في الـ Server Functions عمومًا. فالخادم لا يضع الـ Server Actions في قائمة انتظار. بل يعمل كل منها ضمن طلبه الخاص فور وصوله، ويمكنه فعل أي شيء تستطيع الدالة (function) غير المتزامنة (asynchronous) فعله.
 
 ## استجابة واحدة تحمل البيانات وواجهة المستخدم
 
-عندما يطلق إجراء الخادم إعادة تحقق فورية، يؤدي Next.js العمل داخل طلب HTTP واحد: ينفّذ الإجراء، ثم يعيد تصيير المسار الحالي على الخادم. وتحتوي الاستجابة العائدة على الجزأين معًا في تدفق Flight نفسه:
+عندما يُطلق الـ Server Action عملية revalidation فورية، يؤدي Next.js العمل داخل طلب (request) HTTP واحد: ينفّذ الـ Server Action، ثم يعمل re-render للـ route الحالي على الخادم (server). وتحتوي الاستجابة (response) العائدة على الجزأين معًا في الـ Flight stream نفسه:
 
-- القيمة المُرجَعة من الإجراء، ويستهلكها `useActionState` أو الوعد (promise) المنتظَر على العميل.
-- [حمولة RSC (RSC Payload)](/docs/app/glossary#rsc-payload) مصيَّرة حديثًا للمسار الحالي، يطبّقها العميل (commit) بوصفها تنقلًا مزوَّدًا ببياناته مسبقًا (seeded navigation).
+- القيمة المُرجَعة من الـ Server Action، ويستهلكها `useActionState` أو الـ promise المنتظَر على العميل (client).
+- [الـ RSC Payload](/docs/app/glossary#rsc-payload) جديد للـ route الحالي، يعمل العميل commit له بوصفه تنقلًا مزوَّدًا ببياناته مسبقًا (seeded navigation).
 
 لا تحتاج شيفرة تطبيقك إلى جلب إضافي لترى واجهة المستخدم المحدَّثة للصفحة الحالية.
 
-تُضمَّن إعادة التصيير في الاستجابة نفسها عندما يفعل الإجراء أيًّا مما يلي:
+يُضمَّن الـ re-render في الاستجابة نفسها عندما يفعل الـ Server Action أيًّا مما يلي:
 
-- يستدعي [`updateTag`](/docs/app/api-reference/functions/updateTag) أو [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath) لإبطال البيانات المخزّنة مؤقتًا فورًا.
-- يستدعي [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag#client-cache-behavior) مع ملف إعداد للتخزين المؤقت (profile) يؤول إلى `expire: 0`، ومنه `{ expire: 0 }`.
-- يستدعي [`refresh`](/docs/app/api-reference/functions/refresh) لإعادة جلب حمولة RSC للمسار الحالي.
-- يعدّل ملفات تعريف الارتباط (cookies) عبر [`cookies()`](/docs/app/api-reference/functions/cookies#understanding-cookie-behavior-in-server-functions). فتعيين ملف تعريف ارتباط أو حذفه يعيد تصيير الصفحة الحالية تلقائيًا، لتعكس واجهة المستخدم القيمة الجديدة.
-- يستدعي [`redirect`](/docs/app/api-reference/functions/redirect). فتوجّه الاستجابة الموجّه (router) إلى الوجهة وتبثّ حمولة RSC الخاصة بها.
+- يستدعي [`updateTag`](/docs/app/api-reference/functions/updateTag) أو [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath) لإبطال البيانات المحفوظة في الـ cache فورًا.
+- يستدعي [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag#client-cache-behavior) مع cache profile يؤول إلى `expire: 0`، ومنه `{ expire: 0 }`.
+- يستدعي [`refresh`](/docs/app/api-reference/functions/refresh) لإعادة جلب الـ RSC Payload للـ route الحالي.
+- يعدّل (mutate) الـ cookies عبر [`cookies()`](/docs/app/api-reference/functions/cookies#understanding-cookie-behavior-in-server-functions). فتعيين cookie أو حذفه يعمل re-render للصفحة الحالية تلقائيًا، لتعكس واجهة المستخدم القيمة الجديدة.
+- يستدعي [`redirect`](/docs/app/api-reference/functions/redirect). فتوجّه الاستجابة الـ router إلى الوجهة وتعمل stream للـ RSC Payload الخاص بها.
 
 ```ts filename="app/posts/actions.ts"
 'use server'
@@ -70,30 +70,30 @@ export async function createPost(formData: FormData) {
 }
 ```
 
-يكتمل التعديل وإبطال ذاكرة التخزين المؤقت وإعادة تصيير الصفحة كلها في جولة واحدة. ولأن [`redirect`](/docs/app/api-reference/functions/redirect#behavior) يرمي استثناءً للتحكم في التدفق، فإن أي شيفرة بعده لا تُنفَّذ. ضع استدعاءات إعادة التحقق قبل `redirect` إذا كانت الوجهة تحتاج إلى البيانات المحدَّثة.
+يكتمل تعديل البيانات (mutation) وإبطال الـ cache وعمل الـ re-render للصفحة كلها في جولة واحدة. ولأن [`redirect`](/docs/app/api-reference/functions/redirect#behavior) يرمي استثناءً للتحكم في التدفق، فإن أي شيفرة بعده لا تُنفَّذ. ضع استدعاءات الـ revalidation قبل `redirect` إذا كانت الوجهة تحتاج إلى البيانات المحدَّثة.
 
-الاستثناء هو [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) مع ملف إعداد stale-while-revalidate: فهو يضع علامة على الوسم لتحديثه في الخلفية و**لا** يُضمّن إعادة تصيير في استجابة الإجراء. وتعكس الصفحة التغيير عند قراءة لاحقة. أما الإجراء الذي لا يفعل أيًّا مما سبق فلا تحمل استجابته سوى قيمته المُرجَعة، ولا يُعاد تصيير المسار الحالي.
+الاستثناء هو [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag) مع cache profile بأسلوب stale-while-revalidate: فهو يضع علامة على الوسم لتحديثه في الخلفية و**لا** يُضمّن re-render في استجابة الـ Server Action. وتعكس الصفحة التغيير عند قراءة لاحقة. أما الـ Server Action الذي لا يفعل أيًّا مما سبق فلا تحمل استجابته سوى قيمته المُرجَعة، ولا يعمل Next.js re-render للـ route الحالي.
 
 ## الأمان
 
-يعمل إجراء الخادم بوصفه طلب POST موجّهًا إلى الصفحة التي تستدعيه. وأثناء البناء، يخبر التوجيه `'use server'` المصرِّف (compiler) بأن يضع في حزم العميل، بدلًا من تنفيذ الدالة، مرجعًا (معرّف إجراء ومُرسِلًا) يرسل طلب POST إلى الخادم. يبقى التنفيذ على الخادم، لكن المسار يمكن الوصول إليه لكل من يستطيع إرسال طلب POST نفسه. لذا تعامل مع كل إجراء بوصفه نقطة دخول غير موثوقة.
+يعمل الـ Server Action بوصفه طلب (request) POST موجّهًا إلى الصفحة التي تستدعيه. وأثناء البناء، يخبر الـ directive `'use server'` المصرِّف (compiler) بأن يضع في bundles العميل (client)، بدلًا من تنفيذ الدالة (function)، مرجعًا (معرّف الـ Server Action والـ dispatcher) يرسل طلب POST إلى الخادم (server). يبقى التنفيذ على الخادم، لكن الـ route يمكن الوصول إليه لكل من يستطيع إرسال طلب POST نفسه. لذا تعامل مع كل Server Action بوصفه نقطة دخول غير موثوقة.
 
-يفرض Next.js بعض الحمايات على مستوى إطار العمل:
+يفرض Next.js بعض الحمايات على مستوى إطار العمل (framework):
 
-- **فحص CSRF.** تُقارَن قيمة `Origin` في الطلب بـ `Host` (أو `X-Forwarded-Host`). وتُرفض الطلبات غير المتطابقة. اضبط [`experimental.serverActions.allowedOrigins`](/docs/app/api-reference/config/next-config-js/serverActions#allowedorigins) لنطاقات الوكيل (proxy) أو CDN.
-- **حد حجم المتن.** تُقيَّد طلبات الإجراءات افتراضيًا بحجم 1 ميغابايت. اضبط [`experimental.serverActions.bodySizeLimit`](/docs/app/api-reference/config/next-config-js/serverActions#bodysizelimit) عند قبول حمولات أكبر.
-- **تشفير معرّفات الإجراءات وإزالة الشيفرة الميتة.** تُشفَّر مراجع الإجراءات وقت البناء، وتُزال دوال الخادم غير المستخدمة من حزم العميل فلا تكون لها نقطة نهاية عامة. راجع [ميزات الأمان المدمجة في إجراءات الخادم](/docs/app/guides/data-security#built-in-server-actions-security-features).
-- **تشفير متغيرات الإغلاق (closure).** تُشفَّر المتغيرات التي يلتقطها إجراء مضمَّن قبل إرسالها إلى العميل. وفي عمليات النشر متعددة النسخ والمستضافة ذاتيًا، اضبط `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` على مفتاح ثابت مشترك بين النسخ. راجع [الإغلاقات والتشفير](/docs/app/guides/data-security#closures-and-encryption).
+- **فحص CSRF.** تُقارَن قيمة `Origin` في الطلب بـ `Host` (أو `X-Forwarded-Host`). وتُرفض الطلبات غير المتطابقة. اضبط [`experimental.serverActions.allowedOrigins`](/docs/app/api-reference/config/next-config-js/serverActions#allowedorigins) لنطاقات الـ proxy أو CDN.
+- **حد حجم المتن.** تُقيَّد طلبات الـ Server Actions افتراضيًا بحجم 1 ميغابايت. اضبط [`experimental.serverActions.bodySizeLimit`](/docs/app/api-reference/config/next-config-js/serverActions#bodysizelimit) عند قبول حمولات أكبر.
+- **تشفير معرّفات الـ Server Actions وإزالة الشيفرة الميتة.** تُشفَّر مراجع الـ Server Actions وقت البناء (build time)، وتُزال الـ Server Functions غير المستخدمة من bundles العميل فلا يكون لها endpoint عام. راجع [ميزات الأمان المدمجة في الـ Server Actions](/docs/app/guides/data-security#built-in-server-actions-security-features).
+- **تشفير متغيرات الإغلاق (closure).** تُشفَّر المتغيرات (variable) التي يلتقطها Server Action مضمَّن (inline) قبل إرسالها إلى العميل. وفي عمليات النشر متعددة النسخ والمستضافة ذاتيًا، اضبط `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` على مفتاح (key) ثابت مشترك بين النسخ. راجع [الإغلاقات والتشفير](/docs/app/guides/data-security#closures-and-encryption).
 
-لا تغني حمايات إطار العمل عن الفحوص على مستوى التطبيق. داخل كل إجراء:
+لا تغني حمايات إطار العمل عن الفحوص على مستوى التطبيق. داخل كل Server Action:
 
-- **تحقق من المصادقة والتفويض.** إن تقييد العرض وقت التصيير (أي عدم تصيير نموذج إلا في صفحة مصادَق عليها) ليس حدًّا أمنيًا، لأن الطلبات يمكن إرسالها دون المرور بواجهة المستخدم.
-- **تحقق من المدخلات.** تعامل مع `FormData` ومعاملات الاستعلام والترويسات على أنها غير موثوقة.
-- **قيّد القيم المُرجَعة.** تُسلسَل قيم الإجراءات المُرجَعة إلى العميل. فشكّلها بحسب ما تصيّره واجهة المستخدم، لا بحسب سجلات قاعدة البيانات الخام.
+- **تحقق من المصادقة (authentication) والتفويض (authorization).** إن تقييد العرض وقت الـ render (أي عدم عرض نموذج إلا في صفحة مصادَق عليها) ليس حدًّا (boundary) أمنيًا، لأن الطلبات يمكن إرسالها دون المرور بواجهة المستخدم.
+- **تحقق من المدخلات.** تعامل مع `FormData` ومعاملات (parameter) الاستعلام والـ headers على أنها غير موثوقة.
+- **قيّد القيم المُرجَعة.** تخضع قيم الـ Server Actions المُرجَعة للـ serialization قبل إرسالها إلى العميل. فشكّلها بحسب ما تعرضه واجهة المستخدم، لا بحسب سجلات قاعدة البيانات الخام.
 
-وللاطلاع على أنماط متكاملة تشمل طبقة الوصول إلى البيانات (Data Access Layer) وتلويث القيم المُرجَعة (tainting) وتحديد معدل الطلبات، راجع [دليل أمان البيانات](/docs/app/guides/data-security#mutating-data).
+وللاطلاع على أنماط متكاملة تشمل طبقة الوصول إلى البيانات (Data Access Layer) والـ tainting للقيم المُرجَعة وتحديد معدل الطلبات، راجع [دليل أمان البيانات](/docs/app/guides/data-security#mutating-data).
 
-وقد تستدعي العمليات الهدّامة مثل الحذف معالجة أشد، كفحوص جلسة مرتفعة المستوى أو إعادة المصادقة، وإخفاقًا صريحًا عند فشل هذه الفحوص.
+وقد تستدعي العمليات الهدّامة مثل الحذف معالجة أشد، كفحوص session مرتفعة المستوى أو إعادة المصادقة، وإخفاقًا صريحًا عند فشل هذه الفحوص.
 
 ```ts filename="app/posts/actions.ts" highlight={6,7,8}
 'use server'
@@ -109,9 +109,9 @@ export async function deletePost(postId: string) {
 }
 ```
 
-إذا فعّلت الراية (flag) التجريبية [`authInterrupts`](/docs/app/api-reference/config/next-config-js/authInterrupts)، فيمكنك أن ترمي [`unauthorized()`](/docs/app/api-reference/functions/unauthorized) و[`forbidden()`](/docs/app/api-reference/functions/forbidden) من `next/navigation` بدلًا من ذلك، فيصيّر Next.js تلقائيًا مقطع واجهة المستخدم المقابل `unauthorized.tsx` / `forbidden.tsx`.
+إذا فعّلت الخيار التجريبي (experimental) [`authInterrupts`](/docs/app/api-reference/config/next-config-js/authInterrupts)، فيمكنك أن ترمي [`unauthorized()`](/docs/app/api-reference/functions/unauthorized) و[`forbidden()`](/docs/app/api-reference/functions/forbidden) من `next/navigation` بدلًا من ذلك، فيعرض Next.js تلقائيًا segment واجهة المستخدم المقابل `unauthorized.tsx` / `forbidden.tsx`.
 
-على سبيل المثال، من المشروع أن يخبر العميل الخادم _أي_ عنصر يُنفَّذ عليه الإجراء، لكن لا ينبغي أن يزوّده بمحتوى الصف أو بملكيته. أرسل مرجعًا (عادةً معرّفًا) مع تغيير المستخدم، ثم أعد قراءة الباقي من مصدر موثوق باستخدام الجلسة. أما التحقق بالمخطط (zod أو ما شابهه) فيفحص _شكل_ المدخل فقط. فقد يشير كائن `Item` سليم الشكل إلى صف لا يملكه المستدعي.
+على سبيل المثال، من المشروع أن يخبر العميل الخادم _أي_ عنصر يُنفَّذ عليه الإجراء، لكن لا ينبغي أن يزوّده بمحتوى الصف أو بملكيته. أرسل مرجعًا (عادةً معرّفًا) مع تغيير المستخدم، ثم أعد قراءة الباقي من مصدر موثوق باستخدام الـ session. أما التحقق بالـ schema (zod أو ما شابهه) فيفحص _شكل_ المدخل فقط. فقد يشير كائن (object) `Item` سليم الشكل إلى صف لا يملكه المستدعي.
 
 ```ts filename="app/items/actions.ts"
 'use server'
@@ -139,22 +139,22 @@ export async function completeItem(itemId: string) {
 }
 ```
 
-## اختيار طريقة تحديث ذاكرة التخزين المؤقت
+## اختيار طريقة تحديث الـ cache
 
-بعد تعديل البيانات، تحدّث إعادة التحقق عند الطلب ذاكرة الخادم المؤقتة، أو موجّه العميل، أو كليهما. اختر بحسب ما يجب أن يتغير:
+بعد تعديل البيانات (mutation)، تحدّث الـ revalidation عند الطلب cache الخادم (server)، أو router العميل (client)، أو كليهما. اختر بحسب ما يجب أن يتغير:
 
-- [`updateTag`](/docs/app/api-reference/functions/updateTag): انتهاء صلاحية الوسم فورًا. تنتظر القراءة التالية (ومنها إعادة تصيير المسار المرافقة لاستجابة الإجراء) بيانات حديثة. استخدمه عندما يحتاج الإجراء إلى **قراءة ما كتبه بنفسه (read-your-own-writes)** ليرى المستخدم تغييره فورًا. لإجراءات الخادم فقط.
-- [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag): تحديث وسم بأسلوب stale-while-revalidate مع ملف إعداد لعمر التخزين المؤقت مثل `'max'`. تحصل القراءات اللاحقة على القيمة القديمة بينما يجري جلب جديد في الخلفية. و**لا** يطلق الاستدعاء إعادة تصيير فورية. راجع [سلوك ذاكرة العميل المؤقتة](/docs/app/api-reference/functions/updateTag#client-cache-behavior) لمعرفة ملفات الإعداد ذات الانتهاء الفوري.
-- [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath): الإبطال بحسب مسار URL. استخدمه عندما يتأثر مسار واحد ويكون استخدام الوسوم أكثر مما يلزم.
-- [`refresh`](/docs/app/api-reference/functions/refresh): يعيد جلب حمولة RSC للمسار الحالي دون إبطال البيانات المخزّنة مؤقتًا. استخدمه عندما يعتمد العرض على حالة خارج ذاكرة التخزين المؤقت غيّرها الإجراء للتو.
+- [`updateTag`](/docs/app/api-reference/functions/updateTag): انتهاء صلاحية الوسم فورًا. تنتظر القراءة التالية (ومنها الـ re-render للـ route المرافق لاستجابة (response) الـ Server Action) بيانات حديثة. استخدمه عندما يحتاج الـ Server Action إلى **قراءة ما كتبه بنفسه (read-your-own-writes)** ليرى المستخدم تغييره فورًا. للـ Server Actions فقط.
+- [`revalidateTag`](/docs/app/api-reference/functions/revalidateTag): تحديث وسم بأسلوب stale-while-revalidate مع cache profile مثل `'max'`. تحصل القراءات اللاحقة على القيمة القديمة (stale) بينما يجري جلب جديد في الخلفية. و**لا** يُطلق الاستدعاء re-render فوريًا. راجع [سلوك الـ Client Cache](/docs/app/api-reference/functions/updateTag#client-cache-behavior) لمعرفة الـ cache profiles ذات الانتهاء الفوري.
+- [`revalidatePath`](/docs/app/api-reference/functions/revalidatePath): الإبطال بحسب مسار URL. استخدمه عندما يتأثر route واحد ويكون استخدام الوسوم أكثر مما يلزم.
+- [`refresh`](/docs/app/api-reference/functions/refresh): يعيد جلب الـ RSC Payload للـ route الحالي دون إبطال البيانات المحفوظة في الـ cache. استخدمه عندما يعتمد العرض على حالة (state) خارج الـ cache غيّرها الـ Server Action للتو.
 
-عند تشغيل `updateTag` أو `revalidatePath` أو `refresh`، يعيد Next.js تصيير المسار الحالي على الخادم ويضمّن [حمولة RSC](/docs/app/glossary#rsc-payload) مصيَّرة حديثًا في استجابة الإجراء، فتعكس الصفحة التغيير في الجولة نفسها. أما `revalidateTag` مع ملف إعداد stale-while-revalidate فيتخطى إعادة التصيير الفورية هذه عمدًا.
+عند تشغيل `updateTag` أو `revalidatePath` أو `refresh`، يعمل Next.js re-render للـ route الحالي على الخادم ويضمّن [الـ RSC Payload](/docs/app/glossary#rsc-payload) جديدًا في استجابة الـ Server Action، فتعكس الصفحة التغيير في الجولة نفسها. أما `revalidateTag` مع cache profile بأسلوب stale-while-revalidate فيتخطى هذا الـ re-render الفوري عمدًا.
 
-وعلى خلاف [`redirect`](/docs/app/api-reference/functions/redirect)، لا يرمي أيٌّ من هذه الاستدعاءات استثناءً، فيمكن للإجراء استدعاؤها ثم يُرجع قيمة إلى المستدعي. راجع [كيف تعمل إعادة التحقق](/docs/app/guides/how-revalidation-works) لمعرفة النموذج الأساسي.
+وعلى خلاف [`redirect`](/docs/app/api-reference/functions/redirect)، لا يرمي أيٌّ من هذه الاستدعاءات استثناءً، فيمكن للـ Server Action استدعاؤها ثم يُرجع قيمة إلى المستدعي. راجع [كيف تعمل الـ revalidation](/docs/app/guides/how-revalidation-works) لمعرفة النموذج الأساسي.
 
 ## الإعداد
 
-يتحكم الخيار [`experimental.serverActions`](/docs/app/api-reference/config/next-config-js/serverActions) في `next.config.js` بالسلوك على مستوى إطار العمل:
+يتحكم الخيار [`experimental.serverActions`](/docs/app/api-reference/config/next-config-js/serverActions) في `next.config.js` بالسلوك على مستوى إطار العمل (framework):
 
 ```js filename="next.config.js"
 /** @type {import('next').NextConfig} */
@@ -168,16 +168,16 @@ module.exports = {
 }
 ```
 
-> **معلومة مفيدة**: إجراءات الخادم مستقرة ومفعّلة افتراضيًا في Next.js 14 وما بعده. أما واجهة الإعدادات تحت `experimental.serverActions` فما زالت تجريبية.
+> **معلومة مفيدة**: الـ Server Actions مستقرة ومفعّلة افتراضيًا في Next.js 14 وما بعده. أما واجهة الإعدادات تحت `experimental.serverActions` فما زالت تجريبية.
 
-أما مفتاح تشفير الإغلاقات فاضبط له `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` في بيئة النشر. راجع [الاستضافة الذاتية: مفتاح تشفير دوال الخادم](/docs/app/guides/self-hosting#server-functions-encryption-key) لإرشادات خاصة بالنشر.
+أما مفتاح تشفير الإغلاقات (closure) فاضبط له `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` في بيئة النشر. راجع [الاستضافة الذاتية: مفتاح تشفير الـ Server Functions](/docs/app/guides/self-hosting#server-functions-encryption-key) لإرشادات خاصة بالنشر.
 
 ## اعتبارات النشر
 
-يُعرَّف كل إجراء خادم بـ[معرّف الإجراء](#security) الذي هو جزء من ناتج البناء. وتولّد عمليات النشر الجديدة عادةً معرّفات جديدة (يدوّرها Next.js كل 14 يومًا على الأكثر، حتى لو لم يتغير المصدر)، لذا قد يستدعي عميل ما زال يعمل على البناء السابق معرّف إجراء لم يعد موجودًا. ويظهر الخطأ بصيغة "[Failed to find Server Action](https://nextjs.org/docs/messages/failed-to-find-server-action)".
+يُعرَّف كل Server Action بـ[معرّف الـ Server Action](#security) الذي هو جزء من ناتج البناء. وتولّد عمليات النشر الجديدة عادةً معرّفات جديدة (يدوّرها Next.js كل 14 يومًا على الأكثر، حتى لو لم يتغير المصدر)، لذا قد يستدعي عميل (client) ما زال يعمل على البناء السابق معرّف Server Action لم يعد موجودًا. ويظهر الخطأ بصيغة "[Failed to find Server Action](https://nextjs.org/docs/messages/failed-to-find-server-action)".
 
 للتقليل من الاضطراب:
 
-- فضّل عمليات النشر المتدرجة على التحويل المفاجئ عندما يُحتمل أن يكون المستخدمون النشطون في منتصف تعديل.
-- أبقِ `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` ثابتًا بين النسخ لتبقى مراجع الإجراءات قابلة لفك التشفير في كل مكان.
+- فضّل عمليات النشر المتدرجة على التحويل المفاجئ عندما يُحتمل أن يكون المستخدمون النشطون في منتصف تعديل للبيانات (mutation).
+- أبقِ `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` ثابتًا بين النسخ لتبقى مراجع الـ Server Actions قابلة لفك التشفير في كل مكان.
 - اعرض الخطأ في واجهة المستخدم بوصفه مسارًا لإعادة المحاولة لا إخفاقًا قاطعًا، فتكفي إعادة تحميل الصفحة ليتابع المستخدم عمله.

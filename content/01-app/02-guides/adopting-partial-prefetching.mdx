@@ -1,10 +1,10 @@
 ---
-title: اعتماد الجلب المسبق الجزئي (Partial Prefetching)
-nav_title: اعتماد الجلب المسبق الجزئي
-description: تعلّم كيف تفعّل الجلب المسبق الجزئي (Partial Prefetching) وما الذي يتغير في `<Link>`.
+title: اعتماد Partial Prefetching
+nav_title: اعتماد Partial Prefetching
+description: تعلّم كيف تفعّل Partial Prefetching وما الذي يتغير في `<Link>`.
 related:
   title: الخطوات التالية
-  description: اعرف المزيد عن الجلب المسبق والتنقلات الفورية.
+  description: اعرف المزيد عن الـ prefetching والـ instant navigations.
   links:
     - app/guides/instant-navigation
     - app/guides/optimizing-prefetching
@@ -12,17 +12,17 @@ related:
     - app/api-reference/file-conventions/route-segment-config/prefetch
 ---
 
-يغيّر [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/glossary#partial-prefetching) ما ينزّله `<Link>` لمسار (route) يستخدم Cache Components. عند تفعيل الجلب المسبق الجزئي، يجلب `<Link>` مسبقًا [App Shell](/docs/app/glossary#app-shell) الخاص بالمسار: أي محتواه الثابت والمحتوى المخزَّن مؤقتًا الذي لا يعتمد على عنوان URL. يبني Next.js App Shell واحدًا لكل مسار ويعيد استخدامه لكل رابط يشير إلى ذلك المسار، بدلًا من جلب كل رابط مسبقًا على حدة كما كان يفعل سابقًا.
+يغيّر [Partial Prefetching](/docs/app/glossary#partial-prefetching) ما ينزّله `<Link>` لـ route يستخدم Cache Components. عند تفعيل Partial Prefetching، يعمل `<Link>` prefetch للـ [App Shell](/docs/app/glossary#app-shell) الخاص بالـ route: أي محتواه الثابت (static) والمحتوى المحفوظ في الـ cache الذي لا يعتمد على عنوان URL. يبني Next.js App Shell واحدًا لكل route ويعيد استخدامه لكل رابط يشير إلى ذلك الـ route، بدلًا من عمل prefetch لكل رابط على حدة كما كان يفعل سابقًا.
 
-لجلب ما يتجاوز App Shell مسبقًا، يمكن للرابط أن يفعّل [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) (per-link prefetching) باستخدام [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch). عندها يمكن للجلب المسبق أن يجهّز المحتوى المخزَّن مؤقتًا الخاص بعنوان URL، أي المحتوى الذي يعتمد على `params` أو `searchParams` أو عنوان URL الكامل.
+لعمل prefetch لأكثر من App Shell، يمكن للرابط أن يفعّل [الـ prefetching لكل رابط](/docs/app/guides/optimizing-prefetching) صراحةً باستخدام [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch). عندها يمكن للـ prefetch أن يجهّز المحتوى المحفوظ في الـ cache الخاص بعنوان URL، أي المحتوى الذي يعتمد على `params` أو `searchParams` أو عنوان URL الكامل.
 
-وأثناء ذلك، يعرض Next.js في وضع التطوير ملاحظات (insights) عن [التنقل الفوري](/docs/app/guides/instant-navigation)، ويسمّي فيها الرابط أو المسار الذي ينبغي تغييره.
+وأثناء ذلك، يعرض Next.js في وضع التطوير ملاحظات (insights) عن [الـ instant navigation](/docs/app/guides/instant-navigation)، ويسمّي فيها الرابط أو الـ route الذي ينبغي تغييره.
 
-> **معلومة مفيدة**: لا يعمل الجلب المسبق الجزئي إلا عند تفعيل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents).
+> **معلومة مفيدة**: لا يعمل Partial Prefetching إلا عند تفعيل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents).
 
 ## استخدم مهارة الاعتماد (موصى به)
 
-تقود المهارة [`next-partial-prefetching-adoption`](/docs/app/guides/ai-agents#next-partial-prefetching-adoption) عملية الاعتماد هذه بواسطة وكيل برمجة (coding agent). فهي تراجع استدعاءات `<Link prefetch={true}>` لديك، وتلتقط واجهة المستخدم المجلوبة مسبقًا لتحافظ عليها باستخدام [اختبارات `instant()`](#verify-prefetched-ui-with-tests) عند توفر بيئة اختبار للإنتاج، ثم تفعّل الراية (flag) وتفحص كل مسار بحثًا عن الملاحظات التي يغطيها هذا الدليل.
+تقود المهارة [`next-partial-prefetching-adoption`](/docs/app/guides/ai-agents#next-partial-prefetching-adoption) عملية الاعتماد هذه بواسطة coding agent. فهي تراجع استدعاءات `<Link prefetch={true}>` لديك، وتلتقط الواجهة التي جلبها الـ prefetching لتحافظ عليها باستخدام [اختبارات `instant()`](#verify-prefetched-ui-with-tests) عند توفر بيئة اختبار للإنتاج، ثم تفعّل الـ flag وتفحص كل route بحثًا عن الملاحظات التي يغطيها هذا الدليل.
 
 ثبّت المهارة:
 
@@ -30,7 +30,7 @@ related:
 npx skills add vercel/next.js --skill next-partial-prefetching-adoption
 ```
 
-ثم أعطِ الوكيل هذا الموجّه النصي (prompt):
+ثم أعطِ الـ agent هذا الـ prompt:
 
 ```prompt
 Adopt Partial Prefetching in this project using the next-partial-prefetching-adoption skill.
@@ -38,18 +38,18 @@ Adopt Partial Prefetching in this project using the next-partial-prefetching-ado
 
 ## أو اعتمده يدويًا
 
-لاعتماد الجلب المسبق الجزئي في تطبيق قائم يدويًا:
+لاعتماد Partial Prefetching في تطبيق قائم يدويًا:
 
-1. [راجع عمليات الجلب المسبق الكامل الحالية](#migrate-existing-full-prefetches) واختر أي جزء من كل وجهة ينبغي أن يستمر جلبه مسبقًا. يمكنك استخدام [اختبارات `instant()`](#verify-prefetched-ui-with-tests) لإضافة تغطية ضد التراجعات.
-2. [فعّل `partialPrefetching`](#enable-partial-prefetching). وفي عمليات الترحيل الأكبر، يمكنك [الاعتماد تدريجيًا](#adopting-incrementally) مع إبقاء الراية العامة معطّلة. تحدد ملاحظة [البيانات الديناميكية أثناء الجلب المسبق](/docs/messages/instant-link-prefetch-partial) كل وجهة لا تزال تستخدم الجلب المسبق الكامل القديم.
+1. [راجع عمليات الـ prefetch الكامل الحالية](#migrate-existing-full-prefetches) واختر أي جزء من كل وجهة ينبغي أن يستمر عمل prefetch له. يمكنك استخدام [اختبارات `instant()`](#verify-prefetched-ui-with-tests) لإضافة تغطية ضد التراجعات.
+2. [فعّل `partialPrefetching`](#enable-partial-prefetching). وفي عمليات الـ migration الأكبر، يمكنك [الاعتماد تدريجيًا](#adopting-incrementally) مع إبقاء الـ flag العام معطّلًا. تحدد ملاحظة [البيانات الديناميكية أثناء الـ prefetching](/docs/messages/instant-link-prefetch-partial) كل وجهة لا تزال تستخدم الـ prefetch الكامل القديم.
 3. [انقل بيانات URL خلف Suspense](#move-url-data-behind-suspense)، وبذلك تعالج ملاحظة [بيانات URL خارج Suspense](/docs/messages/instant-shell-url-data).
-4. اختياريًا، [اجلب بيانات URL مسبقًا](#prefetching-url-data) في المسارات التي لا يكفي فيها البثّ بعد التنقل.
+4. اختياريًا، [اعمل prefetch لبيانات URL](#prefetching-url-data) في الـ routes التي لا يكفي فيها الـ streaming بعد التنقل.
 
-تظهر الملاحظتان في وضع التطوير فقط ولا تحجبان البناء أبدًا. وتظهران في طبقة التطوير (dev overlay) مع بطاقات إصلاح (fix cards) فيها رابط إلى صفحة التوثيق الخاصة بكل إصلاح. وإذا لم يكن مسار ما جاهزًا للاعتماد، فصدّر [`instant = false`](/docs/app/api-reference/file-conventions/route-segment-config/instant) من صفحته أو تخطيطه (layout) لاستثناء المسار من التحقق الخاص بالتنقل الفوري، ثم عُد إليه لاحقًا.
+تظهر الملاحظتان في وضع التطوير فقط ولا تحجبان البناء أبدًا. وتظهران في الـ dev overlay مع بطاقات إصلاح (fix cards) فيها رابط إلى صفحة التوثيق الخاصة بكل إصلاح. وإذا لم يكن route ما جاهزًا للاعتماد، فصدّر [`instant = false`](/docs/app/api-reference/file-conventions/route-segment-config/instant) من صفحته أو الـ layout الخاص به لاستثناء الـ route من التحقق الخاص بالـ instant navigation، ثم عُد إليه لاحقًا.
 
-## تفعيل الجلب المسبق الجزئي
+## تفعيل Partial Prefetching
 
-> **معلومة مفيدة**: في تطبيق قائم، راجع واجهة المستخدم التي يقدّمها [`<Link prefetch={true}>`](#migrate-existing-full-prefetches) قبل تفعيل الجلب المسبق الجزئي. تستخدم هذه الروابط الجلب المسبق الكامل القديم، وتفعيل الجلب المسبق الجزئي يغيّر سلوكها.
+> **معلومة مفيدة**: في تطبيق قائم، راجع واجهة المستخدم التي يقدّمها [`<Link prefetch={true}>`](#migrate-existing-full-prefetches) قبل تفعيل Partial Prefetching. تستخدم هذه الروابط الـ prefetch الكامل القديم، وتفعيل Partial Prefetching يغيّر سلوكها.
 
 فعّل [`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching) في `next.config.ts`:
 
@@ -64,31 +64,31 @@ const nextConfig: NextConfig = {
 export default nextConfig
 ```
 
-بعد تفعيل الراية، تجلب الروابط التي تستخدم السلوك الافتراضي أو `prefetch="auto"` أو `prefetch={true}` مسبقًا App Shell الخاص بالوجهة. ويمكن للرابط الذي يستخدم `prefetch={true}` أيضًا أن يجهّز المحتوى المخزَّن مؤقتًا الخاص بعنوان URL، لكنه لم يعد يتضمن المحتوى الديناميكي غير المخزَّن مؤقتًا الذي كان يأتي مع الجلب المسبق الكامل القديم. يمكن للمشاريع الجديدة تفعيل الراية دون هذه المراجعة لأنه ليس لديها عمليات جلب مسبق كامل قديمة تحتاج إلى ترحيل.
+بعد تفعيل الـ flag، يعمل prefetch للـ App Shell الخاص بالوجهة كل رابط يستخدم السلوك الافتراضي أو `prefetch="auto"` أو `prefetch={true}`. ويمكن للرابط الذي يستخدم `prefetch={true}` أيضًا أن يجهّز المحتوى المحفوظ في الـ cache الخاص بعنوان URL، لكنه لم يعد يتضمن المحتوى الديناميكي (dynamic) غير المحفوظ في الـ cache الذي كان يأتي مع الـ prefetch الكامل القديم. يمكن للمشاريع الجديدة تفعيل الـ flag دون هذه المراجعة لأنه ليس لديها عمليات prefetch كامل قديمة تحتاج إلى migration.
 
-> **معلومة مفيدة**: عند تفعيل `cacheComponents` دون تحديد قيمة لـ`partialPrefetching`، يسجّل Next.js تحذيرًا يطلب منك ضبطها على `true` أو `false`. اضبطها على `false` فقط للإبقاء على سلوك الجلب المسبق السابق أثناء عملك على هذا الدليل. ستُفعَّل الميزتان في كل مكان في الإصدار الرئيسي التالي، وستُزال الخيارات.
+> **معلومة مفيدة**: عند تفعيل `cacheComponents` دون تحديد قيمة لـ`partialPrefetching`، يسجّل Next.js تحذيرًا يطلب منك ضبطها على `true` أو `false`. اضبطها على `false` فقط للإبقاء على سلوك الـ prefetch السابق أثناء عملك على هذا الدليل. ستُفعَّل الميزتان في كل مكان في الإصدار الرئيسي التالي، وستُزال الخيارات.
 
 ## ما الذي يتغير في `<Link>`
 
-| خاصية `<Link>`                      | قبل (الافتراضي في Cache Components)                            | بعد الجلب المسبق الجزئي                                                                                                                                |
+| الـ prop في `<Link>`                | قبل (الافتراضي في Cache Components)                            | بعد Partial Prefetching |
 | ----------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `<Link href="/x">`                  | كان يجلب مسبقًا تصيير الصفحة المخزَّن مؤقتًا.                  | يجلب مسبقًا App Shell المشترك للمسار `/x`.                                                                                                             |
-| `<Link href="/x" prefetch>`         | كان يجلب مسبقًا تصيير الصفحة المخزَّن مؤقتًا **وأيضًا** أي محتوى ديناميكي. | يجلب مسبقًا App Shell، إضافةً إلى المحتوى المخزَّن مؤقتًا الخاص بعنوان URL عبر [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) عندما يقرؤه `/x`. |
-| `<Link href="/x" prefetch={false}>` | كان يعطّل الجلب المسبق لهذا الرابط.                              | دون تغيير. لا يزال معطّلًا.                                                                                                                            |
+| `<Link href="/x">`                  | كان يعمل prefetch للـ render المحفوظ في الـ cache للصفحة.      | يعمل prefetch للـ App Shell المشترك للـ route `/x`. |
+| `<Link href="/x" prefetch>`         | كان يعمل prefetch للـ render المحفوظ في الـ cache للصفحة **وأيضًا** أي محتوى ديناميكي. | يعمل prefetch للـ App Shell، إضافةً إلى المحتوى الخاص بعنوان URL المحفوظ في الـ cache عبر [الـ prefetching لكل رابط](/docs/app/guides/optimizing-prefetching) عندما يقرؤه `/x`. |
+| `<Link href="/x" prefetch={false}>` | كان يعطّل الـ prefetching لهذا الرابط.                          | دون تغيير. لا يزال معطّلًا. |
 
-يُشارَك App Shell بين كل الروابط التي تشير إلى مسار معيّن، بصرف النظر عن المعاملات الديناميكية (params)، لذا فإن تصيير عدة `<Link>` تشير إلى الوجهة نفسها لا يضاعف العمل.
+يُشارَك App Shell بين كل الروابط التي تشير إلى route معيّن، بصرف النظر عن المعاملات الديناميكية (params)، لذا فإن عمل render لعدة `<Link>` تشير إلى الوجهة نفسها لا يضاعف العمل.
 
-## ترحيل عمليات الجلب المسبق الكامل الحالية
+## عمل migration لعمليات الـ prefetch الكامل الحالية
 
-قبل الجلب المسبق الجزئي، كان `<Link>` الذي تكون قيمة `prefetch` الفعلية فيه `true` يجلب الوجهة كاملة مسبقًا، بما في ذلك المحتوى الديناميكي غير المخزَّن مؤقتًا. ويشمل ذلك `prefetch={true}` والخاصية `prefetch` المجرّدة وخصائص المكوّنات المغلِّفة (wrappers) أو الخصائص الشرطية التي تؤول قيمتها إلى `true`. أما القيمة الافتراضية `prefetch="auto"` و`prefetch={false}` فلا تستخدمان الجلب المسبق الكامل القديم.
+قبل Partial Prefetching، كان `<Link>` الذي تكون قيمة `prefetch` الفعلية فيه `true` يعمل prefetch للوجهة كاملة، بما في ذلك المحتوى الديناميكي (dynamic) غير المحفوظ في الـ cache. ويشمل ذلك `prefetch={true}` والـ prop `prefetch` المجرّد والـ props الخاصة بالـ wrappers أو الـ props الشرطية التي تؤول قيمتها إلى `true`. أما القيمة الافتراضية `prefetch="auto"` و`prefetch={false}` فلا تستخدمان الـ prefetch الكامل القديم.
 
-قد يتضمن الجلب المسبق الكامل القديم واجهة مستخدم أكثر مما يحتاج إليه التنقل. ففي معظم الحالات، ينبغي أن يكون المحتوى الأساسي في أعلى الوجهة متاحًا قبل التنقل، بينما يمكن بثّ المحتوى الثانوي أو المتغير بكثرة بعد ذلك.
+قد يتضمن الـ prefetch الكامل القديم واجهة مستخدم أكثر مما يحتاج إليه التنقل. ففي معظم الحالات، ينبغي أن يكون المحتوى الأساسي في أعلى الوجهة متاحًا قبل التنقل، بينما يمكن أن يصل المحتوى الثانوي أو المتغير بكثرة عبر الـ streaming بعد ذلك.
 
-> **معلومة مفيدة**: لا تربط الدالتان `cookies()` و`headers()` الجلب المسبق بعنوان URL. فهما تختلفان باختلاف الجلسة لا الرابط، لذا يظل App Shell يحمل محتوى الجلسة. ووحدهما `params` و`searchParams` من [بيانات URL](/docs/app/glossary#url-data)، التي تختلف من رابط إلى آخر ولا يمكن تضمينها في App Shell المشترك.
+> **معلومة مفيدة**: لا تربط الدالتان `cookies()` و`headers()` الـ prefetch بعنوان URL. فهما تختلفان باختلاف الـ session لا الرابط، لذا يظل App Shell يحمل محتوى الـ session. ووحدهما `params` و`searchParams` من [بيانات URL](/docs/app/glossary#url-data)، التي تختلف من رابط إلى آخر ولا يمكن تضمينها في App Shell المشترك.
 
-### التحقق من واجهة المستخدم المجلوبة مسبقًا بالاختبارات
+### التحقق من الواجهة التي جلبها الـ prefetching بالاختبارات
 
-للتحقق من الترحيل برمجيًا، يمكن لاختبار [`instant()`](/docs/app/guides/testing/playwright#testing-instant-navigations) أن يلتقط واجهة المستخدم التي ينبغي أن تبقى متاحة من جلب مسبق كامل قائم. اختبر الرابط المصدر نفسه بدقة، لأن الروابط المختلفة إلى الوجهة نفسها قد تستخدم إعدادات جلب مسبق مختلفة:
+للتحقق من الـ migration برمجيًا، يمكن لاختبار [`instant()`](/docs/app/guides/testing/playwright#testing-instant-navigations) أن يلتقط واجهة المستخدم التي ينبغي أن تبقى متاحة من الـ prefetch الكامل القائم. اختبر الرابط المصدر نفسه بدقة، لأن الروابط المختلفة إلى الوجهة نفسها قد تستخدم إعدادات prefetch مختلفة:
 
 ```ts filename="e2e/product-navigation.test.ts" highlight={7-16}
 import { expect, test } from '@playwright/test'
@@ -111,9 +111,9 @@ test('preserves the prefetched product summary', async ({ page }) => {
 })
 ```
 
-شغّل هذا الاختبار المرجعي على نسخة بناء للإنتاج مع تعطيل `partialPrefetching`، لأن الجلب المسبق التلقائي لا يعمل في `next dev`. ثم أعد تشغيل الاختبار نفسه بعد اعتماد الوجهة. إذا فشل، فهذا يعني أن واجهة المستخدم المحددة لم تعد تُجلب مسبقًا. خزّن مؤقتًا البيانات أو الشجرة الفرعية القابلة لإعادة الاستخدام التي ينبغي أن تبقى متاحة، ثم احتفظ بالاختبار الناجح كتغطية ضد التراجعات.
+شغّل هذا الاختبار المرجعي على نسخة بناء للإنتاج مع تعطيل `partialPrefetching`، لأن الـ prefetching التلقائي لا يعمل في `next dev`. ثم أعد تشغيل الاختبار نفسه بعد اعتماد الوجهة. إذا فشل، فهذا يعني أن واجهة المستخدم المحددة لم تعد تخضع للـ prefetch. احفظ في الـ cache البيانات أو الشجرة الفرعية القابلة لإعادة الاستخدام التي ينبغي أن تبقى متاحة، ثم احتفظ بالاختبار الناجح كتغطية ضد التراجعات.
 
-### المحتوى الثابت أو المخزَّن مؤقتًا
+### المحتوى الثابت أو المحفوظ في الـ cache
 
 المخرجات موجودة بالفعل في App Shell. أزل `prefetch={true}` الذي أصبح زائدًا:
 
@@ -124,9 +124,9 @@ test('preserves the prefetched product summary', async ({ page }) => {
 <Link href="/about">About</Link>
 ```
 
-### المحتوى غير المخزَّن مؤقتًا
+### المحتوى غير المحفوظ في الـ cache
 
-خزّنه مؤقتًا باستخدام `use cache` ليُضمَّن في App Shell، ثم أزل `prefetch={true}` من الروابط:
+احفظه في الـ cache باستخدام `use cache` ليُضمَّن في App Shell، ثم أزل `prefetch={true}` من الروابط:
 
 ```tsx filename="app/products/page.tsx" switcher
 // Before
@@ -170,11 +170,11 @@ export default async function Page() {
 }
 ```
 
-> **معلومة مفيدة**: يحمل App Shell المحتوى المخزَّن مؤقتًا الذي لا يقل وقت [`stale`](/docs/app/api-reference/functions/cacheLife#stale) فيه عن 5 دقائق، وهذا ينطبق على ملف إعداد التخزين المؤقت (profile) `default` المستخدم أعلاه وعلى كل ملفات الإعداد الجاهزة ما عدا `seconds`. أما المحتوى الأقصر عمرًا فيُبثّ بعد التنقل. راجع [سلوك العرض المسبق](/docs/app/api-reference/functions/cacheLife#prerendering-behavior).
+> **معلومة مفيدة**: يحمل App Shell المحتوى المحفوظ في الـ cache الذي لا يقل وقت [`stale`](/docs/app/api-reference/functions/cacheLife#stale) فيه عن 5 دقائق، وهذا ينطبق على الـ cache profile `default` المستخدم أعلاه وعلى كل الـ cache profiles الجاهزة ما عدا `seconds`. أما المحتوى الأقصر عمرًا فيصل عبر الـ streaming بعد التنقل. راجع [سلوك الـ prerendering](/docs/app/api-reference/functions/cacheLife#prerendering-behavior).
 
-### محتوى الجلسة
+### محتوى الـ session
 
-المحتوى الذي يقع خلف [`cookies()`](/docs/app/api-reference/functions/cookies) أو [`headers()`](/docs/app/api-reference/functions/headers) يختلف باختلاف الجلسة لا الرابط، و[تُجهَّز بيانات الجلسة ضمن App Shell](/docs/app/guides/optimizing-prefetching#include-session-data-in-the-shell)، لذا يظل محتوى الجلسة المخزَّن مؤقتًا مُضمَّنًا. اقرأ قيمة الجلسة خارج الدالة المخزَّنة مؤقتًا ومرّرها إليها، ثم أزل `prefetch={true}` من الروابط:
+المحتوى الذي يقع خلف [`cookies()`](/docs/app/api-reference/functions/cookies) أو [`headers()`](/docs/app/api-reference/functions/headers) يختلف باختلاف الـ session لا الرابط، و[تُجهَّز بيانات الـ session ضمن App Shell](/docs/app/guides/optimizing-prefetching#include-session-data-in-the-shell)، لذا يظل محتوى الـ session المحفوظ في الـ cache مُضمَّنًا. اقرأ قيمة الـ session خارج الدالة (function) المحفوظة نتيجتها في الـ cache ومرّرها إليها، ثم أزل `prefetch={true}` من الروابط:
 
 ```tsx filename="app/dashboard/page.tsx" switcher
 // Before
@@ -266,30 +266,30 @@ export default function Page() {
 
 ### بيانات URL
 
-[بيانات URL](/docs/app/glossary#url-data) (`params` و`searchParams`) تختلف من رابط إلى آخر، لذا لا يمكن تضمين المحتوى الذي يعتمد عليها في App Shell المشترك، ويُبثّ بعد التنقل من خلف حدّ `<Suspense>` الخاص به. تحتفظ الروابط بـ`prefetch={true}`، ويغطي [جلب بيانات URL مسبقًا](#prefetching-url-data) كيفية جلب المحتوى مسبقًا قبل النقر.
+[بيانات URL](/docs/app/glossary#url-data) (`params` و`searchParams`) تختلف من رابط إلى آخر، لذا لا يمكن تضمين المحتوى الذي يعتمد عليها في App Shell المشترك، ويصل عبر الـ streaming بعد التنقل من خلف حدّ (boundary) `<Suspense>` الخاص به. تحتفظ الروابط بـ`prefetch={true}`، ويغطي [الـ prefetching لبيانات URL](#prefetching-url-data) كيفية عمل prefetch للمحتوى قبل النقر.
 
 ### المحتوى اللحظي
 
-المحتوى اللحظي (real-time) المجلوب مسبقًا سيكون قد أصبح قديمًا وقت النقر، فلا يوجد ما ينبغي الحفاظ عليه. أزل `prefetch={true}` ودع المحتوى يُبثّ من خلف حدّ `<Suspense>` الخاص به.
+الـ prefetch للمحتوى اللحظي (real-time) سيكون قد أصبح قديمًا (stale) وقت النقر، فلا يوجد ما ينبغي الحفاظ عليه. أزل `prefetch={true}` ودع المحتوى يصل عبر الـ streaming من خلف حدّ (boundary) `<Suspense>` الخاص به.
 
 | الوجهة                                                                            | التوصية                                                                   |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [ثابتة بالكامل، أو محتواها مخزَّن مؤقتًا بالفعل](#static-or-cached-content)         | أزل `prefetch={true}` الذي أصبح زائدًا.                                   |
-| [كانت تقدّم محتوى غير مخزَّن مؤقتًا تريد إبقاءه جاهزًا قبل النقر](#uncached-content) | خزّنه مؤقتًا باستخدام `use cache`، ثم أزل `prefetch={true}`.              |
-| [كانت تقدّم محتوى يعتمد على `cookies()` أو `headers()`](#session-content)           | خزّن مؤقتًا الاستعلام المعتمد على قيمة الجلسة، ثم أزل `prefetch={true}`.        |
-| [تقرأ بيانات URL، أو لديها محتوى مخزَّن مؤقتًا يعتمد عليها](#url-data)             | أبقِ `prefetch={true}` لتجهيز المحتوى قبل النقر.                            |
-| [تقدّم محتوى لحظيًا يجب أن يبقى حديثًا مع كل طلب](#real-time-content)             | أزل `prefetch={true}` ودع المحتوى يُبثّ.                                  |
+| [ثابتة بالكامل، أو محتواها محفوظ في الـ cache بالفعل](#static-or-cached-content) | أزل `prefetch={true}` الذي أصبح زائدًا. |
+| [كانت تقدّم محتوى غير محفوظ في الـ cache تريد إبقاءه جاهزًا قبل النقر](#uncached-content) | احفظه في الـ cache باستخدام `use cache`، ثم أزل `prefetch={true}`. |
+| [كانت تقدّم محتوى يعتمد على `cookies()` أو `headers()`](#session-content) | احفظ في الـ cache الاستعلام المعتمد على قيمة الـ session، ثم أزل `prefetch={true}`. |
+| [تقرأ بيانات URL، أو لديها محتوى محفوظ في الـ cache يعتمد عليها](#url-data) | أبقِ `prefetch={true}` لتجهيز المحتوى قبل النقر. |
+| [تقدّم محتوى لحظيًا يجب أن يبقى حديثًا مع كل طلب](#real-time-content) | أزل `prefetch={true}` ودع المحتوى يصل عبر الـ streaming. |
 
 ## الاعتماد التدريجي
 
-لا يلزم أن يتم الاعتماد في تغيير واحد. يغيّر [`prefetch = 'partial'`](/docs/app/api-reference/file-conventions/route-segment-config/prefetch) طريقة جلب الروابط إلى مسار واحد مسبقًا، لذا يمكنك، مع إبقاء الراية العامة معطّلة، اعتماد كل وجهة ونشرها على حدة.
+لا يلزم أن يتم الاعتماد في تغيير واحد. يغيّر [`prefetch = 'partial'`](/docs/app/api-reference/file-conventions/route-segment-config/prefetch) طريقة عمل prefetch للروابط إلى route واحد، لذا يمكنك، مع إبقاء الـ flag العام معطّلًا، اعتماد كل وجهة ونشرها على حدة.
 
-قبل أن تفعّل وجهةٌ ما الجلب المسبق الجزئي، ينفّذ `prefetch={true}` الجلب المسبق الكامل القديم. والتنقل عبر أحد هذه الروابط في وضع التطوير يُظهر ملاحظة [البيانات الديناميكية أثناء الجلب المسبق](/docs/messages/instant-link-prefetch-partial)، مسمّيةً الوجهة ومشيرةً إلى إصلاحاتها:
+قبل أن تفعّل وجهةٌ ما Partial Prefetching صراحةً، ينفّذ `prefetch={true}` الـ prefetch الكامل القديم. والتنقل عبر أحد هذه الروابط في وضع التطوير يُظهر ملاحظة [البيانات الديناميكية أثناء الـ prefetching](/docs/messages/instant-link-prefetch-partial)، مسمّيةً الوجهة ومشيرةً إلى إصلاحاتها:
 
 <FixCardGrid>
   <FixCard
     group="upgrade"
-    title="فعّل الجلب المسبق الجزئي"
+    title="فعّل Partial Prefetching صراحةً"
     href="/docs/messages/instant-link-prefetch-partial#opt-into-partial-prefetching"
     snippets={[
       { text: '// page.tsx or layout.tsx' },
@@ -298,7 +298,7 @@ export default function Page() {
   />
   <FixCard
     group="disable"
-    title="استخدم الجلب المسبق الافتراضي"
+    title="استخدم الـ prefetch الافتراضي"
     href="/docs/messages/instant-link-prefetch-partial#use-the-default-prefetch"
     snippets={[
       { text: '<Link href="/dashboard">', highlight: true },
@@ -310,7 +310,7 @@ export default function Page() {
 
 كل بطاقة قابلة للنقر وتفتح صفحة فيها الأنماط وأمثلة الشيفرة والمفاضلات.
 
-1. ابدأ بوجهة واحدة. حافظ على واجهة المستخدم المقصود جلبها مسبقًا، وحدّث روابط `prefetch={true}` الخاصة بها باستخدام [الأنماط الواردة أعلاه](#migrate-existing-full-prefetches). ثم أضف `export const prefetch = 'partial'` إلى صفحتها أو تخطيطها، فتختفي الملاحظة من كل رابط يشير إلى المسار:
+1. ابدأ بوجهة واحدة. حافظ على الواجهة التي يُقصد أن يجلبها الـ prefetching، وحدّث روابط `prefetch={true}` الخاصة بها باستخدام [الأنماط الواردة أعلاه](#migrate-existing-full-prefetches). ثم أضف `export const prefetch = 'partial'` إلى صفحتها أو الـ layout الخاص بها، فتختفي الملاحظة من كل رابط يشير إلى الـ route:
 
    ```tsx filename="app/dashboard/page.tsx" switcher
    // Before
@@ -344,14 +344,14 @@ export default function Page() {
    }
    ```
 
-   > **معلومة مفيدة**: إذا كانت الصفحة أو التخطيط يستدعي [`prefetch()`](/docs/app/api-reference/functions/prefetch) أصلًا، فاستورده باسم آخر، مثل `import { prefetch as prefetchStage } from 'next/cache'`، حتى لا يتعارض مع التصدير `prefetch`.
+   > **معلومة مفيدة**: إذا كانت الصفحة أو الـ layout يستدعي [`prefetch()`](/docs/app/api-reference/functions/prefetch) أصلًا، فاستورده باسم آخر، مثل `import { prefetch as prefetchStage } from 'next/cache'`، حتى لا يتعارض مع التصدير `prefetch`.
 
 2. انشر التغيير. تحمّل الروابط المشيرة إلى الوجهة المعتمَدة App Shell، وتستمر الملاحظة في الظهور للوجهات التي لم تصل إليها بعد.
-3. كرّر ذلك حتى تُعتمد كل وجهة ضمن النطاق، ثم [فعّل الراية](#enable-partial-prefetching).
+3. كرّر ذلك حتى تُعتمد كل وجهة ضمن النطاق، ثم [فعّل الـ flag](#enable-partial-prefetching).
 
-   > **معلومة مفيدة**: تفعيل الراية يبدأ أيضًا [ترقية App Shells للمعاملات غير المدرجة](/docs/app/guides/incremental-static-regeneration-cache-components)، وهو ما لا تفعله عمليات التصدير الخاصة بكل مسار. في المسارات التي تستخدم `generateStaticParams`، تؤدي أول زيارة لكل عنوان URL لم يُرجعه إلى تصيير في الخلفية وكتابة في ذاكرة ISR المؤقتة.
+   > **معلومة مفيدة**: تفعيل الـ flag يبدأ أيضًا [ترقية App Shells للمعاملات غير المدرجة](/docs/app/guides/incremental-static-regeneration-cache-components)، وهو ما لا تفعله عمليات التصدير الخاصة بكل route. في الـ routes التي تستخدم `generateStaticParams`، تؤدي أول زيارة لكل عنوان URL لم يُرجعه إلى عمل render في الخلفية وكتابة في الـ ISR cache.
 
-أصبحت عمليات التصدير `prefetch = 'partial'` الخاصة بكل مسار زائدة الآن. أزلها دفعة واحدة باستخدام أداة تعديل الشيفرة (codemod) [`remove-partial-prefetch`](/docs/app/guides/upgrading/codemods#remove-partial-prefetch)، التي تحذف `export const prefetch = 'partial'` من كل `page` و`layout`:
+أصبحت عمليات التصدير `prefetch = 'partial'` الخاصة بكل route زائدة الآن. أزلها دفعة واحدة باستخدام الـ codemod [`remove-partial-prefetch`](/docs/app/guides/upgrading/codemods#remove-partial-prefetch)، الذي يحذف `export const prefetch = 'partial'` من كل `page` و`layout`:
 
 ```bash filename="Terminal"
 npx @next/codemod@canary remove-partial-prefetch ./app
@@ -359,16 +359,16 @@ npx @next/codemod@canary remove-partial-prefetch ./app
 
 > **معلومة مفيدة**: مرّر `./src/app` في مشروع يستخدم `src/`. المسار الخاطئ يعرض `0 ok` بدلًا من أن يفشل، لذا تحقق من عدد الملفات.
 
-تزيل أداة codemod القيمة `'partial'` فقط، وتترك القيم الأخرى مثل `prefetch = 'force-disabled'` كما هي.
+يزيل الـ codemod القيمة `'partial'` فقط، ويترك القيم الأخرى مثل `prefetch = 'force-disabled'` كما هي.
 
 ## نقل بيانات URL خلف Suspense
 
-عند تفعيل الراية، يتحقق Next.js من كل App Shell أثناء تنقلك في وضع التطوير. يُشارَك App Shell بين كل الروابط إلى المسار، لذا لا يمكن أن يحتوي على بيانات تخص عنوان URL واحدًا. وقراءة [`params`](/docs/app/api-reference/file-conventions/page#params-optional) أو [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) خارج حدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) تربط الهيكل (shell) بعنوان URL الخاص بالرابط، وتُظهر ملاحظة [بيانات URL خارج Suspense](/docs/messages/instant-shell-url-data)، مسمّيةً المسار ومشيرةً إلى إصلاحاته:
+عند تفعيل الـ flag، يتحقق Next.js من كل App Shell أثناء تنقلك في وضع التطوير. يُشارَك App Shell بين كل الروابط إلى الـ route، لذا لا يمكن أن يحتوي على بيانات تخص عنوان URL واحدًا. وقراءة [`params`](/docs/app/api-reference/file-conventions/page#params-optional) أو [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) خارج حدّ (boundary) [`<Suspense>`](https://react.dev/reference/react/Suspense) تربط الـ shell بعنوان URL الخاص بالرابط، وتُظهر ملاحظة [بيانات URL خارج Suspense](/docs/messages/instant-shell-url-data)، مسمّيةً الـ route ومشيرةً إلى إصلاحاته:
 
 <FixCardGrid>
   <FixCard
     group="stream"
-    title="غلّفه بـSuspense أو انقله إليه"
+    title="غلّفه بـ Suspense أو انقله إليه"
     href="/docs/messages/instant-shell-url-data#wrap-in-or-move-into-suspense"
     snippets={[
       { text: '<Suspense fallback={…}>', highlight: true },
@@ -378,7 +378,7 @@ npx @next/codemod@canary remove-partial-prefetch ./app
   />
   <FixCard
     group="block"
-    title="اسمح بمسار حاجب"
+    title="اسمح بـ route حاجب"
     href="/docs/messages/instant-shell-url-data#allow-blocking-route"
     snippets={[
       { text: '// page.tsx or layout.tsx' },
@@ -387,9 +387,9 @@ npx @next/codemod@canary remove-partial-prefetch ./app
   />
 </FixCardGrid>
 
-لا تحجب الملاحظة البناء أبدًا، لذا يمكن إجراء هذه المراجعة في أي وقت بعد تفعيل الراية. حمّل كل مسار في `next dev` للتحقق منها.
+لا تحجب الملاحظة البناء أبدًا، لذا يمكن إجراء هذه المراجعة في أي وقت بعد تفعيل الـ flag. حمّل كل route في `next dev` للتحقق منها.
 
-الإصلاح هو إبقاء الأجزاء من المسار التي لا تعتمد على عنوان URL خارج الحدّ، ونقل قراءة `params` أو `searchParams` إلى مكوّن ابن (child) مغلَّف بـ`<Suspense>`:
+الإصلاح هو إبقاء الأجزاء من الـ route التي لا تعتمد على عنوان URL خارج الحدّ، ونقل قراءة `params` أو `searchParams` إلى component ابن (child) مغلَّف بـ`<Suspense>`:
 
 ```tsx filename="app/products/[slug]/page.tsx" switcher
 // Before - awaiting params at the top ties the App Shell to one URL
@@ -449,7 +449,7 @@ export default function Page({ params }) {
 }
 ```
 
-ينتظر المكوّن الابن الوعد (promise) داخل الحدّ:
+ينتظر الـ component الابن الـ promise داخل الحدّ:
 
 ```tsx filename="app/products/[slug]/product-details.tsx" switcher
 export async function ProductDetails({
@@ -469,13 +469,13 @@ export async function ProductDetails({ params }) {
 }
 ```
 
-يبقى كل ما هو خارج الحدّ في App Shell المشترك، ولا يُصيَّر إلا الجزء الخاص بعنوان URL مع كل تنقل. حمّل المسار أو تنقّل إليه مرة أخرى للتأكد من اختفاء الملاحظة ومن أن الصفحة لا تزال تعرض واجهة مستخدم ذات معنى.
+يبقى كل ما هو خارج الحدّ في App Shell المشترك، ولا يحدث render إلا للجزء الخاص بعنوان URL مع كل تنقل. حمّل الـ route أو تنقّل إليه مرة أخرى للتأكد من اختفاء الملاحظة ومن أن الصفحة لا تزال تعرض واجهة مستخدم ذات معنى.
 
 > **معلومة مفيدة**: قراءة `params` أو `searchParams` داخل [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata) تظهر بدلًا من ذلك في ملاحظة [بيانات URL في `generateMetadata()`](/docs/messages/blocking-prerender-metadata-runtime).
 
-## جلب بيانات URL مسبقًا
+## الـ prefetching لبيانات URL
 
-المحتوى الذي يعتمد على [بيانات URL](/docs/app/glossary#url-data) (`params` و`searchParams`) لا يمكن تضمينه في App Shell المشترك، لذا يُبثّ بعد التنقل. يجهّزه [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) قبل النقر في الروابط التي تستخدم `prefetch={true}`، مقابل استدعاء خادم لكل رابط قابل للجلب المسبق. ولإتاحة تجهيز المحتوى وقت الجلب المسبق، خزّنه مؤقتًا خلف القراءة باستخدام [`use cache`](/docs/app/api-reference/directives/use-cache). مثال لصفحة بحث تقرأ `searchParams`:
+المحتوى الذي يعتمد على [بيانات URL](/docs/app/glossary#url-data) (`params` و`searchParams`) لا يمكن تضمينه في App Shell المشترك، لذا يصل عبر الـ streaming بعد التنقل. يجهّزه [الـ prefetching لكل رابط](/docs/app/guides/optimizing-prefetching) قبل النقر في الروابط التي تستخدم `prefetch={true}`، مقابل استدعاء خادم (server) لكل رابط يمكن عمل prefetch له. ولإتاحة تجهيز المحتوى وقت الـ prefetch، احفظه في الـ cache خلف القراءة باستخدام [`use cache`](/docs/app/api-reference/directives/use-cache). مثال لصفحة بحث تقرأ `searchParams`:
 
 ```tsx filename="app/search/page.tsx" switcher
 // Before - the results stream in after navigation
@@ -575,4 +575,4 @@ export default function Page({ searchParams }) {
 }
 ```
 
-يوضّح [دليل تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching) متى تستحق الفائدة هذه الكلفة، ويشرح أنماط التخزين المؤقت المرتبطة بقراءة بيانات وقت التشغيل.
+يوضّح [دليل تحسين الـ prefetching](/docs/app/guides/optimizing-prefetching) متى تستحق الفائدة هذه الكلفة، ويشرح أنماط الـ caching المرتبطة بقراءة بيانات وقت التشغيل (runtime).

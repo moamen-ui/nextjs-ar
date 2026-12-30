@@ -1,33 +1,33 @@
 ---
 title: التحسين الثابت التلقائي
-description: يحسّن Next.js تطبيقك تلقائيًا ليكون HTML ثابتًا كلما أمكن. تعرّف هنا على كيفية عمله.
+description: يحسّن Next.js تطبيقك تلقائيًا ليكون HTML ثابتًا (static) كلما أمكن. تعرّف هنا على كيفية عمله.
 ---
 
-يحدد Next.js تلقائيًا أن الصفحة ثابتة (يمكن عرضها مسبقًا) إذا لم تكن لها متطلبات بيانات حاجبة. ويُتخذ هذا القرار بناءً على غياب `getServerSideProps` و`getInitialProps` من الصفحة.
+يحدد Next.js تلقائيًا أن الصفحة ثابتة (يمكن عمل prerender لها) إذا لم تكن لها متطلبات بيانات حاجبة. ويُتخذ هذا القرار بناءً على غياب `getServerSideProps` و`getInitialProps` من الصفحة.
 
-تتيح هذه الميزة لـ Next.js إخراج تطبيقات هجينة تحتوي على **صفحات مصيَّرة على الخادم وأخرى مولَّدة توليدًا ثابتًا معًا**.
+تتيح هذه الميزة لـ Next.js إخراج تطبيقات هجينة تحتوي على **صفحات ينتجها الـ server rendering وأخرى مولَّدة توليدًا ثابتًا معًا**.
 
-> **معلومة مفيدة**: ما زالت الصفحات المولَّدة توليدًا ثابتًا تفاعلية. سيرطّب Next.js تطبيقك (hydration) في جهة العميل ليمنحه التفاعلية الكاملة.
+> **معلومة مفيدة**: ما زالت الصفحات المولَّدة توليدًا ثابتًا تفاعلية (reactive). سيعمل Next.js hydrate لتطبيقك في جهة العميل (client) ليمنحه التفاعلية الكاملة.
 
-من أهم فوائد هذه الميزة أن الصفحات المحسَّنة لا تتطلب أي حسابات من جهة الخادم، ويمكن بثّها فورًا إلى المستخدم النهائي من مواقع CDN متعددة. والنتيجة تجربة تحميل _فائقة السرعة_ لمستخدميك.
+من أهم فوائد هذه الميزة أن الصفحات المحسَّنة لا تتطلب أي حسابات من جهة الخادم (server)، ويمكن عمل stream لها فورًا إلى المستخدم النهائي من مواقع CDN متعددة. والنتيجة تجربة تحميل _فائقة السرعة_ لمستخدميك.
 
 ## كيف يعمل
 
-إذا كان `getServerSideProps` أو `getInitialProps` موجودًا في صفحة، فسيتحول Next.js إلى تصيير الصفحة عند الطلب، لكل طلب على حدة (أي [التصيير من جهة الخادم](/docs/pages/building-your-application/rendering/server-side-rendering)).
+إذا كان `getServerSideProps` أو `getInitialProps` موجودًا في صفحة، فسيتحول Next.js إلى عمل render للصفحة عند الطلب، لكل طلب (request) على حدة (أي [الـ Server-Side Rendering](/docs/pages/building-your-application/rendering/server-side-rendering)).
 
-وإذا لم يكن الأمر كذلك، فسيحسّن Next.js صفحتك **تحسينًا ثابتًا** تلقائيًا بعرضها مسبقًا إلى HTML ثابت.
+وإذا لم يكن الأمر كذلك، فسيحسّن Next.js صفحتك **تحسينًا ثابتًا** تلقائيًا بعمل prerender لها إلى HTML ثابت (static).
 
-أثناء العرض المسبق، سيكون الكائن `query` الخاص بالموجّه فارغًا لأنه لا تتوفر لدينا معلومات `query` لتقديمها في هذه المرحلة. وبعد الترطيب (hydration)، سيُطلق Next.js تحديثًا لتطبيقك لتوفير معاملات المسار في الكائن `query`.
+أثناء الـ prerendering، سيكون الكائن (object) `query` الخاص بالـ router فارغًا لأنه لا تتوفر لدينا معلومات `query` لتقديمها في هذه المرحلة. وبعد الـ hydration، سيُطلق Next.js تحديثًا لتطبيقك لتوفير معاملات (parameter) الـ route في الكائن `query`.
 
-الحالات التي يُحدَّث فيها `query` بعد الترطيب، مما يؤدي إلى تصيير آخر، هي:
+الحالات التي يُحدَّث فيها `query` بعد الـ hydration، مما يؤدي إلى عمل render آخر، هي:
 
-- أن تكون الصفحة [مسارًا ديناميكيًا](/docs/pages/building-your-application/routing/dynamic-routes).
+- أن تكون الصفحة [dynamic route](/docs/pages/building-your-application/routing/dynamic-routes).
 - أن تحتوي الصفحة على قيم استعلام في URL.
-- أن تكون [عمليات إعادة الكتابة (Rewrites)](/docs/pages/api-reference/config/next-config-js/rewrites) مضبوطة في `next.config.js`، لأنها قد تتضمن معاملات قد تحتاج إلى تحليلها وتوفيرها في `query`.
+- أن تكون [الـ rewrites](/docs/pages/api-reference/config/next-config-js/rewrites) مضبوطة في `next.config.js`، لأنها قد تتضمن معاملات قد تحتاج إلى تحليلها وتوفيرها في `query`.
 
 لتتمكن من معرفة ما إذا كان `query` قد حُدِّث بالكامل وأصبح جاهزًا للاستخدام، يمكنك الاستفادة من الحقل `isReady` في [`next/router`](/docs/pages/api-reference/functions/use-router#router-object).
 
-> **معلومة مفيدة**: المعاملات التي تُضاف عبر [المسارات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes) إلى صفحة تستخدم [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) ستكون متاحة دائمًا داخل الكائن `query`.
+> **معلومة مفيدة**: المعاملات التي تُضاف عبر [الـ dynamic routes](/docs/pages/building-your-application/routing/dynamic-routes) إلى صفحة تستخدم [`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) ستكون متاحة دائمًا داخل الكائن `query`.
 
 سيُخرج `next build` ملفات `.html` للصفحات المحسَّنة تحسينًا ثابتًا. على سبيل المثال، ستكون النتيجة للصفحة `pages/about.js` كما يلي:
 
@@ -43,6 +43,6 @@ description: يحسّن Next.js تطبيقك تلقائيًا ليكون HTML ث
 
 ## محاذير
 
-- إذا كان لديك [`App` مخصص](/docs/pages/building-your-application/routing/custom-app) يستخدم `getInitialProps`، فسيُعطَّل هذا التحسين في الصفحات التي لا تستخدم [التوليد الثابت](/docs/pages/building-your-application/data-fetching/get-static-props).
-- إذا كان لديك [`Document` مخصص](/docs/pages/building-your-application/routing/custom-document) يستخدم `getInitialProps`، فتحقق من أن `ctx.req` معرَّف قبل افتراض أن الصفحة مصيَّرة على الخادم. سيكون `ctx.req` غير معرَّف (`undefined`) في الصفحات المعروضة مسبقًا.
-- تجنب استخدام القيمة `asPath` من [`next/router`](/docs/pages/api-reference/functions/use-router#router-object) في شجرة التصيير حتى يصبح الحقل `isReady` الخاص بالموجّه `true`. فالصفحات المحسَّنة تحسينًا ثابتًا لا تعرف `asPath` إلا في العميل لا في الخادم، لذا قد يؤدي استخدامها بوصفها خاصية (prop) إلى أخطاء عدم تطابق. ويوضح [المثال `active-class-name`](https://github.com/vercel/next.js/tree/canary/examples/active-class-name) إحدى طرق استخدام `asPath` بوصفها خاصية.
+- إذا كان لديك [`App` مخصص](/docs/pages/building-your-application/routing/custom-app) يستخدم `getInitialProps`، فسيُعطَّل هذا التحسين في الصفحات التي لا تستخدم [الـ Static Generation](/docs/pages/building-your-application/data-fetching/get-static-props).
+- إذا كان لديك [`Document` مخصص](/docs/pages/building-your-application/routing/custom-document) يستخدم `getInitialProps`، فتحقق من أن `ctx.req` معرَّف قبل افتراض أن الصفحة ينتجها الـ server-side rendering. سيكون `ctx.req` غير معرَّف (`undefined`) في الصفحات التي ينتجها الـ prerendering.
+- تجنب استخدام القيمة `asPath` من [`next/router`](/docs/pages/api-reference/functions/use-router#router-object) في شجرة (tree) الـ rendering حتى يصبح الحقل `isReady` الخاص بالـ router `true`. فالصفحات المحسَّنة تحسينًا ثابتًا (static) لا تعرف `asPath` إلا في العميل (client) لا في الخادم (server)، لذا قد يؤدي استخدامها بوصفها prop إلى أخطاء عدم تطابق. ويوضح [المثال `active-class-name`](https://github.com/vercel/next.js/tree/canary/examples/active-class-name) إحدى طرق استخدام `asPath` بوصفها prop.

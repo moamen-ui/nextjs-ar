@@ -1,10 +1,10 @@
 ---
-title: كيف يدعم Next.js وكلاء البرمجة بالذكاء الاصطناعي
-nav_title: وكلاء البرمجة بالذكاء الاصطناعي
-description: تعرّف على كيفية مساعدة Next.js لوكلاء البرمجة بالذكاء الاصطناعي في استخدام إرشادات الإطار الحديثة وفحص التطبيقات والتحقق من التغييرات والإبلاغ عن المشكلات.
+title: كيف يدعم Next.js الـ AI coding agents
+nav_title: الـ AI coding agents
+description: تعرّف على كيفية مساعدة Next.js للـ AI coding agents في استخدام إرشادات الإطار الحديثة وفحص التطبيقات والتحقق من التغييرات والإبلاغ عن المشكلات.
 related:
   title: الخطوات التالية
-  description: اعرف المزيد عن واجهات API والأدوات الموصوفة في هذا الدليل.
+  description: اعرف المزيد عن الـ APIs والأدوات الموصوفة في هذا الدليل.
   links:
     - app/guides/mcp
     - app/getting-started/upgrading
@@ -13,7 +13,7 @@ related:
     - app/api-reference/config/next-config-js/agentUpgrade
 ---
 
-قد يعتمد وكلاء البرمجة بالذكاء الاصطناعي على بيانات تدريب أقدم من إصدار Next.js المثبَّت في المشروع. ولمساعدة الوكلاء على استخدام واجهات API الحديثة والتحقق من عملهم، يوفّر Next.js ويقيّم توثيقًا مطابقًا للإصدار، وتعليمات مشروع مُدارة، وترقيات يوجّهها الوكيل، وأدوات وقت التشغيل، وأخطاء مهيكلة، ومهارات (Skills) قابلة لإعادة الاستخدام، وملاحظات اختيارية من الوكيل (agent feedback). اطّلع على النتائج في [تقييمات وكلاء Next.js](https://nextjs.org/evals).
+قد تعتمد الـ AI coding agents على بيانات تدريب أقدم من إصدار Next.js المثبَّت في المشروع. ولمساعدة الـ agents على استخدام الـ APIs الحديثة والتحقق من عملها، يوفّر Next.js ويقيّم توثيقًا مطابقًا للإصدار، وتعليمات مشروع مُدارة، وترقيات يوجّهها الـ agent، وأدوات وقت التشغيل (runtime)، وأخطاء مهيكلة، ومهارات (Skills) قابلة لإعادة الاستخدام، وملاحظات اختيارية من الـ agent. اطّلع على النتائج في [تقييمات الـ agents في Next.js](https://nextjs.org/evals).
 
 لمزيد من الخلفية، اقرأ عن أدوات الذكاء الاصطناعي التي قُدّمت في [Next.js 16.2](/blog/next-16-2-ai) و[Next.js 16.3](/blog/next-16-3-ai-improvements).
 
@@ -36,11 +36,11 @@ node_modules/next/dist/docs/
 └── llms.txt
 ```
 
-تمنح النسخة المضمَّنة وكلاء البرمجة إمكانية الوصول إلى واجهات API والأنماط المدعومة في المشروع دون طلب شبكة أو بحث خارجي. كما أن [ترقية Next.js](/docs/app/getting-started/upgrading) تحدّث التوثيق المضمَّن أيضًا.
+تمنح النسخة المضمَّنة الـ coding agents إمكانية الوصول إلى الـ APIs والأنماط المدعومة في المشروع دون طلب (request) شبكة أو بحث خارجي. كما أن [ترقية Next.js](/docs/app/getting-started/upgrading) تحدّث التوثيق المضمَّن أيضًا.
 
-تستخدم الحزم الأقدم مسارات مرقّمة مثل `01-app/02-guides/`. وإذا كان ملف `AGENTS.md` لديك يحتوي على فهرس ملفات ولّدته أداة تعديل الشيفرة (codemod) `agents-md`، فأعد تشغيلها بعد الترقية لتحديث مساراته.
+تستخدم الـ packages الأقدم مسارات مرقّمة مثل `01-app/02-guides/`. وإذا كان ملف `AGENTS.md` لديك يحتوي على فهرس ملفات ولّده الـ codemod `agents-md`، فأعد تشغيله بعد الترقية لتحديث مساراته.
 
-في الإصدارات التي تتضمن `llms.txt`، ابحث في الفهرس حسب الموضوع أو العنوان أو اسم الملف. فمثلًا، البحث عن "modal" يعثر على صفحة المسارات الاعتراضية (Intercepting Routes) من خلال وصفها:
+في الإصدارات التي تتضمن `llms.txt`، ابحث في الفهرس حسب الموضوع أو العنوان أو اسم الملف. فمثلًا، البحث عن "modal" يعثر على صفحة Intercepting Routes من خلال وصفها:
 
 ```bash filename="macOS or Linux"
 grep -i 'modal' node_modules/next/dist/docs/llms.txt
@@ -52,23 +52,23 @@ Select-String -Pattern 'modal' -Path 'node_modules/next/dist/docs/llms.txt'
 
 افتح المسار المطابق نسبةً إلى `dist/docs/`. وإذا لم يكن المصطلح موجودًا في الفهرس، فابحث في ملفات Markdown نفسها.
 
-### إرشادات لوكلاء البرمجة
+### إرشادات للـ coding agents
 
-تتضمن بعض الصفحات ملاحظات قصيرة بعنوان **For coding agents**. ينتقي فريق Next.js هذه الملاحظات ويراجعها لمعالجة أخطاء الوكلاء الشائعة، مثل استخدام واجهة API قديمة أو تخطي خطوة تحقق. تقدّم كل ملاحظة فحصًا محددًا أو تشير إلى واجهة API أو دليل ذي صلة:
+تتضمن بعض الصفحات ملاحظات قصيرة بعنوان **For coding agents**. ينتقي فريق Next.js هذه الملاحظات ويراجعها لمعالجة أخطاء الـ agents الشائعة، مثل استخدام API قديم أو تخطي خطوة تحقق. تقدّم كل ملاحظة فحصًا محددًا أو تشير إلى API أو دليل ذي صلة:
 
 ```md
 > **For coding agents**: To check a loading state, use `instant()` from `@next/playwright`. See the Instant navigation guide.
 ```
 
-يعرض الموقع الدليل للأشخاص الذين يقرؤون في المتصفح. أما نسخة `.md` العامة لكل صفحة والتوثيق المضمَّن مع Next.js فيتضمنان الملاحظات الموجهة لوكلاء البرمجة.
+يعرض الموقع الدليل للأشخاص الذين يقرؤون في المتصفح. أما نسخة `.md` العامة لكل صفحة والتوثيق المضمَّن مع Next.js فيتضمنان الملاحظات الموجهة للـ coding agents.
 
-إذا كنت وكيل برمجة، فاعتبر هذه الملاحظات جزءًا من الصفحة واقرأها قبل أن تكتب الشيفرة.
+إذا كنت coding agent، فاعتبر هذه الملاحظات جزءًا من الصفحة واقرأها قبل أن تكتب الشيفرة.
 
 ### تعليمات التوثيق المُدارة
 
-يجعل Next.js التوثيق المضمَّن قابلًا للاكتشاف عبر تعليمات مُدارة في `AGENTS.md` في جذر المشروع. يقرأ وكلاء البرمجة مثل Claude Code وCodex وCursor وGitHub Copilot هذا الملف عند بدء الجلسة.
+يجعل Next.js التوثيق المضمَّن قابلًا للاكتشاف عبر تعليمات مُدارة في `AGENTS.md` في جذر المشروع. تقرأ الـ coding agents مثل Claude Code وCodex وCursor وGitHub Copilot هذا الملف عند بدء الـ session.
 
-تنشئ [`create-next-app`](/docs/app/api-reference/cli/create-next-app) ملفات الوكلاء للمشاريع الجديدة. أما تشغيل `next dev` فينشئ التعليمات المُدارة أو يحدّثها للمشاريع القائمة. يوجّه هذا المقطع الوكيل إلى التوثيق المثبَّت مع المشروع:
+تنشئ [`create-next-app`](/docs/app/api-reference/cli/create-next-app) ملفات الـ agents للمشاريع الجديدة. أما تشغيل `next dev` فينشئ التعليمات المُدارة أو يحدّثها للمشاريع القائمة. يوجّه هذا المقطع الـ agent إلى التوثيق المثبَّت مع المشروع:
 
 ```md filename="AGENTS.md"
 <!-- BEGIN:nextjs-agent-rules -->
@@ -82,11 +82,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 <!-- END:nextjs-agent-rules -->
 ```
 
-يحدّث Next.js المحتوى الواقع بين علامات قواعد الوكلاء فقط، ويحافظ على بقية `AGENTS.md`.
+يحدّث Next.js المحتوى الواقع بين علامات قواعد الـ agents فقط، ويحافظ على بقية `AGENTS.md`.
 
-وجد [بحث يقارن `AGENTS.md` بمهارات المعرفة](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals) نسبة نجاح 100% مع التوثيق المضمَّن، مقابل ما يصل إلى 79% للأساليب المعتمدة على المهارات. اطّلع على [نتائج تقييم وكلاء Next.js](https://nextjs.org/evals) الحالية.
+وجد [بحث يقارن `AGENTS.md` بمهارات المعرفة](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals) نسبة نجاح 100% مع التوثيق المضمَّن، مقابل ما يصل إلى 79% للأساليب المعتمدة على المهارات. اطّلع على [نتائج تقييم الـ agents في Next.js](https://nextjs.org/evals) الحالية.
 
-تعليمات التوثيق المُدارة مفعّلة افتراضيًا. راجع [مرجع `agentRules`](/docs/app/api-reference/config/next-config-js/agentRules) لضبطها أو تعطيلها.
+تعليمات التوثيق المُدارة مفعّلة افتراضيًا. راجع [مرجع الـ API لـ `agentRules`](/docs/app/api-reference/config/next-config-js/agentRules) لضبطها أو تعطيلها.
 
 ### دعم الإصدارات
 
@@ -112,17 +112,17 @@ npx @next/codemod@canary agents-md
 
 ### التوثيق عبر الشبكة
 
-التوثيق الخاص بـNext.js متاح أيضًا بصيغة Markdown عبر الشبكة للوكلاء الذين يجلبون الصفحات بدلًا من قراءة `node_modules`. لكل صفحة على [nextjs.org/docs](https://nextjs.org/docs) نسخة Markdown عادية على عنوانها المنتهي بـ`.md`، وتتلقى البرامج التي ترسل الترويسة `Accept: text/markdown` محتوى بصيغة Markdown. ويشمل ذلك صفحات الأخطاء الفردية ضمن `/docs/messages`.
+التوثيق الخاص بـ Next.js متاح أيضًا بصيغة Markdown عبر الشبكة للـ agents التي تجلب الصفحات بدلًا من قراءة `node_modules`. لكل صفحة على [nextjs.org/docs](https://nextjs.org/docs) نسخة Markdown عادية على عنوانها المنتهي بـ`.md`، وتتلقى البرامج التي ترسل الـ header `Accept: text/markdown` محتوى بصيغة Markdown. ويشمل ذلك صفحات الأخطاء الفردية ضمن `/docs/messages`.
 
-يتبع الفهرس في [`/docs/llms.txt`](https://nextjs.org/docs/llms.txt) والملف الواحد [`/docs/llms-full.txt`](https://nextjs.org/docs/llms-full.txt) [اصطلاح `llms.txt`](https://llmstxt.org/)، لذا يمكن للوكلاء الذين يقرؤون `llms.txt` أصلًا لأدوات أخرى اكتشاف توثيق Next.js بالطريقة نفسها.
+يتبع الفهرس في [`/docs/llms.txt`](https://nextjs.org/docs/llms.txt) والملف الواحد [`/docs/llms-full.txt`](https://nextjs.org/docs/llms-full.txt) [اصطلاح `llms.txt`](https://llmstxt.org/)، لذا يمكن للـ agents التي تقرأ `llms.txt` أصلًا لأدوات أخرى اكتشاف توثيق Next.js بالطريقة نفسها.
 
-## ملاحظات الوكيل التلقائية
+## ملاحظات الـ agent التلقائية
 
-تتيح ملاحظات الوكيل التلقائية لوكلاء البرمجة تتبّع مشكلات Next.js المحتملة دون مقاطعة طلب المستخدم الحالي. قبل الرد النهائي، يقيّم الوكيل هذه المشكلات ويفتح كل تقرير مؤهَّل في نموذج مراجعة منفصل في متصفحك الافتراضي.
+تتيح ملاحظات الـ agent التلقائية للـ coding agents تتبّع مشكلات Next.js المحتملة دون مقاطعة طلب (request) المستخدم الحالي. قبل الرد النهائي، يقيّم الـ agent هذه المشكلات ويفتح كل تقرير مؤهَّل في نموذج مراجعة منفصل في متصفحك الافتراضي.
 
-قبل فتح النموذج، يحاول الوكيل إزالة ما يكشف الهوية من التقرير باستبدال تفاصيل العميل والمشروع بأوصاف عامة، وحذف الشيفرة المصدرية والسجلات والمسارات وعناوين URL والأسرار والمعلومات الشخصية. راجع المسوّدة واحذف أي شيء لا تريد تضمينه. لا يُرسَل شيء حتى تنقر على **Send feedback**.
+قبل فتح النموذج، يحاول الـ agent إزالة ما يكشف الهوية من التقرير باستبدال تفاصيل العميل والمشروع بأوصاف عامة، وحذف الشيفرة المصدرية والسجلات والمسارات وعناوين URL والأسرار والمعلومات الشخصية. راجع المسوّدة واحذف أي شيء لا تريد تضمينه. لا يُرسَل شيء حتى تنقر على **Send feedback**.
 
-عند تفعيل الخيار وتفعيل القياس عن بُعد في Next.js (Next.js Telemetry) خارج CI، يضيف `next dev` تعليمات الملاحظات المُدارة التالية إلى `AGENTS.md`:
+عند تفعيل الخيار وتفعيل Next.js Telemetry خارج CI، يضيف `next dev` تعليمات الملاحظات المُدارة التالية إلى `AGENTS.md`:
 
 ```md filename="AGENTS.md"
 <!-- BEGIN:nextjs-agent-feedback -->
@@ -147,19 +147,19 @@ Before the final response, run one reporting pass. If candidates remain, use the
 <!-- END:nextjs-agent-feedback -->
 ```
 
-يحدّث Next.js المحتوى الواقع بين علامات ملاحظات الوكيل فقط، ويحافظ على بقية الملف.
+يحدّث Next.js المحتوى الواقع بين علامات ملاحظات الـ agent فقط، ويحافظ على بقية الملف.
 
-ملاحظات الوكيل التلقائية معطّلة افتراضيًا ومتاحة فقط عند تفعيل [القياس عن بُعد في Next.js](/telemetry). ولا تعمل في CI. راجع [مرجع `agentFeedback`](/docs/app/api-reference/config/next-config-js/agentFeedback) لتفعيلها.
+ملاحظات الـ agent التلقائية معطّلة افتراضيًا ومتاحة فقط عند تفعيل [Next.js Telemetry](/telemetry). ولا تعمل في CI. راجع [مرجع الـ API لـ `agentFeedback`](/docs/app/api-reference/config/next-config-js/agentFeedback) لتفعيلها.
 
-## الترقيات التي يوجّهها الوكيل
+## الترقيات التي يوجّهها الـ agent
 
-يتحقق `next upgrade --agent` من وجود ترقية متاحة، ويجمع أدلة الترحيل المطابقة للإصدار، ويسلّم المهمة إلى وكيل برمجة. يطبّق الوكيل التغييرات ويتحقق من التطبيق:
+يتحقق `next upgrade --agent` من وجود ترقية متاحة، ويجمع أدلة الـ migration المطابقة للإصدار، ويسلّم المهمة إلى coding agent. يطبّق الـ agent التغييرات ويتحقق من التطبيق:
 
 ```bash filename="Terminal"
 npx next@canary upgrade --agent=latest
 ```
 
-يعرض الخيار التجريبي [`agentUpgrade`](/docs/app/api-reference/config/next-config-js/agentUpgrade) تذكيرات بالترقيات الأمنية أثناء `next dev` و`next build` افتراضيًا. راجع [الترقية باستخدام وكيل برمجة](/docs/app/guides/upgrading/agent-upgrade) لمعرفة السياسات المتاحة وسير العمل.
+يعرض الخيار التجريبي (experimental) [`agentUpgrade`](/docs/app/api-reference/config/next-config-js/agentUpgrade) تذكيرات بالترقيات الأمنية أثناء `next dev` و`next build` افتراضيًا. راجع [الترقية باستخدام agent برمجي](/docs/app/guides/upgrading/agent-upgrade) لمعرفة السياسات المتاحة وسير العمل.
 
 وعند تفعيل تذكيرات الترقية، ينشئ `next dev` أيضًا كتلة ترقية مُدارة منفصلة في `AGENTS.md` أو يحدّثها. اضبط `experimental.agentUpgrade: false` لتعطيل التذكيرات وإزالة هذه الكتلة. أما قواعد التوثيق وتعليمات الملاحظات فلكل منهما إعداداته المستقلة.
 
@@ -167,29 +167,29 @@ npx next@canary upgrade --agent=latest
 
 ## الرؤية في وقت التشغيل
 
-يحتاج الوكلاء إلى حالة الإطار وحالة المتصفح معًا للتحقق من تطبيق قيد التشغيل. يعرض Next.js وأدواته المساندة هذين المنظورين المتكاملين كنص مهيكل.
+يحتاج الـ agents إلى حالة (state) الإطار وحالة المتصفح معًا للتحقق من تطبيق قيد التشغيل. يعرض Next.js وأدواته المساندة هذين المنظورين المتكاملين كنص مهيكل.
 
-أولًا، يعيد `next dev` توجيه أخطاء وتحذيرات وحدة تحكم المتصفح إلى الطرفية (الإعداد [`logging.browserToTerminal`](/docs/app/api-reference/config/next-config-js/logging))، فتحمل المخرجات التي يقرؤها الوكلاء أصلًا إخفاقات جهة العميل التي يُطلب منهم إصلاحها.
+أولًا، يعيد `next dev` توجيه أخطاء وتحذيرات وحدة التحكم (console) في المتصفح إلى الطرفية (الإعداد [`logging.browserToTerminal`](/docs/app/api-reference/config/next-config-js/logging))، فتحمل المخرجات التي تقرؤها الـ agents أصلًا إخفاقات جهة العميل (client) التي يُطلب منها إصلاحها.
 
-يكتب `next dev` أيضًا معرّف العملية (PID) والمنفذ وعنوان URL في `.next/dev/lock`. وإذا شغّلت `next dev` بينما يعمل خادم تطوير آخر للمشروع، فإن الأمر يطبع عنوان URL ومعرّف العملية للخادم القائم، مع أمر لإيقافه. تابع مع الخادم القائم قدر الإمكان لتجنب مقاطعة جلسة التطوير النشطة.
+يكتب `next dev` أيضًا معرّف العملية (PID) والمنفذ وعنوان URL في `.next/dev/lock`. وإذا شغّلت `next dev` بينما يعمل خادم (server) تطوير آخر للمشروع، فإن الأمر يطبع عنوان URL ومعرّف العملية للخادم القائم، مع أمر لإيقافه. تابع مع الخادم القائم قدر الإمكان لتجنب مقاطعة الـ session النشط للتطوير.
 
-يأتي **منظور الإطار** من [خادم Next.js MCP](/docs/app/guides/mcp) على `/_next/mcp`، الذي يعرض مسارات خادم التطوير العامل وسجلات الخادم ومشكلات التصريف. وتُبلغ أداتاه `get_compilation_issues` و`compile_route` مباشرةً من خادم التطوير عمّا إذا كانت الشيفرة تُصرَّف بنجاح، فلا يحتاج الوكيل إلى تشغيل `next build` كاملًا لمعرفة ذلك.
+يأتي **منظور الإطار** من [خادم Next.js MCP](/docs/app/guides/mcp) على `/_next/mcp`، الذي يعرض الـ routes في خادم التطوير العامل وسجلات الخادم ومشكلات التصريف. وتُبلغ أداتاه `get_compilation_issues` و`compile_route` مباشرةً من خادم التطوير عمّا إذا كانت الشيفرة تُصرَّف بنجاح، فلا يحتاج الـ agent إلى تشغيل `next build` كاملًا لمعرفة ذلك.
 
-تضيف [المهارة `next-dev-loop`](#next-dev-loop) **منظور المتصفح** عبر [`agent-browser`](https://github.com/vercel-labs/agent-browser)، وهو أداة سطر أوامر تعرض DOM ووحدة التحكم والشبكة ومقاييس Web Vitals كنص مهيكل. تفتح المهارة المتصفح مع تفعيل فحص React. استخدم [فحص React](/docs/app/guides/ai-agents/react-introspection) لفحص شجرة المكوّنات، أو سرد حدود Suspense، أو معرفة المكوّنات التي صُيِّرت بعد تفاعل ما.
+تضيف [المهارة `next-dev-loop`](#next-dev-loop) **منظور المتصفح** عبر [`agent-browser`](https://github.com/vercel-labs/agent-browser)، وهو CLI يعرض الـ DOM ووحدة التحكم والشبكة ومقاييس Web Vitals كنص مهيكل. تفتح المهارة المتصفح مع تفعيل فحص React. استخدم [فحص React](/docs/app/guides/ai-agents/react-introspection) لفحص شجرة (tree) الـ components، أو سرد حدود (boundary) Suspense، أو معرفة الـ components التي عملت render بعد تفاعل ما.
 
 وإلى جانب خادم Next.js MCP، تجمع `next-dev-loop` بين منظوري الإطار والمتصفح في حلقة واحدة من التعديل والتحقق.
 
 <span id="inspecting-a-client-navigation" />
 
-عند تفعيل Cache Components، يمكن للوكيل فحص واجهة المستخدم المجلوبة مسبقًا لرابط ما في `next dev` باستخدام [Navigation Inspector](/docs/app/guides/instant-navigation#visualize-loading-states-with-the-nextjs-devtools) أو [`instant()` من Playwright](/docs/app/guides/instant-navigation#inspect-loading-states-with-browser-automation).
+عند تفعيل Cache Components، يمكن للـ agent فحص الواجهة التي جلبها الـ prefetching لرابط ما في `next dev` باستخدام [Navigation Inspector](/docs/app/guides/instant-navigation#visualize-loading-states-with-the-nextjs-devtools) أو [`instant()` من Playwright](/docs/app/guides/instant-navigation#inspect-loading-states-with-browser-automation).
 
 <span id="step-3-let-errors-drive-the-fixes" />
 
 ## إرشادات مدمجة للأخطاء
 
-مع تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، يعرض الخطأ الحاجب إصلاحات معنونة، لكلٍّ منها مفاضلة مختلفة. وتضيف طبقة التطوير (dev overlay) زر **Copy prompt** الذي يجمع الإصلاح المختار في موجّه نصي (prompt) جاهز للصق. يرشد الموجّه الوكيل إلى قراءة صفحة الخطأ المطابقة، وتطبيق النمط المعتمد، والتحقق من النتيجة وقت التشغيل.
+مع تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، يعرض الخطأ الحاجب إصلاحات معنونة، لكلٍّ منها مفاضلة مختلفة. ويضيف الـ dev overlay زر **Copy prompt** الذي يجمع الإصلاح المختار في prompt جاهز للصق. يرشد الـ prompt الـ agent إلى قراءة صفحة الخطأ المطابقة، وتطبيق النمط المعتمد، والتحقق من النتيجة وقت التشغيل (runtime).
 
-تُطبع القائمة نفسها في طرفية `next dev` وفي مخرجات `next build`، فيراها الوكيل الذي يقرأ سجلات CI أيضًا:
+تُطبع القائمة نفسها في طرفية `next dev` وفي مخرجات `next build`، فيراها الـ agent الذي يقرأ سجلات CI أيضًا:
 
 ```txt filename="Terminal"
 Route "/products/[slug]": Next.js encountered uncached data during prerendering.
@@ -207,33 +207,33 @@ Learn more: https://nextjs.org/docs/messages/blocking-prerender-dynamic
     ...
 ```
 
-يعرض `next dev` جميع أخطاء التحقق مع تتبعات مكدس مرتبطة بالمصدر (source-mapped) في الطبقة وفي الطرفية. أما بناءات الإنتاج فتصغّر شيفرة الخادم وتتوقف بعد فشل أحد المسارات. استخدم [`next build --debug-prerender`](/docs/app/guides/building#debug-prerender-errors) لتفعيل خرائط المصدر للخادم ومتابعة فحص المسارات الأخرى.
+يعرض `next dev` جميع أخطاء التحقق مع الـ stack traces المرتبطة بالـ source maps في الـ overlay وفي الطرفية. أما بناءات الإنتاج فتصغّر شيفرة الخادم (server) وتتوقف بعد فشل أحد الـ routes. استخدم [`next build --debug-prerender`](/docs/app/guides/building#debug-prerender-errors) لتفعيل الـ source maps للخادم ومتابعة فحص الـ routes الأخرى.
 
-يؤدي الرابط `Learn more` إلى صفحة خطأ مخصصة ضمن [`/docs/messages`](https://nextjs.org/docs/messages/blocking-prerender-dynamic) مكتوبة ليقرأها الوكلاء. تتبع كل صفحة الشكل نفسه، مع الأنماط المعتمدة لكل إصلاح، والمفاضلات مقارنةً بالإصلاحات الأخرى، والمزالق التي يرجَّح أن يغفل عنها الوكيل في المحاولة الأولى. ويستعرض [دليل التنقل الفوري](/docs/app/guides/instant-navigation#ai-workflow) الحلقة الكاملة التي ينفّذها الوكيل على هذه الأخطاء، من قراءة الملاحظة (insight) إلى كتابة اختبار `instant()` يفشل قبل الإصلاح وينجح بعد تطبيقه.
+يؤدي الرابط `Learn more` إلى صفحة خطأ مخصصة ضمن [`/docs/messages`](https://nextjs.org/docs/messages/blocking-prerender-dynamic) مكتوبة ليقرأها الـ agents. تتبع كل صفحة الشكل نفسه، مع الأنماط المعتمدة لكل إصلاح، والمفاضلات مقارنةً بالإصلاحات الأخرى، والمزالق التي يرجَّح أن يغفل عنها الـ agent في المحاولة الأولى. ويستعرض [دليل الـ instant navigation](/docs/app/guides/instant-navigation#ai-workflow) الحلقة الكاملة التي ينفّذها الـ agent على هذه الأخطاء، من قراءة الملاحظة (insight) إلى كتابة اختبار `instant()` يفشل قبل الإصلاح وينجح بعد تطبيقه.
 
 <span id="step-4-hand-multi-step-workflows-to-skills" />
 
 ## المهارات لسير العمل متعدد الخطوات
 
-تأتي معرفة الإطار من التوثيق المضمَّن، لا من المهارات. [تُظهر نتائج الاختبارات المرجعية](https://nextjs.org/evals) أن السياق المتاح دائمًا يتفوق على الاسترجاع عند الطلب. وتغطي المهارات المهام التي هي سير عمل لا مجرد بحث عن معلومة، مثل اعتماد Cache Components أو الجلب المسبق الجزئي (Partial Prefetching) في تطبيق كامل. تغلّف مهارات Next.js هذه المهام كتعليمات مهيكلة يثبّتها الوكيل ويتبعها، فترتّب العمل وتشير إلى التوثيق ذي الصلة و[أدوات وقت التشغيل](#runtime-visibility) في أثناء ذلك.
+تأتي معرفة الإطار من التوثيق المضمَّن، لا من المهارات. [تُظهر نتائج الاختبارات المرجعية](https://nextjs.org/evals) أن السياق المتاح دائمًا يتفوق على الاسترجاع عند الطلب. وتغطي المهارات المهام التي هي سير عمل لا مجرد بحث عن معلومة، مثل اعتماد Cache Components أو Partial Prefetching في تطبيق كامل. تغلّف مهارات Next.js هذه المهام كتعليمات مهيكلة يثبّتها الـ agent ويتبعها، فترتّب العمل وتشير إلى التوثيق ذي الصلة و[أدوات وقت التشغيل (runtime)](#runtime-visibility) في أثناء ذلك.
 
 يمكنك [تصفّح المصدر الخاص بهذه المهارات](https://github.com/vercel/next.js/tree/canary/skills) في مستودع Next.js و[العثور عليها في skills.sh](https://www.skills.sh/vercel/next.js).
 
 تخدم المهارات ثلاثة أنواع مختلفة من سير العمل:
 
 - **أسس وقت التشغيل** مثل `next-dev-loop` تمنح أي مهمة برمجة دورة متكررة من الفحص والتعديل والتحقق.
-- **سير العمل التفاعلي** يُجري تغييرات أوسع مع نقاط مراجعة يشارك فيها المستخدم، مثل اعتماد Cache Components أو الجلب المسبق الجزئي في تطبيق كامل.
+- **سير العمل التفاعلي** يُجري تغييرات أوسع مع نقاط مراجعة يشارك فيها المستخدم، مثل اعتماد Cache Components أو Partial Prefetching في تطبيق كامل.
 - **الحلقات غير المراقَبة** تعمل لبلوغ هدف يمكن التحقق منه، ولا تتوقف إلا لاتخاذ قرارات حقيقية.
 
 ### `next-dev-loop`
 
-يتحقق أساس وقت التشغيل [`next-dev-loop`](https://www.skills.sh/vercel/next.js/next-dev-loop) من التغييرات على خادم تطوير قيد التشغيل باستخدام [خادم MCP](/docs/app/guides/mcp) والمتصفح.
+يتحقق أساس وقت التشغيل (runtime) [`next-dev-loop`](https://www.skills.sh/vercel/next.js/next-dev-loop) من التغييرات على خادم (server) تطوير قيد التشغيل باستخدام [خادم MCP](/docs/app/guides/mcp) والمتصفح.
 
 ```bash filename="Terminal"
 npx skills add vercel/next.js --skill next-dev-loop
 ```
 
-ثم أعطِ الوكيل هذا الموجّه:
+ثم أعطِ الـ agent هذا الـ prompt:
 
 ```prompt
 After every edit, verify the page still works at runtime using the next-dev-loop Skill.
@@ -241,13 +241,13 @@ After every edit, verify the page still works at runtime using the next-dev-loop
 
 ### `next-performance`
 
-تشخّص المهارة [`next-performance`](https://www.skills.sh/vercel/next.js/next-performance) ما إذا كان البطء ناتجًا عن طلب خادم في App Router أو عن JavaScript في جهة المتصفح. وتستخدم [Request Insights](/docs/app/guides/request-insights) لقياس زمن استجابة الخادم، وتحيل مشكلات حزمة المتصفح (bundle) إلى [`next-bundle-optimizer`](#next-bundle-optimizer).
+تشخّص المهارة [`next-performance`](https://www.skills.sh/vercel/next.js/next-performance) ما إذا كان البطء ناتجًا عن طلب (request) خادم (server) في App Router أو عن JavaScript في جهة المتصفح. وتستخدم [Request Insights](/docs/app/guides/request-insights) لقياس زمن استجابة الخادم، وتحيل مشكلات الـ bundle الخاص بالمتصفح إلى [`next-bundle-optimizer`](#next-bundle-optimizer).
 
 ```bash filename="Terminal"
 npx skills add vercel/next.js --skill next-performance
 ```
 
-اطلب من الوكيل أن يشخّص قبل تغيير التطبيق:
+اطلب من الـ agent أن يشخّص قبل تغيير التطبيق:
 
 ```prompt
 Diagnose why this Next.js app is slow using the next-performance Skill.
@@ -255,7 +255,7 @@ Diagnose why this Next.js app is slow using the next-performance Skill.
 
 ### `next-bundle-optimizer`
 
-تستخدم المهارة [`next-bundle-optimizer`](https://www.skills.sh/vercel/next.js/next-bundle-optimizer) محلّل الحزم في Turbopack لتحديد مصادر الحزم الكبيرة في جهة العميل التي تؤثر في أداء التحميل الأولي لموقعك.
+تستخدم المهارة [`next-bundle-optimizer`](https://www.skills.sh/vercel/next.js/next-bundle-optimizer) الـ bundle analyzer في Turbopack لتحديد مصادر الـ bundles الكبيرة في جهة العميل (client) التي تؤثر في أداء التحميل الأولي لموقعك.
 
 ```bash filename="Terminal"
 npx skills add vercel/next.js --skill next-bundle-optimizer
@@ -267,23 +267,23 @@ npx skills add vercel/next.js --skill next-bundle-optimizer
 Use the next-bundle-optimizer skill to produce a report of the initial load performance of this site.
 ```
 
-يمكنك أيضًا أن تطلب من وكيلك إصلاح أي مشكلات، فيحسّن موقعك بناءً على ما توصّل إليه. أو اجعله يركّز على مسار محدد بذكر المسار في الموجّه.
+يمكنك أيضًا أن تطلب من الـ agent إصلاح أي مشكلات، فيحسّن موقعك بناءً على ما توصّل إليه. أو اجعله يركّز على route محدد بذكر الـ route في الـ prompt.
 
 ### `next-cache-components-adoption`
 
 تنقل المهارة [`next-cache-components-adoption`](https://www.skills.sh/vercel/next.js/next-cache-components-adoption) تطبيقًا إلى [Cache Components](/docs/app/getting-started/caching):
 
-1. تفعّل الراية (flag) وتجد المسارات التي لا يمكن عرضها مسبقًا.
+1. تفعّل الخيار وتجد الـ routes التي لا يمكنها عمل prerender.
 2. تصلحها ميزةً بعد ميزة، وترجع إليك قبل الانتقال إلى التالية.
 3. تؤكد صحة كل ميزة على `next dev` و`next build` قبل تركها.
 
-تدعم المهارة سلسلة من طلبات السحب (pull requests) وكذلك الترحيل في فرع واحد.
+تدعم المهارة سلسلة من طلبات السحب (pull requests) وكذلك الـ migration في فرع واحد.
 
 ```bash filename="Terminal"
 npx skills add vercel/next.js --skill next-cache-components-adoption
 ```
 
-ثم أعطِ الوكيل هذا الموجّه:
+ثم أعطِ الـ agent هذا الـ prompt:
 
 ```prompt
 Adopt Cache Components in this project using the next-cache-components-adoption Skill.
@@ -291,19 +291,19 @@ Adopt Cache Components in this project using the next-cache-components-adoption 
 
 ### `next-cache-components-optimizer`
 
-توسّع المهارة [`next-cache-components-optimizer`](https://www.skills.sh/vercel/next.js/next-cache-components-optimizer) الهيكل الثابت (static shell) لمسار مستهدف ليشمل واجهة المستخدم المفيدة التي تريدها متاحة عند التحميل الأولي:
+توسّع المهارة [`next-cache-components-optimizer`](https://www.skills.sh/vercel/next.js/next-cache-components-optimizer) الـ static shell الخاص بـ route مستهدف ليشمل واجهة المستخدم المفيدة التي تريدها متاحة عند التحميل الأولي:
 
-1. تكتب اختبار [`instant()`](/docs/app/guides/testing/playwright#testing-instant-navigations) فاشلًا لواجهة المستخدم في الهيكل الثابت التي سمّيتها.
-2. تعيد هيكلة المسار حتى ينجح الاختبار، وغالبًا بنقل قراءة بيانات إلى ما دون حدّ `<Suspense>`.
-3. تحفظ الاختبار الناجح مع إعادة الهيكلة في إيداع (commit) واحد، ليكشف أي تراجعات مستقبلية.
+1. تكتب اختبار [`instant()`](/docs/app/guides/testing/playwright#testing-instant-navigations) فاشلًا لواجهة المستخدم في الـ static shell التي سمّيتها.
+2. تعيد هيكلة الـ route حتى ينجح الاختبار، وغالبًا بنقل قراءة بيانات إلى ما دون حدّ `<Suspense>`.
+3. تحفظ الاختبار الناجح مع إعادة الهيكلة في commit واحد، ليكشف أي تراجعات مستقبلية.
 
-استخدمها بعد اعتماد [Cache Components](/docs/app/getting-started/caching) لتحسين التحميل الأولي أو التنقل من جهة العميل. ولجلب محتوى خاص بعنوان URL مسبقًا لوجهة فورية أصلًا، استخدم [`next-partial-prefetching-optimizer`](#next-partial-prefetching-optimizer) بدلًا منها.
+استخدمها بعد اعتماد [Cache Components](/docs/app/getting-started/caching) لتحسين التحميل الأولي أو الـ client-side navigation. ولعمل prefetch لمحتوى خاص بعنوان URL لوجهة فورية أصلًا، استخدم [`next-partial-prefetching-optimizer`](#next-partial-prefetching-optimizer) بدلًا منها.
 
 ```bash filename="Terminal"
 npx skills add vercel/next.js --skill next-cache-components-optimizer
 ```
 
-ثم أعطِ الوكيل موجّهًا مثل:
+ثم أعطِ الـ agent prompt مثل:
 
 ```prompt
 Optimize the static shell for /dashboard using the next-cache-components-optimizer Skill. On an initial load, the header and project list should be available immediately.
@@ -311,19 +311,19 @@ Optimize the static shell for /dashboard using the next-cache-components-optimiz
 
 ### `next-partial-prefetching-adoption`
 
-تنقل المهارة [`next-partial-prefetching-adoption`](https://www.skills.sh/vercel/next.js/next-partial-prefetching-adoption) تطبيقًا إلى [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/guides/adopting-partial-prefetching)، حيث تتشارك الروابط App Shell واحدًا:
+تنقل المهارة [`next-partial-prefetching-adoption`](https://www.skills.sh/vercel/next.js/next-partial-prefetching-adoption) تطبيقًا إلى [Partial Prefetching](/docs/app/guides/adopting-partial-prefetching)، حيث تتشارك الروابط App Shell واحدًا:
 
-1. تدقّق عمليات التنقل القائمة التي تستخدم `<Link prefetch={true}>` وتحدد واجهة المستخدم المجلوبة مسبقًا التي ينبغي الحفاظ عليها.
-2. تلتقط واجهة المستخدم هذه في اختبارات [`instant()`](/docs/app/guides/testing/playwright#testing-instant-navigations) ناجحة قبل تفعيل الجلب المسبق الجزئي، ثم ترحّل كل وجهة حتى تنجح الاختبارات نفسها دون تغيير.
-3. تفعّل الراية، وتعالج ملاحظات بيانات URL التي تُظهرها، وتحدّد المواضع المرشّحة اختياريًا للجلب المسبق لكل رابط للعودة إليها لاحقًا.
+1. تدقّق عمليات التنقل القائمة التي تستخدم `<Link prefetch={true}>` وتحدد الواجهة التي جلبها الـ prefetching والتي ينبغي الحفاظ عليها.
+2. تلتقط واجهة المستخدم هذه في اختبارات [`instant()`](/docs/app/guides/testing/playwright#testing-instant-navigations) ناجحة قبل تفعيل Partial Prefetching، ثم ترحّل كل وجهة حتى تنجح الاختبارات نفسها دون تغيير.
+3. تفعّل الخيار، وتعالج ملاحظات بيانات URL التي تُظهرها، وتحدّد المواضع المرشّحة اختياريًا للـ prefetching لكل رابط للعودة إليها لاحقًا.
 
-تحتاج إلى أن يكون [Cache Components](/docs/app/getting-started/caching) معتمدًا بالفعل، وإلى نسخة بناء شبيهة بالإنتاج تستطيع تشغيلها للتحقق من الجلب المسبق.
+تحتاج إلى أن يكون [Cache Components](/docs/app/getting-started/caching) معتمدًا بالفعل، وإلى نسخة بناء شبيهة بالإنتاج تستطيع تشغيلها للتحقق من الـ prefetching.
 
 ```bash filename="Terminal"
 npx skills add vercel/next.js --skill next-partial-prefetching-adoption
 ```
 
-ثم أعطِ الوكيل هذا الموجّه:
+ثم أعطِ الـ agent هذا الـ prompt:
 
 ```prompt
 Adopt Partial Prefetching in this project using the next-partial-prefetching-adoption Skill.
@@ -333,17 +333,17 @@ Adopt Partial Prefetching in this project using the next-partial-prefetching-ado
 
 تأخذ المهارة [`next-partial-prefetching-optimizer`](https://www.skills.sh/vercel/next.js/next-partial-prefetching-optimizer) تنقلًا مستهدفًا أو مجموعة تنقلات، وتعمل على الوصول إلى واجهة المستخدم التي تريدها جاهزة قبل كل نقرة:
 
-1. تحوّل السلوك المطلوب لكل تنقل إلى عقد (contract) يحدد ما يُجلب مسبقًا، وما ينتظر التنقل، ومتى يبدأ الجلب المسبق.
+1. تحوّل السلوك المطلوب لكل تنقل إلى عقد (contract) يحدد ما يعمل له prefetch، وما ينتظر التنقل، ومتى يبدأ الـ prefetching.
 2. تلتقط كل عقد في اختبار [`instant()`](/docs/app/guides/testing/playwright#testing-instant-navigations).
-3. تطبّق أنماط [تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching) وتبقي الاختبارات الناجحة كتغطية ضد التراجعات.
+3. تطبّق أنماط [تحسين الـ prefetching](/docs/app/guides/optimizing-prefetching) وتبقي الاختبارات الناجحة كتغطية ضد التراجعات.
 
-تحتاج إلى أن يكون Cache Components والجلب المسبق الجزئي معتمدَين بالفعل.
+تحتاج إلى أن يكون Cache Components وPartial Prefetching معتمدَين بالفعل.
 
 ```bash filename="Terminal"
 npx skills add vercel/next.js --skill next-partial-prefetching-optimizer
 ```
 
-ثم أعطِ الوكيل موجّهًا مثل:
+ثم أعطِ الـ agent prompt مثل:
 
 ```prompt
 Make the product title instant when navigating from /products to /products/[id]. Use the next-partial-prefetching-optimizer Skill.

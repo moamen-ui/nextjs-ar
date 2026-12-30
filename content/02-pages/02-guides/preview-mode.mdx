@@ -40,19 +40,19 @@ version: legacy
 
 </details>
 
-في [توثيق Pages](/docs/pages/building-your-application/routing/pages-and-layouts) و[توثيق جلب البيانات](/docs/pages/building-your-application/data-fetching)، تحدثنا عن كيفية عرض صفحة عرضًا مسبقًا (prerendering) وقت البناء (**التوليد الثابت**) باستخدام `getStaticProps` و`getStaticPaths`.
+في [توثيق Pages](/docs/pages/building-your-application/routing/pages-and-layouts) و[توثيق جلب البيانات](/docs/pages/building-your-application/data-fetching)، تحدثنا عن كيفية عمل prerender لصفحة وقت البناء (build time) (**Static Generation**) باستخدام `getStaticProps` و`getStaticPaths`.
 
-يفيد التوليد الثابت عندما تجلب صفحاتك البيانات من نظام إدارة محتوى بلا واجهة (headless CMS). لكنه ليس مثاليًا عندما تكتب مسودة في نظام إدارة المحتوى وتريد **معاينتها** فورًا في صفحتك. في هذه الحالة تريد أن يصيّر Next.js هذه الصفحات **وقت الطلب** بدلًا من وقت البناء، وأن يجلب محتوى المسودة بدلًا من المحتوى المنشور. وتريد أن يتجاوز Next.js التوليد الثابت في هذه الحالة تحديدًا فقط.
+يفيد الـ Static Generation عندما تجلب صفحاتك البيانات من الـ headless CMS. لكنه ليس مثاليًا عندما تكتب مسودة في الـ headless CMS وتريد **معاينتها** فورًا في صفحتك. في هذه الحالة تريد أن يعمل Next.js render لهذه الصفحات **وقت الطلب** (request time) بدلًا من وقت البناء، وأن يجلب محتوى المسودة بدلًا من المحتوى المنشور. وتريد أن يتجاوز Next.js الـ Static Generation في هذه الحالة تحديدًا فقط.
 
 يوفّر Next.js ميزة تسمى **Preview Mode** تحل هذه المشكلة. وفيما يلي تعليمات استخدامها.
 
-## الخطوة 1: أنشئ مسار API للمعاينة وصِل إليه
+## الخطوة 1: أنشئ API route للمعاينة وصِل إليه
 
-> اطّلع على [توثيق مسارات API (API Routes)](/docs/pages/building-your-application/routing/api-routes) أولًا إذا لم تكن معتادًا على مسارات API في Next.js.
+> اطّلع على [توثيق الـ API Routes](/docs/pages/building-your-application/routing/api-routes) أولًا إذا لم تكن معتادًا على الـ API Routes في Next.js.
 
-أولًا، أنشئ **مسار API للمعاينة**. يمكن أن يحمل أي اسم، مثل `pages/api/preview.js` (أو `.ts` إذا كنت تستخدم TypeScript).
+أولًا، أنشئ **API route للمعاينة**. يمكن أن يحمل أي اسم، مثل `pages/api/preview.js` (أو `.ts` إذا كنت تستخدم TypeScript).
 
-في مسار API هذا، عليك استدعاء `setPreviewData` على كائن الاستجابة. يجب أن يكون الوسيط الممرَّر إلى `setPreviewData` كائنًا، ويمكن أن يستخدمه `getStaticProps` (المزيد عن ذلك لاحقًا). وفي الوقت الحالي سنستخدم `{}`.
+في هذا الـ API route، عليك استدعاء `setPreviewData` على كائن (object) الاستجابة (response). يجب أن يكون الوسيط (argument) الممرَّر إلى `setPreviewData` كائنًا، ويمكن أن يستخدمه `getStaticProps` (المزيد عن ذلك لاحقًا). وفي الوقت الحالي سنستخدم `{}`.
 
 ```js
 export default function handler(req, res) {
@@ -62,9 +62,9 @@ export default function handler(req, res) {
 }
 ```
 
-تضبط `res.setPreviewData` بعض **ملفات تعريف الارتباط (cookies)** في المتصفح، فتفعّل وضع المعاينة. وأي طلب إلى Next.js يحتوي على ملفات تعريف الارتباط هذه سيُعدّ في **وضع المعاينة**، وسيتغير سلوك الصفحات المولَّدة توليدًا ثابتًا (المزيد عن ذلك لاحقًا).
+تضبط `res.setPreviewData` بعض **الـ cookies** في المتصفح، فتفعّل وضع المعاينة. وأي طلب (request) إلى Next.js يحتوي على هذه الـ cookies سيُعدّ في **وضع المعاينة**، وسيتغير سلوك الصفحات التي ينتجها الـ Static Generation (المزيد عن ذلك لاحقًا).
 
-يمكنك اختبار ذلك يدويًا بإنشاء مسار API كالتالي والوصول إليه من متصفحك يدويًا:
+يمكنك اختبار ذلك يدويًا بإنشاء API route كالتالي والوصول إليه من متصفحك يدويًا:
 
 ```js filename="pages/api/preview.js"
 // simple example for testing it manually from your browser.
@@ -74,34 +74,34 @@ export default function handler(req, res) {
 }
 ```
 
-إذا فتحت أدوات المطوّر في متصفحك وزرت `/api/preview`، فستلاحظ أن ملفي تعريف الارتباط `__prerender_bypass` و`__next_preview_data` سيُضبطان في هذا الطلب.
+إذا فتحت أدوات المطوّر في متصفحك وزرت `/api/preview`، فستلاحظ أن الـ cookies `__prerender_bypass` و`__next_preview_data` ستُضبط في هذا الطلب.
 
-### الوصول إليه بأمان من نظام إدارة المحتوى
+### الوصول إليه بأمان من الـ headless CMS
 
-عمليًا، ستريد استدعاء مسار API هذا _بأمان_ من نظام إدارة المحتوى. تختلف الخطوات المحددة بحسب نظام إدارة المحتوى الذي تستخدمه، لكن هذه بعض الخطوات الشائعة التي يمكنك اتباعها.
+عمليًا، ستريد استدعاء هذا الـ API route _بأمان_ من الـ headless CMS. تختلف الخطوات المحددة بحسب الـ headless CMS الذي تستخدمه، لكن هذه بعض الخطوات الشائعة التي يمكنك اتباعها.
 
-تفترض هذه الخطوات أن نظام إدارة المحتوى الذي تستخدمه يدعم ضبط **عناوين URL مخصصة للمعاينة**. وإن لم يكن يدعم ذلك، فما زال بإمكانك استخدام هذه الطريقة لتأمين عناوين URL الخاصة بالمعاينة، لكن عليك بناء عنوان URL للمعاينة والوصول إليه يدويًا.
+تفترض هذه الخطوات أن الـ headless CMS الذي تستخدمه يدعم ضبط **عناوين URL مخصصة للمعاينة**. وإن لم يكن يدعم ذلك، فما زال بإمكانك استخدام هذه الطريقة لتأمين عناوين URL الخاصة بالمعاينة، لكن عليك بناء عنوان URL للمعاينة والوصول إليه يدويًا.
 
-**أولًا**، أنشئ **سلسلة رمز سري (secret token)** باستخدام أي مولّد رموز تختاره. لن يعرف هذا السر إلا تطبيق Next.js الخاص بك ونظام إدارة المحتوى. ويمنع هذا السر من لا يملكون صلاحية الوصول إلى نظام إدارة المحتوى من الوصول إلى عناوين URL الخاصة بالمعاينة.
+**أولًا**، أنشئ **سلسلة نصية (string) تمثل token سريًا** باستخدام أي مولّد token تختاره. لن يعرف هذا السر إلا تطبيق Next.js الخاص بك والـ headless CMS. ويمنع هذا السر من لا يملكون صلاحية الوصول إلى الـ CMS من الوصول إلى عناوين URL الخاصة بالمعاينة.
 
-**ثانيًا**، إذا كان نظام إدارة المحتوى يدعم ضبط عناوين URL مخصصة للمعاينة، فحدّد التالي كعنوان URL للمعاينة. يفترض هذا أن مسار API الخاص بالمعاينة موجود في `pages/api/preview.js`.
+**ثانيًا**، إذا كان الـ headless CMS يدعم ضبط عناوين URL مخصصة للمعاينة، فحدّد التالي كعنوان URL للمعاينة. يفترض هذا أن الـ API route الخاص بالمعاينة موجود في `pages/api/preview.js`.
 
 ```bash filename="Terminal"
 https://<your-site>/api/preview?secret=<token>&slug=<path>
 ```
 
 - يجب أن يكون `<your-site>` نطاق النشر الخاص بك.
-- يجب استبدال `<token>` بالرمز السري الذي أنشأته.
+- يجب استبدال `<token>` بالـ token السري الذي أنشأته.
 - يجب أن يكون `<path>` مسار الصفحة التي تريد معاينتها. إذا أردت معاينة `/posts/foo`، فاستخدم `&slug=/posts/foo`.
 
-قد يتيح لك نظام إدارة المحتوى تضمين متغير في عنوان URL للمعاينة، بحيث يُضبط `<path>` ديناميكيًا بناءً على بيانات النظام، هكذا: `&slug=/posts/{entry.fields.slug}`
+قد يتيح لك الـ headless CMS تضمين متغير (variable) في عنوان URL للمعاينة، بحيث يُضبط `<path>` ديناميكيًا بناءً على بيانات الـ CMS، هكذا: `&slug=/posts/{entry.fields.slug}`
 
-**أخيرًا**، في مسار API الخاص بالمعاينة:
+**أخيرًا**، في الـ API route الخاص بالمعاينة:
 
-- تحقق من أن السر مطابق وأن المعامل `slug` موجود (وإلا فيجب أن يفشل الطلب).
+- تحقق من أن السر مطابق وأن المعامل `slug` موجود (وإلا فيجب أن يفشل الطلب (request)).
 -
 - استدعِ `res.setPreviewData`.
-- ثم أعد توجيه المتصفح إلى المسار المحدد في `slug`. (يستخدم المثال التالي [إعادة توجيه 307](https://developer.mozilla.org/docs/Web/HTTP/Status/307)).
+- ثم اعمل redirect للمتصفح إلى المسار المحدد في `slug`. (يستخدم المثال التالي [307 redirect](https://developer.mozilla.org/docs/Web/HTTP/Status/307)).
 
 ```js
 export default async (req, res) => {
@@ -129,18 +129,18 @@ export default async (req, res) => {
 }
 ```
 
-إذا نجحت العملية، فسيُعاد توجيه المتصفح إلى المسار الذي تريد معاينته مع ضبط ملفات تعريف الارتباط الخاصة بوضع المعاينة.
+إذا نجحت العملية، فسيُحوَّل المتصفح إلى المسار الذي تريد معاينته مع ضبط الـ cookies الخاصة بوضع المعاينة.
 
 ## الخطوة 2: حدّث `getStaticProps`
 
 الخطوة التالية هي تحديث `getStaticProps` لدعم وضع المعاينة.
 
-إذا طلبت صفحة تحتوي على `getStaticProps` وكانت ملفات تعريف الارتباط الخاصة بوضع المعاينة مضبوطة (عبر `res.setPreviewData`)، فسيُستدعى `getStaticProps` **وقت الطلب** (بدلًا من وقت البناء).
+إذا طلبت صفحة تحتوي على `getStaticProps` وكانت الـ cookies الخاصة بوضع المعاينة مضبوطة (عبر `res.setPreviewData`)، فسيُستدعى `getStaticProps` **وقت الطلب** (request time) بدلًا من وقت البناء (build time).
 
-علاوة على ذلك، سيُستدعى مع كائن `context` يتصف بما يلي:
+علاوة على ذلك، سيُستدعى مع كائن (object) `context` يتصف بما يلي:
 
 - ستكون قيمة `context.preview` هي `true`.
-- ستكون قيمة `context.previewData` هي الوسيط نفسه المستخدم في `setPreviewData`.
+- ستكون قيمة `context.previewData` هي الوسيط (argument) نفسه المستخدم في `setPreviewData`.
 
 ```js
 export async function getStaticProps(context) {
@@ -152,7 +152,7 @@ export async function getStaticProps(context) {
 }
 ```
 
-استخدمنا `res.setPreviewData({})` في مسار API الخاص بالمعاينة، لذلك ستكون قيمة `context.previewData` هي `{}`. يمكنك استخدام ذلك لتمرير معلومات الجلسة من مسار API الخاص بالمعاينة إلى `getStaticProps` عند الحاجة.
+استخدمنا `res.setPreviewData({})` في الـ API route الخاص بالمعاينة، لذلك ستكون قيمة `context.previewData` هي `{}`. يمكنك استخدام ذلك لتمرير معلومات الـ session من الـ API route الخاص بالمعاينة إلى `getStaticProps` عند الحاجة.
 
 وإذا كنت تستخدم `getStaticPaths` أيضًا، فسيكون `context.params` متاحًا كذلك.
 
@@ -160,7 +160,7 @@ export async function getStaticProps(context) {
 
 يمكنك تحديث `getStaticProps` ليجلب بيانات مختلفة بناءً على `context.preview` و/أو `context.previewData`.
 
-على سبيل المثال، قد يكون لنظام إدارة المحتوى نقطة نهاية API مختلفة لمنشورات المسودات. في هذه الحالة يمكنك استخدام `context.preview` لتعديل عنوان URL لنقطة النهاية كما يلي:
+على سبيل المثال، قد يوفّر الـ headless CMS لمنشورات المسودات API endpoint مختلفًا. في هذه الحالة يمكنك استخدام `context.preview` لتعديل عنوان URL للـ API endpoint كما يلي:
 
 ```js
 export async function getStaticProps(context) {
@@ -172,9 +172,9 @@ export async function getStaticProps(context) {
 }
 ```
 
-هذا كل شيء! إذا وصلت إلى مسار API الخاص بالمعاينة (مع `secret` و`slug`) من نظام إدارة المحتوى أو يدويًا، فسيمكنك الآن رؤية محتوى المعاينة. وإذا حدّثت مسودتك دون نشرها، فسيمكنك معاينتها.
+هذا كل شيء! إذا وصلت إلى الـ API route الخاص بالمعاينة (مع `secret` و`slug`) من الـ headless CMS أو يدويًا، فسيمكنك الآن رؤية محتوى المعاينة. وإذا حدّثت مسودتك دون نشرها، فسيمكنك معاينتها.
 
-اضبط هذا كعنوان URL للمعاينة في نظام إدارة المحتوى أو صِل إليه يدويًا، وسيمكنك رؤية المعاينة.
+اضبط هذا كعنوان URL للمعاينة في الـ headless CMS أو صِل إليه يدويًا، وسيمكنك رؤية المعاينة.
 
 ```bash filename="Terminal"
 https://<your-site>/api/preview?secret=<token>&slug=<path>
@@ -182,14 +182,14 @@ https://<your-site>/api/preview?secret=<token>&slug=<path>
 
 ## مزيد من التفاصيل
 
-> **معلومة مفيدة**: أثناء التصيير يوفّر `next/router` الراية `isPreview`، راجع [توثيق كائن الموجّه (router)](/docs/pages/api-reference/functions/use-router#router-object) لمزيد من المعلومات.
+> **معلومة مفيدة**: أثناء الـ render يوفّر `next/router` الخيار `isPreview`، راجع [توثيق كائن (object) الـ router](/docs/pages/api-reference/functions/use-router#router-object) لمزيد من المعلومات.
 
 ### حدّد مدة Preview Mode
 
-تقبل `setPreviewData` معاملًا ثانيًا اختياريًا يجب أن يكون كائن خيارات. وهو يقبل المفاتيح التالية:
+تقبل `setPreviewData` معاملًا (parameter) ثانيًا اختياريًا يجب أن يكون كائن (object) خيارات. وهو يقبل المفاتيح (key) التالية:
 
-- `maxAge`: يحدد عدد الثواني التي تستمر فيها جلسة المعاينة.
-- `path`: يحدد المسار الذي يُطبَّق عليه ملف تعريف الارتباط. القيمة الافتراضية `/`، مما يفعّل وضع المعاينة لجميع المسارات.
+- `maxAge`: يحدد عدد الثواني التي يستمر فيها الـ session الخاص بالمعاينة.
+- `path`: يحدد المسار الذي يُطبَّق عليه الـ cookie. القيمة الافتراضية `/`، مما يفعّل وضع المعاينة لجميع المسارات.
 
 ```js
 setPreviewData(data, {
@@ -198,11 +198,11 @@ setPreviewData(data, {
 })
 ```
 
-### امسح ملفات تعريف الارتباط الخاصة بـ Preview Mode
+### امسح الـ cookies الخاصة بـ Preview Mode
 
-افتراضيًا، لا يُحدَّد تاريخ انتهاء لملفات تعريف الارتباط الخاصة بـ Preview Mode، لذلك تنتهي جلسة المعاينة عند إغلاق المتصفح.
+افتراضيًا، لا يُحدَّد تاريخ انتهاء للـ cookies الخاصة بـ Preview Mode، لذلك ينتهي الـ session الخاص بالمعاينة عند إغلاق المتصفح.
 
-لمسح ملفات تعريف الارتباط الخاصة بـ Preview Mode يدويًا، أنشئ مسار API يستدعي `clearPreviewData()`:
+لمسح الـ cookies الخاصة بـ Preview Mode يدويًا، أنشئ API route يستدعي `clearPreviewData()`:
 
 ```js filename="pages/api/clear-preview-mode-cookies.js"
 export default function handler(req, res) {
@@ -210,7 +210,7 @@ export default function handler(req, res) {
 }
 ```
 
-ثم أرسل طلبًا إلى `/api/clear-preview-mode-cookies` لاستدعاء مسار API. وإذا استدعيت هذا المسار باستخدام [`next/link`](/docs/pages/api-reference/components/link)، فعليك تمرير `prefetch={false}` لتجنب استدعاء `clearPreviewData` أثناء الجلب المسبق (prefetching) للرابط.
+ثم أرسل طلبًا (request) إلى `/api/clear-preview-mode-cookies` لاستدعاء الـ API Route. وإذا استدعيت هذا الـ route باستخدام [`next/link`](/docs/pages/api-reference/components/link)، فعليك تمرير `prefetch={false}` لتجنب استدعاء `clearPreviewData` أثناء الـ prefetching للرابط.
 
 وإذا حُدِّد مسار في استدعاء `setPreviewData`، فعليك تمرير المسار نفسه إلى `clearPreviewData`:
 
@@ -224,17 +224,17 @@ export default function handler(req, res) {
 
 ### حدود حجم `previewData`
 
-يمكنك تمرير كائن إلى `setPreviewData` وجعله متاحًا في `getStaticProps`. لكن بما أن البيانات تُخزَّن في ملف تعريف ارتباط، فهناك حد للحجم. حاليًا، تقتصر بيانات المعاينة على 2KB.
+يمكنك تمرير كائن (object) إلى `setPreviewData` وجعله متاحًا في `getStaticProps`. لكن بما أن البيانات تُخزَّن في cookie، فهناك حد للحجم. حاليًا، تقتصر بيانات المعاينة على 2KB.
 
 ### يعمل مع `getServerSideProps`
 
 يعمل وضع المعاينة مع `getServerSideProps` أيضًا. وستكون `preview` و`previewData` متاحتين كذلك في كائن `context`.
 
-> **معلومة مفيدة**: لا ينبغي أن تضبط ترويسة `Cache-Control` عند استخدام Preview Mode لأنه لا يمكن تجاوزها. بدلًا من ذلك، نوصي باستخدام [ISR](/docs/pages/guides/incremental-static-regeneration).
+> **معلومة مفيدة**: لا ينبغي أن تضبط الـ header `Cache-Control` عند استخدام Preview Mode لأنه لا يمكن تجاوزه. بدلًا من ذلك، نوصي باستخدام [ISR](/docs/pages/guides/incremental-static-regeneration).
 
-### يعمل مع مسارات API
+### يعمل مع الـ API Routes
 
-يمكن لمسارات API الوصول إلى `preview` و`previewData` في كائن الطلب. على سبيل المثال:
+يمكن للـ API Routes الوصول إلى `preview` و`previewData` في كائن (object) الطلب (request). على سبيل المثال:
 
 ```js
 export default function myApiRoute(req, res) {
@@ -246,7 +246,7 @@ export default function myApiRoute(req, res) {
 
 ### فريد لكل `next build`
 
-تتغير قيمة ملف تعريف الارتباط الخاص بالتجاوز والمفتاح الخاص المستخدم لتشفير `previewData` عند اكتمال `next build`.
-وهذا يضمن عدم إمكانية تخمين ملف تعريف الارتباط الخاص بالتجاوز.
+تتغير قيمة الـ cookie الخاص بالتجاوز والمفتاح (key) الخاص المستخدم لتشفير `previewData` عند اكتمال `next build`.
+وهذا يضمن عدم إمكانية تخمين الـ cookie الخاص بالتجاوز.
 
-> **معلومة مفيدة**: لاختبار Preview Mode محليًا عبر HTTP، يجب أن يسمح متصفحك بملفات تعريف الارتباط الخاصة بأطراف ثالثة وبالوصول إلى التخزين المحلي.
+> **معلومة مفيدة**: لاختبار Preview Mode محليًا عبر HTTP، يجب أن يسمح متصفحك بالـ cookies الخاصة بأطراف ثالثة وبالوصول إلى التخزين المحلي.

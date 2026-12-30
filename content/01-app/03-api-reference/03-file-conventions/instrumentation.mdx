@@ -1,13 +1,13 @@
 ---
 title: instrumentation.js
-description: مرجع API لملف instrumentation.js.
+description: مرجع الـ API لملف instrumentation.js.
 related:
-  title: اعرف المزيد عن الرصد (Instrumentation)
+  title: اعرف المزيد عن الـ Instrumentation
   links:
     - app/guides/instrumentation
 ---
 
-يُستخدم الملف `instrumentation.js|ts` لدمج أدوات قابلية المراقبة (observability) في تطبيقك، مما يتيح لك تتبّع الأداء والسلوك وتصحيح المشكلات في بيئة الإنتاج.
+يُستخدم الملف `instrumentation.js|ts` لدمج أدوات الـ observability في تطبيقك، مما يتيح لك تتبّع الأداء والسلوك وتصحيح المشكلات في بيئة الإنتاج.
 
 لاستخدامه، ضع الملف في **جذر** تطبيقك، أو داخل [المجلد `src`](/docs/app/api-reference/file-conventions/src-folder) إن كنت تستخدمه.
 
@@ -15,7 +15,7 @@ related:
 
 ### `register` (اختياري)
 
-يصدّر الملف دالة `register` تُستدعى **مرة واحدة** عند بدء نسخة جديدة من خادم Next.js، ويجب أن تكتمل قبل أن يصبح الخادم جاهزًا لمعالجة الطلبات. يمكن أن يكون `register` دالة غير متزامنة (async).
+يصدّر الملف دالة `register` تُستدعى **مرة واحدة** عند بدء نسخة جديدة من خادم (server) Next.js، ويجب أن تكتمل قبل أن يصبح الخادم جاهزًا لمعالجة الطلبات (request). يمكن أن يكون `register` دالة (function) غير متزامنة (async).
 
 ```ts filename="instrumentation.ts" switcher
 import { registerOTel } from '@vercel/otel'
@@ -35,10 +35,10 @@ export function register() {
 
 ### `onRequestError` (اختياري)
 
-يمكنك اختياريًا تصدير دالة `onRequestError` لتتبّع أخطاء **الخادم** وإرسالها إلى أي مزوّد مراقبة مخصص.
+يمكنك اختياريًا تصدير دالة `onRequestError` لتتبّع أخطاء **الخادم** (server) وإرسالها إلى أي observability provider مخصص.
 
-- إذا كنت تشغّل أي مهام غير متزامنة داخل `onRequestError`، فتأكد من انتظارها (await). يُستدعى `onRequestError` عندما يلتقط خادم Next.js الخطأ.
-- قد لا تكون نسخة `error` هي نسخة الخطأ الأصلية التي رُميت، إذ قد يعالجها React إذا حدث الخطأ أثناء تصيير مكوّنات الخادم (Server Components). وإذا حدث هذا، يمكنك استخدام الخاصية `digest` في الخطأ لتحديد نوع الخطأ الفعلي.
+- إذا كنت تشغّل أي مهام غير متزامنة (asynchronous) داخل `onRequestError`، فتأكد من انتظارها (await). يُستدعى `onRequestError` عندما يلتقط خادم Next.js الخطأ.
+- قد لا تكون نسخة `error` هي نسخة الخطأ الأصلية التي رُميت، إذ قد يعالجها React إذا حدث الخطأ أثناء عمل render للـ Server Components. وإذا حدث هذا، يمكنك استخدام الخاصية `digest` في الخطأ لتحديد نوع الخطأ الفعلي.
 
 ```ts filename="instrumentation.ts" switcher
 import { type Instrumentation } from 'next'
@@ -94,7 +94,7 @@ export async function onRequestError(err, request, context) {
 
 #### المعاملات
 
-تقبل الدالة ثلاثة معاملات: `error` و`request` و`context`.
+تقبل الدالة (function) ثلاثة معاملات (parameter): `error` و`request` و`context`.
 
 ```ts filename="Types"
 export function onRequestError(
@@ -117,13 +117,13 @@ export function onRequestError(
 ): void | Promise<void>
 ```
 
-- `error`: القيمة الملتقطة نوعها `unknown`. ضيّق نوعها (narrowing) قبل قراءة خصائص مثل `message` أو `digest`.
-- `request`: معلومات الطلب المرتبط بالخطأ، للقراءة فقط.
-- `context`: السياق الذي وقع فيه الخطأ. وقد يكون نوع الموجّه (App Router أو Pages Router)، و/أو (مكوّنات الخادم (`'render'`)، أو معالجات المسار (Route Handlers) (`'route'`)، أو إجراءات الخادم (Server Actions) (`'action'`)، أو الوكيل (Proxy) (`'proxy'`)).
+- `error`: القيمة الملتقطة نوعها `unknown`. ضيّق نوعها (type narrowing) قبل قراءة خصائص (property) مثل `message` أو `digest`.
+- `request`: معلومات الطلب (request) المرتبط بالخطأ، للقراءة فقط.
+- `context`: السياق الذي وقع فيه الخطأ. وقد يكون نوع الـ router (App Router أو Pages Router)، و/أو (الـ Server Components (`'render'`)، أو الـ Route Handlers (`'route'`)، أو الـ Server Actions (`'action'`)، أو Proxy (`'proxy'`)).
 
 ### تحديد بيئة التشغيل
 
-يعمل الملف `instrumentation.js` في بيئتي تشغيل Node.js وEdge كلتيهما، ومع ذلك يمكنك استخدام `process.env.NEXT_RUNTIME` لاستهداف بيئة تشغيل محددة.
+يعمل الملف `instrumentation.js` في بيئتي تشغيل (runtime) Node.js وEdge كلتيهما، ومع ذلك يمكنك استخدام `process.env.NEXT_RUNTIME` لاستهداف بيئة تشغيل محددة.
 
 ```js filename="instrumentation.js"
 export function register() {
@@ -145,7 +145,7 @@ export function onRequestError() {
 
 ## انظر أيضًا
 
-يمكن لمحوّلات النشر (deployment adapters) وإضافات `next.config.js` أن تضيف وحدات رصد خاصة بها من جهة الخادم عبر الخيار [`instrumentationInject`](/docs/app/api-reference/config/next-config-js/instrumentationInject). تعمل تصديرات `register` في الوحدات المحقونة قبل تصدير هذا الملف، بحسب ترتيبها في المصفوفة. وينبغي أن تواصل شيفرة التطبيق استخدام اصطلاح هذا الملف مباشرةً.
+يمكن للـ deployment adapters وللـ plugins في `next.config.js` أن تضيف modules خاصة بها للـ instrumentation من جهة الخادم (server) عبر الخيار [`instrumentationInject`](/docs/app/api-reference/config/next-config-js/instrumentationInject). تعمل تصديرات `register` في الـ modules المحقونة قبل تصدير هذا الملف، بحسب ترتيبها في المصفوفة (array). وينبغي أن تواصل شيفرة التطبيق استخدام اصطلاح هذا الملف مباشرةً.
 
 ## سجل الإصدارات
 
@@ -153,4 +153,4 @@ export function onRequestError() {
 | --------- | ---------------------------------------------- |
 | `v15.0.0` | تم تقديم `onRequestError`، و`instrumentation` أصبح مستقرًا |
 | `v14.0.4` | دعم Turbopack لـ `instrumentation`             |
-| `v13.2.0` | تم تقديم `instrumentation` كميزة تجريبية       |
+| `v13.2.0` | تم تقديم `instrumentation` كميزة تجريبية (experimental)       |

@@ -1,17 +1,17 @@
 ---
 title: reactCompiler
-description: فعّل React Compiler لتحسين تصيير المكوّنات تلقائيًا.
+description: فعّل React Compiler لتحسين الـ rendering للـ components تلقائيًا.
 ---
 
-يدعم Next.js [React Compiler](https://react.dev/learn/react-compiler/introduction)، وهو أداة صُممت لتحسين الأداء عبر تحسين تصيير المكوّنات تلقائيًا. وهذا يقلل الحاجة إلى حفظ النتائج (memoization) يدويًا باستخدام `useMemo` و`useCallback`.
+يدعم Next.js [React Compiler](https://react.dev/learn/react-compiler/introduction)، وهو أداة صُممت لتحسين الأداء عبر تحسين الـ rendering للـ components تلقائيًا. وهذا يقلل الحاجة إلى عمل memoization يدويًا باستخدام `useMemo` و`useCallback`.
 
-يتضمن Next.js تحسينًا مخصصًا للأداء مكتوبًا بـ SWC يجعل React Compiler أكثر كفاءة. فبدلًا من تشغيل المصرِّف على كل ملف، يحلل Next.js مشروعك ويطبّق React Compiler على الملفات ذات الصلة فقط. وهذا يتجنب العمل غير الضروري ويؤدي إلى عمليات بناء أسرع مقارنةً باستخدام إضافة Babel وحدها.
+يتضمن Next.js تحسينًا مخصصًا للأداء مكتوبًا بـ SWC يجعل React Compiler أكثر كفاءة. فبدلًا من تشغيل المصرِّف (compiler) على كل ملف، يحلل Next.js مشروعك ويطبّق React Compiler على الملفات ذات الصلة فقط. وهذا يتجنب العمل غير الضروري ويؤدي إلى عمليات بناء أسرع مقارنةً باستخدام الـ Babel plugin وحده.
 
 ## كيف يعمل
 
-يعمل React Compiler عبر إضافة Babel. وللحفاظ على سرعة البناء، يستخدم Next.js تحسين SWC مخصصًا يطبّق React Compiler على الملفات ذات الصلة فقط، مثل الملفات التي تحتوي JSX أو خطّافات React.
+يعمل React Compiler عبر Babel plugin. وللحفاظ على سرعة البناء، يستخدم Next.js تحسين SWC مخصصًا يطبّق React Compiler على الملفات ذات الصلة فقط، مثل الملفات التي تحتوي JSX أو React Hooks.
 
-وهذا يتجنب تصريف كل شيء ويبقي كلفة الأداء في حدها الأدنى. وقد تلاحظ مع ذلك عمليات بناء أبطأ قليلًا مقارنةً بالمصرِّف الافتراضي المبني على Rust، لكن الأثر صغير ومحصور.
+وهذا يتجنب تصريف كل شيء ويبقي كلفة الأداء في حدها الأدنى. وقد تلاحظ مع ذلك عمليات بناء أبطأ قليلًا مقارنةً بالمصرِّف (compiler) الافتراضي المبني على Rust، لكن الأثر صغير ومحصور.
 
 لاستخدامه، ثبّت `babel-plugin-react-compiler`:
 
@@ -52,9 +52,9 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-## التوصيفات (Annotations)
+## التوصيفات
 
-يمكنك ضبط المصرِّف ليعمل بوضع التفعيل الاختياري (opt-in) على النحو التالي:
+يمكنك ضبط المصرِّف (compiler) ليعمل بوضع التفعيل صراحةً على النحو التالي:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -79,7 +79,7 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-ثم يمكنك توصيف مكوّنات أو خطّافات محددة بالتوجيه (directive) `"use memo"` من React لتفعيل المصرِّف لها:
+ثم يمكنك توصيف components أو Hooks محددة بالـ directive `"use memo"` من React لتفعيل المصرِّف لها صراحةً:
 
 ```ts filename="app/page.tsx" switcher
 export default function Page() {
@@ -95,11 +95,11 @@ export default function Page() {
 }
 ```
 
-> **ملاحظة:** يمكنك أيضًا استخدام التوجيه `"use no memo"` من React للحصول على الأثر المعاكس، أي استثناء مكوّن أو خطّاف.
+> **ملاحظة:** يمكنك أيضًا استخدام الـ directive `"use no memo"` من React للحصول على الأثر المعاكس، أي استثناء component أو Hook.
 
-## ضمانات حفظ النتائج الحالية
+## ضمانات الـ memoization الحالية
 
-يمكنك ضبط ما إذا كان المصرِّف يحافظ على ضمانات حفظ النتائج الحالية القادمة من `useMemo` و`useCallback` و`React.memo`:
+يمكنك ضبط ما إذا كان المصرِّف (compiler) يحافظ على ضمانات الـ memoization الحالية القادمة من `useMemo` و`useCallback` و`React.memo`:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'

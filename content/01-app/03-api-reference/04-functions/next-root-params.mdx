@@ -1,9 +1,9 @@
 ---
 title: next/root-params
 nav_title: root-params
-description: مرجع API للوحدة next/root-params التي توفر الوصول إلى معاملات المسار على مستوى الجذر.
+description: مرجع الـ API للـ module next/root-params الذي يوفر الوصول إلى معاملات الـ route على مستوى الجذر.
 related:
-  description: مراجع API والاصطلاحات ذات الصلة.
+  description: مراجع الـ API والاصطلاحات ذات الصلة.
   links:
     - app/api-reference/file-conventions/layout
     - app/api-reference/functions/generate-static-params
@@ -11,11 +11,11 @@ related:
     - app/api-reference/file-conventions/dynamic-routes
 ---
 
-توفر الوحدة `next/root-params` دوال getter للوصول إلى [المعاملات](/docs/app/api-reference/file-conventions/dynamic-routes) على مستوى الجذر في [**مكوّنات الخادم (Server Components)**](/docs/app/glossary#server-component). يُصدَّر كل معامل جذر على شكل دالة غير متزامنة (async) تُحَلّ إلى قيمة المعامل للمسار الحالي.
+يوفر الـ module `next/root-params` دوال (function) getter للوصول إلى [المعاملات (parameter)](/docs/app/api-reference/file-conventions/dynamic-routes) على مستوى الجذر في [**الـ Server Components**](/docs/app/glossary#server-component). يُصدَّر كل معامل جذر على شكل دالة غير متزامنة (async) تُحَلّ إلى قيمة المعامل للـ route الحالي.
 
-تُولَّد أسماء الصادرات من أسماء مجلدات المقاطع الديناميكية. على سبيل المثال، إذا كان التخطيط الجذر داخل `app/[locale]`، فإنك تستورد `locale` من `next/root-params`.
+تُولَّد أسماء الصادرات من أسماء مجلدات الـ dynamic segments. على سبيل المثال، إذا كان الـ root layout داخل `app/[locale]`، فإنك تستورد `locale` من `next/root-params`.
 
-يفيد هذا مع قيم مثل مقطع اللغة أو اللغة المحلية (locale) التي يلزم الوصول إليها في أنحاء تطبيقك، كما في الأدوات المشتركة والتخطيطات والمكوّنات المتداخلة بعمق، دون تمريرها عبر الخصائص (props).
+يفيد هذا مع قيم مثل الـ segment الخاص باللغة أو اللغة المحلية (locale) التي يلزم الوصول إليها في أنحاء تطبيقك، كما في الأدوات المشتركة والـ layouts والـ components المتداخلة (nested) بعمق، دون تمريرها عبر الـ props.
 
 ```tsx filename="app/[lang]/layout.tsx" highlight={1,5} switcher
 import { lang } from 'next/root-params'
@@ -41,17 +41,17 @@ export default async function RootLayout({ children }) {
 }
 ```
 
-معاملات الجذر هي [المقاطع الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes) التي تظهر قبل [التخطيط الجذر](/docs/app/api-reference/file-conventions/layout#root-layout). وعلى خلاف [الخاصية `params`](/docs/app/api-reference/file-conventions/page#params-optional) العادية، يمكن استدعاء دوال getter لمعاملات الجذر من أي مكوّن خادم في تطبيقك دون تمرير الخصائص عبر مستويات متعددة (prop drilling). راجع [لماذا تتميز معاملات الجذر](#why-root-parameters-are-special) للمزيد من التفاصيل.
+معاملات الجذر هي [الـ dynamic segments](/docs/app/api-reference/file-conventions/dynamic-routes) التي تظهر قبل [الـ root layout](/docs/app/api-reference/file-conventions/layout#root-layout). وعلى خلاف [الـ prop `params`](/docs/app/api-reference/file-conventions/page#params-optional) العادي، يمكن استدعاء دوال getter لمعاملات الجذر من أي Server Component في تطبيقك دون prop drilling. راجع [لماذا تتميز معاملات الجذر](#why-root-parameters-are-special) للمزيد من التفاصيل.
 
 > **معلومة مفيدة**:
 >
-> - يجب أن تكون أسماء معاملات الجذر معرّفات صالحة لدوال JavaScript. أسماء المقاطع المكتوبة بنمط kebab-case (مثل `[post-slug]`) غير مدعومة وتسبب خطأً أثناء التطوير أو أثناء البناء.
-> - يمكن استخدام `next/root-params` في مكوّنات الخادم. ولا يمكن استخدامه في مكوّنات العميل (Client Components) أو إجراءات الخادم (Server Actions) أو [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route). ودعم معالجات المسار مخطط له في إصدار لاحق.
-> - تُولَّد أنواع صادرات `next/root-params` أثناء `next dev` أو `next build` أو [`next typegen`](/docs/app/api-reference/cli/next#next-typegen-options)، كما هو الحال مع [`PageProps` و`LayoutProps`](/docs/app/api-reference/config/typescript#route-aware-type-helpers).
+> - يجب أن تكون أسماء معاملات الجذر معرّفات صالحة لدوال JavaScript. أسماء الـ segments المكتوبة بنمط kebab-case (مثل `[post-slug]`) غير مدعومة وتسبب خطأً أثناء التطوير أو أثناء البناء.
+> - يمكن استخدام `next/root-params` في الـ Server Components. ولا يمكن استخدامه في الـ Client Components أو الـ Server Actions أو [الـ Route Handlers](/docs/app/api-reference/file-conventions/route). ودعم الـ Route Handlers مخطط له في إصدار لاحق.
+> - تُولَّد أنواع (type) صادرات `next/root-params` أثناء `next dev` أو `next build` أو [`next typegen`](/docs/app/api-reference/cli/next#next-typegen-options)، كما هو الحال مع [`PageProps` و`LayoutProps`](/docs/app/api-reference/config/typescript#route-aware-type-helpers).
 
 ## معاملات الجذر و`generateStaticParams`
 
-تتوفر معاملات الجذر بمجرد إنشاء المسارات التي تعرّفها. ولا تُشترط الدالة [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) إلا مع [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، حيث يجب أن تكون لكل معامل جذر قيمة واحدة على الأقل، وإلا فشل البناء.
+تتوفر معاملات (parameter) الجذر بمجرد إنشاء الـ routes التي تعرّفها. ولا تُشترط الدالة [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) إلا مع [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، حيث يجب أن تكون لكل معامل جذر قيمة واحدة على الأقل، وإلا فشل البناء.
 
 مع معامل جذر واحد:
 
@@ -100,7 +100,7 @@ export async function generateStaticParams() {
 
 ### قراءة معاملات الجذر في `generateStaticParams` متداخلة
 
-داخل الدالة [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) الخاصة بمقطع متداخل، يمكنك قراءة معامل الجذر مباشرةً عبر دالة getter الخاصة به، بدلًا من استخراجه من الوسيط `params`:
+داخل الدالة [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) الخاصة بـ segment متداخل (nested)، يمكنك قراءة معامل (parameter) الجذر مباشرةً عبر دالة (function) getter الخاصة به، بدلًا من استخراجه من الوسيط `params`:
 
 ```tsx filename="app/[lang]/posts/[slug]/page.tsx" highlight={1,4} switcher
 import { lang } from 'next/root-params'
@@ -134,16 +134,16 @@ export default async function Page() {
 }
 ```
 
-## معاملات الجذر ومعاملات المسار الأخرى
+## معاملات الجذر ومعاملات الـ route الأخرى
 
-معاملات الجذر هي معاملات المسار الآتية من [المقاطع الديناميكية](/docs/app/glossary#dynamic-route-segments) الواقعة في المسار حتى ملف التخطيط الجذر. أما معاملات المسار الأخرى الأعمق في شجرة المسارات فيُوصَل إليها عبر [الخاصية `params`](/docs/app/api-reference/file-conventions/page#params-optional).
+معاملات (parameter) الجذر هي معاملات الـ route الآتية من [الـ dynamic segments](/docs/app/glossary#dynamic-route-segments) الواقعة في المسار حتى ملف الـ root layout. أما معاملات الـ route الأخرى الأعمق في شجرة (tree) الـ routes فيُوصَل إليها عبر [الـ prop `params`](/docs/app/api-reference/file-conventions/page#params-optional).
 
 بافتراض بنية الملفات التالية:
 
-- `app/[lang]/layout.tsx` (التخطيط الجذر)
+- `app/[lang]/layout.tsx` (الـ root layout)
 - `app/[lang]/posts/[slug]/page.tsx`
 
-`lang` وحده معامل جذر. أما `slug` فمعامل مسار عادي:
+`lang` وحده معامل جذر. أما `slug` فمعامل عادي للـ route:
 
 ```tsx filename="app/[lang]/posts/[slug]/page.tsx" highlight={1,7} switcher
 import { lang } from 'next/root-params'
@@ -181,7 +181,7 @@ export default async function PostPage({ params }) {
 
 ## الوصول إلى معاملات الجذر في الشيفرة المشتركة
 
-دوال getter لمعاملات الجذر هي صادرات تُستورد من وحدة، ويمكن استدعاؤها من أي مكوّن خادم أو أداة تعمل على الخادم، وليس من التخطيطات والصفحات فقط:
+دوال (function) getter لمعاملات (parameter) الجذر هي صادرات تُستورد من module، ويمكن استدعاؤها من أي Server Component أو أداة تعمل على الخادم (server)، وليس من الـ layouts والصفحات فقط:
 
 ```tsx filename="lib/get-translations.ts" highlight={4}
 import { lang } from 'next/root-params'
@@ -193,11 +193,11 @@ export async function getTranslations() {
 }
 ```
 
-> **معلومة مفيدة**: لا تحتاج إلى إضافة `import 'server-only'` إلى الملفات التي تستخدم `next/root-params`. فالاستيراد يفشل أصلًا وقت البناء إذا استُخدم في مكوّن عميل.
+> **معلومة مفيدة**: لا تحتاج إلى إضافة `import 'server-only'` إلى الملفات التي تستخدم `next/root-params`. فالاستيراد يفشل أصلًا وقت البناء (build time) إذا استُخدم في Client Component.
 
-## السلوك مع توجيهات التخزين المؤقت
+## السلوك مع الـ directives الخاصة بالـ caching
 
-بما أن دوال getter لمعاملات الجذر دوال مستوردة، يستطيع Next.js تتبّع أيّها تستخدمه دالة [مخزّنة مؤقتًا](/docs/app/api-reference/directives/use-cache). ولا تصبح جزءًا من [مفتاح التخزين المؤقت](/docs/app/api-reference/directives/use-cache#cache-keys) إلا معاملات الجذر هذه، فلا تتوزع إدخالات ذاكرة التخزين المؤقت على قيم معاملات غير ذات صلة.
+بما أن دوال (function) getter لمعاملات (parameter) الجذر دوال مستوردة، يستطيع Next.js تتبّع أيّها تستخدمه دالة [محفوظة نتيجتها في الـ cache](/docs/app/api-reference/directives/use-cache). ولا تصبح جزءًا من [مفتاح (key) الـ cache](/docs/app/api-reference/directives/use-cache#cache-keys) إلا معاملات الجذر هذه، فلا تتوزع الـ cache entries على قيم معاملات غير ذات صلة.
 
 ```tsx filename="app/[lang]/components/cached-nav.tsx" highlight={7} switcher
 import { lang } from 'next/root-params'
@@ -235,7 +235,7 @@ export default async function CachedNav() {
 }
 ```
 
-أما مع الخاصية `params` العادية، فعليك استخدام `await params` خارج الدالة المخزّنة مؤقتًا ثم تمرير القيمة إليها وسيطًا:
+أما مع الـ prop `params` العادي، فعليك استخدام `await params` خارج الدالة المحفوظة نتيجتها في الـ cache ثم تمرير القيمة إليها وسيطًا (argument):
 
 ```tsx filename="app/[lang]/page.tsx" highlight={6,17} switcher
 import { lang } from 'next/root-params'
@@ -283,14 +283,14 @@ export default async function Page({ params }) {
 }
 ```
 
-## عدة تخطيطات جذر
+## عدة root layouts
 
-عندما يحتوي التطبيق على عدة تخطيطات جذر بمعاملات مختلفة، تُكتَب أنواع دوال getter بحيث تراعي الاستخدام في أي من المسارات الممكنة كلها. المعامل غير الموجود في كل تخطيط جذر نوعه `string | undefined`.
+عندما يحتوي التطبيق على عدة root layouts بمعاملات (parameter) مختلفة، تُكتَب أنواع (type) دوال (function) getter بحيث تراعي الاستخدام في أي من الـ routes الممكنة كلها. المعامل غير الموجود في كل root layout نوعه `string | undefined`.
 
 بافتراض بنية الملفات التالية:
 
-- `app/dashboard/[id]/layout.tsx` (تخطيط جذر فيه `id`)
-- `app/marketing/layout.tsx` (تخطيط جذر بلا `id`)
+- `app/dashboard/[id]/layout.tsx` (الـ root layout الذي فيه `id`)
+- `app/marketing/layout.tsx` (الـ root layout الذي بلا `id`)
 
 ```tsx filename="app/dashboard/[id]/page.tsx" highlight={4} switcher
 import { id } from 'next/root-params'
@@ -310,11 +310,11 @@ export default async function DashboardPage() {
 }
 ```
 
-بما أن `id` غير موجود في التخطيط الجذر الخاص بالتسويق (marketing)، فإن `await id()` يُرجع `undefined` عند استدعائه من مسارات التسويق.
+بما أن `id` غير موجود في الـ root layout الخاص بالتسويق (marketing)، فإن `await id()` يُرجع `undefined` عند استدعائه من الـ routes الخاصة بالتسويق.
 
-## المقاطع الشاملة والمقاطع الشاملة الاختيارية
+## الـ catch-all segments والـ optional catch-all segments
 
-تعمل معاملات الجذر مع [المقاطع الشاملة (catch-all) والشاملة الاختيارية](/docs/app/api-reference/file-conventions/dynamic-routes#catch-all-segments):
+تعمل معاملات (parameter) الجذر مع [الـ catch-all segments والـ optional catch-all segments](/docs/app/api-reference/file-conventions/dynamic-routes#catch-all-segments):
 
 ```tsx filename="app/docs/[...path]/layout.tsx" highlight={6} switcher
 import { path } from 'next/root-params'
@@ -348,23 +348,23 @@ export default async function DocsLayout({ children }) {
 
 ## القيمة المُرجعة
 
-تُرجع كل دالة getter لمعامل جذر `Promise` تُحَلّ إلى أحد ما يلي:
+تُرجع كل دالة (function) getter لمعامل (parameter) جذر `Promise` تُحَلّ إلى أحد ما يلي:
 
-| نوع المقطع         | مثال          | نوع القيمة المُرجعة     |
-| ------------------ | ------------- | ----------------------- |
-| ديناميكي           | `[id]`        | `string`                |
-| شامل (catch-all)   | `[...path]`   | `string[]`              |
-| شامل اختياري       | `[[...path]]` | `string[] \| undefined` |
+| نوع (type) الـ segment | مثال          | نوع القيمة المُرجعة     |
+| ---------------------- | ------------- | ----------------------- |
+| dynamic                | `[id]`        | `string`                |
+| catch-all              | `[...path]`   | `string[]`              |
+| optional catch-all     | `[[...path]]` | `string[] \| undefined` |
 
-إذا لم يكن المعامل موجودًا في التخطيط الجذر للمسار الحالي (راجع [عدة تخطيطات جذر](#multiple-root-layouts))، فإن نوع القيمة المُرجعة يشمل `undefined`.
+إذا لم يكن المعامل موجودًا في الـ root layout للـ route الحالي (راجع [عدة root layouts](#multiple-root-layouts))، فإن نوع القيمة المُرجعة يشمل `undefined`.
 
 ## القيود
 
-معظم هذه القيود دائمة وتنبع من طريقة عمل معاملات الجذر. والاستثناء هو [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route)، فهي غير مدعومة بعد لكنها مخطط لها في إصدار لاحق.
+معظم هذه القيود دائمة وتنبع من طريقة عمل معاملات (parameter) الجذر. والاستثناء هو [الـ Route Handlers](/docs/app/api-reference/file-conventions/route)، فهي غير مدعومة بعد لكنها مخطط لها في إصدار لاحق.
 
-### مكوّنات الخادم فقط
+### الـ Server Components فقط
 
-لا يمكن استخدام دوال getter لمعاملات الجذر إلا في مكوّنات الخادم:
+لا يمكن استخدام دوال (function) getter لمعاملات (parameter) الجذر إلا في الـ Server Components:
 
 ```tsx
 // This will cause a build error
@@ -375,7 +375,7 @@ import { lang } from 'next/root-params' // Error: Cannot import in Client Compon
 
 ### غير متاحة في `unstable_cache`
 
-يؤدي استدعاء دالة getter لمعامل جذر داخل `unstable_cache` إلى رمي خطأ وقت التشغيل. استخدم [`"use cache"`](/docs/app/api-reference/directives/use-cache) بدلًا منها.
+يؤدي استدعاء دالة (function) getter لمعامل (parameter) جذر داخل `unstable_cache` إلى رمي خطأ وقت التشغيل (runtime). استخدم [`"use cache"`](/docs/app/api-reference/directives/use-cache) بدلًا منها.
 
 ```tsx
 import { lang } from 'next/root-params'
@@ -387,7 +387,7 @@ const getCachedData = unstable_cache(async () => {
 })
 ```
 
-### غير متاحة في إجراءات الخادم
+### غير متاحة في الـ Server Actions
 
 ```tsx
 import { lang } from 'next/root-params'
@@ -400,7 +400,7 @@ async function submitForm() {
 
 ## لماذا تتميز معاملات الجذر
 
-[التخطيط الجذر](/docs/app/api-reference/file-conventions/layout#root-layout) هو حدّ التصيير الأعلى مستوى. ومعاملات المسار التي تسبقه مشتركة بين جميع المسارات تحت هذا التخطيط الجذر، وهذا ما يجعل الوصول إليها آمنًا من أي مكوّن خادم في تلك الشجرة. أما معاملات المسار الأعمق فتختلف بحسب الصفحة الابن التي تُصيَّر، ولذلك لا تتوفر إلا عبر [الخاصية `params`](/docs/app/api-reference/file-conventions/page#params-optional) في الصفحة أو التخطيط الذي يعرّفها.
+[الـ root layout](/docs/app/api-reference/file-conventions/layout#root-layout) هو حدّ (boundary) الـ rendering الأعلى مستوى. ومعاملات (parameter) الـ route التي تسبقه مشتركة بين جميع الـ routes تحت هذا الـ root layout، وهذا ما يجعل الوصول إليها آمنًا من أي Server Component في تلك الشجرة (tree). أما معاملات الـ route الأعمق فتختلف بحسب الصفحة الابن (child) التي يجري عمل render لها، ولذلك لا تتوفر إلا عبر [الـ prop `params`](/docs/app/api-reference/file-conventions/page#params-optional) في الصفحة أو الـ layout الذي يعرّفها.
 
 ```txt
 app/
@@ -415,9 +415,9 @@ app/
         page.tsx
 ```
 
-في هذا المثال، `lang` هو معامل الجذر الوحيد. والملف `page.tsx` الواقع مباشرةً تحت التخطيط الجذر لا يحتوي على `slug` إطلاقًا. أما فرعا المدوّنة (blog) والمتجر (store) فيعرّف كلاهما `slug`، لكن بنوعين مختلفين من المقاطع (`[slug]` مقابل `[...slug]`). كل مسار لا يعرف إلا معاملات المسار الخاصة به. فالاسم نفسه قد يختلف نوعه أو معناه، أو لا يوجد أصلًا، بحسب المسار. ولهذا تُقرأ معاملات المسار الواقعة أسفل التخطيط الجذر عبر الخاصية `params` وليس عبر دوال getter عامة.
+في هذا المثال، `lang` هو معامل الجذر الوحيد. والملف `page.tsx` الواقع مباشرةً تحت الـ root layout لا يحتوي على `slug` إطلاقًا. أما فرعا المدوّنة (blog) والمتجر (store) فيعرّف كلاهما `slug`، لكن بنوعين (type) مختلفين من الـ segments (`[slug]` مقابل `[...slug]`). كل route لا يعرف إلا معاملات الـ route الخاصة به. فالاسم نفسه قد يختلف نوعه أو معناه، أو لا يوجد أصلًا، بحسب الـ route. ولهذا تُقرأ معاملات الـ route الواقعة أسفل الـ root layout عبر الـ prop `params` وليس عبر دوال (function) getter عامة.
 
-والاستثناء هو [عدة تخطيطات جذر](#multiple-root-layouts). فعندما تعرّف التخطيطات الجذر المختلفة معاملات مسار مختلفة، يتضمن نوع القيمة المُرجعة لدوال getter القيمة `undefined` مراعاةً للمسارات التي قد لا يوجد فيها معامل معين.
+والاستثناء هو [عدة root layouts](#multiple-root-layouts). فعندما تعرّف الـ root layouts المختلفة معاملات مختلفة للـ routes، يتضمن نوع القيمة المُرجعة لدوال getter القيمة `undefined` مراعاةً للـ routes التي قد لا يوجد فيها معامل معين.
 
 ## سجل الإصدارات
 

@@ -1,9 +1,9 @@
 ---
 title: useSearchParams
-description: مرجع API للخطّاف useSearchParams.
+description: مرجع الـ API للـ hook useSearchParams.
 ---
 
-`useSearchParams` هو خطّاف (Hook) خاص بـ **مكوّنات العميل (Client Components)**، يتيح لك قراءة **سلسلة الاستعلام (query string)** في عنوان URL الحالي.
+`useSearchParams` هو hook خاص بالـ **Client Components**، يتيح لك قراءة **سلسلة الاستعلام (query string)** في عنوان URL الحالي.
 
 يُرجع `useSearchParams` نسخة **للقراءة فقط** من الواجهة [`URLSearchParams`](https://developer.mozilla.org/docs/Web/API/URLSearchParams).
 
@@ -45,13 +45,13 @@ export default function SearchBar() {
 const searchParams = useSearchParams()
 ```
 
-لا يقبل `useSearchParams` أي معاملات.
+لا يقبل `useSearchParams` أي معاملات (parameter).
 
 ## القيمة المُرجعة
 
-يُرجع `useSearchParams` نسخة **للقراءة فقط** من الواجهة [`URLSearchParams`](https://developer.mozilla.org/docs/Web/API/URLSearchParams)، وتتضمن دوالَّ مساعدة لقراءة سلسلة الاستعلام في عنوان URL:
+يُرجع `useSearchParams` نسخة **للقراءة فقط** من الواجهة [`URLSearchParams`](https://developer.mozilla.org/docs/Web/API/URLSearchParams)، وتتضمن دوالَّ مساعدة لقراءة سلسلة الاستعلام (query string) في عنوان URL:
 
-- [`URLSearchParams.get()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/get): يُرجع أول قيمة مرتبطة بمعامل البحث. على سبيل المثال:
+- [`URLSearchParams.get()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/get): يُرجع أول قيمة مرتبطة بمعامل (parameter) البحث. على سبيل المثال:
 
   | عنوان URL            | `searchParams.get("a")`                                                                                         |
   | -------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -60,7 +60,7 @@ const searchParams = useSearchParams()
   | `/dashboard?b=3`     | `null`                                                                                                          |
   | `/dashboard?a=1&a=2` | `'1'` _- استخدم [`getAll()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/getAll) للحصول على كل القيم_ |
 
-- [`URLSearchParams.has()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/has): يُرجع قيمة منطقية تشير إلى وجود المعامل المحدد. على سبيل المثال:
+- [`URLSearchParams.has()`](https://developer.mozilla.org/docs/Web/API/URLSearchParams/has): يُرجع قيمة منطقية (boolean) تشير إلى وجود المعامل المحدد. على سبيل المثال:
 
   | عنوان URL        | `searchParams.has("a")` |
   | ---------------- | ----------------------- |
@@ -71,21 +71,21 @@ const searchParams = useSearchParams()
 
 > **معلومة مفيدة**:
 >
-> - `useSearchParams` هو خطّاف لـ [مكوّنات العميل](/docs/app/getting-started/server-and-client-components) و**غير مدعوم** في [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components)، وذلك لمنع ظهور قيم قديمة (stale) أثناء [التصيير الجزئي](/docs/app/getting-started/linking-and-navigating#client-side-transitions).
-> - إذا أردت جلب البيانات في مكوّن خادم بناءً على معاملات البحث، فغالبًا ما يكون الأفضل قراءة [الخاصية `searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) للصفحة المقابلة. ويمكنك بعد ذلك تمريرها عبر الخصائص (props) إلى أي مكوّن (خادم أو عميل) داخل تلك الصفحة.
-> - إذا كان التطبيق يتضمن المجلد `/pages`، فسيُرجع `useSearchParams` القيمة `ReadonlyURLSearchParams | null`. والقيمة `null` موجودة لأغراض التوافق أثناء الترحيل، إذ لا يمكن معرفة معاملات البحث أثناء العرض المسبق لصفحة لا تستخدم `getServerSideProps`
+> - `useSearchParams` هو hook للـ [Client Components](/docs/app/getting-started/server-and-client-components) و**غير مدعوم** في [Server Components](/docs/app/getting-started/server-and-client-components)، وذلك لمنع ظهور قيم قديمة (stale) أثناء الـ [partial rendering](/docs/app/getting-started/linking-and-navigating#client-side-transitions).
+> - إذا أردت جلب البيانات في Server Component بناءً على معاملات البحث، فغالبًا ما يكون الأفضل قراءة [الـ prop `searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) للصفحة المقابلة. ويمكنك بعد ذلك تمريره عبر الـ props إلى أي component (Server أو Client) داخل تلك الصفحة.
+> - إذا كان التطبيق يتضمن المجلد `/pages`، فسيُرجع `useSearchParams` القيمة `ReadonlyURLSearchParams | null`. والقيمة `null` موجودة لأغراض التوافق أثناء الـ migration، إذ لا يمكن معرفة معاملات البحث أثناء الـ prerendering لصفحة لا تستخدم `getServerSideProps`
 
 ## السلوك
 
-### العرض المسبق
+### الـ prerendering
 
-إذا كان المسار [معروضًا مسبقًا (prerendered)](/docs/app/glossary#prerendering)، فإن استدعاء `useSearchParams` يجعل شجرة مكوّنات العميل، حتى أقرب [حدّ `Suspense`](/docs/app/api-reference/file-conventions/loading#examples)، تُصيَّر من جهة العميل.
+إذا عمل Next.js [prerender](/docs/app/glossary#prerendering) للـ route، فإن استدعاء `useSearchParams` يجعل شجرة (tree) الـ Client Components، حتى أقرب [`Suspense` boundary](/docs/app/api-reference/file-conventions/loading#examples)، تخضع للـ client-side rendering.
 
-وهذا يتيح عرض جزء من المسار مسبقًا، بينما يُصيَّر الجزء الديناميكي الذي يستخدم `useSearchParams` من جهة العميل.
+وهذا يتيح عمل prerender لجزء من الـ route، بينما يخضع الجزء الديناميكي (dynamic) الذي يستخدم `useSearchParams` للـ client-side rendering.
 
-ومع [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، لا يُصيَّر الحدّ من جهة العميل إلا عندما تكون بقية المسار معروضة مسبقًا. أما إذا كان أي مكوّن في المسار يقرأ بيانات الطلب، مثل [`cookies()`](/docs/app/api-reference/functions/cookies)، فإن Next.js يصيّر الحدّ على الخادم وقت الطلب بمعاملات البحث الفعلية. ولإبقاء مكوّن يقرأ واجهات خاصة بالمتصفح فقط، مثل `sessionStorage`، خارج تصيير الخادم، استخدم [`use(browser())`](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser) بدلًا من الاعتماد على حدّ `useSearchParams`.
+ومع [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، لا يخضع الـ Suspense boundary للـ client-side rendering إلا عندما تخضع بقية الـ route للـ prerendering. أما إذا كان أي component في الـ route يقرأ بيانات الطلب (request)، مثل [`cookies()`](/docs/app/api-reference/functions/cookies)، فإن Next.js يعمل render للـ Suspense boundary على الخادم (server) وقت الطلب (request time) بمعاملات (parameter) البحث الفعلية. ولإبقاء component يقرأ الـ APIs الخاصة بالمتصفح فقط، مثل `sessionStorage`، خارج الـ render على الخادم، استخدم [`use(browser())`](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser) بدلًا من الاعتماد على حدّ `useSearchParams`.
 
-نوصي بتغليف مكوّن العميل الذي يستخدم `useSearchParams` بحدّ `<Suspense/>`. فهذا يتيح عرض أي مكوّنات عميل تعلوه مسبقًا وإرسالها ضمن HTML الأولي.
+نوصي بتغليف الـ Client Component الذي يستخدم `useSearchParams` بالـ `<Suspense/>` boundary. فهذا يتيح عمل prerender لأي Client Components تعلوه وإرسالها ضمن HTML الأولي.
 
 راجع [Next.js encountered URL data in a Client Component outside of Suspense](/docs/messages/blocking-prerender-client-hook) لمعرفة خيارات الإصلاح الكاملة وما بينها من مفاضلات.
 
@@ -179,17 +179,17 @@ export default function Page() {
 
 > **معلومة مفيدة**:
 >
-> - في بيئة التطوير، تُصيَّر المسارات عند الطلب، لذا لا يعلّق `useSearchParams` التصيير (suspend) وقد يبدو أن كل شيء يعمل دون `Suspense`.
-> - أثناء بناء الإنتاج، يجب تغليف الصفحة الثابتة التي تستدعي `useSearchParams` من مكوّن عميل بحدّ `Suspense`، وإلا فسيفشل البناء بالخطأ [Missing Suspense boundary with useSearchParams](/docs/messages/missing-suspense-with-csr-bailout).
-> - إذا كنت تنوي تصيير المسار ديناميكيًا، ففضّل استخدام الدالة [`connection`](/docs/app/api-reference/functions/connection) أولًا في مكوّن خادم لانتظار طلب وارد، فهذا يستثني كل ما تحتها من العرض المسبق. راجع ما الذي يجعل المسار ديناميكيًا في [دليل التصيير الديناميكي](/docs/app/glossary#dynamic-rendering).
-> - إذا كنت بالفعل في صفحة هي مكوّن خادم، ففكّر في استخدام [الخاصية `searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) وتمرير القيم إلى مكوّنات العميل.
-> - يمكنك أيضًا تمرير [الخاصية `searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) للصفحة مباشرةً إلى مكوّن عميل وفكّ غلافها بـ `use()` من React. لكن هذا سيعلّق التصيير، لذا يجب تغليف مكوّن العميل بحدّ `Suspense`.
-> - عند تحميل الصفحة، يحتوي HTML المعروض مسبقًا على المحتوى البديل (fallback) لـ `Suspense`، لا على القيم القادمة من عنوان URL. ولتحديث DOM قبل أول رسم، راجع [منع الوميض قبل الترطيب](/docs/app/guides/preventing-flash-before-hydration).
-> - لعرض حالة انتظار أثناء تحديث التنقل لمعاملات البحث، راجع [الاستجابة البصرية أثناء الانتظار (pending feedback)](/docs/app/guides/interactive-apps#step-3-filter-with-pending-feedback) للاطلاع على مثال.
+> - في بيئة التطوير، يعمل Next.js render للـ routes عند الطلب، لذا لا يعمل `useSearchParams` suspend وقد يبدو أن كل شيء يعمل دون `Suspense`.
+> - أثناء بناء الإنتاج، يجب تغليف الصفحة الثابتة (static) التي تستدعي `useSearchParams` من Client Component بالـ `Suspense` boundary، وإلا فسيفشل البناء بالخطأ [Missing Suspense boundary with useSearchParams](/docs/messages/missing-suspense-with-csr-bailout).
+> - إذا كنت تنوي أن يخضع الـ route للـ dynamic rendering، ففضّل استخدام الدالة [`connection`](/docs/app/api-reference/functions/connection) أولًا في Server Component لانتظار طلب وارد، فهذا يستثني كل ما تحتها من الـ prerendering. راجع ما الذي يجعل الـ route ديناميكيًا في [دليل الـ dynamic rendering](/docs/app/glossary#dynamic-rendering).
+> - إذا كنت بالفعل في صفحة هي Server Component، ففكّر في استخدام [الـ prop `searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) وتمرير القيم إلى الـ Client Components.
+> - يمكنك أيضًا تمرير [الـ prop `searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) للصفحة مباشرةً إلى Client Component وفكّ غلافه بـ `use()` من React. لكن هذا سيعمل suspend، لذا يجب تغليف الـ Client Component بالـ `Suspense` boundary.
+> - عند تحميل الصفحة، يحتوي HTML الذي ينتجه الـ prerendering على واجهة الـ fallback الخاصة بـ `Suspense`، لا على القيم القادمة من عنوان URL. ولتحديث الـ DOM قبل أول رسم، راجع [منع الوميض قبل الـ hydration](/docs/app/guides/preventing-flash-before-hydration).
+> - لعرض حالة (state) انتظار أثناء تحديث التنقل لمعاملات البحث، راجع [الاستجابة البصرية أثناء الانتظار (pending feedback)](/docs/app/guides/interactive-apps#step-3-filter-with-pending-feedback) للاطلاع على مثال.
 
-### التصيير الديناميكي
+### الـ dynamic rendering
 
-إذا كان المسار يُصيَّر ديناميكيًا، فسيكون `useSearchParams` متاحًا على الخادم أثناء التصيير الأول لمكوّن العميل على الخادم.
+إذا كان الـ route يخضع للـ dynamic rendering، فسيكون `useSearchParams` متاحًا على الخادم (server) أثناء الـ render الأول للـ Client Component على الخادم.
 
 على سبيل المثال:
 
@@ -265,25 +265,25 @@ export default async function Page() {
 
 > **معلومة مفيدة**:
 >
-> - في السابق، كان يُستخدم ضبط `export const dynamic = 'force-dynamic'` في الصفحة لفرض التصيير الديناميكي. فضّل استخدام [`connection()`](/docs/app/api-reference/functions/connection) بدلًا منه، لأنه يربط التصيير الديناميكي بالطلب الوارد ربطًا دلاليًا.
+> - في السابق، كان يُستخدم ضبط `export const dynamic = 'force-dynamic'` في الصفحة لفرض الـ dynamic rendering. فضّل استخدام [`connection()`](/docs/app/api-reference/functions/connection) بدلًا منه، لأنه يربط الـ dynamic rendering بالطلب (request) الوارد ربطًا دلاليًا.
 
-### مكوّنات الخادم
+### الـ Server Components
 
 #### الصفحات
 
-للوصول إلى معاملات البحث في [الصفحات](/docs/app/api-reference/file-conventions/page) (مكوّنات الخادم)، استخدم الخاصية [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional).
+للوصول إلى معاملات (parameter) البحث في [الصفحات](/docs/app/api-reference/file-conventions/page) (Server Components)، استخدم الـ prop [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional).
 
-#### التخطيطات
+#### الـ Layouts
 
-بخلاف الصفحات، **لا** تستقبل [التخطيطات (Layouts)](/docs/app/api-reference/file-conventions/layout) (مكوّنات الخادم) الخاصية `searchParams`. والسبب أن التخطيط المشترك [لا يُعاد تصييره أثناء التنقل](/docs/app/getting-started/linking-and-navigating#client-side-transitions)، مما قد يؤدي إلى قيم `searchParams` قديمة بين عمليات التنقل. اطّلع على [الشرح التفصيلي](/docs/app/api-reference/file-conventions/layout#query-params).
+بخلاف الصفحات، **لا** تستقبل الـ [Layouts](/docs/app/api-reference/file-conventions/layout) (Server Components) الـ prop `searchParams`. والسبب أن الـ layout المشترك [لا يعمل re-render أثناء التنقل](/docs/app/getting-started/linking-and-navigating#client-side-transitions)، مما قد يؤدي إلى قيم `searchParams` قديمة (stale) بين عمليات التنقل. اطّلع على [الشرح التفصيلي](/docs/app/api-reference/file-conventions/layout#query-params).
 
-وبدلًا من ذلك، استخدم الخاصية [`searchParams`](/docs/app/api-reference/file-conventions/page) للصفحة أو الخطّاف [`useSearchParams`](/docs/app/api-reference/functions/use-search-params) في مكوّن عميل، فهو يُعاد تصييره على العميل بأحدث قيم `searchParams`.
+وبدلًا من ذلك، استخدم الـ prop [`searchParams`](/docs/app/api-reference/file-conventions/page) للصفحة أو الـ hook [`useSearchParams`](/docs/app/api-reference/functions/use-search-params) في Client Component، فهو يعمل re-render على العميل (client) بأحدث قيم `searchParams`.
 
 ## أمثلة
 
 ### تحديث `searchParams`
 
-يمكنك استخدام [`useRouter`](/docs/app/api-reference/functions/use-router) أو [`Link`](/docs/app/api-reference/components/link) لتعيين قيم `searchParams` جديدة. وبعد إتمام التنقل، سيستقبل الملف [`page.js`](/docs/app/api-reference/file-conventions/page) الحالي [الخاصية `searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) المحدَّثة.
+يمكنك استخدام [`useRouter`](/docs/app/api-reference/functions/use-router) أو [`Link`](/docs/app/api-reference/components/link) لتعيين قيم `searchParams` جديدة. وبعد إتمام التنقل، سيستقبل الملف [`page.js`](/docs/app/api-reference/file-conventions/page) الحالي [الـ prop `searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) المحدَّث.
 
 ```tsx filename="app/example-client-component.tsx" switcher
 'use client'
@@ -381,7 +381,7 @@ export default function ExampleClientComponent() {
 }
 ```
 
-> **معلومة مفيدة**: إذا كنت تستخدم `typedRoutes`، فإن ربط `pathname + '?' + ...` ينتج `string` يفشل في فحص الأنواع. وللإبقاء على المسار الحالي، مرّر قالبًا نصيًا (template literal) يحتوي على الاستعلام فقط، مثل `` `?${createQueryString('sort', 'asc')}` ``، مباشرةً إلى `router.push` أو إلى الخاصية `href` في `Link`.
+> **معلومة مفيدة**: إذا كنت تستخدم `typedRoutes`، فإن ربط `pathname + '?' + ...` ينتج `string` يفشل في فحص الأنواع (type). وللإبقاء على المسار الحالي، مرّر قالبًا نصيًا (template literal) يحتوي على الاستعلام فقط، مثل `` `?${createQueryString('sort', 'asc')}` ``، مباشرةً إلى `router.push` أو إلى الـ prop `href` في `Link`.
 
 ## سجل الإصدارات
 

@@ -1,5 +1,5 @@
 ---
-title: كيفية الترحيل من Pages إلى App Router
+title: كيفية الانتقال من Pages إلى App Router
 nav_title: App Router
 description: تعرّف على كيفية ترقية تطبيق Next.js الحالي من Pages Router إلى App Router.
 ---
@@ -8,7 +8,7 @@ description: تعرّف على كيفية ترقية تطبيق Next.js الحا
 
 - [تحديث تطبيق Next.js من الإصدار 12 إلى الإصدار 13](#nextjs-version)
 - [ترقية الميزات التي تعمل في المجلدين `pages` و`app` معًا](#upgrading-new-features)
-- [ترحيل تطبيقك الحالي تدريجيًا من `pages` إلى `app`](#migrating-from-pages-to-app)
+- [الانتقال بتطبيقك الحالي تدريجيًا من `pages` إلى `app`](#migrating-from-pages-to-app)
 
 ## الترقية
 
@@ -18,7 +18,7 @@ description: تعرّف على كيفية ترقية تطبيق Next.js الحا
 
 ### إصدار Next.js
 
-للتحديث إلى الإصدار 13 من Next.js، شغّل الأمر التالي باستخدام مدير الحزم الذي تفضّله:
+للتحديث إلى الإصدار 13 من Next.js، شغّل الأمر التالي باستخدام الـ package manager الذي تفضّله:
 
 ```bash package="pnpm"
 pnpm add next@latest react@latest react-dom@latest
@@ -56,35 +56,35 @@ yarn add -D eslint-config-next@latest
 bun add -D eslint-config-next@latest
 ```
 
-> **معلومة مفيدة**: قد تحتاج إلى إعادة تشغيل خادم ESLint في VS Code حتى تسري تغييرات ESLint. افتح لوحة الأوامر (Command Palette) بالضغط على (`cmd+shift+p` على Mac؛ و`ctrl+shift+p` على Windows) ثم ابحث عن `ESLint: Restart ESLint Server`.
+> **معلومة مفيدة**: قد تحتاج إلى إعادة تشغيل خادم (server) ESLint في VS Code حتى تسري تغييرات ESLint. افتح لوحة الأوامر (Command Palette) بالضغط على (`cmd+shift+p` على Mac؛ و`ctrl+shift+p` على Windows) ثم ابحث عن `ESLint: Restart ESLint Server`.
 
 ## الخطوات التالية
 
 بعد أن تنتهي من التحديث، راجع الأقسام التالية لمعرفة الخطوات التالية:
 
-- [ترقية الميزات الجديدة](#upgrading-new-features): دليل يساعدك على الترقية إلى ميزات جديدة مثل مكوّنَي Image وLink المحسّنين.
-- [الترحيل من المجلد `pages` إلى المجلد `app`](#migrating-from-pages-to-app): دليل خطوة بخطوة يساعدك على الترحيل تدريجيًا من المجلد `pages` إلى المجلد `app`.
+- [ترقية الميزات الجديدة](#upgrading-new-features): دليل يساعدك على الترقية إلى ميزات جديدة مثل الـ components المحسّنة Image وLink.
+- [الانتقال من المجلد `pages` إلى المجلد `app`](#migrating-from-pages-to-app): دليل خطوة بخطوة يساعدك على الانتقال تدريجيًا من المجلد `pages` إلى المجلد `app`.
 
 ## ترقية الميزات الجديدة
 
-قدّم Next.js 13 [App Router](/docs/app) الجديد بميزاته واصطلاحاته الجديدة. يتوفر الموجّه الجديد في المجلد `app` ويتعايش مع المجلد `pages`.
+قدّم Next.js 13 [App Router](/docs/app) الجديد بميزاته واصطلاحاته الجديدة. يتوفر الـ router الجديد في المجلد `app` ويتعايش مع المجلد `pages`.
 
-لا تتطلب الترقية إلى Next.js 13 استخدام App Router. يمكنك الاستمرار في استخدام `pages` مع الميزات الجديدة التي تعمل في المجلدين، مثل [مكوّن Image](#image-component) المحدَّث، و[مكوّن Link](#link-component)، و[مكوّن Script](#script-component)، و[تحسين الخطوط](#font-optimization).
+لا تتطلب الترقية إلى Next.js 13 استخدام App Router. يمكنك الاستمرار في استخدام `pages` مع الميزات الجديدة التي تعمل في المجلدين، مثل [الـ component Image](#image-component) المحدَّث، و[الـ component Link](#link-component)، و[الـ component Script](#script-component)، و[تحسين الخطوط](#font-optimization).
 
-### المكوّن `<Image/>`
+### الـ component `<Image/>`
 
-قدّم Next.js 12 تحسينات جديدة على مكوّن Image عبر استيراد مؤقت هو `next/future/image`. وشملت هذه التحسينات شيفرة JavaScript أقل على جهة العميل، وطرقًا أسهل لتوسيع الصور وتنسيقها، وإمكانية وصول أفضل، وتحميلًا كسولًا أصليًا في المتصفح.
+قدّم Next.js 12 تحسينات جديدة على الـ component Image عبر استيراد مؤقت هو `next/future/image`. وشملت هذه التحسينات شيفرة JavaScript أقل على جهة العميل (client)، وطرقًا أسهل لتوسيع الصور وتنسيقها، وإمكانية وصول أفضل، وlazy loading أصليًا في المتصفح.
 
 وفي الإصدار 13، أصبح هذا السلوك الجديد هو الافتراضي في `next/image`.
 
-هناك أداتان لتعديل الشيفرة (codemods) تساعدانك على الترحيل إلى مكوّن Image الجديد:
+هناك اثنان من الـ codemods يساعدانك على الانتقال إلى الـ component Image الجديد:
 
-- [**أداة `next-image-to-legacy-image`**](/docs/app/guides/upgrading/codemods#next-image-to-legacy-image): تعيد تسمية استيرادات `next/image` إلى `next/legacy/image` بأمان وتلقائيًا. وستحتفظ المكوّنات الحالية بالسلوك نفسه.
-- [**أداة `next-image-experimental`**](/docs/app/guides/upgrading/codemods#next-image-experimental): تضيف أنماطًا مضمّنة (inline styles) وتزيل الخصائص (props) غير المستخدمة، وذلك بصورة غير آمنة. وسيغيّر هذا سلوك المكوّنات الحالية ليطابق القيم الافتراضية الجديدة. ولاستخدام هذه الأداة، عليك تشغيل الأداة `next-image-to-legacy-image` أولًا.
+- [**الـ codemod `next-image-to-legacy-image`**](/docs/app/guides/upgrading/codemods#next-image-to-legacy-image): يعيد تسمية استيرادات `next/image` إلى `next/legacy/image` بأمان وتلقائيًا. وستحتفظ الـ components الحالية بالسلوك نفسه.
+- [**الـ codemod `next-image-experimental`**](/docs/app/guides/upgrading/codemods#next-image-experimental): يضيف أنماطًا مضمّنة (inline) ويزيل الـ props غير المستخدمة، وذلك بصورة غير آمنة. وسيغيّر هذا سلوك الـ components الحالية ليطابق القيم الافتراضية الجديدة. ولاستخدام هذا الـ codemod، عليك تشغيل الـ codemod `next-image-to-legacy-image` أولًا.
 
-### المكوّن `<Link>`
+### الـ component `<Link>`
 
-لم يعد [المكوّن `<Link>`](/docs/app/api-reference/components/link) يتطلب إضافة وسم `<a>` يدويًا بوصفه ابنًا له. أُضيف هذا السلوك خيارًا تجريبيًا في [الإصدار 12.2](https://nextjs.org/blog/next-12-2) وأصبح الآن هو الافتراضي. في Next.js 13، يصيّر `<Link>` دائمًا وسم `<a>` ويتيح لك تمرير الخصائص إلى الوسم الأساسي.
+لم يعد [الـ component `<Link>`](/docs/app/api-reference/components/link) يتطلب إضافة وسم `<a>` يدويًا بوصفه ابنًا (child) له. أُضيف هذا السلوك خيارًا تجريبيًا (experimental) في [الإصدار 12.2](https://nextjs.org/blog/next-12-2) وأصبح الآن هو الافتراضي. في Next.js 13، يعرض `<Link>` دائمًا وسم `<a>` ويتيح لك تمرير الـ props إلى الوسم الأساسي.
 
 على سبيل المثال:
 
@@ -102,44 +102,44 @@ import Link from 'next/link'
 </Link>
 ```
 
-ولترقية روابطك إلى Next.js 13، يمكنك استخدام [أداة `new-link`](/docs/app/guides/upgrading/codemods#new-link).
+ولترقية روابطك إلى Next.js 13، يمكنك استخدام [الـ codemod `new-link`](/docs/app/guides/upgrading/codemods#new-link).
 
-### المكوّن `<Script>`
+### الـ component `<Script>`
 
-حُدِّث سلوك [`next/script`](/docs/app/api-reference/components/script) ليدعم `pages` و`app` معًا، لكن لا بد من إجراء بعض التغييرات لضمان ترحيل سلس:
+حُدِّث سلوك [`next/script`](/docs/app/api-reference/components/script) ليدعم `pages` و`app` معًا، لكن لا بد من إجراء بعض التغييرات لضمان migration سلس:
 
-- انقل أي سكربتات `beforeInteractive` كنت قد أدرجتها سابقًا في `_document.js` إلى [التخطيط الجذر](/docs/app/api-reference/file-conventions/layout#root-layout)، مثل `app/layout.tsx` أو `app/[locale]/layout.tsx`.
+- انقل أي سكربتات `beforeInteractive` كنت قد أدرجتها سابقًا في `_document.js` إلى [الـ root layout](/docs/app/api-reference/file-conventions/layout#root-layout)، مثل `app/layout.tsx` أو `app/[locale]/layout.tsx`.
 - الاستراتيجية التجريبية `worker` لا تعمل بعد في `app`، ويجب إما حذف السكربتات التي تستخدم هذه الاستراتيجية أو تعديلها لتستخدم استراتيجية أخرى (مثل `lazyOnload`).
-- لن تعمل المعالجات `onLoad` و`onReady` و`onError` في مكوّنات الخادم (Server Components)، لذا احرص على نقلها إلى [مكوّن عميل (Client Component)](/docs/app/getting-started/server-and-client-components) أو حذفها تمامًا.
+- لن تعمل المعالجات `onLoad` و`onReady` و`onError` في الـ Server Components، لذا احرص على نقلها إلى [الـ Client Component](/docs/app/getting-started/server-and-client-components) أو حذفها تمامًا.
 
 ### تحسين الخطوط
 
-كان Next.js سابقًا يساعدك على تحسين الخطوط عبر [تضمين CSS الخط مباشرةً (inlining)](/docs/app/api-reference/components/font). ويقدّم الإصدار 13 الوحدة الجديدة [`next/font`](/docs/app/api-reference/components/font) التي تمنحك القدرة على تخصيص تجربة تحميل الخطوط مع ضمان أداء وخصوصية ممتازين. و`next/font` مدعومة في المجلدين `pages` و`app`.
+كان Next.js سابقًا يساعدك على تحسين الخطوط عبر [تضمين CSS الخط مباشرةً (inlining)](/docs/app/api-reference/components/font). ويقدّم الإصدار 13 الـ module الجديد [`next/font`](/docs/app/api-reference/components/font) الذي يمنحك القدرة على تخصيص تجربة تحميل الخطوط مع ضمان أداء وخصوصية ممتازين. و`next/font` مدعوم في المجلدين `pages` و`app`.
 
 ومع أن [تضمين CSS مباشرةً](/docs/app/api-reference/components/font) لا يزال يعمل في `pages`، فإنه لا يعمل في `app`. ينبغي لك استخدام [`next/font`](/docs/app/api-reference/components/font) بدلًا منه.
 
 راجع صفحة [تحسين الخطوط](/docs/app/api-reference/components/font) لتتعلم كيفية استخدام `next/font`.
 
-## الترحيل من `pages` إلى `app`
+## الانتقال من `pages` إلى `app`
 
 > **🎥 شاهد:** تعلّم كيفية اعتماد App Router تدريجيًا ← [YouTube (16 دقيقة)](https://www.youtube.com/watch?v=YQMSietiFm0).
 
-قد يكون الانتقال إلى App Router أول مرة تستخدم فيها ميزات React التي يبني عليها Next.js، مثل مكوّنات الخادم وSuspense وغيرها. وعندما تجتمع هذه مع ميزات Next.js الجديدة مثل [الملفات الخاصة](/docs/app/api-reference/file-conventions) و[التخطيطات (layouts)](/docs/app/api-reference/file-conventions/layout)، يعني الترحيل مفاهيم جديدة ونماذج ذهنية وتغييرات سلوكية عليك تعلمها.
+قد يكون الانتقال إلى App Router أول مرة تستخدم فيها ميزات React التي يبني عليها Next.js، مثل الـ Server Components وSuspense وغيرها. وعندما تجتمع هذه مع ميزات Next.js الجديدة مثل [الملفات الخاصة](/docs/app/api-reference/file-conventions) و[الـ layouts](/docs/app/api-reference/file-conventions/layout)، يعني الـ migration مفاهيم جديدة ونماذج ذهنية وتغييرات سلوكية عليك تعلمها.
 
-نوصي بتقليل التعقيد المجتمع لهذه التحديثات عبر تقسيم ترحيلك إلى خطوات أصغر. فقد صُمّم المجلد `app` عمدًا ليعمل في وقت واحد مع المجلد `pages` ليتيح الترحيل التدريجي صفحةً بصفحة.
+نوصي بتقليل التعقيد المجتمع لهذه التحديثات عبر تقسيم الـ migration إلى خطوات أصغر. فقد صُمّم المجلد `app` عمدًا ليعمل في وقت واحد مع المجلد `pages` ليتيح الـ migration التدريجي صفحةً بصفحة.
 
-- يدعم المجلد `app` المسارات _والتخطيطات_ المتداخلة. [اعرف المزيد](/docs/app/getting-started/layouts-and-pages).
-- استخدم المجلدات المتداخلة لتعريف المسارات، وملف `page.js` الخاص لجعل مقطع المسار متاحًا للعامة. [اعرف المزيد](#step-4-migrating-pages).
-- تُستخدم [اصطلاحات الملفات الخاصة](/docs/app/api-reference/file-conventions) لإنشاء واجهة كل مقطع مسار. وأكثر الملفات الخاصة شيوعًا هما `page.js` و`layout.js`.
-  - استخدم `page.js` لتعريف الواجهة الخاصة بمسار معيّن.
-  - استخدم `layout.js` لتعريف الواجهة المشتركة بين عدة مسارات.
+- يدعم المجلد `app` الـ routes _والـ layouts_ المتداخلة (nested). [اعرف المزيد](/docs/app/getting-started/layouts-and-pages).
+- استخدم المجلدات المتداخلة لتعريف الـ routes، وملف `page.js` الخاص لجعل الـ route segment متاحًا للعامة. [اعرف المزيد](#step-4-migrating-pages).
+- تُستخدم [اصطلاحات الملفات الخاصة](/docs/app/api-reference/file-conventions) لإنشاء واجهة كل route segment. وأكثر الملفات الخاصة شيوعًا هما `page.js` و`layout.js`.
+  - استخدم `page.js` لتعريف الواجهة الخاصة بـ route معيّن.
+  - استخدم `layout.js` لتعريف الواجهة المشتركة بين عدة routes.
   - يمكن استخدام الامتدادات `.js` أو `.jsx` أو `.tsx` للملفات الخاصة.
-- يمكنك وضع ملفات أخرى داخل المجلد `app` بجوار مساراتها، مثل المكوّنات والأنماط والاختبارات وغيرها (colocation). [اعرف المزيد](/docs/app).
-- حلّت [واجهة API جديدة](/docs/app/getting-started/fetching-data) داخل `app` محل دوال جلب البيانات مثل `getServerSideProps` و`getStaticProps`. وحلّت [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) محل `getStaticPaths`.
-- حلّ تخطيط جذر واحد هو `app/layout.js` محل `pages/_app.js` و`pages/_document.js`. [اعرف المزيد](/docs/app/api-reference/file-conventions/layout#root-layout).
+- يمكنك وضع ملفات أخرى داخل المجلد `app` بجوار الـ routes، مثل الـ components والأنماط والاختبارات وغيرها (colocation). [اعرف المزيد](/docs/app).
+- حلّ [API جديد](/docs/app/getting-started/fetching-data) داخل `app` محل دوال (function) جلب البيانات مثل `getServerSideProps` و`getStaticProps`. وحلّت [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) محل `getStaticPaths`.
+- حلّ root layout واحد هو `app/layout.js` محل `pages/_app.js` و`pages/_document.js`. [اعرف المزيد](/docs/app/api-reference/file-conventions/layout#root-layout).
 - حلّت ملفات `error.js` الخاصة الأكثر دقة محل `pages/_error.js`. [اعرف المزيد](/docs/app/getting-started/error-handling).
 - حلّ الملف [`not-found.js`](/docs/app/api-reference/file-conventions/not-found) محل `pages/404.js`.
-- حلّ الملف الخاص [`route.js`](/docs/app/api-reference/file-conventions/route) (معالج المسار، Route Handler) محل مسارات API في `pages/api/*`.
+- حلّ الملف الخاص [`route.js`](/docs/app/api-reference/file-conventions/route) (الـ Route Handler) محل الـ API Routes في `pages/api/*`.
 
 ### الخطوة 1: إنشاء المجلد `app`
 
@@ -163,9 +163,9 @@ bun add next@latest
 
 ثم أنشئ مجلد `app` جديدًا في جذر مشروعك (أو في المجلد `src/`).
 
-### الخطوة 2: إنشاء التخطيط الجذر
+### الخطوة 2: إنشاء الـ root layout
 
-أنشئ ملف `app/layout.tsx` جديدًا داخل المجلد `app`. هذا [تخطيط جذر](/docs/app/api-reference/file-conventions/layout#root-layout) سيُطبَّق على جميع المسارات داخل `app`.
+أنشئ ملف `app/layout.tsx` جديدًا داخل المجلد `app`. هذا [root layout](/docs/app/api-reference/file-conventions/layout#root-layout) سيُطبَّق على جميع الـ routes داخل `app`.
 
 ```tsx filename="app/layout.tsx" switcher
 export default function RootLayout({
@@ -197,12 +197,12 @@ export default function RootLayout({
 }
 ```
 
-- **يجب** أن يتضمن المجلد `app` تخطيطًا جذرًا.
-- يجب أن يعرّف التخطيط الجذر الوسمين `<html>` و`<body>` لأن Next.js لا ينشئهما تلقائيًا
-- يحل التخطيط الجذر محل الملفين `pages/_app.tsx` و`pages/_document.tsx`.
-- يمكن استخدام الامتدادات `.js` أو `.jsx` أو `.tsx` لملفات التخطيط.
+- **يجب** أن يتضمن المجلد `app` root layout.
+- يجب أن يعرّف الـ root layout الوسمين `<html>` و`<body>` لأن Next.js لا ينشئهما تلقائيًا
+- يحل الـ root layout محل الملفين `pages/_app.tsx` و`pages/_document.tsx`.
+- يمكن استخدام الامتدادات `.js` أو `.jsx` أو `.tsx` لملفات الـ layout.
 
-ولإدارة عناصر HTML في `<head>`، يمكنك استخدام [دعم SEO المدمج](/docs/app/getting-started/metadata-and-og-images):
+ولإدارة عناصر (element) HTML في `<head>`، يمكنك استخدام [دعم SEO المدمج](/docs/app/getting-started/metadata-and-og-images):
 
 ```tsx filename="app/layout.tsx" switcher
 import type { Metadata } from 'next'
@@ -220,15 +220,15 @@ export const metadata = {
 }
 ```
 
-#### ترحيل `_document.js` و`_app.js`
+#### الـ migration الخاص بـ `_document.js` و`_app.js`
 
-إذا كان لديك ملف `_app` أو `_document`، فيمكنك نسخ محتوياته (مثل الأنماط العامة) إلى التخطيط الجذر (`app/layout.tsx`). ولن تُطبَّق الأنماط في `app/layout.tsx` على `pages/*`. وينبغي أن تُبقي `_app`/`_document` أثناء الترحيل لتمنع تعطل مسارات `pages/*`. وبعد اكتمال الترحيل، يمكنك حذفهما بأمان.
+إذا كان لديك ملف `_app` أو `_document`، فيمكنك نسخ محتوياته (مثل الأنماط العامة) إلى الـ root layout (`app/layout.tsx`). ولن تُطبَّق الأنماط في `app/layout.tsx` على `pages/*`. وينبغي أن تُبقي `_app`/`_document` أثناء الـ migration لتمنع تعطل الـ routes `pages/*`. وبعد اكتمال الـ migration، يمكنك حذفهما بأمان.
 
-وإذا كنت تستخدم أي مزوّد سياق (Context provider) في React، فسيلزم نقله إلى [مكوّن عميل](/docs/app/getting-started/server-and-client-components).
+وإذا كنت تستخدم أي Context providers في React، فسيلزم نقلها إلى [الـ Client Component](/docs/app/getting-started/server-and-client-components).
 
-#### ترحيل النمط `getLayout()` إلى التخطيطات (اختياري)
+#### الانتقال من النمط `getLayout()` إلى الـ layouts (اختياري)
 
-كان Next.js يوصي بإضافة [خاصية إلى مكوّنات الصفحة](/docs/pages/building-your-application/routing/pages-and-layouts#layout-pattern) لتحقيق تخطيطات خاصة بكل صفحة في المجلد `pages`. ويمكن استبدال هذا النمط بالدعم الأصلي لـ[التخطيطات المتداخلة](/docs/app/api-reference/file-conventions/layout) في المجلد `app`.
+كان Next.js يوصي بإضافة [خاصية (property) إلى الـ page components](/docs/pages/building-your-application/routing/pages-and-layouts#layout-pattern) لتحقيق layouts خاصة بكل صفحة في المجلد `pages`. ويمكن استبدال هذا النمط بالدعم الأصلي لـ[layouts متداخلة (nested)](/docs/app/api-reference/file-conventions/layout) في المجلد `app`.
 
 <details>
   <summary>اطّلع على مثال قبل وبعد</summary>
@@ -260,7 +260,7 @@ Page.getLayout = function getLayout(page) {
 
 **بعد**
 
-- أزل الخاصية `Page.getLayout` من `pages/dashboard/index.js` واتبع [خطوات ترحيل الصفحات](#step-4-migrating-pages) إلى المجلد `app`.
+- أزل الخاصية `Page.getLayout` من `pages/dashboard/index.js` واتبع [خطوات الـ migration للصفحات](#step-4-migrating-pages) إلى المجلد `app`.
 
   ```jsx filename="app/dashboard/page.js"
   export default function Page() {
@@ -268,7 +268,7 @@ Page.getLayout = function getLayout(page) {
   }
   ```
 
-- انقل محتويات `DashboardLayout` إلى [مكوّن عميل](/docs/app/getting-started/server-and-client-components) جديد للإبقاء على سلوك المجلد `pages`.
+- انقل محتويات `DashboardLayout` إلى [Client Component](/docs/app/getting-started/server-and-client-components) جديد للإبقاء على سلوك المجلد `pages`.
 
   ```jsx filename="app/dashboard/DashboardLayout.js"
   'use client' // this directive should be at top of the file, before any imports.
@@ -295,13 +295,13 @@ Page.getLayout = function getLayout(page) {
   }
   ```
 
-- يمكنك تدريجيًا نقل الأجزاء غير التفاعلية من `DashboardLayout.js` (مكوّن عميل) إلى `layout.js` (مكوّن خادم) لتقليل كمية JavaScript الخاصة بالمكوّنات التي ترسلها إلى العميل.
+- يمكنك تدريجيًا نقل الأجزاء غير التفاعلية من `DashboardLayout.js` (Client Component) إلى `layout.js` (Server Component) لتقليل كمية JavaScript الخاصة بالـ components التي ترسلها إلى العميل (client).
 
 </details>
 
-### الخطوة 3: ترحيل `next/head`
+### الخطوة 3: الـ migration الخاص بـ `next/head`
 
-في المجلد `pages`، يُستخدم مكوّن React المسمى `next/head` لإدارة عناصر HTML في `<head>` مثل `title` و`meta` . أما في المجلد `app`، فيحل [دعم SEO المدمج](/docs/app/getting-started/metadata-and-og-images) الجديد محل `next/head`.
+في المجلد `pages`، يُستخدم الـ React component المسمى `next/head` لإدارة عناصر (element) HTML في `<head>` مثل `title` و`meta` . أما في المجلد `app`، فيحل [دعم SEO المدمج](/docs/app/getting-started/metadata-and-og-images) الجديد محل `next/head`.
 
 **قبل:**
 
@@ -357,31 +357,31 @@ export default function Page() {
 }
 ```
 
-[اطّلع على جميع خيارات البيانات الوصفية](/docs/app/api-reference/functions/generate-metadata).
+[اطّلع على جميع خيارات الـ metadata](/docs/app/api-reference/functions/generate-metadata).
 
-### الخطوة 4: ترحيل الصفحات
+### الخطوة 4: الـ migration الخاص بالصفحات
 
-- الصفحات في [المجلد `app`](/docs/app) هي [مكوّنات خادم](/docs/app/getting-started/server-and-client-components) افتراضيًا. وهذا يختلف عن المجلد `pages` الذي تكون فيه الصفحات [مكوّنات عميل](/docs/app/getting-started/server-and-client-components).
-- تغيّر [جلب البيانات](/docs/app/getting-started/fetching-data) في `app`. فقد حلّت واجهة API أبسط محل `getServerSideProps` و`getStaticProps` و`getInitialProps`.
-- يستخدم المجلد `app` مجلدات متداخلة لتعريف المسارات، وملف `page.js` خاصًا لجعل مقطع المسار متاحًا للعامة.
-- | المجلد `pages` | المجلد `app`          | المسار         |
+- الصفحات في [المجلد `app`](/docs/app) هي [Server Components](/docs/app/getting-started/server-and-client-components) افتراضيًا. وهذا يختلف عن المجلد `pages` الذي تكون فيه الصفحات [Client Components](/docs/app/getting-started/server-and-client-components).
+- تغيّر [جلب البيانات](/docs/app/getting-started/fetching-data) في `app`. فقد حلّ API أبسط محل `getServerSideProps` و`getStaticProps` و`getInitialProps`.
+- يستخدم المجلد `app` مجلدات متداخلة (nested) لتعريف الـ routes، وملف `page.js` خاصًا لجعل الـ route segment متاحًا للعامة.
+- | المجلد `pages` | المجلد `app`          | الـ route      |
   | ----------------- | --------------------- | -------------- |
   | `index.js`        | `page.js`             | `/`            |
   | `about.js`        | `about/page.js`       | `/about`       |
   | `blog/[slug].js`  | `blog/[slug]/page.js` | `/blog/post-1` |
 
-نوصي بتقسيم ترحيل الصفحة إلى خطوتين رئيسيتين:
+نوصي بتقسيم الـ migration الخاص بالصفحة إلى خطوتين رئيسيتين:
 
-- الخطوة 1: انقل مكوّن الصفحة المُصدَّر افتراضيًا إلى مكوّن عميل جديد.
-- الخطوة 2: استورد مكوّن العميل الجديد في ملف `page.js` جديد داخل المجلد `app`.
+- الخطوة 1: انقل الـ page component المُصدَّر افتراضيًا إلى Client Component جديد.
+- الخطوة 2: استورد الـ Client Component الجديد في ملف `page.js` جديد داخل المجلد `app`.
 
-> **معلومة مفيدة**: هذا هو أسهل مسار للترحيل لأن سلوكه هو الأقرب إلى سلوك المجلد `pages`.
+> **معلومة مفيدة**: هذا هو أسهل مسار للـ migration لأن سلوكه هو الأقرب إلى سلوك المجلد `pages`.
 
-**الخطوة 1: أنشئ مكوّن عميل جديدًا**
+**الخطوة 1: أنشئ Client Component جديدًا**
 
-- أنشئ ملفًا منفصلًا جديدًا داخل المجلد `app` (مثل `app/home-page.tsx` أو ما يشبهه) يُصدِّر مكوّن عميل. ولتعريف مكوّنات العميل، أضف التوجيه `'use client'` (directive) في أعلى الملف (قبل أي استيرادات).
-  - على غرار Pages Router، توجد [خطوة تحسين](/docs/app/getting-started/server-and-client-components#on-the-client-first-load) تعرض مكوّنات العميل مسبقًا بصيغة HTML ثابت عند التحميل الأولي للصفحة.
-- انقل مكوّن الصفحة المُصدَّر افتراضيًا من `pages/index.js` إلى `app/home-page.tsx`.
+- أنشئ ملفًا منفصلًا جديدًا داخل المجلد `app` (مثل `app/home-page.tsx` أو ما يشبهه) يُصدِّر Client Component. ولتعريف الـ Client Components، أضف الـ directive `'use client'` في أعلى الملف (قبل أي استيرادات).
+  - على غرار Pages Router، توجد [خطوة تحسين](/docs/app/getting-started/server-and-client-components#on-the-client-first-load) تعمل prerender للـ Client Components إلى HTML ثابت (static) عند التحميل الأولي للصفحة.
+- انقل الـ page component المُصدَّر افتراضيًا من `pages/index.js` إلى `app/home-page.tsx`.
 
 ```tsx filename="app/home-page.tsx" switcher
 'use client'
@@ -419,9 +419,9 @@ export default function HomePage({ recentPosts }) {
 
 **الخطوة 2: أنشئ صفحة جديدة**
 
-- أنشئ ملف `app/page.tsx` جديدًا داخل المجلد `app`. وهو مكوّن خادم افتراضيًا.
-- استورد مكوّن العميل `home-page.tsx` في الصفحة.
-- إذا كنت تجلب البيانات في `pages/index.js`، فانقل منطق جلب البيانات مباشرةً إلى مكوّن الخادم باستخدام [واجهات API لجلب البيانات](/docs/app/getting-started/fetching-data) الجديدة. راجع [دليل ترقية جلب البيانات](#step-6-migrating-data-fetching-methods) لمزيد من التفاصيل.
+- أنشئ ملف `app/page.tsx` جديدًا داخل المجلد `app`. وهو Server Component افتراضيًا.
+- استورد الـ Client Component `home-page.tsx` في الصفحة.
+- إذا كنت تجلب البيانات في `pages/index.js`، فانقل منطق جلب البيانات مباشرةً إلى الـ Server Component باستخدام [الـ APIs الجديدة لجلب البيانات](/docs/app/getting-started/fetching-data). راجع [دليل ترقية جلب البيانات](#step-6-migrating-data-fetching-methods) لمزيد من التفاصيل.
 
   ```tsx filename="app/page.tsx" switcher
   // Import your Client Component
@@ -459,21 +459,21 @@ export default function HomePage({ recentPosts }) {
   }
   ```
 
-- إذا كانت صفحتك السابقة تستخدم `useRouter`، فعليك التحديث إلى خطّافات التوجيه الجديدة. [اعرف المزيد](/docs/app/api-reference/functions/use-router).
-- شغّل خادم التطوير وافتح [`http://localhost:3000`](http://localhost:3000). ستجد مسار الفهرس الحالي لديك، وهو الآن يُقدَّم عبر المجلد app.
+- إذا كانت صفحتك السابقة تستخدم `useRouter`، فعليك التحديث إلى الـ routing hooks الجديدة. [اعرف المزيد](/docs/app/api-reference/functions/use-router).
+- شغّل خادم (server) التطوير وافتح [`http://localhost:3000`](http://localhost:3000). ستجد الـ index route الحالي لديك، وهو الآن يُقدَّم عبر المجلد app.
 
-### الخطوة 5: ترحيل خطّافات التوجيه
+### الخطوة 5: الـ migration الخاص بالـ routing hooks
 
-أُضيف موجّه جديد لدعم السلوك الجديد في المجلد `app`.
+أُضيف router جديد لدعم السلوك الجديد في المجلد `app`.
 
-في `app`، ينبغي لك استخدام الخطّافات الثلاثة الجديدة المستوردة من `next/navigation`، وهي: [`useRouter()`](/docs/app/api-reference/functions/use-router) و[`usePathname()`](/docs/app/api-reference/functions/use-pathname) و[`useSearchParams()`](/docs/app/api-reference/functions/use-search-params).
+في `app`، ينبغي لك استخدام الـ hooks الثلاثة الجديدة المستوردة من `next/navigation`، وهي: [`useRouter()`](/docs/app/api-reference/functions/use-router) و[`usePathname()`](/docs/app/api-reference/functions/use-pathname) و[`useSearchParams()`](/docs/app/api-reference/functions/use-search-params).
 
-- يُستورد الخطّاف الجديد `useRouter` من `next/navigation` وسلوكه يختلف عن الخطّاف `useRouter` في `pages` المستورد من `next/router`.
-  - [الخطّاف `useRouter` المستورد من `next/router`](/docs/pages/api-reference/functions/use-router) غير مدعوم في المجلد `app` لكن يمكن الاستمرار في استخدامه في المجلد `pages`.
-- لا يُرجع `useRouter` الجديد السلسلة النصية `pathname`. استخدم الخطّاف المنفصل `usePathname` بدلًا من ذلك.
-- لا يُرجع `useRouter` الجديد الكائن `query`. فقد أصبحت معاملات البحث ومعاملات المسار الديناميكي منفصلة. استخدم الخطّافين `useSearchParams` و`useParams` بدلًا من ذلك.
-- يمكنك استخدام `useSearchParams` و`usePathname` معًا للاستماع إلى تغيّر الصفحات. راجع قسم [أحداث الموجّه (Router Events)](/docs/app/api-reference/functions/use-router#router-events) لمزيد من التفاصيل.
-- هذه الخطّافات الجديدة مدعومة في مكوّنات العميل فقط. ولا يمكن استخدامها في مكوّنات الخادم.
+- يُستورد الـ hook الجديد `useRouter` من `next/navigation` وسلوكه يختلف عن الـ hook `useRouter` في `pages` المستورد من `next/router`.
+  - [الـ hook `useRouter` المستورد من `next/router`](/docs/pages/api-reference/functions/use-router) غير مدعوم في المجلد `app` لكن يمكن الاستمرار في استخدامه في المجلد `pages`.
+- لا يُرجع `useRouter` الجديد السلسلة النصية `pathname`. استخدم الـ hook المنفصل `usePathname` بدلًا من ذلك.
+- لا يُرجع `useRouter` الجديد الكائن `query`. فقد أصبحت معاملات (parameter) البحث ومعاملات الـ dynamic route منفصلة. استخدم الـ hooks `useSearchParams` و`useParams` بدلًا من ذلك.
+- يمكنك استخدام `useSearchParams` و`usePathname` معًا للاستماع إلى تغيّر الصفحات. راجع قسم [أحداث (event) الـ router](/docs/app/api-reference/functions/use-router#router-events) لمزيد من التفاصيل.
+- هذه الـ hooks الجديدة مدعومة في الـ Client Components فقط. ولا يمكن استخدامها في الـ Server Components.
 
 ```tsx filename="app/example-client-component.tsx" switcher
 'use client'
@@ -503,26 +503,26 @@ export default function ExampleClientComponent() {
 }
 ```
 
-بالإضافة إلى ذلك، طرأت على الخطّاف `useRouter` الجديد التغييرات التالية:
+بالإضافة إلى ذلك، طرأت على الـ hook `useRouter` الجديد التغييرات التالية:
 
 - أُزيل `isFallback` لأن `fallback` قد [استُبدل](#replacing-fallback).
 - أُزيلت القيم `locale` و`locales` و`defaultLocale` و`domainLocales` لأن ميزات التدويل (i18n) المدمجة في Next.js لم تعد ضرورية في المجلد `app`. [اعرف المزيد عن التدويل](/docs/app/guides/internationalization).
 - أُزيل `basePath`. ولن يكون البديل جزءًا من `useRouter`. ولم يُنفَّذ بعد.
-- أُزيل `asPath` لأن مفهوم `as` أُزيل من الموجّه الجديد.
-- أُزيل `isReady` لأنه لم يعد ضروريًا. فأثناء [العرض المسبق (prerendering)](/docs/app/glossary#prerendering)، سيتخطى أي مكوّن يستخدم الخطّاف [`useSearchParams()`](/docs/app/api-reference/functions/use-search-params) خطوة العرض المسبق ويُصيَّر بدلًا من ذلك على العميل وقت التشغيل.
+- أُزيل `asPath` لأن مفهوم `as` أُزيل من الـ router الجديد.
+- أُزيل `isReady` لأنه لم يعد ضروريًا. فأثناء [الـ prerendering](/docs/app/glossary#prerendering)، سيتخطى أي component يستخدم الـ hook [`useSearchParams()`](/docs/app/api-reference/functions/use-search-params) خطوة الـ prerendering، وسيتولى العميل (client) عمل render له بدلًا من ذلك وقت التشغيل (runtime).
 - أُزيل `route`. ويوفر `usePathname` أو `useSelectedLayoutSegments()` بديلًا.
-- لم يعد `router.push()` و`router.replace()` يُرجعان وعدًا (promise). فهما يضعان تغيير المسار في قائمة الانتظار بوصفه انتقالًا (Transition) في React ويعودان فورًا. ولإظهار حالة الانتظار، استدعهما داخل `startTransition` الذي يُرجعه [`useTransition`](https://react.dev/reference/react/useTransition) واقرأ `isPending`. راجع [التصفية مع استجابة بصرية أثناء الانتظار](/docs/app/guides/interactive-apps#step-3-filter-with-pending-feedback) للاطلاع على مثال.
+- لم يعد `router.push()` و`router.replace()` يُرجعان promise. فهما يضعان تغيير الـ route في قائمة الانتظار بوصفه Transition في React ويعودان فورًا. ولإظهار حالة (state) الانتظار، استدعهما داخل `startTransition` الذي يُرجعه [`useTransition`](https://react.dev/reference/react/useTransition) واقرأ `isPending`. راجع [التصفية مع استجابة بصرية أثناء الانتظار](/docs/app/guides/interactive-apps#step-3-filter-with-pending-feedback) للاطلاع على مثال.
 
-[اطّلع على مرجع الخطّاف `useRouter()`](/docs/app/api-reference/functions/use-router).
+[اطّلع على مرجع الـ hook `useRouter()`](/docs/app/api-reference/functions/use-router).
 
-#### مشاركة المكوّنات بين `pages` و`app`
+#### مشاركة الـ components بين `pages` و`app`
 
-للإبقاء على توافق المكوّنات بين موجّهَي `pages` و`app`، راجع [الخطّاف `useRouter` من `next/compat/router`](/docs/pages/api-reference/functions/use-router#the-nextcompatrouter-export).
-وهو الخطّاف `useRouter` الخاص بالمجلد `pages`، لكنه مخصص للاستخدام عند مشاركة المكوّنات بين الموجّهين. وعندما تصبح جاهزًا لاستخدامه مع موجّه `app` فقط، حدّث إلى [`useRouter` الجديد من `next/navigation`](/docs/app/api-reference/functions/use-router).
+للإبقاء على توافق الـ components بين الـ routers `pages` و`app`، راجع [الـ hook `useRouter` من `next/compat/router`](/docs/pages/api-reference/functions/use-router#the-nextcompatrouter-export).
+وهو الـ hook `useRouter` الخاص بالمجلد `pages`، لكنه مخصص للاستخدام عند مشاركة الـ components بين الـ routers. وعندما تصبح جاهزًا لاستخدامه مع الـ router `app` فقط، حدّث إلى [`useRouter` الجديد من `next/navigation`](/docs/app/api-reference/functions/use-router).
 
-### الخطوة 6: ترحيل دوال جلب البيانات
+### الخطوة 6: الـ migration الخاص بدوال جلب البيانات
 
-يستخدم المجلد `pages` الدالتين `getServerSideProps` و`getStaticProps` لجلب بيانات الصفحات. وداخل المجلد `app`، حلّت [واجهة API أبسط](/docs/app/getting-started/fetching-data) مبنية على `fetch()` ومكوّنات خادم React من نوع `async` محل دوال جلب البيانات السابقة هذه.
+يستخدم المجلد `pages` الدالتين `getServerSideProps` و`getStaticProps` لجلب بيانات الصفحات. وداخل المجلد `app`، حلّ [API أبسط](/docs/app/getting-started/fetching-data) مبني على `fetch()` والـ React Server Components من نوع `async` محل دوال (function) جلب البيانات السابقة هذه.
 
 ```tsx filename="app/page.tsx" switcher
 export default async function Page() {
@@ -570,9 +570,9 @@ export default async function Page() {
 }
 ```
 
-#### التصيير من جهة الخادم (`getServerSideProps`)
+#### الـ Server-side Rendering (`getServerSideProps`)
 
-في المجلد `pages`، يُستخدم `getServerSideProps` لجلب البيانات على الخادم وتمرير الخصائص (props) إلى مكوّن React المُصدَّر افتراضيًا في الملف. يُعرض HTML الأولي للصفحة مسبقًا من الخادم، ثم «تُرطَّب» الصفحة (hydration) في المتصفح (أي تُجعل تفاعلية).
+في المجلد `pages`، يُستخدم `getServerSideProps` لجلب البيانات على الخادم (server) وتمرير الـ props إلى الـ React component المُصدَّر افتراضيًا في الملف. يعمل الخادم prerender لـ HTML الأولي للصفحة، ثم يعمل hydrate لها في المتصفح (أي تُجعل تفاعلية).
 
 ```jsx filename="pages/dashboard.js"
 // `pages` directory
@@ -595,9 +595,9 @@ export default function Dashboard({ projects }) {
 }
 ```
 
-في App Router، يمكننا وضع جلب البيانات داخل مكوّنات React نفسها باستخدام [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components). يتيح لنا هذا إرسال قدر أقل من JavaScript إلى العميل، مع الإبقاء على HTML المُصيَّر من الخادم.
+في App Router، يمكننا وضع جلب البيانات داخل الـ React components نفسها باستخدام [الـ Server Components](/docs/app/getting-started/server-and-client-components). يتيح لنا هذا إرسال قدر أقل من JavaScript إلى العميل (client)، مع الإبقاء على HTML الناتج عن الـ render على الخادم.
 
-وبضبط الخيار `cache` على `no-store`، يمكننا الإشارة إلى أن البيانات المجلوبة [لا ينبغي تخزينها مؤقتًا أبدًا](/docs/app/getting-started/fetching-data). وهذا مماثل لـ`getServerSideProps` في المجلد `pages`.
+وبضبط الخيار `cache` على `no-store`، يمكننا الإشارة إلى أن البيانات المجلوبة [لا ينبغي حفظها في الـ cache أبدًا](/docs/app/getting-started/fetching-data). وهذا مماثل لـ`getServerSideProps` في المجلد `pages`.
 
 ```tsx filename="app/dashboard/page.tsx" switcher
 // `app` directory
@@ -649,9 +649,9 @@ export default async function Dashboard() {
 
 #### الوصول إلى كائن الطلب
 
-في المجلد `pages`، يمكنك الحصول على البيانات المعتمدة على الطلب باستخدام واجهة HTTP في Node.js.
+في المجلد `pages`، يمكنك الحصول على البيانات المعتمدة على الطلب (request) باستخدام الـ HTTP API في Node.js.
 
-فمثلًا، يمكنك الحصول على الكائن `req` من `getServerSideProps` واستخدامه لاسترجاع ملفات تعريف الارتباط (cookies) والترويسات الخاصة بالطلب.
+فمثلًا، يمكنك الحصول على الكائن `req` من `getServerSideProps` واستخدامه لاسترجاع الـ cookies والـ headers الخاصة بالطلب.
 
 ```jsx filename="pages/index.js"
 // `pages` directory
@@ -668,10 +668,10 @@ export default function Page(props) {
 }
 ```
 
-يوفّر المجلد `app` دوال جديدة للقراءة فقط لاسترجاع بيانات الطلب:
+يوفّر المجلد `app` دوال (function) جديدة للقراءة فقط لاسترجاع بيانات الطلب:
 
-- [`headers`](/docs/app/api-reference/functions/headers): مبنية على واجهة Web Headers API، ويمكن استخدامها داخل [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) لاسترجاع ترويسات الطلب.
-- [`cookies`](/docs/app/api-reference/functions/cookies): مبنية على واجهة Web Cookies API، ويمكن استخدامها داخل [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) لاسترجاع ملفات تعريف الارتباط.
+- [`headers`](/docs/app/api-reference/functions/headers): مبنية على الـ Web Headers API، ويمكن استخدامها داخل [الـ Server Components](/docs/app/getting-started/server-and-client-components) لاسترجاع الـ headers الخاصة بالطلب.
+- [`cookies`](/docs/app/api-reference/functions/cookies): مبنية على الـ Web Cookies API، ويمكن استخدامها داخل [الـ Server Components](/docs/app/getting-started/server-and-client-components) لاسترجاع الـ cookies.
 
 ```tsx filename="app/page.tsx" switcher
 // `app` directory
@@ -711,9 +711,9 @@ export default async function Page() {
 }
 ```
 
-#### توليد المواقع الثابتة (`getStaticProps`)
+#### الـ Static Site Generation (`getStaticProps`)
 
-في المجلد `pages`، تُستخدم الدالة `getStaticProps` لعرض الصفحة مسبقًا وقت البناء. ويمكن استخدام هذه الدالة لجلب البيانات من واجهة API خارجية أو مباشرةً من قاعدة بيانات، ثم تمرير هذه البيانات إلى الصفحة بأكملها أثناء توليدها في وقت البناء.
+في المجلد `pages`، تُستخدم الدالة `getStaticProps` لعمل prerender للصفحة وقت البناء (build time). ويمكن استخدام هذه الدالة (function) لجلب البيانات من API خارجي أو مباشرةً من قاعدة بيانات، ثم تمرير هذه البيانات إلى الصفحة بأكملها أثناء توليدها في وقت البناء.
 
 ```jsx filename="pages/index.js"
 // `pages` directory
@@ -730,7 +730,7 @@ export default function Index({ projects }) {
 }
 ```
 
-في المجلد `app`، سيستخدم جلب البيانات عبر [`fetch()`](/docs/app/api-reference/functions/fetch) افتراضيًا القيمة `cache: 'force-cache'`، التي تخزّن بيانات الطلب مؤقتًا إلى أن تُبطَل يدويًا. وهذا مماثل لـ`getStaticProps` في المجلد `pages`.
+في المجلد `app`، سيستخدم جلب البيانات عبر [`fetch()`](/docs/app/api-reference/functions/fetch) افتراضيًا القيمة `cache: 'force-cache'`، التي تحفظ بيانات الطلب (request) في الـ cache إلى أن تُبطَل يدويًا. وهذا مماثل لـ`getStaticProps` في المجلد `pages`.
 
 ```jsx filename="app/page.js"
 // `app` directory
@@ -752,7 +752,7 @@ export default async function Index() {
 
 #### المسارات الديناميكية (`getStaticPaths`)
 
-في المجلد `pages`، تُستخدم الدالة `getStaticPaths` لتعريف المسارات الديناميكية التي ينبغي عرضها مسبقًا وقت البناء.
+في المجلد `pages`، تُستخدم الدالة `getStaticPaths` لتعريف المسارات الديناميكية (dynamic) التي ينبغي عمل prerender لها وقت البناء (build time).
 
 ```jsx filename="pages/posts/[id].js"
 // `pages` directory
@@ -778,7 +778,7 @@ export default function Post({ post }) {
 
 في المجلد `app`، حلّت [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) محل `getStaticPaths`.
 
-يتصرف [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) على نحو مشابه لـ`getStaticPaths`، لكن واجهة API الخاصة به لإرجاع معاملات المسار مبسّطة، ويمكن استخدامه داخل [التخطيطات](/docs/app/api-reference/file-conventions/layout). وشكل القيمة التي يُرجعها `generateStaticParams` هو مصفوفة من المقاطع بدلًا من مصفوفة من كائنات `param` متداخلة أو سلسلة نصية من المسارات المحلولة.
+يتصرف [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) على نحو مشابه لـ`getStaticPaths`، لكن الـ API الخاص به لإرجاع معاملات (parameter) الـ route مبسّط، ويمكن استخدامه داخل [الـ layouts](/docs/app/api-reference/file-conventions/layout). وشكل القيمة التي يُرجعها `generateStaticParams` هو مصفوفة (array) من الـ segments بدلًا من مصفوفة من كائنات `param` متداخلة (nested) أو سلسلة نصية (string) من المسارات المحلولة.
 
 ```jsx filename="app/posts/[id]/page.js"
 // `app` directory
@@ -802,13 +802,13 @@ export default async function Post({ params }) {
 }
 ```
 
-الاسم `generateStaticParams` أنسب من `getStaticPaths` للنموذج الجديد في المجلد `app`. فقد استُبدلت البادئة `get` بالبادئة الأوضح `generate`، وهي أنسب حين تكون وحدها الآن بعد أن لم يعد `getStaticProps` و`getServerSideProps` ضروريين. واستُبدلت اللاحقة `Paths` باللاحقة `Params`، وهي أنسب للتوجيه المتداخل ذي المقاطع الديناميكية المتعددة.
+الاسم `generateStaticParams` أنسب من `getStaticPaths` للنموذج الجديد في المجلد `app`. فقد استُبدلت البادئة `get` بالبادئة الأوضح `generate`، وهي أنسب حين تكون وحدها الآن بعد أن لم يعد `getStaticProps` و`getServerSideProps` ضروريين. واستُبدلت اللاحقة `Paths` باللاحقة `Params`، وهي أنسب للـ routing المتداخل ذي الـ dynamic segments المتعددة.
 
 ---
 
 #### استبدال `fallback`
 
-في المجلد `pages`، تُستخدم الخاصية `fallback` التي يُرجعها `getStaticPaths` لتعريف سلوك الصفحة التي لم تُعرض مسبقًا وقت البناء. ويمكن ضبط هذه الخاصية على `true` لإظهار صفحة بديلة (fallback) أثناء توليد الصفحة، أو `false` لإظهار صفحة 404، أو `blocking` لتوليد الصفحة وقت الطلب.
+في المجلد `pages`، تُستخدم الخاصية `fallback` التي يُرجعها `getStaticPaths` لتعريف سلوك الصفحة التي لا يعمل Next.js prerender لها وقت البناء (build time). ويمكن ضبط هذه الخاصية (property) على `true` لإظهار صفحة fallback أثناء توليد الصفحة، أو `false` لإظهار صفحة 404، أو `blocking` لتوليد الصفحة وقت الطلب (request time).
 
 ```jsx filename="pages/posts/[id].js"
 // `pages` directory
@@ -829,12 +829,12 @@ export default function Post({ post }) {
 }
 ```
 
-في المجلد `app`، تتحكم [الخاصية `config.dynamicParams`](/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams) في طريقة التعامل مع المعاملات الواقعة خارج [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params):
+في المجلد `app`، تتحكم [الخاصية `config.dynamicParams`](/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams) في طريقة التعامل مع المعاملات (parameter) الواقعة خارج [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params):
 
-- **`true`**: (الافتراضي) تُولَّد المقاطع الديناميكية غير المضمَّنة في `generateStaticParams` عند الطلب.
-- **`false`**: ستُرجع المقاطع الديناميكية غير المضمَّنة في `generateStaticParams` الخطأ 404.
+- **`true`**: (الافتراضي) تُولَّد الـ dynamic segments غير المضمَّنة في `generateStaticParams` عند الطلب.
+- **`false`**: ستُرجع الـ dynamic segments غير المضمَّنة في `generateStaticParams` الخطأ 404.
 
-وهذا يحل محل الخيار `fallback: true | false | 'blocking'` في `getStaticPaths` بالمجلد `pages`. ولم يُدرَج الخيار `fallback: 'blocking'` في `dynamicParams` لأن الفرق بين `'blocking'` و`true` ضئيل مع البثّ.
+وهذا يحل محل الخيار `fallback: true | false | 'blocking'` في `getStaticPaths` بالمجلد `pages`. ولم يُدرَج الخيار `fallback: 'blocking'` في `dynamicParams` لأن الفرق بين `'blocking'` و`true` ضئيل مع الـ streaming.
 
 ```jsx filename="app/posts/[id]/page.js"
 // `app` directory
@@ -856,9 +856,9 @@ export default async function Post({ params }) {
 }
 ```
 
-وعند ضبط [`dynamicParams`](/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams) على `true` (الافتراضي)، فإنه عند طلب مقطع مسار لم يُولَّد بعد، سيُصيَّر على الخادم ويُخزَّن مؤقتًا.
+وعند ضبط [`dynamicParams`](/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams) على `true` (الافتراضي)، فإنه عند طلب route segment لم يُولَّد بعد، سيعمل Next.js render له على الخادم (server) ويحفظه في الـ cache.
 
-#### إعادة التوليد الثابت التدريجي (`getStaticProps` مع `revalidate`)
+#### الـ Incremental Static Regeneration (`getStaticProps` مع `revalidate`)
 
 في المجلد `pages`، تتيح لك الدالة `getStaticProps` إضافة الحقل `revalidate` لإعادة توليد الصفحة تلقائيًا بعد مدة معينة.
 
@@ -884,7 +884,7 @@ export default function Index({ posts }) {
 }
 ```
 
-في المجلد `app`، يمكن لجلب البيانات باستخدام [`fetch()`](/docs/app/api-reference/functions/fetch) استخدام `revalidate`، الذي يخزّن الطلب مؤقتًا للمدة المحددة بالثواني.
+في المجلد `app`، يمكن لجلب البيانات باستخدام [`fetch()`](/docs/app/api-reference/functions/fetch) استخدام `revalidate`، الذي يحفظ الطلب (request) في الـ cache للمدة المحددة بالثواني.
 
 ```jsx filename="app/page.js"
 // `app` directory
@@ -903,11 +903,11 @@ export default async function PostList() {
 }
 ```
 
-#### مسارات API
+#### الـ API Routes
 
-تستمر مسارات API في العمل في المجلد `pages/api` دون أي تغيير. ومع ذلك، فقد حلّت محلها [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) في المجلد `app`.
+تستمر الـ API Routes في العمل في المجلد `pages/api` دون أي تغيير. ومع ذلك، فقد حلّت محلها [الـ Route Handlers](/docs/app/api-reference/file-conventions/route) في المجلد `app`.
 
-تتيح لك معالجات المسار إنشاء معالجات طلبات مخصصة لمسار معيّن باستخدام واجهتَي الويب [Request](https://developer.mozilla.org/docs/Web/API/Request) و[Response](https://developer.mozilla.org/docs/Web/API/Response).
+تتيح لك الـ Route Handlers إنشاء معالجات طلبات (request) مخصصة لـ route معيّن باستخدام الـ APIs [Request](https://developer.mozilla.org/docs/Web/API/Request) و[Response](https://developer.mozilla.org/docs/Web/API/Response) الخاصة بالويب.
 
 ```ts filename="app/api/route.ts" switcher
 export async function GET(request: Request) {}
@@ -917,15 +917,15 @@ export async function GET(request: Request) {}
 export async function GET(request) {}
 ```
 
-> **معلومة مفيدة**: إذا كنت قد استخدمت سابقًا مسارات API لاستدعاء واجهة API خارجية من العميل، فيمكنك الآن استخدام [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) بدلًا منها لجلب البيانات بأمان. اعرف المزيد عن [جلب البيانات](/docs/app/getting-started/fetching-data).
+> **معلومة مفيدة**: إذا كنت قد استخدمت سابقًا الـ API Routes لاستدعاء API خارجي من العميل (client)، فيمكنك الآن استخدام [الـ Server Components](/docs/app/getting-started/server-and-client-components) بدلًا منها لجلب البيانات بأمان. اعرف المزيد عن [جلب البيانات](/docs/app/getting-started/fetching-data).
 
-#### تطبيقات الصفحة الواحدة
+#### الـ Single-Page Applications
 
-إذا كنت ترحّل أيضًا إلى Next.js من تطبيق صفحة واحدة (SPA) في الوقت نفسه، فراجع [وثائقنا](/docs/app/guides/single-page-applications) لمعرفة المزيد.
+إذا كنت تنتقل أيضًا إلى Next.js من Single-Page Application (SPA) في الوقت نفسه، فراجع [وثائقنا](/docs/app/guides/single-page-applications) لمعرفة المزيد.
 
 ### الخطوة 7: التنسيق
 
-في المجلد `pages`، تقتصر أوراق الأنماط العامة على `pages/_app.js` فقط. أما مع المجلد `app`، فقد رُفع هذا القيد. ويمكن إضافة الأنماط العامة إلى أي تخطيط أو صفحة أو مكوّن.
+في المجلد `pages`، تقتصر أوراق الأنماط العامة على `pages/_app.js` فقط. أما مع المجلد `app`، فقد رُفع هذا القيد. ويمكن إضافة الأنماط العامة إلى أي layout أو صفحة أو component.
 
 - [CSS Modules](/docs/app/getting-started/css#css-modules)
 - [Tailwind CSS](/docs/app/getting-started/css#tailwind-css)
@@ -966,10 +966,10 @@ export default function RootLayout({ children }) {
 
 ## استخدام App Router مع Pages Router معًا
 
-عند التنقل بين مسارات يخدمها موجّها Next.js المختلفان، سيحدث تنقل كامل (hard navigation). ولن يشمل الجلب المسبق التلقائي للروابط باستخدام `next/link` المسارات التي يخدمها الموجّه الآخر.
+عند التنقل بين الـ routes التي يخدمها الـ routers المختلفة في Next.js، سيحدث hard navigation. ولن يشمل الـ prefetching التلقائي للروابط باستخدام `next/link` الـ routes التي يخدمها الـ router الآخر.
 
-وبدلًا من ذلك، يمكنك [تحسين التنقلات](https://vercel.com/guides/optimizing-hard-navigations) بين App Router وPages Router للإبقاء على الجلب المسبق وسرعة الانتقال بين الصفحات. [اعرف المزيد](https://vercel.com/guides/optimizing-hard-navigations).
+وبدلًا من ذلك، يمكنك [تحسين التنقلات](https://vercel.com/guides/optimizing-hard-navigations) بين App Router وPages Router للإبقاء على الـ prefetching وسرعة الانتقال بين الصفحات. [اعرف المزيد](https://vercel.com/guides/optimizing-hard-navigations).
 
-## أدوات تعديل الشيفرة (Codemods)
+## الـ Codemods
 
-يوفّر Next.js تحويلات codemod لمساعدتك على ترقية شيفرتك عندما تصبح ميزة ما مهملة. راجع [أدوات تعديل الشيفرة (Codemods)](/docs/app/guides/upgrading/codemods) لمزيد من المعلومات.
+يوفّر Next.js تحويلات codemod لمساعدتك على ترقية شيفرتك عندما تصبح ميزة ما مهملة (deprecated). راجع [الـ Codemods](/docs/app/guides/upgrading/codemods) لمزيد من المعلومات.

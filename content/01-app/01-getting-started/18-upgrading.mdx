@@ -30,19 +30,19 @@ yarn next upgrade
 bunx next upgrade
 ```
 
-لا تدعم الإصدارات التي تسبق Next.js 16.1.0 الأمر `upgrade`، ويلزمها استخدام حزمة منفصلة بدلًا منه:
+لا تدعم الإصدارات التي تسبق Next.js 16.1.0 الأمر `upgrade`، ويلزمها استخدام package منفصل بدلًا منه:
 
 ```bash filename="Terminal"
 npx @next/codemod@canary upgrade latest
 ```
 
-لتكليف وكيل برمجة (coding agent) بتنفيذ الترقية والتحقق منها، شغّل:
+لتكليف coding agent بتنفيذ الترقية والتحقق منها، شغّل:
 
 ```bash filename="Terminal"
 npx next@canary upgrade --agent=latest
 ```
 
-راجع [الترقية باستخدام وكيل برمجة](/docs/app/guides/upgrading/agent-upgrade) لمعرفة السياسات الأخرى وتذكيرات الترقية.
+راجع [الترقية باستخدام agent برمجي](/docs/app/guides/upgrading/agent-upgrade) لمعرفة السياسات الأخرى وتذكيرات الترقية.
 
 إذا فضّلت الترقية يدويًا، فثبّت أحدث إصدارات Next.js وReact:
 
@@ -86,7 +86,7 @@ bun add next@canary
 
 الميزات التالية متاحة حاليًا في Canary:
 
-**المصادقة**:
+**المصادقة (authentication)**:
 
 - [`forbidden`](/docs/app/api-reference/functions/forbidden)
 - [`unauthorized`](/docs/app/api-reference/functions/unauthorized)

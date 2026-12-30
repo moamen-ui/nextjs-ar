@@ -1,25 +1,25 @@
 ---
 title: rewrites
-description: أضف عمليات إعادة كتابة (rewrites) إلى تطبيق Next.js الخاص بك.
+description: أضف الـ rewrites إلى تطبيق Next.js الخاص بك.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-تتيح لك عمليات إعادة الكتابة (rewrites) ربط مسار طلب وارد بمسار وجهة مختلف.
+تتيح لك الـ rewrites ربط مسار طلب (request) وارد بمسار وجهة مختلف.
 
 <AppOnly>
 
-تعمل عمليات إعادة الكتابة عمل وكيل لعناوين URL وتخفي مسار الوجهة، فيبدو أن المستخدم لم ينتقل من مكانه في الموقع. وعلى النقيض من ذلك، تنقل [عمليات إعادة التوجيه](/docs/app/api-reference/config/next-config-js/redirects) المستخدم إلى صفحة جديدة وتُظهر تغيّر عنوان URL.
+تعمل الـ rewrites كـ URL proxy وتخفي مسار الوجهة، فيبدو أن المستخدم لم ينتقل من مكانه في الموقع. وعلى النقيض من ذلك، تنقل [الـ redirects](/docs/app/api-reference/config/next-config-js/redirects) المستخدم إلى صفحة جديدة وتُظهر تغيّر عنوان URL.
 
 </AppOnly>
 
 <PagesOnly>
 
-تعمل عمليات إعادة الكتابة عمل وكيل لعناوين URL وتخفي مسار الوجهة، فيبدو أن المستخدم لم ينتقل من مكانه في الموقع. وعلى النقيض من ذلك، تنقل [عمليات إعادة التوجيه](/docs/pages/api-reference/config/next-config-js/redirects) المستخدم إلى صفحة جديدة وتُظهر تغيّر عنوان URL.
+تعمل الـ rewrites كـ URL proxy وتخفي مسار الوجهة، فيبدو أن المستخدم لم ينتقل من مكانه في الموقع. وعلى النقيض من ذلك، تنقل [الـ redirects](/docs/pages/api-reference/config/next-config-js/redirects) المستخدم إلى صفحة جديدة وتُظهر تغيّر عنوان URL.
 
 </PagesOnly>
 
-لاستخدام عمليات إعادة الكتابة يمكنك استخدام المفتاح `rewrites` في `next.config.js`:
+لاستخدام الـ rewrites يمكنك استخدام المفتاح `rewrites` في `next.config.js`:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -34,18 +34,18 @@ module.exports = {
 }
 ```
 
-تُطبَّق عمليات إعادة الكتابة على التوجيه من جهة العميل. ففي المثال أعلاه، سيؤدي التنقل عبر `<Link href="/about">` إلى تقديم المحتوى من `/` مع إبقاء عنوان URL على `/about`.
+تُطبَّق الـ rewrites على الـ client-side routing. ففي المثال أعلاه، سيؤدي التنقل عبر `<Link href="/about">` إلى تقديم المحتوى من `/` مع إبقاء عنوان URL على `/about`.
 
-يمكن تعريف `rewrites` كدالة متزامنة أو غير متزامنة (async). ويجب أن تُرجع، أو تُحَلّ إلى، مصفوفة أو كائن من المصفوفات (انظر أدناه) تحتوي على كائنات لها الخاصيتان `source` و`destination`:
+يمكن تعريف `rewrites` كدالة (function) متزامنة (synchronous) أو غير متزامنة (asynchronous). ويجب أن تُرجع، أو تُحَلّ إلى، مصفوفة (array) أو كائن (object) من المصفوفات (انظر أدناه) تحتوي على كائنات لها الخاصيتان `source` و`destination`:
 
 - `source`: `String` - هو نمط مسار الطلب الوارد.
 - `destination`: `String` هو المسار الذي تريد التوجيه إليه.
-- `basePath`: `false` أو `undefined` - إذا كانت `false` فلن يُضمَّن basePath عند المطابقة، ويمكن استخدامها لعمليات إعادة الكتابة الخارجية فقط.
+- `basePath`: `false` أو `undefined` - إذا كانت `false` فلن يُضمَّن basePath عند المطابقة، ويمكن استخدامها للـ rewrites الخارجية فقط.
 - `locale`: `false` أو `undefined` - تحدد ما إذا كان ينبغي ألا تُضمَّن اللغة المحلية (locale) عند المطابقة.
 - `has` مصفوفة من [كائنات has](#header-cookie-and-query-matching) ذات الخصائص `type` و`key` و`value`.
 - `missing` مصفوفة من [كائنات missing](#header-cookie-and-query-matching) ذات الخصائص `type` و`key` و`value`.
 
-عندما تُرجع الدالة `rewrites` مصفوفة، تُطبَّق عمليات إعادة الكتابة بعد فحص نظام الملفات (الصفحات وملفات `/public`) وقبل المسارات الديناميكية. وعندما تُرجع الدالة `rewrites` كائنًا من المصفوفات بشكل معيّن، يمكن تغيير هذا السلوك والتحكم فيه بدقة أكبر، اعتبارًا من الإصدار `v10.1` من Next.js:
+عندما تُرجع الدالة `rewrites` مصفوفة، تُطبَّق الـ rewrites بعد فحص نظام الملفات (الصفحات وملفات `/public`) وقبل الـ dynamic routes. وعندما تُرجع الدالة `rewrites` كائنًا من المصفوفات بشكل معيّن، يمكن تغيير هذا السلوك والتحكم فيه بدقة أكبر، اعتبارًا من الإصدار `v10.1` من Next.js:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -82,38 +82,38 @@ module.exports = {
 }
 ```
 
-> **معلومة مفيدة**: لا تفحص عمليات إعادة الكتابة في `beforeFiles` نظام الملفات أو المسارات الديناميكية فور مطابقة `source`، بل تستمر حتى تُفحص جميع عمليات `beforeFiles`.
+> **معلومة مفيدة**: لا تفحص الـ rewrites في `beforeFiles` نظام الملفات أو الـ dynamic routes فور مطابقة `source`، بل تستمر حتى تُفحص جميع عمليات `beforeFiles`.
 
-ترتيب فحص مسارات Next.js هو:
+ترتيب فحص الـ routes في Next.js هو:
 
 <AppOnly>
 
-1. تُفحص/تُطبَّق [الترويسات (headers)](/docs/app/api-reference/config/next-config-js/headers)
-2. تُفحص/تُطبَّق [عمليات إعادة التوجيه](/docs/app/api-reference/config/next-config-js/redirects)
+1. تُفحص/تُطبَّق [الـ headers](/docs/app/api-reference/config/next-config-js/headers)
+2. تُفحص/تُطبَّق [الـ redirects](/docs/app/api-reference/config/next-config-js/redirects)
 3. [proxy](/docs/app/api-reference/file-conventions/proxy)
-4. عمليات إعادة الكتابة `beforeFiles`: لكل عنصر، إذا طابق `source` و`has` و`missing` الطلب، تُعاد كتابته إلى `destination`.
-5. تُفحص/تُقدَّم الملفات الثابتة من [المجلد public](/docs/app/api-reference/file-conventions/public-folder) وملفات `_next/static` والصفحات غير الديناميكية
-6. تُجرَّب عمليات إعادة الكتابة `afterFiles` بالترتيب. إذا طابق `source` و`has` و`missing` الطلب، تُعاد كتابته إلى `destination`؛ وتُقدَّم نتيجة أول إعادة كتابة تؤدي إلى ملف ثابت أو صفحة أو مسار ديناميكي.
-7. تُطابَق المسارات الديناميكية (مثل `app/blog/[slug]/page.tsx`) مع المسار الحالي
-8. تُفحص/تُطبَّق عمليات إعادة الكتابة `fallback`، وتُطبَّق قبل تصيير صفحة 404 وبعد فحص المسارات الديناميكية وجميع الأصول الثابتة. وإذا كنت تستخدم [fallback: true/'blocking'](/docs/pages/api-reference/functions/get-static-paths#fallback-true) في `getStaticPaths` فإن تلك المسارات الديناميكية تأخذ الأولوية على عمليات إعادة الكتابة `fallback` المعرّفة في `next.config.js`.
+4. الـ rewrites `beforeFiles`: لكل عنصر، إذا طابق `source` و`has` و`missing` الطلب، يعمل Next.js rewrite للطلب إلى `destination`.
+5. تُفحص/تُقدَّم الملفات الثابتة (static) من [المجلد public](/docs/app/api-reference/file-conventions/public-folder) وملفات `_next/static` والصفحات غير الديناميكية (dynamic)
+6. تُجرَّب الـ rewrites `afterFiles` بالترتيب. إذا طابق `source` و`has` و`missing` الطلب، يعمل Next.js rewrite للطلب إلى `destination`؛ وتُقدَّم نتيجة أول rewrite يؤدي إلى ملف ثابت أو صفحة أو dynamic route.
+7. تُطابَق الـ dynamic routes (مثل `app/blog/[slug]/page.tsx`) مع المسار الحالي
+8. تُفحص/تُطبَّق الـ rewrites `fallback`، وتُطبَّق قبل عمل render لصفحة 404 وبعد فحص الـ dynamic routes وجميع الأصول الثابتة. وإذا كنت تستخدم [fallback: true/'blocking'](/docs/pages/api-reference/functions/get-static-paths#fallback-true) في `getStaticPaths` فإن تلك الـ dynamic routes تأخذ الأولوية على الـ rewrites `fallback` المعرّفة في `next.config.js`.
 
 </AppOnly>
 
 <PagesOnly>
 
-1. تُفحص/تُطبَّق [الترويسات (headers)](/docs/pages/api-reference/config/next-config-js/headers)
-2. تُفحص/تُطبَّق [عمليات إعادة التوجيه](/docs/pages/api-reference/config/next-config-js/redirects)
-3. عمليات إعادة الكتابة `beforeFiles`: لكل عنصر، إذا طابق `source` الطلب، تُعاد كتابته إلى `destination`.
+1. تُفحص/تُطبَّق [الـ headers](/docs/pages/api-reference/config/next-config-js/headers)
+2. تُفحص/تُطبَّق [الـ redirects](/docs/pages/api-reference/config/next-config-js/redirects)
+3. الـ rewrites `beforeFiles`: لكل عنصر، إذا طابق `source` الطلب، يعمل Next.js rewrite للطلب إلى `destination`.
 4. تُفحص/تُقدَّم الملفات الثابتة من [المجلد public](/docs/pages/api-reference/file-conventions/public-folder) وملفات `_next/static` والصفحات غير الديناميكية
-5. تُجرَّب عمليات إعادة الكتابة `afterFiles` بالترتيب. إذا طابق `source` الطلب، تُعاد كتابته إلى `destination`؛ وتُقدَّم نتيجة أول إعادة كتابة تؤدي إلى ملف ثابت أو صفحة أو مسار ديناميكي.
-6. تُطابَق المسارات الديناميكية (مثل `pages/blog/[slug].tsx`) مع المسار الحالي
-7. تُفحص/تُطبَّق عمليات إعادة الكتابة `fallback`، وتُطبَّق قبل تصيير صفحة 404 وبعد فحص المسارات الديناميكية وجميع الأصول الثابتة. وإذا كنت تستخدم [fallback: true/'blocking'](/docs/pages/api-reference/functions/get-static-paths#fallback-true) في `getStaticPaths` فلن تُشغَّل عمليات إعادة الكتابة `fallback` المعرّفة في `next.config.js`.
+5. تُجرَّب الـ rewrites `afterFiles` بالترتيب. إذا طابق `source` الطلب، يعمل Next.js rewrite للطلب إلى `destination`؛ وتُقدَّم نتيجة أول rewrite يؤدي إلى ملف ثابت أو صفحة أو dynamic route.
+6. تُطابَق الـ dynamic routes (مثل `pages/blog/[slug].tsx`) مع المسار الحالي
+7. تُفحص/تُطبَّق الـ rewrites `fallback`، وتُطبَّق قبل عمل render لصفحة 404 وبعد فحص الـ dynamic routes وجميع الأصول الثابتة. وإذا كنت تستخدم [fallback: true/'blocking'](/docs/pages/api-reference/functions/get-static-paths#fallback-true) في `getStaticPaths` فلن تُشغَّل الـ rewrites `fallback` المعرّفة في `next.config.js`.
 
 </PagesOnly>
 
-## معاملات إعادة الكتابة
+## معاملات الـ rewrite
 
-عند استخدام معاملات في عملية إعادة كتابة، تُمرَّر المعاملات في الاستعلام افتراضيًا إذا لم يُستخدم أي منها في `destination`.
+عند استخدام معاملات (parameter) في rewrite، تُمرَّر المعاملات في الاستعلام افتراضيًا إذا لم يُستخدم أي منها في `destination`.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -161,11 +161,11 @@ module.exports = {
 }
 ```
 
-> **معلومة مفيدة**: الصفحات الثابتة الناتجة عن [التحسين الثابت التلقائي (Automatic Static Optimization)](/docs/pages/building-your-application/rendering/automatic-static-optimization) أو [العرض المسبق (prerendering)](/docs/pages/building-your-application/data-fetching/get-static-props) تُحلَّل معاملات عمليات إعادة الكتابة فيها على العميل بعد الترطيب (hydration) وتُوفَّر في الاستعلام.
+> **معلومة مفيدة**: الصفحات الثابتة (static) الناتجة عن [التحسين الثابت التلقائي (Automatic Static Optimization)](/docs/pages/building-your-application/rendering/automatic-static-optimization) أو [الـ prerendering](/docs/pages/building-your-application/data-fetching/get-static-props) تُحلَّل معاملات الـ rewrites فيها على العميل (client) بعد الـ hydration وتُوفَّر في الاستعلام.
 
 ## مطابقة المسار
 
-تطابق عمليات إعادة الكتابة مسار `source` دون مراعاة حالة الأحرف في `beforeFiles` و`afterFiles` و`fallback`، ولا يوفّر `next.config.js` خيارًا مستقرًا لجعلها حساسة لحالة الأحرف. فعلى سبيل المثال، تطابق عملية إعادة كتابة مصدرها `/blog/:slug` أيضًا `/Blog/first-post` و`/BLOG/first-post`.
+تطابق الـ rewrites مسار `source` دون مراعاة حالة الأحرف في `beforeFiles` و`afterFiles` و`fallback`، ولا يوفّر `next.config.js` خيارًا مستقرًا لجعلها حساسة لحالة الأحرف. فعلى سبيل المثال، يطابق rewrite مصدره `/blog/:slug` أيضًا `/Blog/first-post` و`/BLOG/first-post`.
 
 لمطابقة تهجئة واحدة بعينها، افحص `request.nextUrl.pathname` في [Proxy](/docs/app/api-reference/file-conventions/proxy) واستدعِ `NextResponse.rewrite()` هناك بدلًا من ذلك.
 
@@ -186,13 +186,13 @@ module.exports = {
 
 يطابق النمط `/blog/:slug` المسارين `/blog/first-post` و`/blog/post-1` لكنه لا يطابق `/blog/a/b` (دون مسارات متداخلة). والأنماط مثبّتة عند البداية: فالنمط `/blog/:slug` لن يطابق `/archive/blog/first-post`.
 
-يمكنك استخدام المُعدِّلات (modifiers) على المعاملات: `*` (صفر أو أكثر) و`+` (واحد أو أكثر) و`?` (صفر أو واحد). فمثلًا يطابق `/blog/:slug*` المسارات `/blog` و`/blog/a` و`/blog/a/b/c`.
+يمكنك استخدام المُعدِّلات (modifiers) على المعاملات (parameter): `*` (صفر أو أكثر) و`+` (واحد أو أكثر) و`?` (صفر أو واحد). فمثلًا يطابق `/blog/:slug*` المسارات `/blog` و`/blog/a` و`/blog/a/b/c`.
 
 اقرأ مزيدًا من التفاصيل في توثيق [path-to-regexp](https://github.com/pillarjs/path-to-regexp).
 
 ### مطابقة المسار بحرف بدل
 
-لمطابقة مسار بحرف بدل (wildcard) يمكنك استخدام `*` بعد المعامل، فمثلًا يطابق `/blog/:slug*` المسار `/blog/a/b/c/d/hello-world`:
+لمطابقة مسار بحرف بدل (wildcard) يمكنك استخدام `*` بعد المعامل (parameter)، فمثلًا يطابق `/blog/:slug*` المسار `/blog/a/b/c/d/hello-world`:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -209,7 +209,7 @@ module.exports = {
 
 ### مطابقة المسار بتعبير نمطي
 
-لمطابقة مسار بتعبير نمطي (regex) يمكنك وضع التعبير النمطي بين قوسين بعد المعامل، فمثلًا يطابق `/blog/:slug(\\d{1,})` المسار `/blog/123` لكنه لا يطابق `/blog/abc`:
+لمطابقة مسار بتعبير نمطي (regex) يمكنك وضع التعبير النمطي بين قوسين بعد المعامل (parameter)، فمثلًا يطابق `/blog/:slug(\\d{1,})` المسار `/blog/123` لكنه لا يطابق `/blog/abc`:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -240,15 +240,15 @@ module.exports = {
 }
 ```
 
-## مطابقة الترويسة وملف تعريف الارتباط والاستعلام
+## مطابقة الـ header والـ cookie والاستعلام
 
-يمكنك استخدام الحقل `has` كي لا تُطابَق إعادة الكتابة إلا إذا طابقته أيضًا قيم الترويسة أو ملف تعريف الارتباط (cookie) أو الاستعلام، أو الحقل `missing` كي لا تُطابَق إلا إذا لم تطابقه تلك القيم. يجب أن يتطابق `source` وجميع عناصر `has` وألا يتطابق أي من عناصر `missing` حتى تُطبَّق عملية إعادة الكتابة.
+يمكنك استخدام الحقل `has` كي لا يُطابَق الـ rewrite إلا إذا طابقته أيضًا قيم الـ header أو الـ cookie أو الاستعلام، أو الحقل `missing` كي لا يُطابَق إلا إذا لم تطابقه تلك القيم. يجب أن يتطابق `source` وجميع عناصر `has` وألا يتطابق أي من عناصر `missing` حتى يُطبَّق الـ rewrite.
 
 يمكن أن تحتوي عناصر `has` و`missing` على الحقول التالية:
 
 - `type`: `String` - يجب أن يكون `header` أو `cookie` أو `host` أو `query`.
-- `key`: `String` - المفتاح من النوع المحدد الذي ستجري المطابقة معه.
-- `value`: `String` أو `undefined` - القيمة المطلوب التحقق منها؛ وإذا كانت `undefined` فستطابق أي قيمة. ويمكن استخدام سلسلة نصية تشبه التعبير النمطي لالتقاط جزء معين من القيمة، فمثلًا إذا استُخدمت القيمة `first-(?<paramName>.*)` مع `first-second` فسيكون `second` متاحًا للاستخدام في الوجهة عبر `:paramName`.
+- `key`: `String` - المفتاح (key) من النوع (type) المحدد الذي ستجري المطابقة معه.
+- `value`: `String` أو `undefined` - القيمة المطلوب التحقق منها؛ وإذا كانت `undefined` فستطابق أي قيمة. ويمكن استخدام سلسلة نصية (string) تشبه التعبير النمطي لالتقاط جزء معين من القيمة، فمثلًا إذا استُخدمت القيمة `first-(?<paramName>.*)` مع `first-second` فسيكون `second` متاحًا للاستخدام في الوجهة عبر `:paramName`.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -329,16 +329,16 @@ module.exports = {
 }
 ```
 
-## إعادة الكتابة إلى عنوان URL خارجي
+## عمل rewrite إلى عنوان URL خارجي
 
 <details>
   <summary>أمثلة</summary>
 
-- [استخدام مناطق متعددة (Multiple Zones)](https://github.com/vercel/next.js/tree/canary/examples/with-zones)
+- [استخدام الـ zones المتعددة](https://github.com/vercel/next.js/tree/canary/examples/with-zones)
 
 </details>
 
-يمكن أن تكون وجهة إعادة الكتابة عنوان URL خارجيًا. وهذا مفيد خصوصًا للاعتماد التدريجي على Next.js. فيما يلي مثال على عملية إعادة كتابة لإعادة توجيه المسار `/blog` في تطبيقك الرئيسي إلى موقع خارجي.
+يمكن أن تكون وجهة الـ rewrite عنوان URL خارجيًا. وهذا مفيد خصوصًا للاعتماد التدريجي على Next.js. فيما يلي مثال على rewrite لتحويل الـ route `/blog` في تطبيقك الرئيسي إلى موقع خارجي.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -357,7 +357,7 @@ module.exports = {
 }
 ```
 
-إذا كنت تستخدم `trailingSlash: true` فعليك أيضًا إدراج شرطة مائلة لاحقة في المعامل `source`. وإذا كان خادم الوجهة يتوقع شرطة مائلة لاحقة كذلك، فيجب تضمينها في المعامل `destination` أيضًا.
+إذا كنت تستخدم `trailingSlash: true` فعليك أيضًا إدراج شرطة مائلة لاحقة في المعامل `source`. وإذا كان خادم (server) الوجهة يتوقع شرطة مائلة لاحقة كذلك، فيجب تضمينها في المعامل `destination` أيضًا.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -379,9 +379,9 @@ module.exports = {
 
 ### الاعتماد التدريجي على Next.js
 
-يمكنك أيضًا جعل Next.js يلجأ إلى العمل وكيلًا لموقع قائم بعد فحص جميع مسارات Next.js.
+يمكنك أيضًا جعل Next.js يلجأ إلى عمل proxy لموقع قائم بعد فحص جميع الـ routes في Next.js.
 
-بهذه الطريقة لا تضطر إلى تغيير إعداد عمليات إعادة الكتابة عند ترحيل مزيد من الصفحات إلى Next.js
+بهذه الطريقة لا تضطر إلى تغيير إعداد الـ rewrites عند الانتقال بمزيد من الصفحات إلى Next.js
 
 ```js filename="next.config.js"
 module.exports = {
@@ -398,9 +398,9 @@ module.exports = {
 }
 ```
 
-### عمليات إعادة الكتابة مع دعم basePath
+### الـ rewrites مع دعم basePath
 
-عند الاستفادة من [دعم `basePath`](/docs/app/api-reference/config/next-config-js/basePath) مع عمليات إعادة الكتابة، يُضاف `basePath` تلقائيًا كبادئة لكل `source` و`destination` ما لم تضف `basePath: false` إلى عملية إعادة الكتابة:
+عند الاستفادة من [دعم `basePath`](/docs/app/api-reference/config/next-config-js/basePath) مع الـ rewrites، يُضاف `basePath` تلقائيًا كبادئة لكل `source` و`destination` ما لم تضف `basePath: false` إلى الـ rewrite:
 
 ```js filename="next.config.js"
 module.exports = {
@@ -426,9 +426,9 @@ module.exports = {
 
 <PagesOnly>
 
-### عمليات إعادة الكتابة مع دعم i18n
+### الـ rewrites مع دعم i18n
 
-عند الاستفادة من [دعم `i18n`](/docs/pages/guides/internationalization) مع عمليات إعادة الكتابة، تُضاف بادئة تلقائيًا إلى كل `source` و`destination` للتعامل مع `locales` المضبوطة ما لم تضف `locale: false` إلى عملية إعادة الكتابة. وإذا استُخدم `locale: false` فيجب أن تضيف بادئة لغة محلية إلى `source` و`destination` حتى تُطابَق بصورة صحيحة.
+عند الاستفادة من [دعم `i18n`](/docs/pages/guides/internationalization) مع الـ rewrites، تُضاف بادئة تلقائيًا إلى كل `source` و`destination` للتعامل مع `locales` المضبوطة ما لم تضف `locale: false` إلى الـ rewrite. وإذا استُخدم `locale: false` فيجب أن تضيف بادئة لغة محلية (locale) إلى `source` و`destination` حتى تُطابَق بصورة صحيحة.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -480,4 +480,4 @@ module.exports = {
 | --------- | ---------------- |
 | `v13.3.0` | أُضيف `missing`. |
 | `v10.2.0` | أُضيف `has`.     |
-| `v9.5.0`  | أُضيفت الترويسات.   |
+| `v9.5.0`  | أُضيفت الـ headers.   |

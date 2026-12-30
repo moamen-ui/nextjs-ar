@@ -1,9 +1,9 @@
 ---
 title: usePathname
-description: مرجع API للخطّاف usePathname.
+description: مرجع الـ API للـ hook usePathname.
 ---
 
-`usePathname` هو خطّاف (Hook) خاص بـ **مكوّنات العميل (Client Components)**، يتيح لك قراءة **مسار (pathname)** عنوان URL الحالي.
+`usePathname` هو hook خاص بالـ **Client Components**، يتيح لك قراءة **مسار (pathname)** عنوان URL الحالي.
 
 ```tsx filename="app/example-client-component.tsx" switcher
 'use client'
@@ -27,22 +27,22 @@ export default function ExampleClientComponent() {
 }
 ```
 
-يتطلب `usePathname` استخدام [مكوّن عميل](/docs/app/getting-started/server-and-client-components) عن قصد. ومن المهم ملاحظة أن مكوّنات العميل ليست تراجعًا في الأداء، بل هي جزء أساسي من بنية [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components).
+يتطلب `usePathname` استخدام [Client Component](/docs/app/getting-started/server-and-client-components) عن قصد. ومن المهم ملاحظة أن الـ Client Components ليست تراجعًا في الأداء، بل هي جزء أساسي من بنية الـ [Server Components](/docs/app/getting-started/server-and-client-components).
 
-فعلى سبيل المثال، يُصيَّر مكوّن العميل الذي يستخدم `usePathname` إلى HTML عند التحميل الأول للصفحة. وعند التنقل إلى مسار جديد، لا حاجة إلى إعادة جلب هذا المكوّن. بل يُنزَّل المكوّن مرة واحدة (ضمن حزمة JavaScript الخاصة بالعميل)، ثم يُعاد تصييره بناءً على الحالة الحالية.
+فعلى سبيل المثال، يعمل Next.js render للـ Client Component الذي يستخدم `usePathname` إلى HTML عند التحميل الأول للصفحة. وعند التنقل إلى route جديد، لا حاجة إلى إعادة جلب هذا الـ component. بل يُنزَّل الـ component مرة واحدة (ضمن الـ JavaScript bundle الخاص بالعميل)، ثم يعمل re-render بناءً على الحالة (state) الحالية.
 
 > **معلومة مفيدة**:
 >
-> - قراءة عنوان URL الحالي من [مكوّن خادم](/docs/app/getting-started/server-and-client-components) غير مدعومة. وهذا التصميم مقصود لدعم الحفاظ على حالة التخطيط (layout) عبر التنقل بين الصفحات.
-> - إذا كانت صفحتك تخضع للعرض المسبق الثابت (static prerendering)، وكان في تطبيقك [عمليات إعادة كتابة (rewrites)](/docs/app/api-reference/config/next-config-js/rewrites) في `next.config` أو ملف [Proxy](/docs/app/api-reference/file-conventions/proxy)، فقد تؤدي قراءة المسار بـ `usePathname()` إلى أخطاء عدم تطابق الترطيب (hydration mismatch)، لأن القيمة الأولية تأتي من الخادم وقد لا تطابق المسار الفعلي في المتصفح بعد التوجيه. راجع [مثالنا](#avoid-hydration-mismatch-with-rewrites) لمعرفة طريقة للتخفيف من هذه المشكلة.
+> - قراءة عنوان URL الحالي من [Server Component](/docs/app/getting-started/server-and-client-components) غير مدعومة. وهذا التصميم مقصود لدعم الحفاظ على حالة الـ layout عبر التنقل بين الصفحات.
+> - إذا كانت صفحتك تخضع للـ prerendering الثابت (static)، وكان في تطبيقك [rewrites](/docs/app/api-reference/config/next-config-js/rewrites) في `next.config` أو ملف [Proxy](/docs/app/api-reference/file-conventions/proxy)، فقد تؤدي قراءة المسار بـ `usePathname()` إلى أخطاء عدم تطابق الـ hydration، لأن القيمة الأولية تأتي من الخادم (server) وقد لا تطابق المسار الفعلي في المتصفح بعد الـ routing. راجع [مثالنا](#avoid-hydration-mismatch-with-rewrites) لمعرفة طريقة للتخفيف من هذه المشكلة.
 
 <details>
 
 <summary>التوافق مع Pages Router</summary>
 
-إذا كانت لديك مكوّنات تستخدم `usePathname` وتُستورد داخل مسارات في Pages Router، فاعلم أن `usePathname` قد يُرجع `null` إذا لم يُهيَّأ الموجّه بعد. وقد يحدث ذلك في حالات مثل [المسارات الاحتياطية (fallback routes)](/docs/pages/api-reference/functions/get-static-paths#fallback-true) أو أثناء [التحسين الثابت التلقائي (Automatic Static Optimization)](/docs/pages/building-your-application/rendering/automatic-static-optimization) في Pages Router.
+إذا كانت لديك components تستخدم `usePathname` وتُستورد داخل routes في Pages Router، فاعلم أن `usePathname` قد يُرجع `null` إذا لم يُهيَّأ الـ router بعد. وقد يحدث ذلك في حالات مثل [الـ fallback routes](/docs/pages/api-reference/functions/get-static-paths#fallback-true) أو أثناء [التحسين الثابت التلقائي (Automatic Static Optimization)](/docs/pages/building-your-application/rendering/automatic-static-optimization) في Pages Router.
 
-ولتحسين التوافق بين نظامَي التوجيه، إذا كان مشروعك يحتوي على المجلدين `app` و`pages`، فسيضبط Next.js نوع القيمة المُرجعة من `usePathname` تلقائيًا.
+ولتحسين التوافق بين نظامَي الـ routing، إذا كان مشروعك يحتوي على المجلدين `app` و`pages`، فسيضبط Next.js نوع (type) القيمة المُرجعة من `usePathname` تلقائيًا.
 
 </details>
 
@@ -52,11 +52,11 @@ export default function ExampleClientComponent() {
 const pathname = usePathname()
 ```
 
-لا يقبل `usePathname` أي معاملات.
+لا يقبل `usePathname` أي معاملات (parameter).
 
 ## القيمة المُرجعة
 
-يُرجع `usePathname` سلسلة نصية تمثل مسار عنوان URL الحالي. على سبيل المثال:
+يُرجع `usePathname` سلسلة نصية (string) تمثل مسار (pathname) عنوان URL الحالي. على سبيل المثال:
 
 | عنوان URL           | القيمة المُرجعة       |
 | ------------------- | --------------------- |
@@ -69,18 +69,18 @@ const pathname = usePathname()
 
 ### Cache Components
 
-عند تفعيل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents)، قد يتطلب `usePathname` وجود حدّ [`Suspense`](https://react.dev/reference/react/Suspense). ويعتمد ذلك على ما إذا كان يمكن حلّ المسار أثناء العرض المسبق (prerendering).
+عند تفعيل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents)، قد يتطلب `usePathname` وجود [`Suspense` boundary](https://react.dev/reference/react/Suspense). ويعتمد ذلك على ما إذا كان يمكن حلّ المسار (pathname) أثناء الـ prerendering.
 
-- **المسارات الثابتة والمسارات التي تستخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params)**: كل مقطع مسار (route segment)، بما في ذلك المعاملات الديناميكية، معروف وقت البناء. ويمكن حلّ المسار أثناء العرض المسبق، لذا يُحَلّ `usePathname` على الخادم ولا حاجة إلى حدّ `Suspense`.
-- **المسارات ذات المعاملات الديناميكية التي لا يغطيها `generateStaticParams`**: المعامل هنا [معامل احتياطي (fallback param)](/docs/app/api-reference/functions/generate-static-params#all-paths-at-build-time) غير معروف حتى وقت الطلب. ولا يمكن حلّ المسار أثناء العرض المسبق، لذا يعلّق `usePathname` التصيير (suspends). غلّف المكوّن (أو أحد آبائه) بحدّ `Suspense` ليُصيَّر محتواه البديل (fallback) أثناء العرض المسبق؛ وإلا فسيفشل البناء.
+- **الـ static routes والـ routes التي تستخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params)**: كل route segment، بما في ذلك المعاملات (parameter) الديناميكية، معروف وقت البناء (build time). ويمكن حلّ المسار أثناء الـ prerendering، لذا يُحَلّ `usePathname` على الخادم (server) ولا حاجة إلى `Suspense` boundary.
+- **الـ routes ذات المعاملات الديناميكية التي لا يغطيها `generateStaticParams`**: المعامل هنا [معامل fallback](/docs/app/api-reference/functions/generate-static-params#all-paths-at-build-time) غير معروف حتى وقت الطلب (request time). ولا يمكن حلّ المسار أثناء الـ prerendering، لذا يعمل `usePathname` suspend. غلّف الـ component أو الـ component الأب (parent) بالـ `Suspense` boundary ليُعرض الـ fallback الخاص به أثناء الـ prerendering؛ وإلا فسيفشل البناء.
 
-ينطبق هذا حتى لو كان المكوّن الذي يستدعي `usePathname` ثابتًا بحد ذاته. فعلى سبيل المثال، الشريط الجانبي الذي يحتوي على روابط نشطة ويُصيَّر في تخطيط (layout) يُعلَّق في أي صفحة تحته فيها معامل ديناميكي غير معروف. وللإبقاء على بقية التخطيط معروضًا مسبقًا، غلّف المكوّن الذي يستدعي `usePathname` (أو أحد آبائه) بحدّ `Suspense` مع محتوى بديل.
+ينطبق هذا حتى لو كان الـ component الذي يستدعي `usePathname` ثابتًا (static) بحد ذاته. فعلى سبيل المثال، الشريط الجانبي الذي يحتوي على روابط نشطة ويُعرض في الـ layout يعمل suspend في أي صفحة تحته فيها معامل ديناميكي غير معروف. وللإبقاء على بقية الـ layout ضمن ناتج الـ prerendering، غلّف الـ component الذي يستدعي `usePathname`، أو الـ component الأب، بالـ `Suspense` boundary مع واجهة الـ fallback.
 
 راجع [Next.js encountered URL data in a Client Component outside of Suspense](/docs/messages/blocking-prerender-client-hook) لمعرفة خيارات الإصلاح الكاملة وما بينها من مفاضلات.
 
 ## أمثلة
 
-### تنفيذ شيء ما استجابةً لتغيّر المسار
+### تنفيذ شيء ما استجابةً لتغيّر الـ route
 
 ```tsx filename="app/example-client-component.tsx" switcher
 'use client'
@@ -112,11 +112,11 @@ function ExampleClientComponent() {
 }
 ```
 
-### تجنّب عدم تطابق الترطيب مع عمليات إعادة الكتابة
+### تجنّب عدم تطابق الـ hydration مع الـ rewrites
 
-عندما تُعرض الصفحة مسبقًا، يُولَّد HTML لمسارها، مثل `/blog/hello` للملف `app/blog/[slug]/page.tsx`. وإذا كانت عملية إعادة كتابة (rewrite) في `next.config` أو `Proxy` تقدّم تلك الصفحة على عنوان URL مختلف، يحتفظ المتصفح بعنوان URL الذي طلبه، ويقرأ `usePathname()` عنوان URL الخاص بالمتصفح على العميل، لا وجهة إعادة الكتابة.
+عند عمل prerender للصفحة، يُولَّد HTML لمسارها، مثل `/blog/hello` للملف `app/blog/[slug]/page.tsx`. وإذا كان rewrite في `next.config` أو `Proxy` يقدّم تلك الصفحة على عنوان URL مختلف، يحتفظ المتصفح بعنوان URL الذي طلبه، ويقرأ `usePathname()` عنوان URL الخاص بالمتصفح على العميل (client)، لا وجهة الـ rewrite.
 
-ولتجنّب عدم تطابق الترطيب، اعزل الواجهة التي تعتمد على مسار العميل، وأجّلها إلى المتصفح باستخدام [`use(browser())`](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser) (React 19.3) داخل حدّ `<Suspense>`. يُصيَّر المحتوى البديل في HTML الأولي، ثم يُستبدل بمسار العميل بمجرد أن يصيّر المتصفح المكوّن.
+ولتجنّب عدم تطابق الـ hydration، اعزل الواجهة التي تعتمد على مسار (pathname) العميل، وأجّلها إلى المتصفح باستخدام [`use(browser())`](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser) (React 19.3) داخل الـ `<Suspense>` boundary. يظهر الـ fallback في HTML الأولي، ثم يُستبدل بمسار العميل بمجرد أن يعمل المتصفح render للـ component.
 
 ```tsx filename="app/example-client-component.tsx" switcher
 'use client'
@@ -170,7 +170,7 @@ export default function PathnameBadge() {
 }
 ```
 
-تجنّب نسخ `usePathname()` إلى الحالة داخل `useEffect`. فتعيين الحالة بشكل متزامن داخل تأثير (Effect) يضيف تصييرًا إضافيًا ويُفعّل القاعدة [`react-hooks/set-state-in-effect`](https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect) في [`eslint-config-next`](/docs/app/api-reference/config/eslint). وإذا تسبب الانتقال من المحتوى البديل إلى المسار في وميض مرئي، فراجع [منع الوميض قبل الترطيب](/docs/app/guides/preventing-flash-before-hydration) لمعرفة تقنيات تحدّث DOM قبل أول رسم.
+تجنّب نسخ `usePathname()` إلى الحالة (state) داخل `useEffect`. فتعيين الحالة بشكل متزامن (synchronous) داخل Effect يضيف render إضافيًا ويُطلق القاعدة [`react-hooks/set-state-in-effect`](https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect) في [`eslint-config-next`](/docs/app/api-reference/config/eslint). وإذا تسبب الانتقال من الـ fallback إلى المسار في وميض مرئي، فراجع [منع الوميض قبل الـ hydration](/docs/app/guides/preventing-flash-before-hydration) لمعرفة تقنيات تحدّث الـ DOM قبل أول رسم.
 
 | الإصدار   | التغييرات                |
 | --------- | ------------------------ |

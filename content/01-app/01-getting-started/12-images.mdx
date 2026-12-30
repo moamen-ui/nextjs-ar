@@ -2,20 +2,20 @@
 title: تحسين الصور
 description: تعلّم كيف تحسّن الصور في Next.js
 related:
-  title: مرجع API
-  description: راجع مرجع API لمعرفة المجموعة الكاملة من ميزات Next.js Image.
+  title: مرجع الـ API
+  description: راجع مرجع الـ API لمعرفة المجموعة الكاملة من ميزات Next.js Image.
   links:
     - app/api-reference/components/image
 ---
 
-يوسّع المكوّن [`<Image>`](/docs/app/api-reference/components/image) في Next.js عنصر HTML `<img>` ليوفّر:
+يوسّع الـ component [`<Image>`](/docs/app/api-reference/components/image) في Next.js عنصر (element) HTML `<img>` ليوفّر:
 
 - **تحسين الحجم:** تقديم صور بالحجم الصحيح لكل جهاز تلقائيًا، باستخدام صيغ صور حديثة مثل WebP.
 - **الثبات البصري:** منع [انزياح التخطيط (layout shift)](https://web.dev/articles/cls) تلقائيًا أثناء تحميل الصور.
-- **تحميل أسرع للصفحات:** تحميل الصور فقط عندما تدخل منفذ العرض (viewport) باستخدام التحميل الكسول الأصلي في المتصفح، مع عناصر نائبة اختيارية بتأثير التمويه التدريجي (blur-up).
-- **مرونة الأصول:** تغيير حجم الصور عند الطلب، حتى الصور المخزّنة على خوادم بعيدة.
+- **تحميل أسرع للصفحات:** تحميل الصور فقط عندما تدخل الـ viewport باستخدام الـ lazy loading الأصلي في المتصفح، مع عناصر نائبة اختيارية بتأثير التمويه التدريجي (blur-up).
+- **مرونة الأصول:** تغيير حجم الصور عند الطلب، حتى الصور المخزّنة على خوادم (server) بعيدة.
 
-للبدء في استخدام `<Image>`، استورده من `next/image` وصيّره داخل مكوّنك.
+للبدء في استخدام `<Image>`، استورده من `next/image` واعرضه داخل الـ component.
 
 ```tsx filename="app/page.tsx" switcher
 import Image from 'next/image'
@@ -79,7 +79,7 @@ export default function Page() {
 }
 ```
 
-إذا كانت الصورة مستوردة استيرادًا ثابتًا، فسيحدد Next.js تلقائيًا [`width`](/docs/app/api-reference/components/image#width-and-height) و[`height`](/docs/app/api-reference/components/image#width-and-height) الأصليين. وتُستخدم هذه القيم لتحديد نسبة الصورة ومنع [الانزياح التراكمي للتخطيط (Cumulative Layout Shift)](https://web.dev/articles/cls) أثناء تحميل صورتك.
+إذا كانت الصورة مستوردة استيرادًا ثابتًا (static)، فسيحدد Next.js تلقائيًا [`width`](/docs/app/api-reference/components/image#width-and-height) و[`height`](/docs/app/api-reference/components/image#width-and-height) الأصليين. وتُستخدم هذه القيم لتحديد نسبة الصورة ومنع [الانزياح التراكمي للتخطيط (Cumulative Layout Shift)](https://web.dev/articles/cls) أثناء تحميل صورتك.
 
 ```tsx filename="app/page.tsx" switcher
 import Image from 'next/image'
@@ -119,7 +119,7 @@ export default function Page() {
 
 ### الصور بدون استيراد ثابت
 
-إذا لم تستطع استخدام `import` ثابت لصورك، فيمكنك استخدام `import()` ديناميكي في مكوّن خادم (Server Component) لتحصل مع ذلك تلقائيًا على `width` و`height` و`blurDataURL`:
+إذا لم تستطع استخدام `import` ثابت (static) لصورك، فيمكنك استخدام `import()` ديناميكي في الـ Server Component لتحصل مع ذلك تلقائيًا على `width` و`height` و`blurDataURL`:
 
 ```tsx filename="app/blog/[slug]/page.tsx" switcher
 import Image from 'next/image'
@@ -159,11 +159,11 @@ const { default: image } = await import(
 )
 ```
 
-يجب أن يتضمن المسار بادئة ثابتة (مثل `../content/blog/images/`). كن محددًا قدر الإمكان، لأن **كل** الملفات المطابقة لتلك البادئة تُضمَّن في الحزمة. ولا تُضمَّن إلا الملفات الموجودة في المجلد الذي حددته، فلا يمكن للمدخلات الخارجية أن تصل إلى ما هو خارجه.
+يجب أن يتضمن المسار بادئة ثابتة (مثل `../content/blog/images/`). كن محددًا قدر الإمكان، لأن **كل** الملفات المطابقة لتلك البادئة تُضمَّن في الـ bundle. ولا تُضمَّن إلا الملفات الموجودة في المجلد الذي حددته، فلا يمكن للمدخلات الخارجية أن تصل إلى ما هو خارجه.
 
 ## الصور البعيدة
 
-لاستخدام صورة بعيدة، يمكنك تقديم سلسلة نصية لعنوان URL في الخاصية `src`.
+لاستخدام صورة بعيدة، يمكنك تقديم سلسلة نصية (string) لعنوان URL في الخاصية `src`.
 
 ```tsx filename="app/page.tsx" switcher
 import Image from 'next/image'
@@ -195,9 +195,9 @@ export default function Page() {
 }
 ```
 
-بما أن Next.js لا يستطيع الوصول إلى الملفات البعيدة أثناء عملية البناء، فستحتاج إلى تقديم الخاصيتين [`width`](/docs/app/api-reference/components/image#width-and-height) و[`height`](/docs/app/api-reference/components/image#width-and-height) و[`blurDataURL`](/docs/app/api-reference/components/image#blurdataurl) الاختيارية يدويًا. تُستخدم `width` و`height` لاستنتاج نسبة الأبعاد الصحيحة للصورة وتجنب انزياح التخطيط عند تحميل الصورة. وبدلًا من ذلك، يمكنك استخدام [الخاصية `fill`](/docs/app/api-reference/components/image#fill) لجعل الصورة تملأ حجم العنصر الأب.
+بما أن Next.js لا يستطيع الوصول إلى الملفات البعيدة أثناء عملية البناء، فستحتاج إلى تقديم الـ props [`width`](/docs/app/api-reference/components/image#width-and-height) و[`height`](/docs/app/api-reference/components/image#width-and-height) و[`blurDataURL`](/docs/app/api-reference/components/image#blurdataurl) الاختيارية يدويًا. تُستخدم `width` و`height` لاستنتاج نسبة الأبعاد الصحيحة للصورة وتجنب انزياح التخطيط (layout shift) عند تحميل الصورة. وبدلًا من ذلك، يمكنك استخدام [الخاصية `fill`](/docs/app/api-reference/components/image#fill) لجعل الصورة تملأ حجم العنصر (element) الأب (parent).
 
-ولإتاحة الصور من الخوادم البعيدة بأمان، تحتاج إلى تعريف قائمة بأنماط URL المدعومة في [`next.config.js`](/docs/app/api-reference/config/next-config-js). كن محددًا قدر الإمكان لمنع الاستخدام الضار. على سبيل المثال، ستسمح الإعدادات التالية بالصور من حاوية AWS S3 محددة فقط:
+ولإتاحة الصور من الخوادم (server) البعيدة بأمان، تحتاج إلى تعريف قائمة بأنماط URL المدعومة في [`next.config.js`](/docs/app/api-reference/config/next-config-js). كن محددًا قدر الإمكان لمنع الاستخدام الضار. على سبيل المثال، ستسمح الإعدادات التالية بالصور من حاوية AWS S3 محددة فقط:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'

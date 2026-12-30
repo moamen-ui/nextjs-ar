@@ -1,9 +1,9 @@
 ---
 title: useParams
-description: مرجع API لخطّاف useParams في Pages Router.
+description: مرجع الـ API للـ hook useParams في Pages Router.
 ---
 
-`useParams` خطّاف يتيح لك قراءة [المعاملات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes) للمسار التي يملؤها عنوان URL الحالي.
+`useParams` hook يتيح لك قراءة [المعاملات (parameter) الديناميكية (dynamic)](/docs/pages/building-your-application/routing/dynamic-routes) التي يملؤها عنوان URL الحالي للـ route.
 
 ```tsx filename="pages/shop/[slug].tsx" switcher
 import { useParams } from 'next/navigation'
@@ -47,35 +47,35 @@ export default function ShopPage() {
 const params = useParams()
 ```
 
-لا يقبل `useParams` أي معاملات.
+لا يقبل `useParams` أي معاملات (parameter).
 
 ## القيمة المُرجعة
 
-يُرجع `useParams` كائنًا يحتوي على [المعاملات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes) المملوءة للمسار الحالي، أو `null` أثناء [العرض المسبق](#behavior-during-prerendering).
+يُرجع `useParams` كائنًا (object) يحتوي على [المعاملات (parameter) الديناميكية (dynamic)](/docs/pages/building-your-application/routing/dynamic-routes) المملوءة للـ route الحالي، أو `null` أثناء [الـ prerendering](#behavior-during-prerendering).
 
-- كل خاصية في الكائن تمثّل مقطعًا ديناميكيًا نشطًا.
-- اسم الخاصية هو اسم المقطع، وقيمة الخاصية هي ما مُلئ به المقطع.
-- ستكون قيمة الخاصية إما `string` أو مصفوفة من `string` بحسب [نوع المقطع الديناميكي](/docs/pages/building-your-application/routing/dynamic-routes).
-- إذا لم يحتوِ المسار على معاملات ديناميكية، يُرجع `useParams` كائنًا فارغًا.
+- كل خاصية (property) في الكائن تمثّل dynamic segment نشطًا.
+- اسم الخاصية هو اسم الـ segment، وقيمة الخاصية هي ما مُلئ به الـ segment.
+- ستكون قيمة الخاصية إما `string` أو مصفوفة (array) من `string` بحسب [نوع (type) الـ dynamic segment](/docs/pages/building-your-application/routing/dynamic-routes).
+- إذا لم يحتوِ الـ route على معاملات ديناميكية، يُرجع `useParams` كائنًا فارغًا.
 
 على سبيل المثال:
 
-| المسار                       | عنوان URL   | `useParams()`             |
+| الـ route                    | عنوان URL   | `useParams()`             |
 | ---------------------------- | ----------- | ------------------------- |
 | `pages/shop/page.js`         | `/shop`     | `{}`                      |
 | `pages/shop/[slug].js`       | `/shop/1`   | `{ slug: '1' }`           |
 | `pages/shop/[tag]/[item].js` | `/shop/1/2` | `{ tag: '1', item: '2' }` |
 | `pages/shop/[...slug].js`    | `/shop/1/2` | `{ slug: ['1', '2'] }`    |
 
-> **معلومة مفيدة**: `useParams` هو [خطّاف React](https://react.dev/learn#using-hooks) ولا يمكن استخدامه مع الأصناف (classes).
+> **معلومة مفيدة**: `useParams` هو [React Hook](https://react.dev/learn#using-hooks) ولا يمكن استخدامه مع الأصناف (class).
 
 ## السلوك
 
-### السلوك أثناء العرض المسبق
+### السلوك أثناء الـ prerendering
 
-بالنسبة إلى الصفحات [المحسَّنة بشكل ثابت](/docs/pages/building-your-application/rendering/automatic-static-optimization)، يُرجع `useParams` القيمة `null` في التصيير الأول. وبعد الترطيب (hydration)، تُحدَّث القيمة إلى المعاملات الفعلية بمجرد أن يصبح الموجّه جاهزًا.
+بالنسبة إلى الصفحات [المحسَّنة بشكل ثابت (static)](/docs/pages/building-your-application/rendering/automatic-static-optimization)، يُرجع `useParams` القيمة `null` في الـ render الأول. وبعد الـ hydration، تُحدَّث القيمة إلى المعاملات (parameter) الفعلية بمجرد أن يصبح الـ router جاهزًا.
 
-والسبب أنه لا يمكن معرفة المعاملات أثناء التوليد الثابت للمسارات الديناميكية.
+والسبب أنه لا يمكن معرفة المعاملات أثناء الـ static generation للـ dynamic routes.
 
 ```tsx filename="pages/shop/[slug].tsx" switcher
 import { useParams } from 'next/navigation'
@@ -111,7 +111,7 @@ export default function ShopPage() {
 
 ### الاستخدام مع `getServerSideProps`
 
-عند استخدام [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props)، تُصيَّر الصفحة على الخادم عند كل طلب، ويُرجع `useParams` المعاملات الفعلية فورًا:
+عند استخدام [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props)، تخضع الصفحة للـ server rendering عند كل طلب (request)، ويُرجع `useParams` المعاملات (parameter) الفعلية فورًا:
 
 ```tsx filename="pages/shop/[slug].tsx" switcher
 import { useParams } from 'next/navigation'
@@ -159,7 +159,7 @@ export async function getServerSideProps() {
 
 ### المقارنة مع `router.query`
 
-يُرجع `useParams` معاملات المسار الديناميكية فقط، بينما يتضمن [`router.query`](/docs/pages/api-reference/functions/use-router#router-object) من `useRouter` المعاملات الديناميكية ومعاملات سلسلة الاستعلام معًا.
+يُرجع `useParams` معاملات (parameter) الـ dynamic route فقط، بينما يتضمن [`router.query`](/docs/pages/api-reference/functions/use-router#router-object) من `useRouter` المعاملات الديناميكية (dynamic) ومعاملات سلسلة الاستعلام معًا.
 
 ```tsx filename="pages/shop/[slug].tsx" switcher
 import { useRouter } from 'next/router'
@@ -197,9 +197,9 @@ export default function ShopPage() {
 
 ## أمثلة
 
-### مشاركة المكوّنات مع App Router
+### مشاركة الـ components مع App Router
 
-يعمل `useParams` من `next/navigation` في كلٍّ من Pages Router وApp Router. وهذا يتيح لك إنشاء مكوّنات مشتركة تعمل في أيٍّ من السياقين:
+يعمل `useParams` من `next/navigation` في كلٍّ من Pages Router وApp Router. وهذا يتيح لك إنشاء components مشتركة تعمل في أيٍّ من السياقين:
 
 ```tsx filename="components/breadcrumb.tsx" switcher
 import { useParams } from 'next/navigation'
@@ -233,7 +233,7 @@ export function Breadcrumb() {
 }
 ```
 
-> **معلومة مفيدة**: عند استخدام هذا المكوّن في App Router، لا يُرجع `useParams` القيمة `null` أبدًا، لذا لن يُصيَّر الفرع البديل (fallback).
+> **معلومة مفيدة**: عند استخدام هذا الـ component في App Router، لا يُرجع `useParams` القيمة `null` أبدًا، لذا لن يُعرض فرع الـ fallback.
 
 ## سجل الإصدارات
 

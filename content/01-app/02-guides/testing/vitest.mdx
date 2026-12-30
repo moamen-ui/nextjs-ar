@@ -6,7 +6,7 @@ description: تعرّف على كيفية إعداد Vitest مع Next.js لاخ�
 
 كثيرًا ما يُستخدم Vitest وReact Testing Library معًا في **اختبار الوحدة**. سيعرض لك هذا الدليل كيفية إعداد Vitest مع Next.js وكتابة أول اختباراتك.
 
-> **معلومة مفيدة**: بما أن مكوّنات الخادم `async` جديدة على منظومة React، فإن Vitest لا يدعمها حاليًا. ورغم أنه ما زال بإمكانك تشغيل **اختبارات الوحدة** لمكوّنات الخادم والعميل المتزامنة، فإننا نوصي باستخدام **الاختبارات الشاملة (E2E)** للمكوّنات `async`.
+> **معلومة مفيدة**: بما أن الـ Server Components `async` جديدة على منظومة React، فإن Vitest لا يدعمها حاليًا. ورغم أنه ما زال بإمكانك تشغيل **اختبارات الوحدة** للـ Server Components والـ Client Components المتزامنة (synchronous)، فإننا نوصي باستخدام **الاختبارات الشاملة (E2E)** للـ components `async`.
 
 ## البدء السريع
 
@@ -30,11 +30,11 @@ bun create next-app --example with-vitest with-vitest-app
 
 ## الإعداد اليدوي
 
-يتطلب Vitest 5 وjsdom 31 إصدارًا من Node.js أحدث من [الحد الأدنى لـ Next.js](/docs/app/getting-started/installation#system-requirements). استخدم Node.js 24.15 أو أحدث ضمن سلسلة إصدارات Node.js 24 للإعداد الموضح أدناه. وإذا كنت تستخدم إصدارًا آخر من Node.js، فاختر إصدارات متوافقة من التبعيات بالرجوع إلى [متطلبات تثبيت Vitest](https://vitest.dev/guide/) و[متطلبات jsdom](https://github.com/jsdom/jsdom#basic-usage).
+يتطلب Vitest 5 وjsdom 31 إصدارًا من Node.js أحدث من [الحد الأدنى لـ Next.js](/docs/app/getting-started/installation#system-requirements). استخدم Node.js 24.15 أو أحدث ضمن سلسلة إصدارات Node.js 24 للإعداد الموضح أدناه. وإذا كنت تستخدم إصدارًا آخر من Node.js، فاختر إصدارات متوافقة من الـ dependencies بالرجوع إلى [متطلبات تثبيت Vitest](https://vitest.dev/guide/) و[متطلبات jsdom](https://github.com/jsdom/jsdom#basic-usage).
 
-وفي مشاريع TypeScript، تثبّت الأوامر أدناه أيضًا `@types/node@24` لتطابق بيئة التشغيل هذه ولتلبي التبعية النظيرة (peer dependency) لـ Vitest 5. وهذا يحلّ محل التبعية `@types/node@20` في المشاريع التي ينشئها `create-next-app`. فترقية Node.js وحدها لا تحدّث تعريفات الأنواع هذه.
+وفي مشاريع TypeScript، تثبّت الأوامر أدناه أيضًا `@types/node@24` لتطابق بيئة التشغيل (runtime) هذه ولتلبي الـ peer dependency الخاص بـ Vitest 5. وهذا يحلّ محل الـ dependency `@types/node@20` في المشاريع التي ينشئها `create-next-app`. فترقية Node.js وحدها لا تحدّث تعريفات الأنواع (type) هذه.
 
-لإعداد Vitest يدويًا، ثبّت `vitest` والحزم التالية بوصفها تبعيات تطوير (dev dependencies):
+لإعداد Vitest يدويًا، ثبّت `vitest` والـ packages التالية بوصفها dev dependencies:
 
 ```bash package="pnpm"
 # Using TypeScript
@@ -95,9 +95,9 @@ export default defineConfig({
 })
 ```
 
-> **معلومة مفيدة**: يفعّل `resolve.tsconfigPaths` الدعم المدمج في Vite للأسماء المستعارة في `paths` في ملف `tsconfig.json`، وهو متاح اعتبارًا من Vite 8. وإذا كان مشروعك يستخدم إصدارًا أقدم من Vite، فاستمر في استخدام الإضافة [`vite-tsconfig-paths`](https://github.com/aleclarson/vite-tsconfig-paths) المتوافقة مع إعدادك بدلًا من ذلك. راجع [توثيق Vite الخاص بـ `resolve.tsconfigPaths`](https://vite.dev/config/shared-options#resolve-tsconfigpaths) لمزيد من التفاصيل.
+> **معلومة مفيدة**: يفعّل `resolve.tsconfigPaths` الدعم المدمج في Vite للأسماء المستعارة (alias) في `paths` في ملف `tsconfig.json`، وهو متاح اعتبارًا من Vite 8. وإذا كان مشروعك يستخدم إصدارًا أقدم من Vite، فاستمر في استخدام الـ plugin [`vite-tsconfig-paths`](https://github.com/aleclarson/vite-tsconfig-paths) المتوافق مع إعدادك بدلًا من ذلك. راجع [توثيق Vite الخاص بـ `resolve.tsconfigPaths`](https://vite.dev/config/shared-options#resolve-tsconfigpaths) لمزيد من التفاصيل.
 
-بعد ذلك، أنشئ الملف `vitest.setup.ts|js` المشار إليه في `setupFiles` لإزالة المكوّنات المصيَّرة (unmount) بعد كل اختبار. فلا تفعل React Testing Library ذلك تلقائيًا إلا عند تفعيل المتغيرات العامة (globals) في Vitest. ومن دونه، تبقى المكوّنات المصيَّرة في الاختبارات السابقة في DOM، وقد تجد الاستعلامات في الاختبارات اللاحقة عناصر مكررة.
+بعد ذلك، أنشئ الملف `vitest.setup.ts|js` المشار إليه في `setupFiles` لعمل unmount للـ components المعروضة بعد كل اختبار. فلا تفعل React Testing Library ذلك تلقائيًا إلا عند تفعيل المتغيرات العامة (globals) في Vitest. ومن دونه، تبقى الـ components المعروضة في الاختبارات السابقة في الـ DOM، وقد تجد الاستعلامات في الاختبارات اللاحقة عناصر (element) مكررة.
 
 ```ts filename="vitest.setup.ts" switcher
 import { afterEach } from 'vitest'
@@ -134,7 +134,7 @@ afterEach(cleanup)
 
 ## إنشاء أول اختبار وحدة بـ Vitest
 
-تحقق من أن كل شيء يعمل بإنشاء اختبار للتحقق من أن المكوّن `<Page />` يصيّر عنوانًا بنجاح:
+تحقق من أن كل شيء يعمل بإنشاء اختبار للتحقق من أن الـ component `<Page />` يعرض عنوانًا بنجاح:
 
 <AppOnly>
 
@@ -188,7 +188,7 @@ test('Page', () => {
 
 > **معلومة مفيدة**: يستخدم المثال أعلاه الاصطلاح الشائع `__tests__`، لكن يمكن أيضًا وضع ملفات الاختبار بجوار الملفات الأخرى داخل مجلد `app`.
 
-يعمل إعداد jsdom في Vitest خارج أداة التحزيم وبيئة تشغيل الخادم في Next.js، ولا يشغّل بيئة تشغيل التنقل الخاصة بـ App Router. استخدم محاكاة (mocks) صريحة للاستيرادات التي يديرها Next.js (مثل `server-only`، كما في [مثال `with-vitest`](https://github.com/vercel/next.js/blob/canary/examples/with-vitest/app/utils/add.test.ts))، وواجهات الخادم البرمجية، ومنطق `onNavigate`، وأي واجهة تستخدم `useLinkStatus`. وللتحقق من مكوّنات الخادم والتنقل وحالة الانتظار على تطبيق Next.js قيد التشغيل، [فضّل الاختبار الشامل](/docs/app/guides/testing#async-server-components) مثل [الاختبارات الشاملة بـ Playwright](/docs/app/guides/testing/playwright#creating-your-first-playwright-e2e-test).
+يعمل إعداد jsdom في Vitest خارج الـ bundler وبيئة تشغيل (runtime) الخادم (server) في Next.js، ولا يشغّل بيئة تشغيل التنقل الخاصة بـ App Router. استخدم الـ mocks الصريحة للاستيرادات التي يديرها Next.js (مثل `server-only`، كما في [مثال `with-vitest`](https://github.com/vercel/next.js/blob/canary/examples/with-vitest/app/utils/add.test.ts))، والـ APIs الخاصة بالخادم، ومنطق `onNavigate`، وأي واجهة تستخدم `useLinkStatus`. وللتحقق من الـ Server Components والتنقل وحالة (state) الانتظار على تطبيق Next.js قيد التشغيل، [فضّل الاختبار الشامل](/docs/app/guides/testing#async-server-components) مثل [الاختبارات الشاملة بـ Playwright](/docs/app/guides/testing/playwright#creating-your-first-playwright-e2e-test).
 
 </AppOnly>
 

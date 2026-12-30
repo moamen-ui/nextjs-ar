@@ -1,31 +1,31 @@
 ---
 title: إبقاء الصفحات ثابتة
-description: أبقِ مخرجات مسارات محددة ثابتة مع تغيّر تطبيقك.
+description: أبقِ مخرجات routes محددة ثابتة مع تغيّر تطبيقك.
 nav_title: إبقاء الصفحات ثابتة
 related:
-  title: مرجع API
-  description: اشترط مخرجات ثابتة في مسار كامل، أو أجّل العمل داخل شجرة فرعية واحدة.
+  title: مرجع الـ API
+  description: اشترط مخرجات ثابتة في route كامل، أو أجّل العمل داخل شجرة فرعية واحدة.
   links:
     - app/api-reference/file-conventions/route-segment-config/ensureStatic
     - app/api-reference/functions/prefetch
     - app/api-reference/functions/navigation
 ---
 
-قبل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، كانت إعدادات مقطع المسار (route segment) مثل [`dynamic = 'force-static'`](/docs/app/guides/caching-without-cache-components#dynamic) و`dynamic = 'force-dynamic'` و`dynamic = 'error'` تحدد وضع التصيير لمسار كامل. أما Cache Components فتتيح لمسار واحد أن يجمع بين واجهة معروضة مسبقًا، ومحتوى مخزَّن مؤقتًا، ومحتوى خاص بالطلب يُصيَّر وقت الطلب.
+قبل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، كانت إعدادات الـ route segment مثل [`dynamic = 'force-static'`](/docs/app/guides/caching-without-cache-components#dynamic) و`dynamic = 'force-dynamic'` و`dynamic = 'error'` تحدد وضع الـ rendering لـ route كامل. أما Cache Components فتتيح لـ route واحد أن يجمع بين واجهة ينتجها الـ prerendering، ومحتوى محفوظ في الـ cache، ومحتوى خاص بالطلب (request) يعمل render وقت الطلب (request time).
 
-هذه المرونة مفيدة للمسارات التي تحتاج إلى تخصيص بحسب المستخدم. استخدم [`ensureStatic`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic) حين يجب على مسار كامل، أو على جزء منه، أن يتجنب التصيير على الخادم وقت الطلب، لتحصل على أداء متوقَّع وتكاليف حوسبة متوقَّعة.
+هذه المرونة مفيدة للـ routes التي تحتاج إلى تخصيص بحسب المستخدم. استخدم [`ensureStatic`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic) حين يجب على route كامل، أو على جزء منه، أن يتجنب الـ server rendering وقت الطلب، لتحصل على أداء متوقَّع وتكاليف حوسبة متوقَّعة.
 
 ## قرّر ما يجب أن يبقى ثابتًا
 
-المخرجات الثابتة لا تعتمد على بيانات خاصة بالطلب. يستطيع Next.js توليدها قبل وصول الطلب وإعادة استخدامها عبر الطلبات.
+المخرجات الثابتة (static) لا تعتمد على بيانات خاصة بالطلب (request). يستطيع Next.js توليدها قبل وصول الطلب وإعادة استخدامها عبر الطلبات.
 
-مع [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/api-reference/config/next-config-js/partialPrefetching)، تصبح مخرجات المسار متاحة عبر ثلاث [مراحل للتنقل](/docs/app/glossary#navigation-stages):
+مع [Partial Prefetching](/docs/app/api-reference/config/next-config-js/partialPrefetching)، تصبح مخرجات الـ route متاحة عبر ثلاث [مراحل للتنقل](/docs/app/glossary#navigation-stages):
 
 1. يحمّل `<Link>` الافتراضي [App Shell](/docs/app/glossary#app-shell).
 2. يمكن لـ `<Link prefetch={true}>` أن يحمّل أيضًا محتوى عنوان URL الخاص بذلك الرابط.
-3. يصيّر التنقل أي شيء يتبقى بعد النقر.
+3. يعمل التنقل render لأي شيء يتبقى بعد النقر.
 
-يمدّ كل مستوى من مستويات `ensureStatic` شرط الثبات ليشمل إحدى هذه المراحل. في المخطط التالي يشير اللون الرمادي إلى المخرجات الثابتة، ويشير اللون الأزرق إلى المحتوى الذي يمكن تصييره وقت الطلب:
+يمدّ كل مستوى من مستويات `ensureStatic` شرط الثبات ليشمل إحدى هذه المراحل. في المخطط التالي يشير اللون الرمادي إلى المخرجات الثابتة، ويشير اللون الأزرق إلى المحتوى الذي يمكن عمل render له وقت الطلب (request time):
 
 <Image
   alt="مراحل Shell وPrefetch وNavigation، مع أشرطة توضح كيف تمدّ كل قيمة من قيم ensureStatic شرط الثبات عبر هذه المراحل"
@@ -38,8 +38,8 @@ related:
 اختر المستوى بحسب الطلب الذي يجب ألّا يستخدم سوى المخرجات الثابتة:
 
 - `'shell'`: الـ App Shell الذي يحمّله `<Link>` الافتراضي.
-- `'prefetch'`: الـ App Shell و[الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) من `<Link prefetch={true}>`، وقد يتضمن محتوى يعتمد على [بيانات URL](/docs/app/glossary#url-data) الخاصة بالرابط، مثل `params`.
-- `'navigation'`: المسار كاملًا، بما في ذلك الاستجابة التي تُرجَع بعد تنقل المستخدم.
+- `'prefetch'`: الـ App Shell و[الـ prefetch لكل رابط](/docs/app/guides/optimizing-prefetching) من `<Link prefetch={true}>`، وقد يتضمن محتوى يعتمد على [بيانات URL](/docs/app/glossary#url-data) الخاصة بالرابط، مثل `params`.
+- `'navigation'`: الـ route كاملًا، بما في ذلك الاستجابة (response) التي تُرجَع بعد تنقل المستخدم.
 
 ## مثال
 
@@ -63,7 +63,7 @@ lib/
 └── guides.ts
 ```
 
-فعّل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents) و[الجلب المسبق الجزئي](/docs/app/api-reference/config/next-config-js/partialPrefetching):
+فعّل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents) و[Partial Prefetching](/docs/app/api-reference/config/next-config-js/partialPrefetching):
 
 ```ts filename="next.config.ts" highlight={4,5}
 import type { NextConfig } from 'next'
@@ -78,7 +78,7 @@ export default nextConfig
 
 ### الخطوة 1: تحميل App Shell ثابت
 
-يعرض تخطيط (layout) المتجر المشترك عدد العناصر في سلة الزائر. ويقرأ `CartButton` هذا العدد من ملف تعريف ارتباط (cookie) على الخادم:
+يعرض الـ layout المشترك للمتجر عدد العناصر في سلة الزائر. ويقرأ `CartButton` هذا العدد من الـ cookie على الخادم (server):
 
 ```tsx filename="app/ui/cart.tsx"
 import { cookies } from 'next/headers'
@@ -89,7 +89,7 @@ export async function CartButton() {
 }
 ```
 
-يضع التخطيط `CartButton` داخل `<Suspense>`، الذي يوفر محتوى بديلًا (fallback) ثابتًا ريثما يُصيَّر العدد الحالي:
+يضع الـ layout `CartButton` داخل `<Suspense>`، الذي يوفر fallback ثابت (static) ريثما يجري الـ render للعدد الحالي:
 
 ```tsx filename="app/store/layout.tsx"
 import Link from 'next/link'
@@ -112,7 +112,7 @@ export default function StoreLayout({ children }: LayoutProps<'/store'>) {
 }
 ```
 
-قائمة التنقل والمحتوى البديل للسلة مشتركان بين الزوار. وتحميل رابط يؤدي إلى المتجر لا ينبغي أن يصيّر عدد السلة المخصص للزائر على الخادم قبل أن ينقر المستخدم. أضف `ensureStatic = 'shell'` ليطلب `<Link>` الافتراضي الـ App Shell الثابت فقط:
+يشترك الزوار جميعًا في قائمة التنقل والـ fallback الخاص بالسلة. ولا ينبغي أن يعمل تحميل رابط يؤدي إلى المتجر render لعدد السلة المخصص للزائر على الخادم قبل أن ينقر المستخدم. أضف `ensureStatic = 'shell'` ليطلب `<Link>` الافتراضي الـ App Shell الثابت فقط:
 
 ```tsx filename="app/store/layout.tsx" highlight={5}
 import Link from 'next/link'
@@ -126,13 +126,13 @@ export default function StoreLayout({ children }: LayoutProps<'/store'>) {
 }
 ```
 
-أصبح `<Link>` الافتراضي المؤدي إلى المتجر يحمّل قائمة التنقل والمحتوى البديل `Cart (0)` من مخرجات ثابتة. ولا يصيّر الخادم عدد السلة الحالي حتى يطلبه جلب مسبق لاحق لكل رابط، أو تنقل. وهذا يجنّبك عملًا على الخادم وقت الطلب للروابط التي قد لا ينقر عليها المستخدم أبدًا.
+أصبح `<Link>` الافتراضي المؤدي إلى المتجر يحمّل قائمة التنقل والـ fallback `Cart (0)` من مخرجات ثابتة. ولا يعمل الخادم render لعدد السلة الحالي حتى يطلبه prefetch لاحق لكل رابط، أو تنقل. وهذا يجنّبك عملًا على الخادم وقت الطلب (request time) للروابط التي قد لا ينقر عليها المستخدم أبدًا.
 
-> **معلومة مفيدة**: لو كان المطلوب تأجيل `CartButton` وحده عن الـ App Shell، لأمكنك استدعاء [`await prefetch()`](/docs/app/api-reference/functions/prefetch) داخل تلك الشجرة الفرعية. أما هنا فينطبق الشرط على كامل هيكل المتجر، بما في ذلك التغييرات المستقبلية، ولذلك يستخدم التخطيط `ensureStatic = 'shell'`.
+> **معلومة مفيدة**: لو كان المطلوب تأجيل `CartButton` وحده عن الـ App Shell، لأمكنك استدعاء [`await prefetch()`](/docs/app/api-reference/functions/prefetch) داخل تلك الشجرة الفرعية. أما هنا فينطبق الشرط على كامل الـ shell الخاص بالمتجر، بما في ذلك التغييرات المستقبلية، ولذلك يستخدم الـ layout `ensureStatic = 'shell'`.
 
-### الخطوة 2: جلب تفاصيل المنتج الثابتة مسبقًا
+### الخطوة 2: عمل prefetch لتفاصيل المنتج الثابتة
 
-تجمع كل صفحة منتج بين تفاصيل يمكن إعادة استخدامها عبر الزوار، وإجراء للسلة يعتمد على الزائر الحالي. يخزّن `ProductDetails` استعلامه مؤقتًا باستخدام [`use cache`](/docs/app/api-reference/directives/use-cache)، بينما يقرأ `ProductCartStatus` ملف تعريف ارتباط (cookie) للتحقق مما إذا كان المنتج موجودًا في السلة بالفعل:
+تجمع كل صفحة منتج بين تفاصيل يمكن إعادة استخدامها عبر الزوار، وإجراء للسلة يعتمد على الزائر الحالي. يعمل `ProductDetails` cache لاستعلامه باستخدام [`use cache`](/docs/app/api-reference/directives/use-cache)، بينما يقرأ `ProductCartStatus` cookie للتحقق مما إذا كان المنتج موجودًا في السلة بالفعل:
 
 ```tsx filename="app/ui/product.tsx"
 import { cookies } from 'next/headers'
@@ -160,7 +160,7 @@ async function getProduct(slug: string) {
 }
 ```
 
-يعرض مسار المنتج مسبقًا (prerendering) عنوان URL للمنتج الموجود في الكتالوج باستخدام [`generateStaticParams()`](/docs/app/api-reference/functions/generate-static-params). وتتيح حدود `<Suspense>` المنفصلة تصيير تفاصيل المنتج مع محتوى بديل ثابت للسلة:
+يعمل الـ route الخاص بالمنتج prerender لعنوان URL للمنتج الموجود في الكتالوج باستخدام [`generateStaticParams()`](/docs/app/api-reference/functions/generate-static-params). وتتيح حدود `<Suspense>` المنفصلة عمل render لتفاصيل المنتج مع fallback ثابت (static) للسلة:
 
 ```tsx filename="app/store/products/[slug]/page.tsx"
 import { Suspense } from 'react'
@@ -186,7 +186,7 @@ export default function ProductPage({
 }
 ```
 
-يحمّل رابط المنتج الافتراضي الـ App Shell الذي يحتوي على المحتوى البديل للمنتج. وبما أن تفاصيل المنتج معروضة مسبقًا بالفعل، يمكن للكتالوج تضمينها قبل النقر بضبط `prefetch={true}`:
+يحمّل رابط المنتج الافتراضي الـ App Shell الذي يحتوي على الـ fallback الخاص بالمنتج. وبما أن الـ prerendering أنتج تفاصيل المنتج بالفعل، يمكن للكتالوج تضمينها قبل النقر بضبط `prefetch={true}`:
 
 ```tsx filename="app/store/page.tsx"
 <Link href="/store/products/coffee-grinder" prefetch={true}>
@@ -194,9 +194,9 @@ export default function ProductPage({
 </Link>
 ```
 
-يمكن لكل رابط ظاهر يحمل `prefetch={true}` أن يصيّر `ProductCartStatus` لتخصيص إجراء السلة لذلك المنتج. وبذلك قد تؤدي شبكة تعرض 20 منتجًا إلى 20 عملية تصيير على الخادم وقت الطلب قبل أن ينقر المستخدم على أي منتج.
+يمكن لكل رابط ظاهر يحمل `prefetch={true}` أن يعمل render لـ `ProductCartStatus` لتخصيص إجراء السلة لذلك المنتج. وبذلك قد تؤدي شبكة تعرض 20 منتجًا إلى عمل render على الخادم (server) 20 مرة وقت الطلب (request time) قبل أن ينقر المستخدم على أي منتج.
 
-أضف `ensureStatic = 'prefetch'` لجعل كل جلب مسبق لمنتج يستخدم مخرجات ثابتة فقط:
+أضف `ensureStatic = 'prefetch'` لجعل كل prefetch لمنتج يستخدم مخرجات ثابتة فقط:
 
 ```tsx filename="app/store/products/[slug]/page.tsx" highlight={4}
 import { Suspense } from 'react'
@@ -211,15 +211,15 @@ export default function ProductPage({
 }
 ```
 
-أصبح الجلب المسبق لكل منتج يتضمن الآن تفاصيل المنتج المخزَّنة مؤقتًا والمحتوى البديل الثابت **Add to cart** دون استدعاء تصيير على الخادم وقت الطلب. أما حالة السلة الحالية فتُصيَّر بعد أن يتبع المستخدم الرابط.
+أصبح الـ prefetch لكل منتج يتضمن الآن تفاصيل المنتج المحفوظة في الـ cache والـ fallback الثابت **Add to cart** دون استدعاء الـ server rendering وقت الطلب. أما حالة السلة الحالية فتعمل render بعد أن يتبع المستخدم الرابط.
 
-تغطي قيمة `ensureStatic` المسار كله، بما في ذلك التخطيطات الواقعة فوق المقطع الذي يصدّرها. وفي مسارات المنتجات، تُبقي القيمة `'prefetch'` تخطيط المتجر ثابتًا أيضًا خلال الجلب المسبق لكل رابط.
+تغطي قيمة `ensureStatic` الـ route كله، بما في ذلك الـ layouts الواقعة فوق الـ segment الذي يصدّرها. وفي الـ routes الخاصة بالمنتجات، تُبقي القيمة `'prefetch'` الـ layout الخاص بالمتجر ثابتًا أيضًا خلال الـ prefetch لكل رابط.
 
-> **معلومة مفيدة**: لو كان المطلوب تأجيل `ProductCartStatus` وحده عن عمليات الجلب المسبق لكل رابط، لأمكنك استدعاء [`await navigation()`](/docs/app/api-reference/functions/navigation) قبل قراءة ملف تعريف الارتباط (cookie). أما هنا فيجب أن يتجنب كل جلب مسبق لمنتج التصيير على الخادم وقت الطلب، ولذلك تستخدم الصفحة `ensureStatic = 'prefetch'`.
+> **معلومة مفيدة**: لو كان المطلوب تأجيل `ProductCartStatus` وحده عن عمليات الـ prefetch لكل رابط، لأمكنك استدعاء [`await navigation()`](/docs/app/api-reference/functions/navigation) قبل قراءة الـ cookie. أما هنا فيجب أن يتجنب كل prefetch لمنتج الـ server rendering وقت الطلب، ولذلك تستخدم الصفحة `ensureStatic = 'prefetch'`.
 
-### الخطوة 3: العرض المسبق لأدلة الشراء
+### الخطوة 3: عمل prerender لأدلة الشراء
 
-يضم المتجر أيضًا أدلة شراء عامة. يقرأ كل دليل محتواه من قاعدة البيانات ويطبّق مظهرًا (theme) من ملف تعريف ارتباط (cookie):
+يضم المتجر أيضًا أدلة شراء عامة. يقرأ كل دليل محتواه من قاعدة البيانات ويطبّق مظهرًا (theme) من cookie:
 
 ```tsx filename="app/guides/[id]/page.tsx"
 import { Suspense } from 'react'
@@ -252,7 +252,7 @@ export async function getGuide(id: string) {
 }
 ```
 
-ينتج `next build` حاليًا عروضًا مسبقة جزئية لمسارات المتجر وأدلة الشراء:
+ينتج `next build` حاليًا prerenders جزئية للـ routes الخاصة بالمتجر وأدلة الشراء:
 
 ```text filename="Terminal"
 Route (app)
@@ -266,7 +266,7 @@ Route (app)
 ◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
 ```
 
-المخرجات الجزئية متوقعة في مسارات المتجر والمنتجات لأن واجهة السلة الخاصة بالطلب تُصيَّر لاحقًا. أما أدلة الشراء فهي صفحات تحريرية عامة، لذا ينبغي أن تُرجع مخرجات ثابتة كاملة دون تصيير على الخادم وقت الطلب. أضف `ensureStatic = 'navigation'`:
+المخرجات الجزئية متوقعة في الـ routes الخاصة بالمتجر والمنتجات لأن واجهة السلة الخاصة بالطلب (request) تعمل render لاحقًا. أما أدلة الشراء فهي صفحات تحريرية عامة، لذا ينبغي أن تُرجع مخرجات ثابتة (static) كاملة دون الـ server rendering وقت الطلب (request time). أضف `ensureStatic = 'navigation'`:
 
 ```diff filename="app/guides/[id]/page.tsx"
   import { Suspense } from 'react'
@@ -279,7 +279,7 @@ Route (app)
   }
 ```
 
-عند تشغيل `next build` مرة أخرى، يبلّغ Next.js أولًا أن المسار الديناميكي لا يوفر أي قيم معاملات ليعرضها مسبقًا:
+عند تشغيل `next build` مرة أخرى، يبلّغ Next.js أولًا أن الـ dynamic route لا يوفر أي قيم معاملات (parameter) ليعمل لها prerender:
 
 ```bash filename="Terminal"
 Error: Page "/guides/[id]": `ensureStatic = "navigation"` requires an exported `generateStaticParams()` function.
@@ -289,9 +289,9 @@ Learn more: https://nextjs.org/docs/messages/generate-static-params#with-ensures
 Error: Failed to collect page data for /guides/[id]
 ```
 
-صدّر `generateStaticParams()` وأرجع معرّف دليل شراء واحدًا على الأقل. يعرض Next.js مسبقًا صفحات المعرّفات المُرجَعة أثناء البناء. ويمكنه توليد صفحات المعرّفات الأخرى المسموح بها عند أول طلب لها وتخزين النتيجة للطلبات اللاحقة. ومع `'navigation'`، ينتظر هذا الطلب الأول الصفحة الثابتة الكاملة بدلًا من بثّ محتوى بديل. راجع [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components#at-runtime).
+صدّر `generateStaticParams()` وأرجع معرّف دليل شراء واحدًا على الأقل. يعمل Next.js prerender لصفحات المعرّفات المُرجَعة أثناء البناء. ويمكنه توليد صفحات المعرّفات الأخرى المسموح بها عند أول طلب لها وتخزين النتيجة للطلبات اللاحقة. ومع `'navigation'`، ينتظر هذا الطلب الأول الصفحة الثابتة الكاملة بدلًا من عمل stream للـ fallback. راجع [الـ ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components#at-runtime).
 
-أضف دالة مساعدة تُرجع معرّفات الأدلة التي ستُعرض مسبقًا:
+أضف دالة مساعدة تُرجع معرّفات الأدلة التي سيعمل Next.js prerender لها:
 
 ```ts filename="lib/guides.ts"
 export async function getGuideIds() {
@@ -328,7 +328,7 @@ async function Guide({ params }: { params: Promise<{ id: string }> }) {
 }
 ```
 
-يوفّر `generateStaticParams()` قيم المعاملات، لكن الدليل لا يزال يتضمن عملًا غير مخزَّن مؤقتًا وعملًا خاصًا بالطلب. ويبلّغ البناء التالي بأن المسار لا يمكن أن يكون ثابتًا بالكامل:
+يوفّر `generateStaticParams()` قيم المعاملات، لكن الدليل لا يزال يتضمن عملًا غير محفوظ في الـ cache وعملًا خاصًا بالطلب. ويبلّغ البناء التالي بأن الـ route لا يمكن أن يكون ثابتًا بالكامل:
 
 ```bash filename="Terminal"
 Error: Route "/guides/[id]": Next.js encountered uncached or runtime data on a route that must be fully static.
@@ -346,20 +346,20 @@ Learn more: https://nextjs.org/docs/messages/static-route-dynamic
     at html (<anonymous>)
 ```
 
-يحدد البناء المسار المتأثر، لكن إطارات المكدس (stack frames) فيه لا تتضمن مواقع المصدر لعملية الوصول إلى البيانات. وللحصول على إطارات شيفرة مرتبطة بالمصدر أثناء الإصلاح، شغّل `next dev` وافتح `/guides/coffee`. وإن كان بإمكانك تشغيل البناء فقط، فاستخدم [`next build --debug-prerender`](/docs/app/guides/building#debug-prerender-errors).
+يحدد البناء الـ route المتأثر، لكن إطارات المكدس (stack frames) فيه لا تتضمن مواقع المصدر لعملية الوصول إلى البيانات. وللحصول على إطارات شيفرة مرتبطة بالـ source map أثناء الإصلاح، شغّل `next dev` وافتح `/guides/coffee`. وإن كان بإمكانك تشغيل البناء فقط، فاستخدم [`next build --debug-prerender`](/docs/app/guides/building#debug-prerender-errors).
 
-تشير طبقة التطوير (dev overlay) أولًا إلى استعلام قاعدة البيانات غير المخزَّن مؤقتًا:
+يشير الـ overlay في بيئة التطوير أولًا إلى استعلام قاعدة البيانات غير المحفوظ في الـ cache:
 
 ```ts filename="lib/guides.ts" highlight={1}
 return db.guide.findUniqueOrThrow({ where: { id } })
 ```
 
-وتعرض ثلاث طرق للتعامل مع البيانات غير المخزَّنة مؤقتًا:
+ويعرض ثلاث طرق للتعامل مع البيانات غير المحفوظة في الـ cache:
 
 <FixCardGrid>
   <FixCard
     group="cache"
-    title="خزّن البيانات مؤقتًا"
+    title="احفظ البيانات في الـ cache"
     href="/docs/messages/static-route-dynamic#cache-the-data"
     snippets={[
       { text: 'async function getData() {' },
@@ -389,7 +389,7 @@ return db.guide.findUniqueOrThrow({ where: { id } })
   />
 </FixCardGrid>
 
-يمكن مشاركة محتوى أدلة الشراء بين الزوار، لذا فإن إصلاح **Cache** يحافظ على شرط ثبات الصفحة. أضف [التوجيه (directive) `'use cache'`](/docs/app/api-reference/directives/use-cache) إلى `getGuide()` ليتمكن Next.js من إعادة استخدام نتيجة الاستعلام:
+يمكن مشاركة محتوى أدلة الشراء بين الزوار، لذا فإن إصلاح **Cache** يحافظ على شرط ثبات الصفحة. أضف [الـ directive `'use cache'`](/docs/app/api-reference/directives/use-cache) إلى `getGuide()` ليتمكن Next.js من إعادة استخدام نتيجة الاستعلام:
 
 ```ts filename="lib/guides.ts" highlight={9}
 import { db } from '@/lib/db'
@@ -405,13 +405,13 @@ export async function getGuide(id: string) {
 }
 ```
 
-بعد تخزين الاستعلام مؤقتًا، تشير الطبقة إلى القيمة الخاصة بالطلب التي ما زالت متبقية:
+بعد عمل cache للاستعلام، يشير الـ overlay إلى القيمة الخاصة بالطلب التي ما زالت متبقية:
 
 ```tsx filename="app/guides/[id]/page.tsx" highlight={1}
 const theme = (await cookies()).get('theme')?.value
 ```
 
-وتعرض الطبقة الآن الإصلاحات الخاصة ببيانات وقت التشغيل:
+ويعرض الـ overlay الآن الإصلاحات الخاصة ببيانات وقت التشغيل (runtime):
 
 <FixCardGrid>
   <FixCard
@@ -436,7 +436,7 @@ const theme = (await cookies()).get('theme')?.value
   />
 </FixCardGrid>
 
-لا تحتاج أدلة الشراء إلى مظهر (theme) خاص بكل زائر، لذا أزل الوصول إلى ملف تعريف الارتباط (cookie):
+لا تحتاج أدلة الشراء إلى مظهر خاص بكل زائر، لذا أزل الوصول إلى الـ cookie:
 
 ```diff filename="app/guides/[id]/page.tsx"
   import { Suspense } from 'react'
@@ -454,7 +454,7 @@ const theme = (await cookies()).get('theme')?.value
   }
 ```
 
-وبعد تخزين استعلام قاعدة البيانات مؤقتًا وإزالة المظهر الخاص بالطلب، ينتج `next build` صفحة ثابتة كاملة للدليل المُدرَج:
+وبعد عمل cache لاستعلام قاعدة البيانات وإزالة المظهر الخاص بالطلب، ينتج `next build` صفحة ثابتة كاملة للدليل المُدرَج:
 
 ```text filename="Terminal"
 Route (app)
@@ -470,12 +470,12 @@ Route (app)
 ◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
 ```
 
-أصبح الدليل المُدرَج الآن معروضًا مسبقًا بالكامل. أما معرّف دليل غير مُدرَج، فينتظر طلبه الأول ريثما يولّد Next.js الصفحة الثابتة الكاملة ويخزّنها. ولم تعد أدلة الشراء تُصيَّر على الخادم وقت الطلب، وسيبلّغ `ensureStatic` عن أي تغييرات مستقبلية تخلّ بهذا الشرط.
+أصبح الدليل المُدرَج الآن مُنتَجًا بالكامل عن طريق الـ prerendering. أما معرّف دليل غير مُدرَج، فينتظر طلبه الأول ريثما يولّد Next.js الصفحة الثابتة الكاملة ويخزّنها. ولم تعد أدلة الشراء تخضع لـ server rendering وقت الطلب، وسيبلّغ `ensureStatic` عن أي تغييرات مستقبلية تخلّ بهذا الشرط.
 
-أصبح المتجر الآن يحمّل قائمة التنقل المشتركة من App Shell الثابت، ويضمّن تفاصيل المنتج المخزَّنة مؤقتًا في عمليات الجلب المسبق لكل رابط دون استدعاء الخادم، ويُرجع مخرجات ثابتة كاملة لأدلة الشراء. وما زالت بيانات السلة المخصصة للزائر تُصيَّر عند الحاجة إليها.
+أصبح المتجر الآن يحمّل قائمة التنقل المشتركة من App Shell الثابت، ويضمّن تفاصيل المنتج المحفوظة في الـ cache في عمليات الـ prefetch لكل رابط دون استدعاء الخادم (server)، ويُرجع مخرجات ثابتة كاملة لأدلة الشراء. وما زال الـ render يجري لبيانات السلة المخصصة للزائر عند الحاجة إليها.
 
 ## الخطوات التالية
 
-- [حسّن الجلب المسبق](/docs/app/guides/optimizing-prefetching#defer-work-to-a-later-stage) للتحكم في وقت تصيير كل شجرة فرعية.
-- [تأكّد من فورية التنقلات](/docs/app/guides/instant-navigation) للتحقق من أن التنقلات من جهة العميل إلى المتجر تعرض الواجهة فورًا.
-- [انتقل إلى Cache Components](/docs/app/guides/migrating-to-cache-components) لاستبدال إعدادات مستوى المسار مثل `dynamic = 'force-static'` في تطبيق قائم.
+- [حسّن الـ prefetching](/docs/app/guides/optimizing-prefetching#defer-work-to-a-later-stage) للتحكم في وقت عمل render لكل شجرة فرعية.
+- [تأكّد من الـ instant navigations](/docs/app/guides/instant-navigation) للتحقق من أن الـ client-side navigations إلى المتجر تعرض الواجهة فورًا.
+- [انتقل إلى Cache Components](/docs/app/guides/migrating-to-cache-components) لاستبدال إعدادات مستوى الـ route مثل `dynamic = 'force-static'` في تطبيق قائم.

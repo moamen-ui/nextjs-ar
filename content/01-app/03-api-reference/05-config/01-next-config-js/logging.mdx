@@ -1,6 +1,6 @@
 ---
 title: logging
-description: اضبط سلوك التسجيل (logging) في الطرفية عند تشغيل Next.js في وضع التطوير، بما في ذلك تسجيل fetch والطلبات الواردة وتمرير سجلات وحدة تحكم المتصفح إلى الطرفية.
+description: اضبط سلوك التسجيل (logging) في الطرفية عند تشغيل Next.js في وضع التطوير، بما في ذلك تسجيل fetch والطلبات (request) الواردة وتمرير سجلات وحدة تحكم (console) المتصفح إلى الطرفية.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
@@ -9,9 +9,9 @@ description: اضبط سلوك التسجيل (logging) في الطرفية عن
 
 <AppOnly>
 
-### الجلب (Fetching)
+### الجلب
 
-يمكنك ضبط مستوى التسجيل، وما إذا كان عنوان URL الكامل يُسجَّل في وحدة التحكم عند تشغيل Next.js في وضع التطوير.
+يمكنك ضبط مستوى التسجيل، وما إذا كان عنوان URL الكامل يُسجَّل في وحدة التحكم (console) عند تشغيل Next.js في وضع التطوير.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -23,7 +23,7 @@ module.exports = {
 }
 ```
 
-أي طلبات `fetch` تُسترجع من [ذاكرة HMR المؤقتة لمكوّنات الخادم](/docs/app/api-reference/config/next-config-js/serverComponentsHmrCache) لا تُسجَّل افتراضيًا. لكن يمكن تفعيل ذلك بضبط `logging.fetches.hmrRefreshes` على `true`.
+أي طلبات `fetch` تُسترجع من [الـ HMR cache الخاص بالـ Server Components](/docs/app/api-reference/config/next-config-js/serverComponentsHmrCache) لا تُسجَّل افتراضيًا. لكن يمكن تفعيل ذلك بضبط `logging.fetches.hmrRefreshes` على `true`.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -35,9 +35,9 @@ module.exports = {
 }
 ```
 
-### دوال الخادم (Server Functions)
+### الـ Server Functions
 
-تُسجَّل استدعاءات [دوال الخادم](https://react.dev/reference/rsc/server-functions) افتراضيًا أثناء التطوير. يمكنك تعطيل ذلك بضبط `logging.serverFunctions` على `false`.
+تُسجَّل استدعاءات [الـ Server Function](https://react.dev/reference/rsc/server-functions) افتراضيًا أثناء التطوير. يمكنك تعطيل ذلك بضبط `logging.serverFunctions` على `false`.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -47,7 +47,7 @@ module.exports = {
 }
 ```
 
-عند التفعيل، تعرض الطرفية كل استدعاء لدالة الخادم مع اسم الدالة ووسائطها ومدة تنفيذها:
+عند التفعيل، تعرض الطرفية كل استدعاء لـ Server Function مع اسم الدالة (function) ووسائطها (argument) ومدة تنفيذها:
 
 ```bash filename="Terminal"
 POST /
@@ -58,7 +58,7 @@ POST /
 
 ### الطلبات الواردة
 
-افتراضيًا تُسجَّل جميع الطلبات الواردة في وحدة التحكم أثناء التطوير. يمكنك استخدام الخيار `incomingRequests` لتحديد الطلبات التي تُتجاهل.
+افتراضيًا تُسجَّل جميع الطلبات (request) الواردة في وحدة التحكم (console) أثناء التطوير. يمكنك استخدام الخيار `incomingRequests` لتحديد الطلبات التي تُتجاهل.
 وبما أن هذا التسجيل يحدث في التطوير فقط، فإن هذا الخيار لا يؤثر في بناءات الإنتاج.
 
 ```js filename="next.config.js"
@@ -83,7 +83,7 @@ module.exports = {
 
 ### سجلات وحدة تحكم المتصفح
 
-يمكنك تمرير سجلات وحدة تحكم المتصفح (مثل `console.log` و`console.warn` و`console.error`) إلى الطرفية أثناء التطوير. وهذا مفيد لتصحيح أخطاء الشيفرة على جهة العميل دون الحاجة إلى فتح أدوات المطوّر في المتصفح.
+يمكنك تمرير سجلات وحدة تحكم (console) المتصفح (مثل `console.log` و`console.warn` و`console.error`) إلى الطرفية أثناء التطوير. وهذا مفيد لتصحيح أخطاء الشيفرة على جهة العميل (client) دون الحاجة إلى فتح أدوات المطوّر في المتصفح.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -112,7 +112,7 @@ module.exports = {
 }
 ```
 
-> **معلومة مفيدة**: أثناء تفعيل نقطة نهاية MCP، تُكتب سجلات وحدة تحكم المتصفح أيضًا في ملف سجل التطوير. راجع [ملف سجل التطوير](/docs/app/guides/mcp#development-log-file) لمعرفة موقعه وحقوله.
+> **معلومة مفيدة**: أثناء تفعيل الـ endpoint الخاص بـ MCP، تُكتب سجلات وحدة تحكم (console) المتصفح أيضًا في ملف سجل التطوير. راجع [ملف سجل التطوير](/docs/app/guides/mcp#development-log-file) لمعرفة موقعه وحقوله.
 
 #### موقع المصدر
 

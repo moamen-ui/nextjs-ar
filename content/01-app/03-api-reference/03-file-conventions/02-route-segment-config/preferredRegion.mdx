@@ -1,11 +1,11 @@
 ---
 title: preferredRegion (مهمل)
-description: مرجع API للخيار preferredRegion في إعداد مقطع المسار.
+description: مرجع الـ API للخيار preferredRegion في إعداد الـ route segment.
 ---
 
-> **مهمل:** إعداد مقطع المسار `preferredRegion` مهمل. أزل التصدير `preferredRegion` من ملفات المسارات لديك. راجع [رسالة الإهمال](/docs/messages/preferred-region-deprecated) لمعرفة التفاصيل.
+> **مهمل:** إعداد الـ route segment `preferredRegion` مهمل (deprecated). أزل التصدير `preferredRegion` من ملفات الـ routes لديك. راجع [رسالة الإهمال](/docs/messages/preferred-region-deprecated) لمعرفة التفاصيل.
 
-يتيح لك الخيار `preferredRegion` تحديد منطقة النشر المفضلة لمقطع مسار. تُمرَّر هذه القيمة إلى منصة النشر لديك.
+يتيح لك الخيار `preferredRegion` تحديد منطقة النشر المفضلة لـ route segment. تُمرَّر هذه القيمة إلى منصة النشر لديك.
 
 ```tsx filename="layout.tsx | page.tsx | route.ts" switcher
 export const preferredRegion = // string || string[]
@@ -15,21 +15,21 @@ export const preferredRegion = // string || string[]
 export const preferredRegion = // string || string[]
 ```
 
-- **`string`**: انشر المسار في منطقة محددة. رموز المناطق المتاحة تعتمد على المنصة. على سبيل المثال، `'iad1'`.
-- **`string[]`**: انشر المسار في عدة مناطق محددة. يُنشر المسار في **كل** المناطق المدرجة، لا في منطقة واحدة تُختار من القائمة. على سبيل المثال، `['iad1', 'sfo1']`.
+- **`string`**: انشر الـ route في منطقة محددة. رموز المناطق المتاحة تعتمد على المنصة. على سبيل المثال، `'iad1'`.
+- **`string[]`**: انشر الـ route في عدة مناطق محددة. يُنشر الـ route في **كل** المناطق المدرجة، لا في منطقة واحدة تُختار من القائمة. على سبيل المثال، `['iad1', 'sfo1']`.
 
 > **معلومة مفيدة**:
 >
-> - إذا لم تُحدَّد `preferredRegion`، فسيرث المسار الخيار من أقرب تخطيط (layout) أب. القيمة الافتراضية للتخطيط الجذر هي `'auto'`. أما معالجات المسار (Route Handlers) فتستخدم تصديرها الخاص فقط.
-> - تتجاوز قيمة المقطع الابن قيمة الأب، ولا تُدمج القيم.
+> - إذا لم تُحدَّد `preferredRegion`، فسيرث الـ route الخيار من أقرب layout أب (parent). القيمة الافتراضية للـ root layout هي `'auto'`. أما الـ Route Handlers فتستخدم تصديرها الخاص فقط.
+> - تتجاوز قيمة الـ segment الابن (child) قيمة الأب، ولا تُدمج القيم.
 > - يمرّر Next.js قيم المناطق كما هي إلى منصة النشر. السلوك الدقيق ورموز المناطق المتاحة تعتمد على المنصة. ارجع إلى وثائق منصة النشر لديك لمعرفة القيم المدعومة.
 
 ## Vercel
 
-إذا كنت تنشر Next.js على Vercel، فقد كانت المناطق مدعومة سابقًا مع `export const runtime = 'edge'` فقط، وهو الآن [مهمل](/docs/messages/edge-runtime-deprecated). يمكن تمرير الخيارات التالية:
+إذا كنت تنشر Next.js على Vercel، فقد كانت المناطق مدعومة سابقًا مع `export const runtime = 'edge'` فقط، وهو الآن [مهمل (deprecated)](/docs/messages/edge-runtime-deprecated). يمكن تمرير الخيارات التالية:
 
 - **`'auto'`** (الافتراضي): يستخدم المنطقة الافتراضية.
-- **`'global'`**: يفضّل نشر المسار في جميع المناطق المتاحة.
-- **`'home'`**: يفضّل نشر المسار في المنطقة الرئيسية.
+- **`'global'`**: يفضّل نشر الـ route في جميع المناطق المتاحة.
+- **`'home'`**: يفضّل نشر الـ route في المنطقة الرئيسية.
 
 إذا مُرِّرت قيمة غير مدعومة، فسيُرمى خطأ.

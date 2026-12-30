@@ -5,7 +5,7 @@ description: خصّص مدة انتهاء stale-while-revalidate للصفحات 
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يمكنك تحديد مدة انتهاء `stale-while-revalidate` مخصصة تستهلكها شبكات CDN في ترويسة `Cache-Control` للصفحات التي تفعّل ISR.
+يمكنك تحديد مدة انتهاء `stale-while-revalidate` مخصصة تستهلكها شبكات CDN في الـ header `Cache-Control` للصفحات التي تفعّل ISR.
 
 افتح `next.config.js` وأضف إعداد `expireTime`:
 
@@ -16,6 +16,6 @@ module.exports = {
 }
 ```
 
-الآن عند إرسال ترويسة `Cache-Control`، ستُحسب مدة الانتهاء بحسب فترة إعادة التحقق المحددة.
+الآن عند إرسال الـ header `Cache-Control`، ستُحسب مدة الانتهاء بحسب فترة الـ revalidation المحددة.
 
-فمثلًا، إذا كانت فترة إعادة التحقق لمسار ما 15 دقيقة ومدة الانتهاء ساعة واحدة، فستكون ترويسة `Cache-Control` المولّدة `s-maxage=900, stale-while-revalidate=2700`، بحيث يمكن أن تبقى قديمة (stale) مدة تقل 15 دقيقة عن مدة الانتهاء المضبوطة.
+فمثلًا، إذا كانت فترة الـ revalidation لمسار ما 15 دقيقة ومدة الانتهاء ساعة واحدة، فسيكون الـ header `Cache-Control` المولَّد `s-maxage=900, stale-while-revalidate=2700`، بحيث يمكن أن تبقى الصفحة قديمة (stale) مدة تقل 15 دقيقة عن مدة الانتهاء المضبوطة.

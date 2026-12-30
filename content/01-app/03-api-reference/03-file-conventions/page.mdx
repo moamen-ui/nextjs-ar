@@ -1,9 +1,9 @@
 ---
 title: page.js
-description: مرجع API لملف page.js.
+description: مرجع الـ API لملف page.js.
 ---
 
-يتيح لك الملف `page` تعريف واجهة مستخدم **فريدة** لمسار (route) ما. يمكنك إنشاء صفحة بتصدير مكوّن افتراضيًا (default export) من الملف:
+يتيح لك الملف `page` تعريف واجهة مستخدم **فريدة** لـ route ما. يمكنك إنشاء صفحة بتصدير component افتراضيًا (default export) من الملف:
 
 ```tsx filename="app/blog/[slug]/page.tsx" switcher
 export default function Page({
@@ -26,18 +26,18 @@ export default function Page({ params, searchParams }) {
 ## معلومة مفيدة
 
 - يمكن استخدام امتدادات الملفات `.js` أو `.jsx` أو `.tsx` لـ `page`.
-- الصفحة (`page`) هي دائمًا **ورقة (leaf)** في الشجرة الفرعية للمسار.
-- ملف `page` مطلوب لجعل مقطع المسار (route segment) **متاحًا للعموم**.
-- الصفحات هي افتراضيًا [مكوّنات خادم (Server Components)](https://react.dev/reference/rsc/server-components)، لكن يمكن جعلها [مكوّن عميل (Client Component)](https://react.dev/reference/rsc/use-client).
-- في [التسلسل الهرمي للمكوّنات](/docs/app/getting-started/project-structure#component-hierarchy)، يُعد `page.js` اصطلاح الملف الأعمق. ويغلّفه `loading.js` (حدّ Suspense) و`error.js` (حدّ الخطأ) و`template.js` و`layout.js` في المقطع نفسه.
+- الصفحة (`page`) هي دائمًا **ورقة (leaf)** في الشجرة الفرعية للـ route.
+- ملف `page` مطلوب لجعل الـ route segment **متاحًا للعموم**.
+- الصفحات هي افتراضيًا [Server Components](https://react.dev/reference/rsc/server-components)، لكن يمكن جعلها [Client Component](https://react.dev/reference/rsc/use-client).
+- في [التسلسل الهرمي للـ components](/docs/app/getting-started/project-structure#component-hierarchy)، يُعد `page.js` اصطلاح الملف الأعمق. ويغلّفه `loading.js` (الـ Suspense boundary) و`error.js` (Error Boundary) و`template.js` و`layout.js` في الـ segment نفسه.
 
 ## المرجع
 
-### الخصائص
+### الـ props
 
 #### `params` (اختياري)
 
-وعد (promise) يُحَلّ إلى كائن يحتوي على [معاملات المسار الديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes) من المقطع الجذر نزولًا إلى تلك الصفحة.
+هو promise يُحَلّ إلى كائن (object) يحتوي على [معاملات (parameter) الـ dynamic route](/docs/app/api-reference/file-conventions/dynamic-routes) من الـ root segment نزولًا إلى تلك الصفحة.
 
 ```tsx filename="app/shop/[slug]/page.tsx" switcher
 export default async function Page({
@@ -55,18 +55,18 @@ export default async function Page({ params }) {
 }
 ```
 
-| مثال على المسار                      | URL         | `params`                                |
+| مثال على الـ route                   | URL         | `params`                                |
 | ------------------------------------ | ----------- | --------------------------------------- |
 | `app/shop/[slug]/page.js`            | `/shop/1`   | `Promise<{ slug: '1' }>`                |
 | `app/shop/[category]/[item]/page.js` | `/shop/1/2` | `Promise<{ category: '1', item: '2' }>` |
 | `app/shop/[...slug]/page.js`         | `/shop/1/2` | `Promise<{ slug: ['1', '2'] }>`         |
 
-- بما أن الخاصية `params` وعد (promise)، يجب أن تستخدم `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) في React للوصول إلى القيم.
-  - في الإصدار 14 وما قبله، كانت `params` خاصية متزامنة. ولتسهيل التوافق مع الإصدارات السابقة، لا يزال بإمكانك الوصول إليها بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا في المستقبل.
+- بما أن الـ prop `params` هو promise، يجب أن تستخدم `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) في React للوصول إلى القيم.
+  - في الإصدار 14 وما قبله، كان `params` prop متزامنًا (synchronous). ولتسهيل التوافق مع الإصدارات السابقة، لا يزال بإمكانك الوصول إليه بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا (deprecated) في المستقبل.
 
 #### `searchParams` (اختياري)
 
-وعد (promise) يُحَلّ إلى كائن يحتوي على [معاملات البحث](https://developer.mozilla.org/docs/Learn/Common_questions/What_is_a_URL#parameters) لعنوان URL الحالي. على سبيل المثال:
+هو promise يُحَلّ إلى كائن (object) يحتوي على [معاملات (parameter) البحث](https://developer.mozilla.org/docs/Learn/Common_questions/What_is_a_URL#parameters) لعنوان URL الحالي. على سبيل المثال:
 
 ```tsx filename="app/shop/page.tsx" switcher
 export default async function Page({
@@ -84,7 +84,7 @@ export default async function Page({ searchParams }) {
 }
 ```
 
-يمكن أيضًا لـ**صفحات** مكوّنات العميل الوصول إلى `searchParams` باستخدام الخطّاف [`use`](https://react.dev/reference/react/use) في React:
+يمكن أيضًا لـ**صفحات** Client Component الوصول إلى `searchParams` باستخدام الـ Hook [`use`](https://react.dev/reference/react/use) في React:
 
 ```tsx filename="app/shop/page.tsx" switcher
 'use client'
@@ -114,17 +114,17 @@ export default function Page({ searchParams }) {
 | `/shop?a=1&b=2` | `Promise<{ a: '1', b: '2' }>` |
 | `/shop?a=1&a=2` | `Promise<{ a: ['1', '2'] }>`  |
 
-- بما أن الخاصية `searchParams` وعد (promise)، يجب أن تستخدم `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) في React للوصول إلى القيم.
-  - في الإصدار 14 وما قبله، كانت `searchParams` خاصية متزامنة. ولتسهيل التوافق مع الإصدارات السابقة، لا يزال بإمكانك الوصول إليها بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا في المستقبل.
-- `searchParams` هي **[واجهة وقت الطلب (Request-time API)](/docs/app/glossary#request-time-apis)** لا يمكن معرفة قيمها مسبقًا. واستخدامها سيجعل الصفحة تنتقل إلى **[التصيير الديناميكي](/docs/app/glossary#dynamic-rendering)** وقت الطلب.
-- مع [Cache Components](/docs/app/getting-started/caching)، يحدد موضع وصولك إلى `searchParams` في شجرة المكوّنات مقدار ما يمكن عرضه مسبقًا (prerender) من الصفحة. راجع [تعظيم الهيكل الثابت](/docs/app/getting-started/caching#maximizing-the-static-shell).
-- عند قراءة `searchParams` داخل حدّ `Suspense`، يحتوي HTML المعروض مسبقًا على المحتوى البديل (fallback) لا على القيم الآتية من URL. ولتحديث DOM قبل أول رسم، راجع [منع الوميض قبل الترطيب](/docs/app/guides/preventing-flash-before-hydration).
+- بما أن الـ prop `searchParams` هو promise، يجب أن تستخدم `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) في React للوصول إلى القيم.
+  - في الإصدار 14 وما قبله، كان `searchParams` prop متزامنًا (synchronous). ولتسهيل التوافق مع الإصدارات السابقة، لا يزال بإمكانك الوصول إليه بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا (deprecated) في المستقبل.
+- `searchParams` هو **[الـ API الخاص بوقت الطلب (request time)](/docs/app/glossary#request-time-apis)** لا يمكن معرفة قيمه مسبقًا. واستخدامه سيجعل الصفحة تنتقل إلى **[الـ dynamic rendering](/docs/app/glossary#dynamic-rendering)** وقت الطلب.
+- مع [Cache Components](/docs/app/getting-started/caching)، يحدد موضع وصولك إلى `searchParams` في شجرة (tree) الـ components مقدار ما يمكن عمل prerender له من الصفحة. راجع [تعظيم الـ static shell](/docs/app/getting-started/caching#maximizing-the-static-shell).
+- عند قراءة `searchParams` داخل `Suspense` boundary، يحتوي HTML الذي ينتجه الـ prerendering على الـ fallback لا على القيم الآتية من URL. ولتحديث الـ DOM قبل أول رسم، راجع [منع الوميض قبل الـ hydration](/docs/app/guides/preventing-flash-before-hydration).
 - `searchParams` كائن JavaScript عادي، وليست نسخة من `URLSearchParams`.
-- لإظهار حالة انتظار بينما يحدّث التنقل `searchParams`، راجع [الاستجابة البصرية أثناء الانتظار](/docs/app/guides/interactive-apps#step-3-filter-with-pending-feedback) للاطلاع على مثال.
+- لإظهار حالة (state) انتظار بينما يحدّث التنقل `searchParams`، راجع [الاستجابة البصرية أثناء الانتظار](/docs/app/guides/interactive-apps#step-3-filter-with-pending-feedback) للاطلاع على مثال.
 
-### مساعد خصائص الصفحة (Page Props Helper)
+### مساعد الـ props للصفحة
 
-يمكنك كتابة أنواع الصفحات باستخدام `PageProps` للحصول على `params` و`searchParams` ذات أنواع صارمة من نص المسار الحرفي. و`PageProps` مساعد متاح عالميًا.
+يمكنك كتابة أنواع (type) الصفحات باستخدام `PageProps` للحصول على `params` و`searchParams` ذات أنواع صارمة من نص الـ route الحرفي. و`PageProps` مساعد متاح عالميًا.
 
 ```tsx filename="app/blog/[slug]/page.tsx"
 export default async function Page(props: PageProps<'/blog/[slug]'>) {
@@ -136,9 +136,9 @@ export default async function Page(props: PageProps<'/blog/[slug]'>) {
 
 > **معلومة مفيدة**
 >
-> - استخدام مسار حرفي (مثل `'/blog/[slug]'`) يتيح الإكمال التلقائي والمفاتيح الصارمة لـ `params`.
-> - لا يتضمن نص المسار الحرفي مجلدات [مجموعات المسارات](/docs/app/api-reference/file-conventions/route-groups). اكتب نوع الصفحة في `app/(marketing)/blog/[slug]/page.tsx` على أنه `PageProps<'/blog/[slug]'>`.
-> - في المسارات الثابتة تُحَلّ `params` إلى `{}`.
+> - استخدام route حرفي (مثل `'/blog/[slug]'`) يتيح الإكمال التلقائي والمفاتيح (key) الصارمة لـ `params`.
+> - لا يتضمن نص الـ route الحرفي مجلدات [الـ route groups](/docs/app/api-reference/file-conventions/route-groups). اكتب نوع الصفحة في `app/(marketing)/blog/[slug]/page.tsx` على أنه `PageProps<'/blog/[slug]'>`.
+> - في الـ static routes تُحَلّ `params` إلى `{}`.
 > - تُولَّد الأنواع أثناء `next dev` أو `next build`، أو باستخدام `next typegen`.
 > - بعد توليد الأنواع، يصبح المساعد `PageProps` متاحًا عالميًا ولا يحتاج إلى استيراد.
 
@@ -146,7 +146,7 @@ export default async function Page(props: PageProps<'/blog/[slug]'>) {
 
 ### عرض المحتوى بناءً على `params`
 
-باستخدام [مقاطع المسار الديناميكية](/docs/app/api-reference/file-conventions/dynamic-routes)، يمكنك عرض محتوى معين للصفحة أو جلبه بناءً على الخاصية `params`.
+باستخدام [الـ dynamic route segments](/docs/app/api-reference/file-conventions/dynamic-routes)، يمكنك عرض محتوى معين للصفحة أو جلبه بناءً على الـ prop `params`.
 
 ```tsx filename="app/blog/[slug]/page.tsx" switcher
 export default async function Page({
@@ -168,7 +168,7 @@ export default async function Page({ params }) {
 
 ### معالجة التصفية باستخدام `searchParams`
 
-يمكنك استخدام الخاصية `searchParams` لمعالجة التصفية أو الترقيم (pagination) أو الفرز بناءً على سلسلة الاستعلام في عنوان URL.
+يمكنك استخدام الـ prop `searchParams` لمعالجة التصفية أو الترقيم (pagination) أو الفرز بناءً على سلسلة الاستعلام في عنوان URL.
 
 ```tsx filename="app/shop/page.tsx" switcher
 export default async function Page({
@@ -204,9 +204,9 @@ export default async function Page({ searchParams }) {
 }
 ```
 
-### قراءة `searchParams` و`params` في مكوّنات العميل
+### قراءة `searchParams` و`params` في الـ Client Components
 
-لاستخدام `searchParams` و`params` في مكوّن عميل (لا يمكن أن يكون `async`)، يمكنك استخدام الدالة [`use`](https://react.dev/reference/react/use) في React لقراءة الوعد:
+لاستخدام `searchParams` و`params` في Client Component (لا يمكن أن يكون `async`)، يمكنك استخدام الدالة [`use`](https://react.dev/reference/react/use) في React لقراءة الـ promise:
 
 ```tsx filename="app/page.tsx" switcher
 'use client'
@@ -240,5 +240,5 @@ export default function Page({ params, searchParams }) {
 
 | الإصدار      | التغييرات                                                                                                         |
 | ------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `v15.0.0-RC` | أصبحت `params` و`searchParams` وعودًا (promises). تتوفر [أداة تعديل الشيفرة (codemod)](/docs/app/guides/upgrading/codemods#150).   |
+| `v15.0.0-RC` | أصبحت `params` و`searchParams` promises. يتوفر [codemod](/docs/app/guides/upgrading/codemods#150).   |
 | `v13.0.0`    | تم تقديم `page`.                                                                                                  |

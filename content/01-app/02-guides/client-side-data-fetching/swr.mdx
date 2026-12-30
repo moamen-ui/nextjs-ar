@@ -1,7 +1,7 @@
 ---
 title: كيفية جلب البيانات من جهة العميل باستخدام SWR
 nav_title: SWR
-description: اجلب البيانات من جهة العميل باستخدام SWR، ووفّر بيانات أولية اختياريًا من مكوّن خادم، ونسّق ذاكرات التخزين المؤقت في الخادم والعميل.
+description: اجلب البيانات من جهة العميل باستخدام SWR، ووفّر بيانات أولية اختياريًا من Server Component، ونسّق الـ caches في الخادم والعميل.
 related:
   description: أدلة ومراجع ذات صلة.
   links:
@@ -13,13 +13,13 @@ related:
     - app/api-reference/functions/updateTag
 ---
 
-استخدم [SWR](https://swr.vercel.app) لجلب البيانات في مكوّنات العميل، وتوفير بيانات أولية من مكوّنات الخادم، وتنسيق التعديلات في المتصفح مع بيانات الخادم المخزَّنة مؤقتًا. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching) لاختيار النمط.
+استخدم [SWR](https://swr.vercel.app) لجلب البيانات في الـ Client Components، وتوفير بيانات أولية من الـ Server Components، وتنسيق التعديلات (mutation) في المتصفح مع بيانات الخادم (server) المحفوظة في الـ cache. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching) لاختيار النمط.
 
 ## جلب البيانات في العميل
 
-يمكن لـ SWR أن يجلب البيانات بالكامل في المتصفح عندما يستطيع العرض الأولي انتظار طلب من المتصفح بعد الترطيب (hydration). اختر [حالة تحميل مضمّنة أو حالة تحميل باستخدام Suspense](/docs/app/guides/client-side-data-fetching#choose-a-client-fetching-pattern) بحسب الموضع الذي ينبغي أن تظهر فيه واجهة التحميل. في هذه الأمثلة، يبدأ `query` فارغًا ويُحدَّث من حالة العميل بعد الترطيب.
+يمكن لـ SWR أن يجلب البيانات بالكامل في المتصفح عندما يستطيع العرض الأولي انتظار طلب (request) من المتصفح بعد الـ hydration. اختر [حالة (state) تحميل مضمّنة (inline) أو حالة تحميل باستخدام Suspense](/docs/app/guides/client-side-data-fetching#choose-a-client-fetching-pattern) بحسب الموضع الذي ينبغي أن تظهر فيه واجهة التحميل. في هذه الأمثلة، يبدأ `query` فارغًا ويُحدَّث من حالة العميل (client) بعد الـ hydration.
 
-استخدم `useSWR` عندما ينبغي للمكوّن أن يصيّر حالات التحميل والخطأ الخاصة به. يؤخر المفتاح الشرطي الطلب حتى يوفّر التفاعل مدخلًا:
+استخدم `useSWR` عندما ينبغي للـ component أن يعمل render لحالات التحميل والخطأ الخاصة به. يؤخر المفتاح (key) الشرطي الطلب حتى يوفّر التفاعل مدخلًا:
 
 ```tsx filename="app/product-autocomplete.tsx"
 'use client'
@@ -60,7 +60,7 @@ export function ProductAutocomplete({ query }: { query: string }) {
 
 ## استخدام Suspense لبيانات العميل
 
-استخدم `suspense: true` عندما ينبغي لأقرب حدّ Suspense أن يحدد واجهة التحميل. أبقِ الهيكل التفاعلي خارج الحدّ ليظل متاحًا أثناء تحميل النتائج:
+استخدم `suspense: true` عندما ينبغي لأقرب حدّ (boundary) Suspense أن يحدد واجهة التحميل. أبقِ الـ shell التفاعلي خارج الحدّ ليظل متاحًا أثناء تحميل النتائج:
 
 ```tsx filename="app/product-autocomplete.tsx"
 'use client'
@@ -103,23 +103,23 @@ function ProductResults({ query }: { query: string }) {
 }
 ```
 
-مع مفتاح غير شرطي، يضمن SWR أن تكون `data` معرّفة بعد أن يُحلّ Suspense. تعامل مع أخطاء الطلبات باستخدام أقرب [حدّ خطأ (Error Boundary)](/docs/app/getting-started/error-handling#nested-error-boundaries).
+مع مفتاح غير شرطي، يضمن SWR أن تكون `data` معرّفة بعد أن يُحلّ Suspense. تعامل مع أخطاء الطلبات (request) باستخدام أقرب [Error Boundary](/docs/app/getting-started/error-handling#nested-error-boundaries).
 
-تكون قيمة `isLoading` هي `true` عندما يكون هناك طلب قيد التنفيذ ولا توجد بيانات محمّلة لعرضها. وتكون قيمة `isValidating` هي `true` كلما كان هناك طلب قيد التنفيذ، بما في ذلك إعادة التحقق في الخلفية.
+تكون قيمة `isLoading` هي `true` عندما يكون هناك طلب قيد التنفيذ ولا توجد بيانات محمّلة لعرضها. وتكون قيمة `isValidating` هي `true` كلما كان هناك طلب قيد التنفيذ، بما في ذلك الـ revalidation في الخلفية.
 
-استخدم مدخلات طلب ثابتة في مفتاح SWR. القيم التي تُنشأ أثناء التصيير، مثل `Date.now()` أو `new Date()`، تنتج إدخالًا جديدًا في ذاكرة التخزين المؤقت بعد إعادة التركيب (remount). وبالنسبة لنطاق زمني متحرك، حدّث المفتاح وفق فترة التحديث المقصودة.
+استخدم مدخلات طلب ثابتة في مفتاح SWR. القيم التي تُنشأ أثناء الـ render، مثل `Date.now()` أو `new Date()`، تنتج cache entry جديدًا بعد الـ remount. وبالنسبة لنطاق زمني متحرك، حدّث المفتاح وفق فترة التحديث المقصودة.
 
-مع `suspense: true`، يتعامل Suspense مع الحالة الأولية التي لا توجد فيها بيانات. أما إعادة التحقق اللاحقة للمفتاح نفسه فتُبقي البيانات الحالية معروضة بدلًا من إظهار المحتوى البديل (fallback) لـ Suspense مرة أخرى. استخدم `isValidating` لتوفير استجابة بصرية عند التحديث في الخلفية. اعرف المزيد عن [حالات التحميل في SWR](https://swr.vercel.app/docs/advanced/understanding#combining-with-isloading-and-isvalidating-for-better-ux).
+مع `suspense: true`، يتعامل Suspense مع الحالة (state) الابتدائية التي لا توجد فيها بيانات. أما الـ revalidation اللاحق للمفتاح نفسه فيُبقي البيانات الحالية معروضة بدلًا من إظهار الـ fallback الخاص بـ Suspense مرة أخرى. استخدم `isValidating` لتوفير استجابة بصرية عند التحديث في الخلفية. اعرف المزيد عن [حالات التحميل في SWR](https://swr.vercel.app/docs/advanced/understanding#combining-with-isloading-and-isvalidating-for-better-ux).
 
 اعرف المزيد: [جلب البيانات في SWR](https://swr.vercel.app/docs/data-fetching).
 
-> **معلومة مفيدة**: يمكن لقراءات Suspense المستقلة أن تبدأ بالتوازي عندما تُصيَّر في مكوّنات شقيقة. أما قراءات Suspense المتعددة في مكوّن واحد فتعمل بالتتابع. اعرف المزيد عن [التسلسل المتتابع لطلبات الشبكة (waterfall)](/docs/app/guides/migrating/from-create-react-app#network-waterfalls) و[Suspense في SWR](https://swr.vercel.app/docs/suspense).
+> **معلومة مفيدة**: يمكن لقراءات Suspense المستقلة أن تبدأ بالتوازي (parallel) عندما تُنفَّذ أثناء الـ render في الـ components الشقيقة (sibling). أما قراءات Suspense المتعددة في component واحد فتعمل بالتتابع. اعرف المزيد عن [network waterfalls](/docs/app/guides/migrating/from-create-react-app#network-waterfalls) و[Suspense في SWR](https://swr.vercel.app/docs/suspense).
 
-## توفير بيانات أولية من مكوّن خادم
+## توفير بيانات أولية من Server Component
 
-استخدم [نمط البيانات المقدَّمة من الخادم](/docs/app/guides/client-side-data-fetching#choose-a-client-fetching-pattern) عندما يحتاج التصيير الأول إلى البيانات ويجب أن يواصل SWR إدارتها في المتصفح. مع SWR 2.3.0 وReact 19، يمكن لمكوّن خادم أن يوفّر بيانات بديلة (fallback) قبل أن يتولى العميل الأمر.
+استخدم [نمط البيانات المقدَّمة من الخادم (server)](/docs/app/guides/client-side-data-fetching#choose-a-client-fetching-pattern) عندما يحتاج الـ render الأول إلى البيانات ويجب أن يواصل SWR إدارتها في المتصفح. مع SWR 2.3.0 وReact 19، يمكن لـ Server Component أن يوفّر بيانات الـ fallback قبل أن يتولى العميل (client) الأمر.
 
-اجعل نطاق `<SWRConfig>` مقتصرًا على مقطع المسار الذي يملك البيانات. يُبقي المزوّد (provider) الخاصية `fallback` قريبة من مستهلكها ويتجنب إضافة بيانات ميزة إلى تخطيط مشترك:
+اجعل نطاق `<SWRConfig>` مقتصرًا على الـ route segment الذي يملك البيانات. يُبقي الـ provider الخاصية `fallback` قريبة من الـ consumer الخاص به ويتجنب إضافة بيانات ميزة إلى layout مشترك:
 
 ```tsx filename="app/products/[id]/page.tsx" switcher
 import { Suspense } from 'react'
@@ -187,7 +187,7 @@ function ProductData({ id }) {
 }
 ```
 
-يجب أن يستخدم `fallback` ومكوّن العميل مفتاح SWR نفسه. عرّف المفتاح مرة واحدة ليشترك الموضعان في الهوية نفسها:
+يجب أن يستخدم `fallback` والـ Client Component مفتاح (key) SWR نفسه. عرّف المفتاح مرة واحدة ليشترك الموضعان في الهوية نفسها:
 
 ```ts filename="app/products/[id]/product-cache.ts" switcher
 export const productCache = {
@@ -201,9 +201,9 @@ export const productCache = {
 }
 ```
 
-في مثال الصفحة، يُبقي الوعد (promise) المُرجَع من `params.then()` المحتوى البديل (fallback) ظاهرًا حتى تُحلّ معاملات المسار. ثم ينشئ `ProductData` من `getProduct(id)` وعدًا منفصلًا لا ينتظره (unawaited)، من أجل `fallback` في SWR. يمرّر React هذا الوعد عبر حمولة مكوّنات خادم React، ويُعلَّق (suspend) المكوّن الذي يقرأ المفتاح المطابق حتى تُحلّ البيانات.
+في مثال الصفحة، يُبقي الـ promise المُرجَع من `params.then()` الـ fallback ظاهرًا حتى تُحلّ معاملات (parameter) الـ route. ثم ينشئ `ProductData` من `getProduct(id)` promise منفصلًا لا ينتظره (unawaited)، من أجل `fallback` في SWR. يمرّر React هذا الـ promise عبر الـ RSC payload، ويعمل الـ component الذي يقرأ المفتاح المطابق suspend حتى تُحلّ البيانات.
 
-يقرأ مكوّن العميل البيانات باستخدام `useSWR` بالمفتاح نفسه:
+يقرأ الـ Client Component البيانات باستخدام `useSWR` بالمفتاح نفسه:
 
 ```tsx filename="app/products/[id]/product-view.tsx" switcher
 'use client'
@@ -247,19 +247,19 @@ export function ProductView({ id }) {
 
 > **معلومة مفيدة**: يجب أن يتطابق مفتاح `fallback` ومفتاح `useSWR` تمامًا. وإذا اختلفا، يتجاهل SWR قيمة `fallback` ويجلب البيانات في العميل.
 
-توفّر `fallback` القيمة الأولية للخطّاف (Hook). وافتراضيًا، يتعامل SWR مع البيانات البديلة على أنها قديمة (stale) ويبدأ إعادة تحقق في المتصفح بعد الترطيب.
+توفّر `fallback` القيمة الأولية للـ hook. وافتراضيًا، يتعامل SWR مع بيانات الـ fallback على أنها قديمة (stale) ويبدأ revalidation في المتصفح بعد الـ hydration.
 
-لا يوفر SWR نافذة حداثة مبنية على الوقت للبيانات البديلة. ضبط `revalidateIfStale: false` يتجاوز إعادة التحقق عندما يُركَّب الخطّاف ببيانات مخزَّنة مؤقتًا. ينطبق هذا الإعداد على كل عملية تركيب، بخلاف `staleTime` في TanStack Query.
+لا يوفر SWR نافذة حداثة مبنية على الوقت لبيانات الـ fallback. ضبط `revalidateIfStale: false` يتجاوز الـ revalidation عندما يعمل الـ hook mount ببيانات محفوظة في الـ cache. ينطبق هذا الإعداد على كل mount، بخلاف `staleTime` في TanStack Query.
 
-ولا يزال بإمكان التركيز وإعادة الاتصال والاستطلاع الدوري (polling) و`mutate` أن تعيد التحقق من المفتاح. ولتحديث البيانات وفق جدول زمني، اضبط [`refreshInterval`](https://swr.vercel.app/docs/revalidation#revalidate-on-interval).
+ولا يزال بإمكان التركيز وإعادة الاتصال والـ polling و`mutate` أن تعمل revalidate للمفتاح. ولتحديث البيانات وفق جدول زمني، اضبط [`refreshInterval`](https://swr.vercel.app/docs/revalidation#revalidate-on-interval).
 
-يشير مفتاح SWR إلى [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route) بطريقة `GET`. ويمكن لمعالج المسار أن يستدعي دالة `getProduct` نفسها التي توفّر البيانات البديلة، بينما يستخدم المتصفح عنوان URL لإعادة التحقق والاستطلاع الدوري.
+يشير مفتاح SWR إلى [Route Handler](/docs/app/api-reference/file-conventions/route) بطريقة `GET`. ويمكن للـ Route Handler أن يستدعي دالة `getProduct` نفسها التي توفّر بيانات الـ fallback، بينما يستخدم المتصفح عنوان URL للـ revalidation والـ polling.
 
-اعرف المزيد: [وسائط SWR ومفاتيحه](https://swr.vercel.app/docs/arguments) و[SWR مع App Router في Next.js](https://swr.vercel.app/docs/with-nextjs).
+اعرف المزيد: [وسائط (argument) SWR ومفاتيحه](https://swr.vercel.app/docs/arguments) و[SWR مع App Router في Next.js](https://swr.vercel.app/docs/with-nextjs).
 
-## تخزين البيانات المقدَّمة من الخادم مؤقتًا باستخدام Cache Components
+## عمل cache للبيانات المقدَّمة من الخادم باستخدام Cache Components
 
-فعّل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في `next.config.ts` قبل استخدام هذا النمط. يمكنك بعدها أن تخزّن مؤقتًا بيانات الخادم المستخدمة بوصفها بيانات بديلة في SWR. أضف [`use cache`](/docs/app/api-reference/directives/use-cache)، واختر ملف إعداد التخزين المؤقت (profile) في [`cacheLife`](/docs/app/api-reference/functions/cacheLife)، وطبّق [`cacheTag`](/docs/app/api-reference/functions/cacheTag) لتتمكن التعديلات من إبطالها:
+فعّل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) في `next.config.ts` قبل استخدام هذا النمط. يمكنك بعدها أن تعمل cache لبيانات الخادم (server) المستخدمة بوصفها fallback في SWR. أضف [`use cache`](/docs/app/api-reference/directives/use-cache)، واختر cache profile في [`cacheLife`](/docs/app/api-reference/functions/cacheLife)، وطبّق [`cacheTag`](/docs/app/api-reference/functions/cacheTag) لتتمكن التعديلات من إبطالها:
 
 ```ts filename="app/products/[id]/data.ts" switcher
 import { cacheLife, cacheTag } from 'next/cache'
@@ -289,11 +289,11 @@ export async function getProduct(id) {
 }
 ```
 
-يستخدم هذا المثال `cacheLife('max')` لأن عمليات الكتابة تُبطل وسم المنتج. وضمن ملف الإعداد هذا، تتحكم `stale` في المدة التي يمكن فيها لذاكرة العميل المؤقتة في Next.js إعادة استخدام حمولة مجلوبة مسبقًا، بينما تتحكم `revalidate` و`expire` في ذاكرة الخادم المؤقتة. اختر ملف إعداد بمدة أقصر عندما ينبغي أن تُحدَّث قيمة الخادم مع مرور الوقت.
+يستخدم هذا المثال `cacheLife('max')` لأن عمليات الكتابة تُبطل وسم المنتج. وضمن الـ cache profile هذا، تتحكم `stale` في المدة التي يمكن فيها للـ Client Cache في Next.js إعادة استخدام RSC payload عُمل له prefetch، بينما تتحكم `revalidate` و`expire` في الـ cache الخاص بالخادم. اختر cache profile بمدة أقصر عندما ينبغي أن تُحدَّث قيمة الخادم مع مرور الوقت.
 
-يملك SWR ذاكرة تخزين مؤقت منفصلة في المتصفح، لذلك لا يلزم أن تطابق خيارات إعادة التحقق فيه `cacheLife`.
+يملك SWR cache منفصلًا في المتصفح، لذلك لا يلزم أن تطابق خيارات الـ revalidation فيه `cacheLife`.
 
-عندما يحدّث التعديل نفسه ذاكرة المتصفح المؤقتة ويُبطل بيانات الخادم المخزَّنة مؤقتًا، يمكنك تعريف الهويتين معًا في عقد مشترك واحد:
+عندما يحدّث التعديل نفسه الـ cache في المتصفح ويُبطل بيانات الخادم المحفوظة في الـ cache، يمكنك تعريف الهويتين معًا في عقد مشترك واحد:
 
 ```diff filename="app/products/[id]/product-cache.ts" switcher
  export const productCache = {
@@ -309,11 +309,11 @@ export async function getProduct(id) {
  }
 ```
 
-يمكن لدالة الخادم حينئذٍ استدعاء `cacheTag(productCache.tag(id))`. أبقِ هذا العقد خاليًا من الاستيرادات الخاصة بالخادم فقط أو بالعميل فقط لتتمكن كلتا طبقتي التخزين المؤقت من إعادة استخدامه.
+يمكن لدالة (function) الخادم حينئذٍ استدعاء `cacheTag(productCache.tag(id))`. أبقِ هذا العقد خاليًا من الاستيرادات الخاصة بالخادم فقط أو بالعميل (client) فقط لتتمكن كلتا طبقتي الـ cache من إعادة استخدامه.
 
-## تنسيق ذاكرات التخزين المؤقت في الخادم والعميل بعد التعديلات
+## تنسيق الـ caches في الخادم والعميل بعد التعديلات
 
-توفّر البيانات البديلة القيمة الأولية. وبعد الترطيب، يدير SWR ذاكرة المتصفح المؤقتة وإعادة التحقق. وللبيانات المعاد استخدامها، أبقِ مفتاح SWR ووسم الخادم في عقد التخزين المؤقت نفسه:
+يوفّر الـ fallback القيمة الأولية. وبعد الـ hydration، يدير SWR الـ cache في المتصفح والـ revalidation. وللبيانات المعاد استخدامها، أبقِ مفتاح (key) SWR ووسم الخادم (server) في عقد الـ cache نفسه:
 
 ```ts filename="app/activity/activity-cache.ts" switcher
 export const activityCache = {
@@ -329,7 +329,7 @@ export const activityCache = {
 }
 ```
 
-استخدم المفتاح نفسه في البيانات البديلة وقراءة مكوّن العميل والتعديل. مع SWR، مرّر الكتابة إلى [`mutate`](https://swr.vercel.app/docs/mutation) وقدّم `optimisticData`. يعرض SWR القيمة المتفائلة فورًا ويتراجع عنها إذا فشلت الكتابة. يُبقي هذا المثال القيمة المتفائلة بعد نجاح الإجراء لأن القيمة النهائية معروفة:
+استخدم المفتاح نفسه في الـ fallback وقراءة الـ Client Component والتعديل. مع SWR، مرّر الكتابة إلى [`mutate`](https://swr.vercel.app/docs/mutation) وقدّم `optimisticData`. يعرض SWR القيمة المتفائلة (optimistic) فورًا ويتراجع عنها إذا فشلت الكتابة. يُبقي هذا المثال القيمة المتفائلة بعد نجاح الـ action لأن القيمة النهائية معروفة:
 
 ```tsx filename="app/activity/mark-read-button.tsx" switcher
 'use client'
@@ -391,7 +391,7 @@ export function MarkReadButton() {
 }
 ```
 
-يكتب إجراء الخادم (Server Action) في قاعدة البيانات ويُنهي صلاحية بيانات الخادم الموسومة باستخدام [`updateTag`](/docs/app/api-reference/functions/updateTag). ضع وسمًا على استعلام الخادم المخزَّن مؤقتًا باستخدام [`cacheTag`](/docs/app/api-reference/functions/cacheTag) ليتطابق الوسم:
+يكتب الـ Server Action في قاعدة البيانات ويُنهي صلاحية بيانات الخادم الموسومة باستخدام [`updateTag`](/docs/app/api-reference/functions/updateTag). ضع وسمًا على استعلام الخادم المحفوظ في الـ cache باستخدام [`cacheTag`](/docs/app/api-reference/functions/cacheTag) ليتطابق الوسم:
 
 ```ts filename="app/activity/actions.ts" switcher
 'use server'
@@ -427,8 +427,8 @@ export async function markActivityReadAction() {
 }
 ```
 
-تحدّث قيمة SWR المتفائلة الشاشة الحالية. ويضمن `updateTag` أن تُرجع قراءة الخادم المخزَّنة مؤقتًا التالية بيانات نشاط حديثة.
+تحدّث قيمة SWR المتفائلة الشاشة الحالية. ويضمن `updateTag` أن تُرجع قراءة الخادم المحفوظة في الـ cache التالية بيانات نشاط حديثة.
 
-> **معلومة مفيدة**: استدعِ `updateTag` عندما يغيّر إجراء خادم قراءة مخزَّنة مؤقتًا يجب أن تعكس الكتابة فورًا. القراءة غير المخزَّنة مؤقتًا ليس لها وسم في الخادم لتحديثه. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching#coordinate-mutations) لمعرفة سلوكيات الإبطال الأخرى.
+> **معلومة مفيدة**: استدعِ `updateTag` عندما يغيّر Server Action قراءة محفوظة في الـ cache يجب أن تعكس الكتابة فورًا. القراءة غير المحفوظة في الـ cache ليس لها وسم في الخادم لتحديثه. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching#coordinate-mutations) لمعرفة سلوكيات الإبطال الأخرى.
 
 شاهد [العرض التوضيحي المباشر `next-spa-patterns`](https://next-spa-patterns.labs.vercel.dev/swr) و[شيفرته المصدرية](https://github.com/nextjs/next-spa-patterns/tree/main/app/swr). واعرف المزيد عن [التعديل والتحديثات المتفائلة في SWR](https://swr.vercel.app/docs/mutation) و[توثيق SWR](https://swr.vercel.app/docs/getting-started).

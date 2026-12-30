@@ -16,11 +16,11 @@ const nextConfig = {/* config options here */}
 module.exports = nextConfig
 ```
 
-## وحدات ECMAScript
+## ECMAScript Modules
 
-`next.config.js` وحدة Node.js عادية وليست ملف JSON. يستخدمها خادم Next.js ومراحل البناء، ولا تُضمَّن في بناء المتصفح.
+`next.config.js` هو module عادي في Node.js وليس ملف JSON. يستخدمه خادم (server) Next.js ومراحل البناء، ولا تُضمَّن في بناء المتصفح.
 
-إذا احتجت إلى [وحدات ECMAScript](https://nodejs.org/api/esm.html)، فيمكنك استخدام `next.config.mjs`:
+إذا احتجت إلى [ECMAScript modules](https://nodejs.org/api/esm.html)، فيمكنك استخدام `next.config.mjs`:
 
 ```js filename="next.config.mjs"
 // @ts-check
@@ -37,7 +37,7 @@ export default nextConfig
 
 ## الإعداد على شكل دالة
 
-يمكنك أيضًا استخدام دالة:
+يمكنك أيضًا استخدام دالة (function):
 
 ```js filename="next.config.mjs"
 // @ts-check
@@ -53,7 +53,7 @@ export default (phase, { defaultConfig }) => {
 
 ### الإعداد غير المتزامن
 
-منذ Next.js 12.1.0 يمكنك استخدام دالة غير متزامنة (async):
+منذ Next.js 12.1.0 يمكنك استخدام دالة (function) غير متزامنة (asynchronous):
 
 ```js filename="next.config.js"
 // @ts-check
@@ -67,7 +67,7 @@ module.exports = async (phase, { defaultConfig }) => {
 }
 ```
 
-### المرحلة (Phase)
+### المرحلة
 
 `phase` هي السياق الحالي الذي يُحمَّل فيه الإعداد. يمكنك الاطلاع على [المراحل المتاحة](https://github.com/vercel/next.js/blob/5e6b008b561caf2710ab7be63320a3d549474a5b/packages/next/shared/lib/constants.ts#L19-L23). ويمكن استيراد المراحل من `next/constants`:
 
@@ -107,11 +107,11 @@ export default nextConfig
 
 ## اختبار الوحدات (تجريبي)
 
-بدءًا من Next.js 15.1، تحتوي الحزمة `next/experimental/testing/server` على أدوات تساعد في اختبار الوحدات لملفات `next.config.js`.
+بدءًا من Next.js 15.1، يحتوي الـ package `next/experimental/testing/server` على أدوات تساعد في اختبار الوحدات لملفات `next.config.js`.
 
-تشغّل الدالة `unstable_getResponseFromNextConfig` الدوال [`headers`](/docs/app/api-reference/config/next-config-js/headers) و[`redirects`](/docs/app/api-reference/config/next-config-js/redirects) و[`rewrites`](/docs/app/api-reference/config/next-config-js/rewrites) من `next.config.js` بمعلومات الطلب المقدَّمة، وتُرجع `NextResponse` بنتائج التوجيه.
+تشغّل الدالة `unstable_getResponseFromNextConfig` الدوال [`headers`](/docs/app/api-reference/config/next-config-js/headers) و[`redirects`](/docs/app/api-reference/config/next-config-js/redirects) و[`rewrites`](/docs/app/api-reference/config/next-config-js/rewrites) من `next.config.js` بمعلومات الطلب (request) المقدَّمة، وتُرجع `NextResponse` بنتائج الـ routing.
 
-> تراعي الاستجابة الصادرة عن `unstable_getResponseFromNextConfig` حقول `next.config.js` فقط، ولا تراعي الوكيل (proxy) أو مسارات نظام الملفات، لذا قد تختلف النتيجة في الإنتاج عن اختبار الوحدات.
+> تراعي الاستجابة (response) الصادرة عن `unstable_getResponseFromNextConfig` حقول `next.config.js` فقط، ولا تراعي الـ proxy أو الـ routes الخاصة بنظام الملفات، لذا قد تختلف النتيجة في الإنتاج عن اختبار الوحدات.
 
 ```js
 import {

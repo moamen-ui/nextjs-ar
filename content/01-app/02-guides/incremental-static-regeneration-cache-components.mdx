@@ -1,6 +1,6 @@
 ---
-title: إعادة التوليد الثابت التدريجي مع Cache Components
-description: تعلّم كيف تعرض مسبقًا مجموعة فرعية من المسارات الديناميكية، وتقدّم App Shell لبقية المسارات، ثم ترقّيها بعد الزيارة الأولى.
+title: الـ Incremental Static Regeneration مع Cache Components
+description: تعلّم كيف تعمل prerender لمجموعة فرعية من الـ dynamic routes، وتقدّم الـ App Shells لبقية الـ routes، ثم ترقّيها بعد الزيارة الأولى.
 nav_title: ISR مع Cache Components
 related:
   links:
@@ -10,27 +10,27 @@ related:
     - app/getting-started/caching
 ---
 
-تمنح [إعادة التوليد الثابت التدريجي (ISR)](/docs/app/glossary#incremental-static-regeneration-isr) مع [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) و[الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/api-reference/config/next-config-js/partialPrefetching) كل مسار زيارة أولى فورية، حتى للعناوين التي لم تُضمَّن في البناء.
+تمنح [الـ Incremental Static Regeneration (ISR)](/docs/app/glossary#incremental-static-regeneration-isr) مع [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) و[Partial Prefetching](/docs/app/api-reference/config/next-config-js/partialPrefetching) كل route زيارة أولى فورية، حتى للعناوين التي لم تُضمَّن في البناء.
 
-أثناء البناء، يقسّم العرض المسبق الجزئي (Partial Prerendering) كل عملية تصيير إلى جزأين:
+أثناء البناء، يقسّم Partial Prerendering كل render إلى جزأين:
 
 - **App Shell**: الجزء العام القابل لإعادة الاستخدام من الصفحة، والذي لا يعتمد على بيانات العنوان (URL)
-- بقية المحتوى القابل للتصيير الثابت: العروض المسبقة الخاصة بالمعاملات للعناوين التي تسردها في [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params)
+- بقية المحتوى الذي يمكن عمل static rendering له: الـ prerenders الخاصة بالمعاملات للعناوين التي تسردها في [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params)
 
-عند زيارة عنوان أُدرجت معاملاته في `generateStaticParams`، يقدّم Next.js الصفحة المعروضة مسبقًا بالكامل من ذاكرة التخزين المؤقت. وعند زيارة عنوان لم تُدرج معاملاته، يقدّم Next.js الـ App Shell فورًا، ثم يرقّيه في الخلفية بالمعاملات التي صارت معروفة. وتحصل الزيارات اللاحقة لذلك العنوان على النتيجة المرقّاة من ذاكرة التخزين المؤقت، متجاوزةً الـ App Shell تمامًا.
+عند زيارة عنوان أُدرجت معاملاته في `generateStaticParams`، يقدّم Next.js الصفحة التي ينتجها الـ prerendering بالكامل من الـ cache. وعند زيارة عنوان لم تُدرج معاملاته، يقدّم Next.js الـ App Shell فورًا، ثم يرقّيه في الخلفية بالمعاملات التي صارت معروفة. وتحصل الزيارات اللاحقة لذلك العنوان على النتيجة المرقّاة من الـ cache، متجاوزةً الـ App Shell تمامًا.
 
 إذا استخدمت [ISR](/docs/app/guides/incremental-static-regeneration) أو [`fallback: true`](https://nextjs.org/docs/pages/api-reference/functions/get-static-paths#fallback-true) في Pages Router، فهذا هو المكافئ في Cache Components.
 
-فعّل كلًّا من [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) و[`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching) في `next.config`. أما التصدير [`prefetch = 'partial'`](/docs/app/api-reference/file-conventions/route-segment-config/prefetch) الخاص بكل مسار فيغيّر طريقة الجلب المسبق للروابط المؤدية إلى ذلك المسار، لكنه لا يرقّي App Shells.
+فعّل كلًّا من [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) و[`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching) في `next.config`. أما التصدير [`prefetch = 'partial'`](/docs/app/api-reference/file-conventions/route-segment-config/prefetch) الخاص بكل route فيغيّر طريقة عمل prefetch للروابط المؤدية إلى ذلك الـ route، لكنه لا يرقّي App Shells.
 
-يعرض Cache Components مسبقًا هيكلًا ثابتًا (static shell) يمكن أن يتضمن واجهة بديلة (fallback). وبالنسبة إلى المسارات التي لا يُرجعها `generateStaticParams`، يستطيع Next.js تصيير المسار عند الطلب وتخزين النتيجة المكتملة في ذاكرة ISR المؤقتة.
+يعمل Cache Components prerender لـ static shell يمكن أن يتضمن واجهة fallback. وبالنسبة إلى المسارات التي لا يُرجعها `generateStaticParams`، يستطيع Next.js عمل render للمسار عند الطلب وتخزين النتيجة المكتملة في الـ ISR cache.
 
-يحدد الجلب المسبق الجزئي ما إذا كان المحتوى البديل (fallback) يُقدَّم قبل اكتمال التصيير الخاص بالعنوان:
+يحدد Partial Prefetching ما إذا كان الـ fallback يُقدَّم قبل اكتمال الـ render الخاص بالعنوان:
 
-- **مع الجلب المسبق الجزئي:** يمكنك استخدام `await` على `params` داخل `<Suspense>`. يستطيع Next.js أن يقدّم المحتوى البديل فورًا لمسار غير مُدرج، ثم يصيّر المحتوى الخاص بالعنوان، ويخزّن النتيجة المكتملة في ذاكرة ISR المؤقتة.
-- **من دون الجلب المسبق الجزئي:** يجب أن ينتظر الطلب الأول لمسار غير مُدرج اكتمال التصيير الخاص بالعنوان. استخدم `await` على `params` خارج أي حدّ `<Suspense>`، بما في ذلك الحدّ الذي ينشئه [`loading.tsx`](/docs/app/api-reference/file-conventions/loading)، حتى ينشئ Next.js إدخال ISR لذلك العنوان.
+- **مع Partial Prefetching:** يمكنك استخدام `await` على `params` داخل `<Suspense>`. يستطيع Next.js أن يقدّم الـ fallback فورًا لمسار غير مُدرج، ثم يعمل render للمحتوى الخاص بالعنوان، ويحفظ النتيجة المكتملة في الـ ISR cache.
+- **من دون Partial Prefetching:** يجب أن ينتظر الطلب (request) الأول لمسار غير مُدرج اكتمال الـ render الخاص بالعنوان. استخدم `await` على `params` خارج أي حدّ `<Suspense>`، بما في ذلك الحدّ (boundary) الذي ينشئه [`loading.tsx`](/docs/app/api-reference/file-conventions/loading)، حتى ينشئ Next.js ISR entry لذلك العنوان.
 
-> **معلومة مفيدة**: من دون الجلب المسبق الجزئي، يؤدي استخدام `await` على `params` داخل `<Suspense>` إلى أن يستمر Next.js في تقديم المحتوى البديل المشترك بدلًا من إنشاء إدخال ISR خاص بالعنوان. ومع ذلك يمكن تخزين البيانات التي يجلبها المسار مؤقتًا بشكل مستقل.
+> **معلومة مفيدة**: من دون Partial Prefetching، يؤدي استخدام `await` على `params` داخل `<Suspense>` إلى أن يستمر Next.js في تقديم الـ fallback المشترك بدلًا من إنشاء ISR entry خاص بالعنوان. ومع ذلك يمكن حفظ البيانات التي يجلبها الـ route في الـ cache بشكل مستقل.
 
 ```ts filename="next.config.ts" highlight={4-5}
 import type { NextConfig } from 'next'
@@ -45,16 +45,16 @@ export default nextConfig
 
 ## مثال
 
-سنبني كتالوج منتجات مع تخطيطات للفئات وصفحات لتفاصيل المنتجات باستخدام [Recipe API](https://next-recipe-api.vercel.dev/). يمكنك العثور على الموارد المستخدمة في هذا المثال هنا:
+سنبني كتالوج منتجات مع layouts للفئات وصفحات لتفاصيل المنتجات باستخدام [Recipe API](https://next-recipe-api.vercel.dev/). يمكنك العثور على الموارد المستخدمة في هذا المثال هنا:
 
 - [العرض التجريبي](https://partial-fallbacks.labs.vercel.dev/)
 - [الشيفرة](https://github.com/nextjs/partial-fallbacks)
 
-### جهّز مساراتك
+### جهّز الـ routes
 
-استخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) لتحديد قيم المعاملات التي ستُعرض مسبقًا. وعند تصيير هذه المسارات تكون قيم المعاملات معروفة وقت البناء. تبني عملية العرض المسبق هيكلًا ثابتًا إلى أن تصل إلى [واجهة وقت الطلب (Request-time API)](/docs/app/glossary#request-time-apis) أو إلى بيانات غير مخزَّنة مؤقتًا. راجع [العرض المسبق (Prerendering)](/docs/app/getting-started/caching#prerendering) لمزيد من التفاصيل.
+استخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) لتحديد قيم المعاملات التي سيعمل Next.js prerender لها. وعند عمل render لهذه الـ routes تكون قيم المعاملات معروفة وقت البناء (build time). تبني عملية الـ prerendering static shell إلى أن تصل إلى [الـ API الخاص بوقت الطلب (request time)](/docs/app/glossary#request-time-apis) أو إلى بيانات غير محفوظة في الـ cache. راجع [الـ Prerendering](/docs/app/getting-started/caching#prerendering) لمزيد من التفاصيل.
 
-يعرض تخطيط الفئة مسبقًا فئتين:
+يعمل الـ layout الخاص بالفئة prerender لفئتين:
 
 ```tsx filename="app/[category]/layout.tsx" highlight={5-8}
 import Link from 'next/link'
@@ -93,9 +93,9 @@ export default function CategoryLayout(props: LayoutProps<'/[category]'>) {
 }
 ```
 
-لاحظ أن `CategoryLayout` لا يستخدم `await` على `props.params` بنفسه. بل يمرّر الوعد `params` إلى `CategoryHeader` داخل `<Suspense>`. ويحدث `await` داخل الحدّ، لذا يستطيع Next.js مع الفئات غير المعروفة أن يولّد App Shell رغم ذلك. أبقِ القراءة داخل الحدّ حتى بالنسبة إلى الفئات التي يغطيها `generateStaticParams`. فالمعامل المعروف ثابتًا يظل ينتمي إلى عنوان واحد، واستخدام `await` عليه فوق حدّ Suspense سيربط App Shell الخاص بهذا التخطيط بذلك العنوان. راجع [التنقل الفوري](/docs/app/guides/instant-navigation) لمعرفة كيف تبني المسارات بهذه الطريقة.
+لاحظ أن `CategoryLayout` لا يستخدم `await` على `props.params` بنفسه. بل يمرّر الـ promise `params` إلى `CategoryHeader` داخل `<Suspense>`. ويحدث `await` داخل الحدّ (boundary)، لذا يستطيع Next.js مع الفئات غير المعروفة أن يولّد App Shell رغم ذلك. أبقِ القراءة داخل الحدّ حتى بالنسبة إلى الفئات التي يغطيها `generateStaticParams`. فالمعامل المعروف ثابتًا (static) يظل ينتمي إلى عنوان واحد، واستخدام `await` عليه فوق الـ Suspense boundary سيربط الـ App Shell الخاص بهذا الـ layout بذلك العنوان. راجع [الـ instant navigation](/docs/app/guides/instant-navigation) لمعرفة كيف تبني الـ routes بهذه الطريقة.
 
-تعرض صفحة المنتج مسبقًا منتجًا واحدًا لكل فئة. ويستقبل `generateStaticParams` المعامل الأب `category`:
+تعمل صفحة المنتج prerender لمنتج واحد لكل فئة. ويستقبل `generateStaticParams` المعامل الأب (parent) `category`:
 
 ```tsx filename="app/[category]/[product]/page.tsx" highlight={5-12}
 import { Suspense } from 'react'
@@ -142,9 +142,9 @@ export default function ProductPage(props: PageProps<'/[category]/[product]'>) {
 }
 ```
 
-> **معلومة مفيدة**: يمكنك أيضًا استخدام ملفات [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) بدلًا من `<Suspense>` في JSX. يضع `loading.tsx` الحدّ عند حافة المقطع، بينما يتيح لك `<Suspense>` المضمَّن وضعه في أي مكان في الشجرة.
+> **معلومة مفيدة**: يمكنك أيضًا استخدام ملفات [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) بدلًا من `<Suspense>` في JSX. يضع `loading.tsx` الحدّ عند حافة الـ segment، بينما يتيح لك `<Suspense>` المضمَّن (inline) وضعه في أي مكان في الشجرة (tree).
 
-تستخدم دوال مساعدة البيانات التوجيه `'use cache'` على مستوى الوحدة بحيث تُخزَّن جميع الدوال المصدَّرة مؤقتًا. وهذا يتيح تضمين نتائجها في الهيكل الثابت:
+تستخدم دوال (function) مساعدة البيانات الـ directive `'use cache'` على مستوى الـ module بحيث تكون جميع الدوال المصدَّرة محفوظة نتيجتها في الـ cache. وهذا يتيح تضمين نتائجها في الـ static shell:
 
 ```ts filename="app/lib/data.ts" highlight={1}
 'use cache'
@@ -176,54 +176,54 @@ export async function getPopularProducts(category: string) {
 }
 ```
 
-إذا وصل مكوّن إلى واجهة من واجهات وقت الطلب مثل `cookies()` أو `headers()`، فغلّفه بـ `<Suspense>`. وأثناء العرض المسبق، يضمّن Next.js أقرب محتوى بديل (fallback) في الهيكل الثابت. ولإبقاء المكوّن خارج `<Link prefetch={true}>` أيضًا، استخدم `await` على [`navigation()`](/docs/app/api-reference/functions/navigation) قبل الوصول المرتبط بوقت الطلب. راجع [إبقاء الجلب المسبق ثابتًا](/docs/app/guides/optimizing-prefetching#keep-the-prefetch-static).
+إذا وصل component إلى API خاص بوقت الطلب مثل `cookies()` أو `headers()`، فغلّفه بـ `<Suspense>`. وأثناء الـ prerendering، يضمّن Next.js أقرب fallback في الـ static shell. ولإبقاء الـ component خارج `<Link prefetch={true}>` أيضًا، استخدم `await` على [`navigation()`](/docs/app/api-reference/functions/navigation) قبل الوصول المرتبط بوقت الطلب. راجع [إبقاء الـ prefetch ثابتًا](/docs/app/guides/optimizing-prefetching#keep-the-prefetch-static).
 
 ### وقت البناء
 
-عند تشغيل `next build`، يعرض Next.js مسبقًا التخطيط لكل فئة معروفة (`tops` و`shorts`)، إضافةً إلى تصيير واحد يُعلَّق فيه `await params`، مما ينتج App Shell للمسار `[category]`.
+عند تشغيل `next build`، يعمل Next.js prerender للـ layout لكل فئة معروفة (`tops` و`shorts`)، إضافةً إلى render واحد يعمل فيه `await params` suspend، مما ينتج App Shell للـ route `[category]`.
 
-كما يعرض مسبقًا الصفحة لكل منتج معروف ضمن كل فئة (`tee` ضمن `tops`، و`joggers` ضمن `shorts`)، إضافةً إلى تصيير واحد يُعلَّق فيه `await params`، مما ينتج App Shell للمسار `[product]`.
+كما يعمل prerender للصفحة لكل منتج معروف ضمن كل فئة (`tee` ضمن `tops`، و`joggers` ضمن `shorts`)، إضافةً إلى render واحد يعمل فيه `await params` suspend، مما ينتج App Shell للـ route `[product]`.
 
 تُجمع هذه النواتج في:
 
-- `/tops/tee` و`/shorts/joggers`: صفحات ثابتة بالكامل، والمعاملان معروفان
-- `/tops/[product]` و`/shorts/[product]`: يُصيَّر رأس الفئة، ويعرض المنتج المحتوى البديل
-- `/[category]/[product]`: كلاهما يعرض المحتوى البديل
+- `/tops/tee` و`/shorts/joggers`: صفحات ثابتة (static) بالكامل، والمعاملان معروفان
+- `/tops/[product]` و`/shorts/[product]`: يعمل Next.js render لرأس الفئة، ويعرض المنتج الـ fallback
+- `/[category]/[product]`: كلاهما يعرض الـ fallback
 
-تأتي المعاملات المجهولة في الهيكل دائمًا في النهاية، بحسب ترتيب المسار. فلا يمكن أن يكون في العنوان مقطع مجهول في الوسط، ولهذا لا يوجد هيكل `/[category]/tee`. أما الزيارة التي تحمل فئة غير مُدرجة فتحصل على `/[category]/[product]`، أيًا كان المنتج.
+تأتي المعاملات المجهولة في الـ shell دائمًا في النهاية، بحسب ترتيب الـ route. فلا يمكن أن يكون في العنوان segment مجهول في الوسط، ولهذا لا يوجد shell `/[category]/tee`. أما الزيارة التي تحمل فئة غير مُدرجة فتحصل على `/[category]/[product]`، أيًا كان المنتج.
 
 ### وقت التشغيل
 
-يتنقل زائر إلى `/tops/tee`. كلا المعاملين عُرضا مسبقًا. فيحصل على صفحة ثابتة بالكامل.
+يتنقل زائر إلى `/tops/tee`. وقد عمل Next.js prerender لكلا المعاملين. فيحصل على صفحة ثابتة (static) بالكامل.
 
-الزيارة الأولى إلى `/tops/overshirt`. المنتج `overshirt` غير معروف، لكن الفئة `tops` عُرضت مسبقًا. يقدّم Next.js الـ App Shell للمسار `/tops/[product]` ورأس الفئة مُصيَّر بالفعل. ثم يصل المنتج عبر البثّ.
+الزيارة الأولى إلى `/tops/overshirt`. المنتج `overshirt` غير معروف، لكن الفئة `tops` عمل Next.js prerender لها. يقدّم Next.js الـ App Shell للـ route `/tops/[product]` وقد عمل render لرأس الفئة بالفعل. ثم يصل المنتج عبر الـ streaming.
 
-الزيارة الأولى إلى `/shoes/basketball-shoes`. لم يُعرض أي من المعاملين مسبقًا. يقدّم Next.js الـ App Shell العام للمسار `/[category]/[product]`. وتصل الفئة والمنتج كلاهما عبر البثّ.
+الزيارة الأولى إلى `/shoes/basketball-shoes`. لم يعمل Next.js prerender لأي من المعاملين. يقدّم Next.js الـ App Shell العام للـ route `/[category]/[product]`. وتصل الفئة والمنتج كلاهما عبر الـ streaming.
 
-بعد الزيارة الأولى، يصيّر Next.js هذه المسارات في الخلفية بالمعاملات التي صارت معروفة. ويحصل الزائر التالي لهذه العناوين نفسها على النتيجة المرقّاة.
+بعد الزيارة الأولى، يعمل Next.js render لهذه الـ routes في الخلفية بالمعاملات التي صارت معروفة. ويحصل الزائر التالي لهذه العناوين نفسها على النتيجة المرقّاة.
 
-عندما يظهر في منفذ العرض (viewport) رابط [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch) يؤدي إلى عنوان غير مُدرج، يبدأ Next.js الترقية في الخلفية قبل النقر، تمامًا كما تفعل الزيارة الأولى، فيصل التنقل إلى النتيجة المرقّاة.
+عندما يظهر في الـ viewport رابط [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch) يؤدي إلى عنوان غير مُدرج، يبدأ Next.js الترقية في الخلفية قبل النقر، تمامًا كما تفعل الزيارة الأولى، فيصل التنقل إلى النتيجة المرقّاة.
 
-تحتاج الروابط المؤدية إلى هذه الصفحات إلى `prefetch={true}`. فالرابط `<Link>` الافتراضي يجلب مسبقًا الـ App Shell فقط، وهو مشترك بين الروابط المؤدية إلى المسار نفسه.
+تحتاج الروابط المؤدية إلى هذه الصفحات إلى `prefetch={true}`. فالـ component `<Link>` الافتراضي يعمل prefetch للـ App Shell فقط، وهو مشترك بين الروابط المؤدية إلى الـ route نفسه.
 
-> **معلومة مفيدة**: يُقدَّم App Shell للمعاملات غير المُدرجة ابتداءً من Next.js 16.3. أما الإصدارات الأقدم فتنتظر تصييرًا كاملًا على الخادم قبل إرسال الاستجابة.
+> **معلومة مفيدة**: يُقدَّم App Shell للمعاملات غير المُدرجة ابتداءً من Next.js 16.3. أما الإصدارات الأقدم فتنتظر عمل server rendering كاملًا قبل إرسال الاستجابة (response).
 
 ### انتظار المخرجات الثابتة الكاملة
 
-بالنسبة إلى معامل غير مُدرج، يجعل [`ensureStatic = 'navigation'`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic#navigation) الطلب الأول ينتظر الصفحة الثابتة الكاملة. ومن دون هذا الشرط، يستطيع Next.js إرجاع محتوى بديل معروض مسبقًا بينما يولّد الصفحة في الخلفية. ثم يخزّن Next.js الصفحة المكتملة للطلبات اللاحقة.
+بالنسبة إلى معامل (parameter) غير مُدرج، يجعل [`ensureStatic = 'navigation'`](/docs/app/api-reference/file-conventions/route-segment-config/ensureStatic#navigation) الطلب (request) الأول ينتظر الصفحة الثابتة (static) الكاملة. ومن دون هذا الشرط، يستطيع Next.js إرجاع fallback ينتجه الـ prerendering بينما يولّد الصفحة في الخلفية. ثم يخزّن Next.js الصفحة المكتملة للطلبات اللاحقة.
 
 ### ما الذي تنتجه الترقية
 
-بعد الزيارة الأولى، يصيّر Next.js الصفحة في الخلفية بالمعاملات المعروفة، ويحاول دفع الحدّ الثابت إلى أبعد مستوى ممكن في شجرة المكوّنات:
+بعد الزيارة الأولى، يعمل Next.js render للصفحة في الخلفية بالمعاملات المعروفة، ويحاول دفع الحدّ (boundary) الثابت (static) إلى أبعد مستوى ممكن في شجرة (tree) الـ components:
 
-- إذا كان كل وصول إلى البيانات مخزَّنًا مؤقتًا وكانت جميع المعاملات محلولة، تنتج الترقية **صفحة ثابتة بالكامل**.
-- إذا كانت جميع المعاملات محلولة لكن التصيير ما زال يصل إلى بيانات غير مخزَّنة مؤقتًا أو إلى واجهات وقت الطلب (`cookies()` و`headers()`) المغلّفة بحدود `<Suspense>`، تنتج الترقية **صفحة مخزَّنة مؤقتًا مع تلك المحتويات البديلة**. وتصل الأجزاء غير المخزَّنة أو الخاصة بالطلب عبر البثّ وقت الطلب.
+- إذا كان كل وصول إلى البيانات محفوظًا في الـ cache وكانت جميع المعاملات محلولة، تنتج الترقية **صفحة ثابتة بالكامل**.
+- إذا كانت جميع المعاملات محلولة لكن الـ render ما زال يصل إلى بيانات غير محفوظة في الـ cache أو إلى الـ APIs الخاصة بوقت الطلب (`cookies()` و`headers()`) المغلّفة بحدود `<Suspense>`، تنتج الترقية **صفحة محفوظة في الـ cache مع تلك الـ fallbacks**. وتصل الأجزاء غير المحفوظة في الـ cache أو الخاصة بالطلب (request) عبر الـ streaming وقت الطلب (request time).
 
-## اختيار ما يُعرض مسبقًا
+## اختيار ما يعمل Next.js prerender له
 
-ليس كل مسار بحاجة إلى عرض مسبق. فكل صفحة تعرضها مسبقًا تزيد من عمل البناء وتنتج مخرجات يجب تخزينها ونشرها. وقد لا تُزار مسارات كثيرة أبدًا قبل نشرك التالي، فيكون ذلك العمل غير ضروري.
+ليس كل route بحاجة إلى prerender. فكل صفحة تعمل لها prerender تزيد من عمل البناء وتنتج مخرجات يجب تخزينها ونشرها. وقد لا تُزار routes كثيرة أبدًا قبل نشرك التالي، فيكون ذلك العمل غير ضروري.
 
-بدلًا من ذلك، استخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) لتعرض مسبقًا المسارات التي تستفيد أكثر من غيرها من جاهزيتها قبل الطلب، مثل الصفحات الشائعة أو المحتوى الذي يمكن توقعه. أما المسارات الأقل زيارةً فتُولَّد عند الطلب وتُرقّى بعد زيارتها الأولى، فلا تنفق وقت البناء ولا مساحة التخزين على صفحات قد لا تُطلب أبدًا.
+بدلًا من ذلك، استخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) لتعمل prerender للـ routes التي تستفيد أكثر من غيرها من جاهزيتها قبل الطلب (request)، مثل الصفحات الشائعة أو المحتوى الذي يمكن توقعه. أما الـ routes الأقل زيارةً فتُولَّد عند الطلب وتُرقّى بعد زيارتها الأولى، فلا تنفق وقت البناء (build time) ولا مساحة التخزين على صفحات قد لا تُطلب أبدًا.
 
 ## القادمون من Pages Router
 
@@ -231,16 +231,16 @@ export async function getPopularProducts(category: string) {
 
 {/* <!-- TODO(param-matching): Map all these to the appropriate param matching API value. --> */}
 
-- يقابل `fallback: true` في `getStaticPaths` استخدام Cache Components مع الجلب المسبق الجزئي. يحصل الزوار فورًا على محتوى بديل من `<Suspense>`، ويخزّن Next.js المسار المكتمل للزيارات اللاحقة.
-- يقابل [`fallback: 'blocking'`](https://nextjs.org/docs/pages/api-reference/functions/get-static-paths#fallback-blocking) استخدام Cache Components من دون الجلب المسبق الجزئي. استخدم `await` على `params` خارج `<Suspense>` حتى ينتظر الطلب الأول المسار المكتمل، ثم يخزّنه Next.js للزيارات اللاحقة.
-- لا حاجة إلى `router.isFallback`. فخطوة العرض المسبق تولّد هيكلًا ثابتًا، ويمكنك توسيعه أكثر باستخدام `'use cache'`.
+- يقابل `fallback: true` في `getStaticPaths` استخدام Cache Components مع Partial Prefetching. يحصل الزوار فورًا على fallback من `<Suspense>`، ويخزّن Next.js الـ route المكتمل للزيارات اللاحقة.
+- يقابل [`fallback: 'blocking'`](https://nextjs.org/docs/pages/api-reference/functions/get-static-paths#fallback-blocking) استخدام Cache Components من دون Partial Prefetching. استخدم `await` على `params` خارج `<Suspense>` حتى ينتظر الطلب (request) الأول الـ route المكتمل، ثم يخزّنه Next.js للزيارات اللاحقة.
+- لا حاجة إلى `router.isFallback`. فخطوة الـ prerendering تولّد static shell، ويمكنك توسيعه أكثر باستخدام `'use cache'`.
 - يقابل `getStaticProps` مع `revalidate` استخدام `'use cache'` مع [`cacheLife`](/docs/app/api-reference/functions/cacheLife).
 - يقابل `getStaticPaths` الدالة [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params).
 
 ## الخطوات التالية
 
-- [التخزين المؤقت مع Cache Components](/docs/app/getting-started/caching) للاطلاع على نموذج التخزين المؤقت الكامل
-- [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) للتحكم في تركيبات المعاملات التي تُعرض مسبقًا
-- [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) لتوفير واجهة هيكل مؤقت (skeleton) في App Shells
-- [البثّ (Streaming)](/docs/app/guides/streaming) لتتعلم كيف تصيّر الواجهة تدريجيًا كلما توفرت البيانات
-- [الاستضافة الذاتية](/docs/app/guides/self-hosting#caching-and-isr) للإبقاء على [`cacheHandler`](/docs/app/api-reference/config/next-config-js/incrementalCacheHandlerPath) الحالي الخاص بـ ISR إلى جانب [`cacheHandlers`](/docs/app/api-reference/config/next-config-js/cacheHandlers) الخاص بـ `'use cache'`
+- [الـ caching مع Cache Components](/docs/app/getting-started/caching) للاطلاع على نموذج الـ caching الكامل
+- [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) للتحكم في تركيبات المعاملات التي يعمل Next.js prerender لها
+- [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) لتوفير واجهة skeleton في App Shells
+- [الـ streaming](/docs/app/guides/streaming) لتتعلم كيف تعمل render للواجهة تدريجيًا كلما توفرت البيانات
+- [الاستضافة الذاتية (self-hosting)](/docs/app/guides/self-hosting#caching-and-isr) للإبقاء على [`cacheHandler`](/docs/app/api-reference/config/next-config-js/incrementalCacheHandlerPath) الحالي الخاص بـ ISR إلى جانب [`cacheHandlers`](/docs/app/api-reference/config/next-config-js/cacheHandlers) الخاص بـ `'use cache'`

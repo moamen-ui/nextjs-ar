@@ -1,11 +1,11 @@
 ---
 title: serverExternalPackages
-description: استثناء تبعيات معينة من تحزيم التبعيات الذي يفعّله `bundlePagesRouterDependencies`.
+description: استثناء dependencies معينة من تحزيم الـ dependencies الذي يفعّله `bundlePagesRouterDependencies`.
 ---
 
-استثنِ تبعيات معينة من التحزيم التلقائي الذي يطبّقه الخيار [`bundlePagesRouterDependencies`](/docs/pages/api-reference/config/next-config-js/bundlePagesRouterDependencies).
+استثنِ dependencies معينة من التحزيم التلقائي الذي يطبّقه الخيار [`bundlePagesRouterDependencies`](/docs/pages/api-reference/config/next-config-js/bundlePagesRouterDependencies).
 
-ستستخدم هذه الصفحات حينئذٍ `require` الأصلي في Node.js لحلّ التبعية.
+ستستخدم هذه الصفحات حينئذٍ `require` الأصلي في Node.js لحلّ الـ dependency.
 
 ```js filename="next.config.js"
 /** @type {import('next').NextConfig} */
@@ -16,7 +16,7 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-يتضمن Next.js [قائمة قصيرة من الحزم الشائعة](https://github.com/vercel/next.js/blob/canary/packages/next/src/lib/server-external-packages.jsonc) التي تعمل حاليًا على تحقيق التوافق، وتُستثنى تلقائيًا:
+يتضمن Next.js [قائمة قصيرة من الـ packages الشائعة](https://github.com/vercel/next.js/blob/canary/packages/next/src/lib/server-external-packages.jsonc) التي تعمل حاليًا على تحقيق التوافق، وتُستثنى تلقائيًا:
 
 - `@alinea/generated`
 - `@appsignal/nodejs`

@@ -27,7 +27,7 @@ export default nextConfig
 
 ## إخفاء المؤشر
 
-لإخفاء المؤشر في حال عدم النشاط، عيّن `devIndicators` إلى `false`. وستظل أخطاء التصريف وأخطاء وقت التشغيل وInsights تظهر، ويمكنك فتح قائمة DevTools كلما كانت شارة تشخيص ظاهرة. ولإخفاء المؤشر مؤقتًا من المتصفح، استخدم [Show indicator](/docs/app/guides/devtools#show-indicator) في Preferences.
+لإخفاء المؤشر في حال عدم النشاط، عيّن `devIndicators` إلى `false`. وستظل أخطاء التصريف وأخطاء وقت التشغيل (runtime) وInsights تظهر، ويمكنك فتح قائمة DevTools كلما كانت شارة تشخيص ظاهرة. ولإخفاء المؤشر مؤقتًا من المتصفح، استخدم [Show indicator](/docs/app/guides/devtools#show-indicator) في Preferences.
 
 ```ts filename="next.config.ts"
 const nextConfig: NextConfig = {
@@ -39,9 +39,9 @@ export default nextConfig
 
 ## استكشاف الأخطاء وإصلاحها
 
-### المؤشر لا يصنّف مسارًا بأنه ثابت
+### المؤشر لا يصنّف الـ route بأنه ثابت
 
-راجع [معلومات المسار في DevTools](/docs/app/guides/devtools#route-information) لمعرفة التسمية Static/Dynamic وعلاقتها بـ Cache Components.
+راجع [معلومات الـ route في DevTools](/docs/app/guides/devtools#route-information) لمعرفة التسمية Static/Dynamic وعلاقتها بـ Cache Components.
 
 ## سجل الإصدارات
 

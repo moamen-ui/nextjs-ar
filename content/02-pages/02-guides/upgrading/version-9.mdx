@@ -55,15 +55,15 @@ class MyApp extends App {
 
 ### لم تعد `@zeit/next-typescript` ضرورية
 
-سيتجاهل Next.js الآن استخدام `@zeit/next-typescript` ويعرض لك تحذيرًا لإزالتها. يُرجى إزالة هذه الإضافة (plugin) من `next.config.js`.
+سيتجاهل Next.js الآن استخدام `@zeit/next-typescript` ويعرض لك تحذيرًا لإزالتها. يُرجى إزالة هذا الـ plugin من `next.config.js`.
 
 أزل الإشارات إلى `@zeit/next-typescript/babel` من ملف `.babelrc` المخصص لديك (إن وُجد).
 
 كما ينبغي إزالة استخدام [`fork-ts-checker-webpack-plugin`](https://github.com/Realytics/fork-ts-checker-webpack-plugin/issues) من `next.config.js`.
 
-تُنشر تعريفات TypeScript مع الحزمة `next`، لذا عليك إلغاء تثبيت `@types/next` لأنها ستتعارض معها.
+تُنشر تعريفات TypeScript مع الـ package `next`، لذا عليك إلغاء تثبيت `@types/next` لأنها ستتعارض معها.
 
-الأنواع التالية مختلفة:
+الأنواع (type) التالية مختلفة:
 
 > أنشأ المجتمع هذه القائمة لمساعدتك على الترقية. إذا وجدت فروقًا أخرى، فأرسل طلب سحب (pull request) إلى هذه القائمة لمساعدة المستخدمين الآخرين.
 
@@ -85,14 +85,14 @@ import { DocumentContext, DocumentInitialProps } from 'next/document'
 
 ### أصبح المفتاح `config` تصديرًا في الصفحة
 
-لم يعد بإمكانك تصدير متغير مخصص باسم `config` من صفحة (أي `export { config }` / `export const config ...`).
-يُستخدم هذا المتغير المُصدَّر الآن لتحديد إعدادات Next.js على مستوى الصفحة، مثل تفعيل AMP اختياريًا وميزات مسارات API (API Routes).
+لم يعد بإمكانك تصدير متغير (variable) مخصص باسم `config` من صفحة (أي `export { config }` / `export const config ...`).
+يُستخدم هذا المتغير المُصدَّر الآن لتحديد إعدادات Next.js على مستوى الصفحة، مثل تفعيل AMP صراحةً وميزات API Routes.
 
 يجب أن تعيد تسمية أي تصدير باسم `config` لا علاقة له بـ Next.js إلى اسم آخر.
 
-### لم يعد `next/dynamic` يصيّر "loading..." افتراضيًا أثناء التحميل
+### لم يعد `next/dynamic` يعرض "loading..." افتراضيًا أثناء التحميل
 
-لن تصيّر المكوّنات الديناميكية أي شيء افتراضيًا أثناء التحميل. ما زال بإمكانك تخصيص هذا السلوك بضبط الخاصية `loading`:
+لن تعرض الـ components الديناميكية (dynamic) أي شيء افتراضيًا أثناء التحميل. ما زال بإمكانك تخصيص هذا السلوك بضبط الخاصية `loading`:
 
 ```jsx
 import dynamic from 'next/dynamic'
@@ -107,15 +107,15 @@ const DynamicComponentWithCustomLoading = dynamic(
 
 ### أُزيلت `withAmp` لصالح كائن إعدادات مُصدَّر
 
-أصبح لدى Next.js الآن مفهوم الإعدادات على مستوى الصفحة، لذا أُزيل المكوّن عالي الرتبة (higher-order component) `withAmp` للحفاظ على الاتساق.
+أصبح لدى Next.js الآن مفهوم الإعدادات على مستوى الصفحة، لذا أُزيل الـ higher-order component `withAmp` للحفاظ على الاتساق.
 
-**يمكن ترحيل هذا التغيير تلقائيًا بتشغيل الأوامر التالية في جذر مشروع Next.js الخاص بك:**
+**يمكن تنفيذ الـ migration لهذا التغيير تلقائيًا بتشغيل الأوامر التالية في جذر مشروع Next.js الخاص بك:**
 
 ```bash filename="Terminal"
 curl -L https://github.com/vercel/next-codemod/archive/master.tar.gz | tar -xz --strip=2 next-codemod-master/transforms/withamp-to-config.js npx jscodeshift -t ./withamp-to-config.js pages/**/*.js
 ```
 
-لإجراء هذا الترحيل يدويًا، أو لمعرفة ما ستنتجه أداة codemod، انظر أدناه:
+لإجراء هذا الـ migration يدويًا، أو لمعرفة ما ستنتجه أداة codemod، انظر أدناه:
 
 **قبل**
 
@@ -159,16 +159,16 @@ module.exports = {
 
 ### يُعامَل `pages/api/` معاملة مختلفة
 
-تُعدّ الصفحات الموجودة في `pages/api/` الآن [مسارات API (API Routes)](https://nextjs.org/blog/next-9#api-routes).
-ولن تحتوي الصفحات في هذا المجلد بعد الآن على حزمة (bundle) من جهة العميل.
+تُعدّ الصفحات الموجودة في `pages/api/` الآن [API Routes](https://nextjs.org/blog/next-9#api-routes).
+ولن تحتوي الصفحات في هذا المجلد بعد الآن على bundle من جهة العميل (client).
 
 ## الميزات المهملة
 
-### أُهمل تحميل وحدات متعددة دفعة واحدة في `next/dynamic`
+### أُهمل تحميل عدة modules دفعة واحدة في `next/dynamic`
 
-أُهملت القدرة على تحميل وحدات متعددة دفعة واحدة في `next/dynamic` ليقترب من تنفيذ React (`React.lazy` و`Suspense`).
+أُهملت (deprecated) القدرة على تحميل عدة modules دفعة واحدة في `next/dynamic` ليقترب من تنفيذ React (`React.lazy` و`Suspense`).
 
-تحديث الشيفرة التي تعتمد على هذا السلوك أمر سهل نسبيًا! قدّمنا مثالًا قبل/بعد لمساعدتك على ترحيل تطبيقك:
+تحديث الشيفرة التي تعتمد على هذا السلوك أمر سهل نسبيًا! قدّمنا مثالًا قبل/بعد لمساعدتك على تنفيذ الـ migration لتطبيقك:
 
 **قبل**
 

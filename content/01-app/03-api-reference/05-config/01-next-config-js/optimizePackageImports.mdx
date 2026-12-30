@@ -1,14 +1,14 @@
 ---
 title: optimizePackageImports
-description: مرجع API لخيار الإعداد optimizePackageImports في Next.js
+description: مرجع الـ API لخيار الإعداد optimizePackageImports في Next.js
 version: experimental
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-بعض الحزم قد تصدّر مئات الوحدات أو آلافها، مما قد يسبب مشكلات في الأداء في التطوير والإنتاج.
+بعض الـ packages قد تصدّر مئات الـ modules أو آلافها، مما قد يسبب مشكلات في الأداء في التطوير والإنتاج.
 
-إضافة حزمة إلى `experimental.optimizePackageImports` تجعل Next.js يحمّل الوحدات التي تستخدمها فعلًا فقط، مع بقاء راحة كتابة عبارات الاستيراد التي تضم صادرات مسماة كثيرة.
+إضافة package إلى `experimental.optimizePackageImports` تجعل Next.js يحمّل الـ modules التي تستخدمها فعلًا فقط، مع بقاء راحة كتابة عبارات الاستيراد التي تضم صادرات مسماة كثيرة.
 
 ```js filename="next.config.js"
 module.exports = {

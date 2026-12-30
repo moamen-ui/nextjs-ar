@@ -1,18 +1,18 @@
 ---
-title: المسارات المتوازية (Parallel Routes)
-description: صيّر صفحة واحدة أو أكثر في الواجهة نفسها في وقت واحد، مع إمكانية التنقل في كل منها على حدة. نمط مناسب للتطبيقات شديدة الديناميكية.
+title: الـ Parallel Routes
+description: اعمل render لصفحة واحدة أو أكثر في الواجهة نفسها في وقت واحد، مع إمكانية التنقل في كل منها على حدة. نمط مناسب للتطبيقات شديدة الديناميكية.
 related:
   links:
     - app/api-reference/file-conventions/default
     - app/guides/authentication
 ---
 
-تتيح لك المسارات المتوازية (Parallel Routes) تصيير صفحة واحدة أو أكثر داخل التخطيط نفسه، في وقت واحد أو بشروط معينة. وهي مفيدة للأقسام شديدة الديناميكية في التطبيق، مثل لوحات المعلومات (dashboards) وموجزات الأخبار (feeds) في مواقع التواصل الاجتماعي.
+تتيح لك الـ Parallel Routes عمل render لصفحة واحدة أو أكثر داخل الـ layout نفسه، في وقت واحد أو بشروط معينة. وهي مفيدة للأقسام شديدة الديناميكية (dynamic) في التطبيق، مثل لوحات المعلومات (dashboards) وموجزات الأخبار (feeds) في مواقع التواصل الاجتماعي.
 
-على سبيل المثال، في لوحة معلومات، يمكنك استخدام المسارات المتوازية لتصيير صفحتي `team` و`analytics` في وقت واحد:
+على سبيل المثال، في لوحة معلومات، يمكنك استخدام الـ parallel routes لعمل render لصفحتي `team` و`analytics` في وقت واحد:
 
 <Image
-  alt="مخطط المسارات المتوازية"
+  alt="مخطط الـ parallel routes"
   srcLight="/docs/light/parallel-routes.png"
   srcDark="/docs/dark/parallel-routes.png"
   width="1600"
@@ -21,19 +21,19 @@ related:
 
 ## الاصطلاح
 
-### الفتحات (Slots)
+### الـ slots
 
-تُنشأ المسارات المتوازية باستخدام **فتحات (slots)** مسمّاة. وتُعرَّف الفتحات بالاصطلاح `@folder`. فعلى سبيل المثال، تعرّف بنية الملفات التالية فتحتين: `@analytics` و`@team`:
+تُنشأ الـ parallel routes باستخدام **slots** مسمّاة. وتُعرَّف الـ slots بالاصطلاح `@folder`. فعلى سبيل المثال، تعرّف بنية الملفات التالية اثنين من الـ slots: `@analytics` و`@team`:
 
 <Image
-  alt="بنية نظام الملفات للمسارات المتوازية"
+  alt="بنية نظام الملفات للـ parallel routes"
   srcLight="/docs/light/parallel-routes-file-system.png"
   srcDark="/docs/dark/parallel-routes-file-system.png"
   width="1600"
   height="687"
 />
 
-تُمرَّر الفتحات كخصائص (props) إلى التخطيط الأب المشترك. وفي المثال أعلاه، يقبل المكوّن في `app/layout.js` الآن خصائص الفتحتين `@analytics` و`@team`، ويمكنه تصييرهما بالتوازي إلى جانب الخاصية `children`:
+تُمرَّر الـ slots كـ props إلى الـ layout الأب (parent) المشترك. وفي المثال أعلاه، يقبل الـ component في `app/layout.js` الآن الـ props الخاصة بالـ slots `@analytics` و`@team`، ويمكنه عمل render لهما بالتوازي (parallel) إلى جانب الـ prop `children`:
 
 ```tsx filename="app/layout.tsx" switcher
 export default function Layout({
@@ -67,29 +67,29 @@ export default function Layout({ children, team, analytics }) {
 }
 ```
 
-لكن الفتحات **ليست** مقاطع مسار (route segments) ولا تؤثر على بنية URL. فمثلًا، للمسار `/@analytics/views` سيكون عنوان URL هو `/views` لأن `@analytics` فتحة. وتُدمج الفتحات مع مكوّن [الصفحة](/docs/app/api-reference/file-conventions/page) العادي لتكوين الصفحة النهائية المرتبطة بمقطع المسار. ولهذا السبب، لا يمكنك أن تجمع فتحات [معروضة مسبقًا](/docs/app/glossary#prerendering) وأخرى [مصيَّرة ديناميكيًا](/docs/app/glossary#dynamic-rendering) عند مستوى مقطع المسار نفسه. فإذا كانت إحدى الفتحات ديناميكية، فيجب أن تكون جميع الفتحات في ذلك المستوى ديناميكية.
+لكن الـ slots **ليست** route segments ولا تؤثر على بنية URL. فمثلًا، للـ route `/@analytics/views` سيكون عنوان URL هو `/views` لأن `@analytics` slot. وتُدمج الـ slots مع الـ component [الصفحة](/docs/app/api-reference/file-conventions/page) العادي لتكوين الصفحة النهائية المرتبطة بالـ route segment. ولهذا السبب، لا يمكنك أن تجمع slots [ينتجها الـ prerendering](/docs/app/glossary#prerendering) وأخرى [ينتجها الـ dynamic rendering](/docs/app/glossary#dynamic-rendering) عند مستوى الـ route segment نفسه. فإذا كانت إحدى الـ slots ديناميكية (dynamic)، فيجب أن تكون جميع الـ slots في ذلك المستوى ديناميكية.
 
 > **معلومة مفيدة**:
 >
-> - الخاصية `children` فتحة ضمنية لا تحتاج إلى ربطها بمجلد. وهذا يعني أن `app/page.js` يعادل `app/@children/page.js`.
+> - الـ prop `children` هو slot ضمني لا يحتاج إلى ربطه بمجلد. وهذا يعني أن `app/page.js` يعادل `app/@children/page.js`.
 
 ### `default.js`
 
-يمكنك تعريف ملف `default.js` ليُصيَّر كمحتوى بديل (fallback) للفتحات غير المطابقة أثناء التحميل الأولي أو إعادة تحميل الصفحة بالكامل.
+يمكنك تعريف ملف `default.js` ليُعرض كـ fallback للـ slots غير المطابقة أثناء التحميل الأولي أو إعادة تحميل الصفحة بالكامل.
 
-تأمّل بنية المجلدات التالية. تحتوي الفتحة `@team` على صفحة `/settings` لكن `@analytics` لا تحتوي عليها.
+تأمّل بنية المجلدات التالية. يحتوي الـ slot `@team` على صفحة `/settings` لكن `@analytics` لا يحتوي عليها.
 
 <Image
-  alt="المسارات غير المطابقة في المسارات المتوازية"
+  alt="الـ routes غير المطابقة في الـ parallel routes"
   srcLight="/docs/light/parallel-routes-unmatched-routes.png"
   srcDark="/docs/dark/parallel-routes-unmatched-routes.png"
   width="1600"
   height="930"
 />
 
-عند التنقل إلى `/settings`، ستصيّر الفتحة `@team` الصفحة `/settings` مع الإبقاء على الصفحة النشطة حاليًا للفتحة `@analytics`.
+عند التنقل إلى `/settings`، سيعرض الـ slot `@team` الصفحة `/settings` مع الإبقاء على الصفحة النشطة حاليًا للـ slot `@analytics`.
 
-وعند تحديث الصفحة، سيصيّر Next.js ملف `default.js` للفتحة `@analytics`. وعندما يمكن أن تكون فتحة مسمّاة (`@team` و`@analytics` وغيرهما) غير مطابقة، فإنها تتطلب ملف `default.js`، ويفشل البناء إذا كان مفقودًا. ولإرجاع `404` لفتحة مسمّاة غير مطابقة، أنشئ ملف `default.js` يستدعي [`notFound()`](/docs/app/api-reference/functions/not-found):
+وعند تحديث الصفحة، سيعمل Next.js render لملف `default.js` للـ slot `@analytics`. وعندما يمكن أن يكون slot مسمّى (`@team` و`@analytics` وغيرهما) غير مطابق، فإنه يتطلب ملف `default.js`، ويفشل البناء إذا كان مفقودًا. ولإرجاع `404` لـ slot مسمّى غير مطابق، أنشئ ملف `default.js` يستدعي [`notFound()`](/docs/app/api-reference/functions/not-found):
 
 ```tsx filename="app/@analytics/default.tsx" switcher
 import { notFound } from 'next/navigation'
@@ -107,28 +107,28 @@ export default function Default() {
 }
 ```
 
-إضافةً إلى ذلك، بما أن `children` فتحة ضمنية، تحتاج أيضًا إلى إنشاء ملف `default.js` لتصيير محتوى بديل لـ `children` عندما لا يستطيع Next.js استرجاع الحالة النشطة للصفحة الأب. وبخلاف الفتحات المسمّاة، لا يؤدي غياب `default.js` لـ `children` إلى فشل البناء، وإنما يُصيَّر `404` للمسار.
+إضافةً إلى ذلك، بما أن `children` هو slot ضمني، تحتاج أيضًا إلى إنشاء ملف `default.js` لعرض fallback لـ `children` عندما لا يستطيع Next.js استرجاع الحالة (state) النشطة للصفحة الأب (parent). وبخلاف الـ slots المسمّاة، لا يؤدي غياب `default.js` لـ `children` إلى فشل البناء، وإنما يُعرض `404` للـ route.
 
 > **معلومة مفيدة**:
 >
-> - لا يتطلب البناء وجود `default.js` لفتحة مسمّاة تقع داخل مقطع شامل (catch-all)، أو لا يحتوي مقطعها الأب على مسارات فرعية. وإذا كانت فتحة كهذه غير مطابقة وليس لها `default.js`، يُصيَّر `404`.
+> - لا يتطلب البناء وجود `default.js` لـ slot مسمّى يقع داخل catch-all segment، أو لا يحتوي الـ segment الأب له على routes فرعية. وإذا كان slot كهذا غير مطابق وليس له `default.js`، يُعرض `404`.
 
 ## السلوك
 
-افتراضيًا، يتتبّع Next.js _الحالة_ النشطة (أو الصفحة الفرعية) لكل فتحة. لكن المحتوى المُصيَّر داخل الفتحة سيعتمد على نوع التنقل:
+افتراضيًا، يتتبّع Next.js _الحالة_ (state) النشطة (أو الصفحة الفرعية) لكل slot. لكن المحتوى المعروض داخل الـ slot سيعتمد على نوع التنقل:
 
-- [**التنقل السلس (Soft Navigation)**](/docs/app/getting-started/linking-and-navigating#client-side-transitions): أثناء التنقل من جهة العميل، يجري Next.js [تصييرًا جزئيًا](/docs/app/getting-started/linking-and-navigating#client-side-transitions)، فيغيّر الصفحة الفرعية داخل الفتحة مع الإبقاء على الصفحات الفرعية النشطة للفتحات الأخرى، حتى لو لم تطابق عنوان URL الحالي.
-- **التنقل الكامل (Hard Navigation)**: بعد تحميل كامل للصفحة (تحديث المتصفح)، لا يستطيع Next.js تحديد الحالة النشطة للفتحات التي لا تطابق عنوان URL الحالي. وبدلًا من ذلك، سيصيّر ملف [`default.js`](#defaultjs) للفتحات غير المطابقة. ويجب على الفتحات المسمّاة التي يمكن أن تكون غير مطابقة أن تعرّف `default.js`، بينما تصيّر الفتحة الضمنية `children` الصفحة `404` إذا لم يوجد `default.js`.
+- [**الـ Soft Navigation**](/docs/app/getting-started/linking-and-navigating#client-side-transitions): أثناء الـ client-side navigation، يعمل Next.js [render جزئيًا](/docs/app/getting-started/linking-and-navigating#client-side-transitions)، فيغيّر الصفحة الفرعية داخل الـ slot مع الإبقاء على الصفحات الفرعية النشطة للـ slots الأخرى، حتى لو لم تطابق عنوان URL الحالي.
+- **الـ Hard Navigation**: بعد تحميل كامل للصفحة (تحديث المتصفح)، لا يستطيع Next.js تحديد الحالة النشطة للـ slots التي لا تطابق عنوان URL الحالي. وبدلًا من ذلك، سيعمل render لملف [`default.js`](#defaultjs) للـ slots غير المطابقة. ويجب على الـ slots المسمّاة التي يمكن أن تكون غير مطابقة أن تعرّف `default.js`، بينما يعرض الـ slot الضمني `children` الصفحة `404` إذا لم يوجد `default.js`.
 
 > **معلومة مفيدة**:
 >
-> - يساعد اشتراط `default.js` للفتحات المسمّاة على ضمان ألّا تصيّر مسارًا متوازيًا عن طريق الخطأ في صفحة لم يكن مقصودًا له. استخدم `notFound()` في `default.js` لتصيير `404` للمسارات غير المطابقة، أو أرجع `null` لعدم تصيير أي شيء.
+> - يساعد اشتراط `default.js` للـ slots المسمّاة على ضمان ألّا تعرض parallel route عن طريق الخطأ في صفحة لم يكن مقصودًا له. استخدم `notFound()` في `default.js` لعرض `404` للـ routes غير المطابقة، أو أرجع `null` لعدم عرض أي شيء.
 
 ## أمثلة
 
 ### مع `useSelectedLayoutSegment(s)`
 
-يقبل كل من [`useSelectedLayoutSegment`](/docs/app/api-reference/functions/use-selected-layout-segment) و[`useSelectedLayoutSegments`](/docs/app/api-reference/functions/use-selected-layout-segments) المعامل `parallelRouteKey`، الذي يتيح لك قراءة مقطع المسار النشط داخل فتحة.
+يقبل كل من [`useSelectedLayoutSegment`](/docs/app/api-reference/functions/use-selected-layout-segment) و[`useSelectedLayoutSegments`](/docs/app/api-reference/functions/use-selected-layout-segments) المعامل `parallelRouteKey`، الذي يتيح لك قراءة الـ route segment النشط داخل slot.
 
 ```tsx filename="app/layout.tsx" switcher
 'use client'
@@ -152,14 +152,14 @@ export default function Layout({ auth }) {
 }
 ```
 
-عندما ينتقل المستخدم إلى `app/@auth/login` (أو `/login` في شريط العنوان)، ستساوي `loginSegment` السلسلة النصية `"login"`.
+عندما ينتقل المستخدم إلى `app/@auth/login` (أو `/login` في شريط العنوان)، ستساوي `loginSegment` السلسلة النصية (string) `"login"`.
 
-### المسارات الشرطية
+### الـ routes الشرطية
 
-يمكنك استخدام المسارات المتوازية لتصيير المسارات بشروط معينة، مثل دور المستخدم. فمثلًا، لتصيير صفحة لوحة معلومات مختلفة للدورين `/admin` أو `/user`:
+يمكنك استخدام الـ Parallel Routes لعمل render للـ routes بشروط معينة، مثل دور المستخدم. فمثلًا، لعمل render لصفحة لوحة معلومات مختلفة للدورين `/admin` أو `/user`:
 
 <Image
-  alt="مخطط المسارات الشرطية"
+  alt="مخطط الـ routes الشرطية"
   srcLight="/docs/light/conditional-routes-ui.png"
   srcDark="/docs/dark/conditional-routes-ui.png"
   width="1600"
@@ -190,7 +190,7 @@ export default function Layout({ user, admin }) {
 }
 ```
 
-تُصيَّر كلتا الفتحتين على الخادم، بصرف النظر عن أيهما يُرجعها التخطيط. فالشرط يحدد ما يراه المستخدم، لا ما يُنفَّذ: إذ ينفّذ `@admin/page.js` عمليات جلب البيانات الخاصة به لكل مستخدم، ويُضمَّن ناتجه في الاستجابة المرسلة إلى المتصفح. لذا نفّذ التفويض (authorization) داخل صفحة كل فتحة، أو في [طبقة الوصول إلى البيانات (Data Access Layer)](/docs/app/guides/authentication#creating-a-data-access-layer-dal) لديك:
+يُعمل render لكلا الـ slots على الخادم (server)، بصرف النظر عن أيهما يُرجعه الـ layout. فالشرط يحدد ما يراه المستخدم، لا ما يُنفَّذ: إذ ينفّذ `@admin/page.js` عمليات جلب البيانات الخاصة به لكل مستخدم، ويُضمَّن ناتجه في الاستجابة (response) المرسلة إلى المتصفح. لذا نفّذ التفويض (authorization) داخل صفحة كل slot، أو في [طبقة الوصول إلى البيانات (Data Access Layer)](/docs/app/guides/authentication#creating-a-data-access-layer-dal) لديك:
 
 ```tsx filename="app/dashboard/@admin/page.tsx" switcher
 import { getAdminStats } from '@/lib/dal'
@@ -212,12 +212,12 @@ export default async function AdminPage() {
 
 ### مجموعات التبويبات
 
-يمكنك إضافة `layout` داخل فتحة لتتيح للمستخدمين التنقل في الفتحة باستقلالية. وهذا مفيد لإنشاء التبويبات.
+يمكنك إضافة `layout` داخل slot لتتيح للمستخدمين التنقل في الـ slot باستقلالية. وهذا مفيد لإنشاء التبويبات.
 
-فمثلًا، للفتحة `@analytics` صفحتان فرعيتان: `/page-views` و`/visitors`.
+فمثلًا، للـ slot `@analytics` صفحتان فرعيتان: `/page-views` و`/visitors`.
 
 <Image
-  alt="فتحة التحليلات بصفحتين فرعيتين وتخطيط"
+  alt="الـ slot الخاص بالتحليلات بصفحتين فرعيتين وبـ layout"
   srcLight="/docs/light/parallel-routes-tab-groups.png"
   srcDark="/docs/dark/parallel-routes-tab-groups.png"
   width="1600"
@@ -258,29 +258,29 @@ export default function Layout({ children }) {
 }
 ```
 
-### النوافذ المنبثقة (Modals)
+### الـ modals
 
-يمكن استخدام المسارات المتوازية مع [المسارات الاعتراضية](/docs/app/api-reference/file-conventions/intercepting-routes) لإنشاء نوافذ منبثقة تدعم الروابط العميقة (deep linking). وهذا يتيح لك حل تحديات شائعة عند بناء النوافذ المنبثقة، مثل:
+يمكن استخدام الـ Parallel Routes مع [الـ Intercepting Routes](/docs/app/api-reference/file-conventions/intercepting-routes) لإنشاء modals تدعم الروابط العميقة (deep linking). وهذا يتيح لك حل تحديات شائعة عند بناء الـ modals، مثل:
 
-- جعل محتوى النافذة المنبثقة **قابلًا للمشاركة عبر عنوان URL**.
-- **الحفاظ على السياق** عند تحديث الصفحة، بدلًا من إغلاق النافذة المنبثقة.
-- **إغلاق النافذة المنبثقة عند التنقل للخلف** بدلًا من الذهاب إلى المسار السابق.
-- **إعادة فتح النافذة المنبثقة عند التنقل للأمام**.
+- جعل محتوى الـ modal **قابلًا للمشاركة عبر عنوان URL**.
+- **الحفاظ على السياق** عند تحديث الصفحة، بدلًا من إغلاق الـ modal.
+- **إغلاق الـ modal عند التنقل للخلف** بدلًا من الذهاب إلى الـ route السابق.
+- **إعادة فتح الـ modal عند التنقل للأمام**.
 
-تأمّل نمط واجهة المستخدم التالي، حيث يمكن للمستخدم فتح نافذة تسجيل دخول منبثقة من تخطيط باستخدام التنقل من جهة العميل، أو الوصول إلى صفحة `/login` منفصلة:
+تأمّل نمط واجهة المستخدم التالي، حيث يمكن للمستخدم فتح modal لتسجيل الدخول من layout باستخدام الـ client-side navigation، أو الوصول إلى صفحة `/login` منفصلة:
 
 <Image
-  alt="مخطط المسارات المتوازية"
+  alt="مخطط الـ parallel routes"
   srcLight="/docs/light/parallel-routes-auth-modal.png"
   srcDark="/docs/dark/parallel-routes-auth-modal.png"
   width="1600"
   height="687"
 />
 
-لتنفيذ هذا النمط، ابدأ بإنشاء مسار `/login` يصيّر صفحة تسجيل الدخول **الرئيسية**.
+لتنفيذ هذا النمط، ابدأ بإنشاء route `/login` يعرض صفحة تسجيل الدخول **الرئيسية**.
 
 <Image
-  alt="مخطط المسارات المتوازية"
+  alt="مخطط الـ parallel routes"
   srcLight="/docs/light/parallel-routes-modal-login-page.png"
   srcDark="/docs/dark/parallel-routes-modal-login-page.png"
   width="1600"
@@ -303,7 +303,7 @@ export default function Page() {
 }
 ```
 
-ثم، داخل الفتحة `@auth`، أضف ملف [`default.js`](/docs/app/api-reference/file-conventions/default) يُرجع `null`. وهذا يضمن ألّا تُصيَّر النافذة المنبثقة عندما لا تكون نشطة.
+ثم، داخل الـ slot `@auth`، أضف ملف [`default.js`](/docs/app/api-reference/file-conventions/default) يُرجع `null`. وهذا يضمن ألّا يُعرض الـ modal عندما لا يكون نشطًا.
 
 ```tsx filename="app/@auth/default.tsx" switcher
 export default function Default() {
@@ -317,7 +317,7 @@ export default function Default() {
 }
 ```
 
-داخل الفتحة `@auth`، اعترض المسار `/login` باستيراد المكوّن `<Modal>` وأبنائه في الملف `@auth/(.)login/page.tsx`، وتحديث اسم المجلد إلى `/@auth/(.)login/page.tsx`.
+داخل الـ slot `@auth`، اعترض الـ route `/login` باستيراد الـ component `<Modal>` والـ children التابعة له في الملف `@auth/(.)login/page.tsx`، وتحديث اسم المجلد إلى `/@auth/(.)login/page.tsx`.
 
 ```tsx filename="app/@auth/(.)login/page.tsx" switcher
 import { Modal } from '@/app/ui/modal'
@@ -347,14 +347,14 @@ export default function Page() {
 
 > **معلومة مفيدة**:
 >
-> - يُستخدم الاصطلاح `(.)` للمسارات الاعتراضية. راجع توثيق [المسارات الاعتراضية](/docs/app/api-reference/file-conventions/intercepting-routes#convention) لمزيد من المعلومات.
-> - بفصل وظيفة `<Modal>` عن محتوى النافذة المنبثقة (`<Login>`)، يمكنك ضمان أن يكون أي محتوى داخل النافذة، مثل [النماذج](/docs/app/guides/forms)، مكوّنات خادم (Server Components). راجع [تداخل مكوّنات العميل والخادم](/docs/app/getting-started/server-and-client-components#interleaving-server-and-client-components) لمزيد من المعلومات.
+> - يُستخدم الاصطلاح `(.)` للـ intercepting routes. راجع توثيق [الـ Intercepting Routes](/docs/app/api-reference/file-conventions/intercepting-routes#convention) لمزيد من المعلومات.
+> - بفصل وظيفة `<Modal>` عن محتوى الـ modal (`<Login>`)، يمكنك ضمان أن يكون أي محتوى داخل الـ modal، مثل [النماذج](/docs/app/guides/forms)، من الـ Server Components. راجع [تداخل الـ Client Components والـ Server Components](/docs/app/getting-started/server-and-client-components#interleaving-server-and-client-components) لمزيد من المعلومات.
 
-#### فتح النافذة المنبثقة
+#### فتح الـ modal
 
-يمكنك الآن الاستفادة من موجّه Next.js لفتح النافذة المنبثقة وإغلاقها. وهذا يضمن تحديث URL بشكل صحيح عندما تكون النافذة مفتوحة، وعند التنقل للخلف وللأمام.
+يمكنك الآن الاستفادة من الـ router في Next.js لفتح الـ modal وإغلاقه. وهذا يضمن تحديث URL بشكل صحيح عندما يكون الـ modal مفتوحًا، وعند التنقل للخلف وللأمام.
 
-لفتح النافذة المنبثقة، مرّر الفتحة `@auth` كخاصية إلى التخطيط الأب وصيّرها إلى جانب الخاصية `children`.
+لفتح الـ modal، مرّر الـ slot `@auth` كـ prop إلى الـ layout الأب (parent) واعرضه إلى جانب الـ prop `children`.
 
 ```tsx filename="app/layout.tsx" switcher
 import Link from 'next/link'
@@ -394,11 +394,11 @@ export default function Layout({ auth, children }) {
 }
 ```
 
-عندما ينقر المستخدم على `<Link>`، ستُفتح النافذة المنبثقة بدلًا من الانتقال إلى الصفحة `/login`. لكن عند التحديث أو التحميل الأولي، سيصل المستخدم الذي ينتقل إلى `/login` إلى صفحة تسجيل الدخول الرئيسية.
+عندما ينقر المستخدم على `<Link>`، سيُفتح الـ modal بدلًا من الانتقال إلى الصفحة `/login`. لكن عند التحديث أو التحميل الأولي، سيصل المستخدم الذي ينتقل إلى `/login` إلى صفحة تسجيل الدخول الرئيسية.
 
-#### إغلاق النافذة المنبثقة
+#### إغلاق الـ modal
 
-يمكنك إغلاق النافذة المنبثقة باستدعاء `router.back()` أو باستخدام المكوّن `Link`.
+يمكنك إغلاق الـ modal باستدعاء `router.back()` أو باستخدام الـ component `Link`.
 
 ```tsx filename="app/ui/modal.tsx" switcher
 'use client'
@@ -446,7 +446,7 @@ export function Modal({ children }) {
 }
 ```
 
-عند استخدام المكوّن `Link` للانتقال بعيدًا عن صفحة لا ينبغي أن تصيّر الفتحة `@auth` بعد الآن، علينا التأكد من أن المسار المتوازي يطابق مكوّنًا يُرجع `null`. فمثلًا، عند الرجوع إلى الصفحة الجذرية، ننشئ المكوّن `@auth/page.tsx`:
+عند استخدام الـ component `Link` للانتقال بعيدًا عن صفحة لا ينبغي أن تعرض الـ slot `@auth` بعد الآن، علينا التأكد من أن الـ parallel route يطابق component يُرجع `null`. فمثلًا، عند الرجوع إلى الصفحة الجذرية، ننشئ الـ component `@auth/page.tsx`:
 
 ```tsx filename="app/ui/modal.tsx" switcher
 import Link from 'next/link'
@@ -486,7 +486,7 @@ export default function Page() {
 }
 ```
 
-أو عند الانتقال إلى أي صفحة أخرى (مثل `/foo` و`/foo/bar` وغيرهما)، يمكنك استخدام فتحة شاملة (catch-all):
+أو عند الانتقال إلى أي صفحة أخرى (مثل `/foo` و`/foo/bar` وغيرهما)، يمكنك استخدام catch-all slot:
 
 ```tsx filename="app/@auth/[...catchAll]/page.tsx" switcher
 export default function CatchAll() {
@@ -502,16 +502,16 @@ export default function CatchAll() {
 
 > **معلومة مفيدة**:
 >
-> - نستخدم مسارًا شاملًا (catch-all) في الفتحة `@auth` لإغلاق النافذة المنبثقة بسبب طريقة عمل المسارات المتوازية. فبما أن محتوى الفتحة يبقى ظاهرًا عند التنقل من جهة العميل إلى مسار لم يعد يطابقها، نحتاج إلى مطابقة الفتحة مع مسار يُرجع `null` لإغلاق النافذة المنبثقة.
-> - من الأمثلة الأخرى فتح نافذة صورة منبثقة في معرض مع وجود صفحة `/photo/[id]` مخصصة أيضًا، أو فتح سلة التسوق في نافذة جانبية منبثقة.
-> - [اطّلع على مثال](https://github.com/nextjs/nextgram) للنوافذ المنبثقة مع المسارات الاعتراضية والمتوازية.
+> - نستخدم catch-all route في الـ slot `@auth` لإغلاق الـ modal بسبب طريقة عمل الـ parallel routes. فبما أن محتوى الـ slot يبقى ظاهرًا عند الـ client-side navigation إلى route لم يعد يطابقه، نحتاج إلى مطابقة الـ slot مع route يُرجع `null` لإغلاق الـ modal.
+> - من الأمثلة الأخرى فتح modal لصورة في معرض مع وجود صفحة `/photo/[id]` مخصصة أيضًا، أو فتح سلة التسوق في modal جانبي.
+> - [اطّلع على مثال](https://github.com/nextjs/nextgram) للـ modals مع الـ intercepting routes والـ parallel routes.
 
 ### واجهات التحميل والخطأ
 
-يمكن بثّ المسارات المتوازية باستقلالية، مما يتيح لك تعريف حالات خطأ وتحميل مستقلة لكل مسار:
+يمكن عمل stream للـ parallel routes باستقلالية، مما يتيح لك تعريف حالات (state) خطأ وتحميل مستقلة لكل route:
 
 <Image
-  alt="تتيح المسارات المتوازية حالات خطأ وتحميل مخصصة"
+  alt="تتيح الـ parallel routes حالات خطأ وتحميل مخصصة"
   srcLight="/docs/light/parallel-routes-cinematic-universe.png"
   srcDark="/docs/dark/parallel-routes-cinematic-universe.png"
   width="1600"

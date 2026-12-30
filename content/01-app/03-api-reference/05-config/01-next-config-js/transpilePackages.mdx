@@ -1,11 +1,11 @@
 ---
 title: transpilePackages
-description: صرّف (transpile) التبعيات القادمة من حزم مساحات العمل في المستودعات الأحادية (monorepo) أو من مكتبات `node_modules` المنشورة بشيفرة TypeScript أو JSX أو بصياغة حديثة، وحزّمها.
+description: صرّف (transpile) الـ dependencies القادمة من الـ packages الخاصة بمساحات العمل في الـ monorepo أو من مكتبات `node_modules` المنشورة بشيفرة TypeScript أو JSX أو بصياغة (syntax) حديثة، واعمل bundle لها.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-استخدم `transpilePackages` لتصريف تبعية وتحزيمها بدلًا من التعامل معها كشيفرة تشغيل لا تُمسّ. القيم هي أسماء الحزم، بما فيها الأسماء ذات النطاق مثل `@scope/pkg`. المسارات وأنماط glob غير مدعومة.
+استخدم `transpilePackages` لتصريف dependency وعمل bundle له بدلًا من التعامل معه كشيفرة تشغيل لا تُمسّ. القيم هي أسماء الـ packages، بما فيها الأسماء ذات النطاق مثل `@scope/pkg`. المسارات وأنماط glob غير مدعومة.
 
 ```js filename="next.config.js"
 /** @type {import('next').NextConfig} */
@@ -16,17 +16,17 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-يحلّ هذا محل الحزمة `next-transpile-modules`.
+يحلّ هذا محل الـ package `next-transpile-modules`.
 
 ## متى تحتاج إليه
 
-يصرّف Turbopack حزم مساحات العمل (workspaces في npm أو pnpm أو Yarn) في مستودعك الأحادي تلقائيًا مع كلا الموجّهين. ويفعل webpack الأمر نفسه مع App Router. أضف حزمة إلى `transpilePackages` عندما:
+يصرّف Turbopack الـ packages الخاصة بمساحات العمل (workspaces في npm أو pnpm أو Yarn) في الـ monorepo الخاص بك تلقائيًا مع كلا الـ routers. ويفعل webpack الأمر نفسه مع App Router. أضف package إلى `transpilePackages` عندما:
 
-- **تُنشر إحدى تبعيات `node_modules` بشيفرة TypeScript أو JSX خام.** لا يصرّف Next.js الشيفرة داخل `node_modules` افتراضيًا. وإدراج الحزمة يضمّها إلى التصريف، أو يمكنك بناء الحزمة إلى JavaScript عادية وجعل `main`/`exports` فيها يشيران إلى الناتج المصرَّف.
-- **تبني باستخدام webpack لـ Pages Router ويقع مصدر التبعية خارج مجلد تطبيق Next.** مثال ذلك تطبيق `apps/web` يستورد `packages/ui` في المستودع الأحادي نفسه.
-- **تستخدم Pages Router وتريد تحزيم إحدى تبعيات `node_modules` داخل المسار.** يحمّل Pages Router تبعيات `node_modules` من جهة الخادم عبر `require` في Node.js وقت التشغيل. أدرج الحزمة لتحزيم شيفرتها المصدرية داخل المسار بدلًا من ذلك. أما App Router فيحزّم أصلًا تبعيات مكوّنات الخادم ومعالجات المسار، إلا إذا كانت الحزمة مدرجة في [`serverExternalPackages`](/docs/app/api-reference/config/next-config-js/serverExternalPackages).
+- **يُنشر أحد الـ dependencies في `node_modules` بشيفرة TypeScript أو JSX خام.** لا يصرّف Next.js الشيفرة داخل `node_modules` افتراضيًا. وإدراج الـ package يضمّه إلى التصريف، أو يمكنك بناء الـ package إلى JavaScript عادية وجعل `main`/`exports` فيه يشيران إلى الناتج المصرَّف.
+- **تبني باستخدام webpack لـ Pages Router ويقع مصدر الـ dependency خارج مجلد تطبيق Next.** مثال ذلك تطبيق `apps/web` يستورد `packages/ui` في الـ monorepo نفسه.
+- **تستخدم Pages Router وتريد عمل bundle لأحد الـ dependencies في `node_modules` داخل الـ route.** يحمّل Pages Router الـ dependencies في `node_modules` من جهة الخادم (server) عبر `require` في Node.js وقت التشغيل (runtime). أدرج الـ package لعمل bundle لشيفرته المصدرية داخل الـ route بدلًا من ذلك. أما App Router فيعمل bundle أصلًا للـ dependencies الخاصة بالـ Server Components والـ Route Handlers، إلا إذا كان الـ package مدرجًا في [`serverExternalPackages`](/docs/app/api-reference/config/next-config-js/serverExternalPackages).
 
-> **معلومة مفيدة**: لا يمكن أن تظهر الحزمة في `transpilePackages` وفي [`serverExternalPackages`](/docs/app/api-reference/config/next-config-js/serverExternalPackages) معًا؛ إذ يرمي Next.js خطأً عند بدء البناء إن حدث ذلك. أما الحزم المدرجة في [`optimizePackageImports`](/docs/app/api-reference/config/next-config-js/optimizePackageImports) والعناصر الموجودة في [`default-transpiled-packages.json`](https://github.com/vercel/next.js/blob/canary/packages/next/src/lib/default-transpiled-packages.json) فتُضاف تلقائيًا؛ فلا حاجة إلى تكرارها.
+> **معلومة مفيدة**: لا يمكن أن يظهر الـ package في `transpilePackages` وفي [`serverExternalPackages`](/docs/app/api-reference/config/next-config-js/serverExternalPackages) معًا؛ إذ يرمي Next.js خطأً عند بدء البناء إن حدث ذلك. أما الـ packages المدرجة في [`optimizePackageImports`](/docs/app/api-reference/config/next-config-js/optimizePackageImports) والعناصر الموجودة في [`default-transpiled-packages.json`](https://github.com/vercel/next.js/blob/canary/packages/next/src/lib/default-transpiled-packages.json) فتُضاف تلقائيًا؛ فلا حاجة إلى تكرارها.
 
 ## سجل الإصدارات
 

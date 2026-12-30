@@ -1,13 +1,13 @@
 ---
 title: instrumentationClientInject
-description: حقن وحدات رصد (instrumentation) إضافية على جهة العميل قبل ملف `instrumentation-client.{js,ts}` الخاص بالمستخدم.
+description: حقن modules إضافية للـ instrumentation على جهة العميل قبل ملف `instrumentation-client.{js,ts}` الخاص بالمستخدم.
 ---
 
-`instrumentationClientInject` قائمة من الوحدات تُستورد على العميل من أجل آثارها الجانبية قبل تشغيل ملف [`instrumentation-client.{js,ts}`](/docs/app/api-reference/file-conventions/instrumentation-client) الخاص بالمستخدم، وقبل ترطيب (hydration) React.
+`instrumentationClientInject` قائمة من الـ modules تُستورد على العميل (client) من أجل الـ side effects الخاصة بها قبل تشغيل ملف [`instrumentation-client.{js,ts}`](/docs/app/api-reference/file-conventions/instrumentation-client) الخاص بالمستخدم، وقبل الـ hydration في React.
 
-هذا الخيار مخصص أساسًا لـ **إضافات `next.config.js` (plugins)** (مثل الأغلفة `withSentry` أو `withAnalytics` التي توسّع إعداد المشروع). فهو يتيح لمثل هذه الإضافة حقن وحدة الرصد الخاصة بها على جهة العميل، بما في ذلك خطّاف التنقل، دون أن يضطر كل مشروع إلى كتابة ملف `instrumentation-client` أو تعديله. أما شيفرة التطبيق فينبغي عمومًا أن تواصل استخدام اصطلاح الملف [`instrumentation-client.{js,ts}`](/docs/app/api-reference/file-conventions/instrumentation-client) مباشرةً.
+هذا الخيار مخصص أساسًا للـ **plugins الخاصة بـ `next.config.js`** (مثل الـ wrappers `withSentry` أو `withAnalytics` التي توسّع إعداد المشروع). فهو يتيح لمثل هذا الـ plugin حقن الـ module الخاص به للـ instrumentation على جهة العميل، بما في ذلك hook للتنقل، دون أن يضطر كل مشروع إلى كتابة ملف `instrumentation-client` أو تعديله. أما شيفرة التطبيق فينبغي عمومًا أن تواصل استخدام اصطلاح الملف [`instrumentation-client.{js,ts}`](/docs/app/api-reference/file-conventions/instrumentation-client) مباشرةً.
 
-تضيف الإضافة عادةً وحدتها الخاصة إلى ما هو مضبوط أصلًا في المشروع:
+يضيف الـ plugin عادةً الـ module الخاص به إلى ما هو مضبوط أصلًا في المشروع:
 
 ```js filename="withMyInstrumentation.js"
 module.exports = function withMyInstrumentation(nextConfig = {}) {
@@ -35,20 +35,20 @@ module.exports = {
 
 كل إدخال هو واحد مما يلي:
 
-- اسم حزمة npm مجرد، يُحلّ من `node_modules` الخاص بالمشروع.
+- اسم package مجرد من npm، يُحلّ من `node_modules` الخاص بالمشروع.
 - مسار نسبي إلى جذر المشروع.
 
 ## ترتيب التنفيذ
 
-تعمل الوحدات على العميل بهذا الترتيب:
+تعمل الـ modules على العميل (client) بهذا الترتيب:
 
-1. كل إدخال في `instrumentationClientInject`، بترتيب المصفوفة.
+1. كل إدخال في `instrumentationClientInject`، بترتيب المصفوفة (array).
 2. ملف `instrumentation-client.{js,ts}` الخاص بالمشروع، إن وُجد.
-3. ترطيب (hydration) React.
+3. الـ hydration في React.
 
-## خطّاف التنقل في الموجّه
+## الـ hook الخاص بالتنقل في الـ router
 
-يمكن لكل وحدة محقونة أن تصدّر اختياريًا الدالة `onRouterTransitionStart` بالتوقيع نفسه الموثّق في [اصطلاح الملف `instrumentation-client`](/docs/app/api-reference/file-conventions/instrumentation-client#router-navigation-tracking). ويكوّن Next.js خطّافًا واحدًا يوزّع الاستدعاء على كل `onRouterTransitionStart` مُصدَّر عند كل تنقل، فيستدعيها بترتيب المصفوفة، ويعمل خطّاف ملف المستخدم أخيرًا.
+يمكن لكل module محقون أن يصدّر اختياريًا الدالة `onRouterTransitionStart` بالتوقيع نفسه الموثّق في [اصطلاح الملف `instrumentation-client`](/docs/app/api-reference/file-conventions/instrumentation-client#router-navigation-tracking). ويكوّن Next.js hook واحدًا يوزّع الاستدعاء على كل `onRouterTransitionStart` مُصدَّر عند كل تنقل، فيستدعيها بترتيب المصفوفة (array)، ويعمل الـ hook الخاص بملف المستخدم أخيرًا.
 
 ```js filename="lib/sentry-client.js"
 // Side-effectful setup runs at load time.
@@ -59,7 +59,7 @@ export function onRouterTransitionStart(url, navigationType) {
 }
 ```
 
-الوحدات التي لا تصدّر `onRouterTransitionStart` تُتجاوز أثناء التنقل.
+الـ modules التي لا تصدّر `onRouterTransitionStart` تُتجاوز أثناء التنقل.
 
 ## سجل الإصدارات
 

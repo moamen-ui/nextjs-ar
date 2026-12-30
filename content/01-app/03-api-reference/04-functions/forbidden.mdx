@@ -1,6 +1,6 @@
 ---
 title: forbidden
-description: مرجع API للدالة forbidden.
+description: مرجع الـ API للدالة forbidden.
 version: experimental
 related:
   links:
@@ -10,11 +10,11 @@ related:
     - app/api-reference/config/next-config-js/authInterrupts
 ---
 
-ترمي الدالة `forbidden` خطأً يؤدي إلى تصيير واجهة الحظر (forbidden). وهي مفيدة في معالجة أخطاء التفويض في تطبيقك. يمكنك تخصيص الواجهة باستخدام [الملف `forbidden.js`](/docs/app/api-reference/file-conventions/forbidden).
+ترمي الدالة `forbidden` خطأً يؤدي إلى عرض واجهة الحظر (forbidden). وهي مفيدة في معالجة أخطاء التفويض (authorization) في تطبيقك. يمكنك تخصيص الواجهة باستخدام [الملف `forbidden.js`](/docs/app/api-reference/file-conventions/forbidden).
 
-يؤدي استدعاء `forbidden()` إلى رمي الخطأ `NEXT_HTTP_ERROR_FALLBACK;403` وإنهاء تصيير مقطع المسار (route segment) الذي رُمي فيه. كما يضيف Next.js الوسم `<meta name="robots" content="noindex" />` حتى لا تُفهرس الصفحة. ولأن الدالة تعمل برمي خطأ، استدعِها داخل مسار التصيير: في مكوّن، أو في دالة ينتظرها (`await`) مكوّن. أما الاستدعاء المتروك داخل وعد (promise) لا يُنتظر فيرمي الخطأ في موضع لا يلتقطه فيه شيء، ولا تُصيَّر أي واجهة حظر.
+يؤدي استدعاء `forbidden()` إلى رمي الخطأ `NEXT_HTTP_ERROR_FALLBACK;403` وإنهاء عمل render للـ route segment الذي رُمي فيه. كما يضيف Next.js الوسم `<meta name="robots" content="noindex" />` حتى لا تُفهرس الصفحة. ولأن الدالة (function) تعمل برمي خطأ، استدعِها داخل مسار الـ render: في component، أو في دالة ينتظرها (`await`) component. أما الاستدعاء المتروك داخل promise لا يُنتظر فيرمي الخطأ في موضع لا يلتقطه فيه شيء، ولا تُعرض أي واجهة حظر.
 
-للبدء في استخدام `forbidden`، فعّل خيار الإعداد التجريبي [`authInterrupts`](/docs/app/api-reference/config/next-config-js/authInterrupts) في ملف `next.config.js`:
+للبدء في استخدام `forbidden`، فعّل خيار الإعداد التجريبي (experimental) [`authInterrupts`](/docs/app/api-reference/config/next-config-js/authInterrupts) في ملف `next.config.js`:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -36,7 +36,7 @@ module.exports = {
 }
 ```
 
-يمكن استدعاء `forbidden` في [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) و[دوال الخادم (Server Functions)](/docs/app/getting-started/mutating-data) و[معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route).
+يمكن استدعاء `forbidden` في [الـ Server Components](/docs/app/getting-started/server-and-client-components) و[الـ Server Functions](/docs/app/getting-started/mutating-data) و[الـ Route Handlers](/docs/app/api-reference/file-conventions/route).
 
 ```tsx filename="app/admin/page.tsx" switcher
 import { verifySession } from '@/app/lib/dal'
@@ -74,15 +74,15 @@ export default async function AdminPage() {
 
 ## معلومة مفيدة
 
-- لا يمكن استدعاء الدالة `forbidden` في [التخطيط الجذر](/docs/app/api-reference/file-conventions/layout#root-layout).
-- لا حاجة إلى كتابة `return forbidden()`. فهي ترمي خطأ (نوع قيمتها المُرجعة في TypeScript هو [`never`](https://www.typescriptlang.org/docs/handbook/2/functions.html#never))، لذا يتوقف التنفيذ. ويؤدي وضع `try/catch` حول الاستدعاء إلى كتم المقاطعة فلا تُصيَّر أي واجهة حظر. استخدم [`unstable_rethrow`](/docs/app/api-reference/functions/unstable_rethrow) لتمريرها.
-- الاستدعاء `forbidden()` المتروك داخل وعد لا يُنتظر يرمي الخطأ في موضع لا يلتقطه فيه شيء، فلا تُصيَّر أي واجهة حظر. وفي التطوير يسجّل الخادم `⨯ unhandledRejection: NEXT_HTTP_ERROR_FALLBACK;403`. انتظر (`await`) دائمًا الدالة التي قد تستدعيها.
+- لا يمكن استدعاء الدالة `forbidden` في [الـ root layout](/docs/app/api-reference/file-conventions/layout#root-layout).
+- لا حاجة إلى كتابة `return forbidden()`. فهي ترمي خطأ (نوع قيمتها المُرجعة في TypeScript هو [`never`](https://www.typescriptlang.org/docs/handbook/2/functions.html#never))، لذا يتوقف التنفيذ. ويؤدي وضع `try/catch` حول الاستدعاء إلى كتم المقاطعة فلا تُعرض أي واجهة حظر. استخدم [`unstable_rethrow`](/docs/app/api-reference/functions/unstable_rethrow) لتمريرها.
+- الاستدعاء `forbidden()` المتروك داخل promise لا يُنتظر يرمي الخطأ في موضع لا يلتقطه فيه شيء، فلا تُعرض أي واجهة حظر. وفي التطوير يسجّل الخادم `⨯ unhandledRejection: NEXT_HTTP_ERROR_FALLBACK;403`. انتظر (`await`) دائمًا الدالة (function) التي قد تستدعيها.
 
 ## أمثلة
 
-### استدعاء `forbidden()` بعد بدء البثّ
+### استدعاء `forbidden()` بعد بدء الـ streaming
 
-للإبقاء على هيكل الصفحة وواجهة التحميل ظاهرين أثناء التحقق من الجلسة، ضع التحقق من الدور في دالة [طبقة الوصول إلى البيانات (Data Access Layer)](/docs/app/guides/authentication#creating-a-data-access-layer-dal) التي تحمّل البيانات، وصيّرها في مكوّن مغلَّف بـ [`<Suspense>`](https://react.dev/reference/react/Suspense). يعمل التحقق داخل الحدّ، فيُبثّ الهيكل بينما تُحَلّ الجلسة:
+للإبقاء على shell الصفحة وواجهة التحميل ظاهرين أثناء التحقق من الـ session، ضع التحقق من الدور في دالة (function) [طبقة الوصول إلى البيانات (Data Access Layer)](/docs/app/guides/authentication#creating-a-data-access-layer-dal) التي تحمّل البيانات، واعمل render لها في component مغلَّف بـ [`<Suspense>`](https://react.dev/reference/react/Suspense). يعمل التحقق داخل الحدّ (boundary)، فيعمل Next.js stream للـ shell بينما يُحَلّ الـ session:
 
 ```tsx filename="app/projects/page.tsx" switcher highlight={8}
 import { Suspense } from 'react'
@@ -156,9 +156,9 @@ export default function ProjectsPage() {
 }
 ```
 
-عندما لا تملك الجلسة صلاحية الوصول، تستدعي `getProjects` الدالة `forbidden()` فترمي خطأ. ولأن ذلك يحدث أثناء التصيير، ينتقل الاستثناء إلى أقرب حدّ [`forbidden`](/docs/app/api-reference/file-conventions/forbidden) فيُصيَّر بدلًا من المحتوى المبثوث، مع أن هيكل الصفحة أُرسل بالفعل.
+عندما لا تملك الـ session صلاحية الوصول، تستدعي `getProjects` الدالة `forbidden()` فترمي خطأ. ولأن ذلك يحدث أثناء الـ render، ينتقل الاستثناء إلى أقرب حدّ [`forbidden`](/docs/app/api-reference/file-conventions/forbidden) فيُعرض بدلًا من المحتوى القادم عبر الـ stream، مع أن shell الصفحة أُرسل بالفعل.
 
-أضِف الملف `forbidden.tsx` بجانب المسار لتحديد تلك الواجهة:
+أضِف الملف `forbidden.tsx` بجانب الـ route لتحديد تلك الواجهة:
 
 ```tsx filename="app/projects/forbidden.tsx" switcher
 export default function Forbidden() {
@@ -182,13 +182,13 @@ export default function Forbidden() {
 }
 ```
 
-يبدأ بثّ الاستجابة من حدّ `<Suspense>` قبل تنفيذ `forbidden()`، لذا تحتفظ برمز الحالة `200`. ويضيف Next.js وسم `noindex`.
+تبدأ الاستجابة (response) بعمل stream من `<Suspense>` boundary قبل تنفيذ `forbidden()`، لذا تحتفظ برمز الحالة `200`. ويضيف Next.js وسم `noindex`.
 
-يُرجع `forbidden()` الرمز `403` عندما يُنفَّذ قبل بدء الاستجابة، بما في ذلك أثناء العرض المسبق (prerendering). راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes).
+يُرجع `forbidden()` الرمز `403` عندما يُنفَّذ قبل بدء الاستجابة، بما في ذلك أثناء الـ prerendering. راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes).
 
-### حماية المسارات بحسب الأدوار
+### حماية الـ routes بحسب الأدوار
 
-يمكنك استخدام `forbidden` لتقييد الوصول إلى مسارات معينة بحسب أدوار المستخدمين. وهذا يضمن ألا يتمكن المستخدمون الذين جرت مصادقتهم لكنهم لا يملكون الصلاحيات المطلوبة من الوصول إلى المسار.
+يمكنك استخدام `forbidden` لتقييد الوصول إلى routes معينة بحسب أدوار المستخدمين. وهذا يضمن ألا يتمكن المستخدمون الذين جرت مصادقتهم لكنهم لا يملكون الصلاحيات المطلوبة من الوصول إلى الـ route.
 
 ```tsx filename="app/admin/page.tsx" switcher
 import { verifySession } from '@/app/lib/dal'
@@ -234,9 +234,9 @@ export default async function AdminPage() {
 }
 ```
 
-### تعديل البيانات باستخدام إجراءات الخادم (Server Actions)
+### تعديل البيانات باستخدام الـ Server Actions
 
-عند تنفيذ تعديلات البيانات في إجراءات الخادم، يمكنك استخدام `forbidden` للسماح بتحديث البيانات الحساسة للمستخدمين الذين لديهم دور معين فقط.
+عند تنفيذ تعديلات البيانات في الـ Server Actions، يمكنك استخدام `forbidden` للسماح بتحديث البيانات الحساسة للمستخدمين الذين لديهم دور معين فقط.
 
 ```ts filename="app/actions/update-role.ts" switcher
 'use server'

@@ -6,7 +6,7 @@ description: رقِّ تطبيق Next.js الخاص بك من الإصدار 12 
 
 ## الترقية من 12 إلى 13
 
-للتحديث إلى الإصدار 13 من Next.js، شغّل الأمر التالي باستخدام مدير الحزم الذي تفضله:
+للتحديث إلى الإصدار 13 من Next.js، شغّل الأمر التالي باستخدام الـ package manager الذي تفضله:
 
 ```bash filename="Terminal"
 npm i next@13 react@latest react-dom@latest eslint-config-next@13
@@ -31,33 +31,33 @@ bun add next@13 react@latest react-dom@latest eslint-config-next@13
 - تغيّرت [المتصفحات المدعومة](/docs/architecture/supported-browsers) بحيث أُسقط دعم Internet Explorer واستُهدفت المتصفحات الحديثة.
 - رُفع الحد الأدنى لإصدار Node.js من 12.22.0 إلى 16.14.0، لأن الإصدارين 12.x و14.x بلغا نهاية عمرهما.
 - رُفع الحد الأدنى لإصدار React من 17.0.2 إلى 18.2.0.
-- تغيّرت قيمة خاصية الإعداد `swcMinify` من `false` إلى `true`. راجع [مصرِّف Next.js (Next.js Compiler)](/docs/architecture/nextjs-compiler) لمزيد من المعلومات.
-- أُعيدت تسمية الاستيراد `next/image` إلى `next/legacy/image`، وأُعيدت تسمية الاستيراد `next/future/image` إلى `next/image`. تتوفر [أداة تعديل الشيفرة (codemod)](/docs/pages/guides/upgrading/codemods#next-image-to-legacy-image) لإعادة تسمية استيراداتك بأمان وتلقائيًا.
-- لم يعد من الممكن أن يكون ابن `next/link` هو `<a>`. أضف الخاصية `legacyBehavior` لاستخدام السلوك القديم، أو أزل `<a>` لإتمام الترقية. تتوفر [أداة codemod](/docs/pages/guides/upgrading/codemods#new-link) لترقية شيفرتك تلقائيًا.
+- تغيّرت قيمة خاصية (property) الإعداد `swcMinify` من `false` إلى `true`. راجع [مصرِّف Next.js (Next.js Compiler)](/docs/architecture/nextjs-compiler) لمزيد من المعلومات.
+- أُعيدت تسمية الاستيراد `next/image` إلى `next/legacy/image`، وأُعيدت تسمية الاستيراد `next/future/image` إلى `next/image`. تتوفر [أداة codemod](/docs/pages/guides/upgrading/codemods#next-image-to-legacy-image) لإعادة تسمية استيراداتك بأمان وتلقائيًا.
+- لم يعد من الممكن أن يكون ابن `next/link` هو `<a>`. أضف الـ prop `legacyBehavior` لاستخدام السلوك القديم، أو أزل `<a>` لإتمام الترقية. تتوفر [أداة codemod](/docs/pages/guides/upgrading/codemods#new-link) لترقية شيفرتك تلقائيًا.
 - أُزيلت خاصية الإعداد `target` وحلّ محلها [تتبع ملفات المخرجات (Output File Tracing)](/docs/pages/api-reference/config/next-config-js/output).
 
-## ترحيل الميزات المشتركة
+## الـ migration للميزات المشتركة
 
 يقدّم Next.js 13 [المجلد `app`](/docs/app) الجديد بميزاته وأعرافه الجديدة. لكن الترقية إلى Next.js 13 **لا** تتطلب استخدام `app` Router الجديد.
 
-يمكنك مواصلة استخدام `pages` مع الميزات الجديدة التي تعمل في كلا المجلدين، مثل [مكوّن Image](#image-component) المحدَّث، و[مكوّن Link](#link-component)، و[مكوّن Script](#script-component)، و[تحسين الخطوط](#font-optimization).
+يمكنك مواصلة استخدام `pages` مع الميزات الجديدة التي تعمل في كلا المجلدين، مثل [الـ component Image](#image-component) المحدَّث، و[الـ component Link](#link-component)، و[الـ component Script](#script-component)، و[تحسين الخطوط](#font-optimization).
 
-### المكوّن `<Image/>`
+### الـ component `<Image/>`
 
-قدّم Next.js 12 تحسينات كثيرة على مكوّن Image عبر استيراد مؤقت هو `next/future/image`. شملت هذه التحسينات تقليل JavaScript في جهة العميل، وطرقًا أسهل لتوسيع الصور وتنسيقها، وإمكانية وصول (accessibility) أفضل، والتحميل الكسول الأصلي في المتصفح.
+قدّم Next.js 12 تحسينات كثيرة على الـ component Image عبر استيراد مؤقت هو `next/future/image`. شملت هذه التحسينات تقليل JavaScript في جهة العميل (client)، وطرقًا أسهل لتوسيع الصور وتنسيقها، وإمكانية وصول (accessibility) أفضل، والـ lazy loading الأصلي في المتصفح.
 
 ابتداءً من Next.js 13، أصبح هذا السلوك الجديد هو الافتراضي في `next/image`.
 
-هناك أداتا codemod لمساعدتك على الترحيل إلى مكوّن Image الجديد:
+هناك أداتا codemod لمساعدتك على الانتقال إلى الـ component Image الجديد:
 
 - [next-image-to-legacy-image](/docs/pages/guides/upgrading/codemods#next-image-to-legacy-image): تعيد هذه الأداة تسمية استيرادات `next/image` إلى `next/legacy/image` بأمان وتلقائيًا، للحفاظ على السلوك نفسه الذي كان في Next.js 12. نوصي بتشغيل هذه الأداة للتحديث السريع والتلقائي إلى Next.js 13.
-- [next-image-experimental](/docs/pages/guides/upgrading/codemods#next-image-experimental): بعد تشغيل الأداة السابقة، يمكنك اختياريًا تشغيل هذه الأداة التجريبية لترقية `next/legacy/image` إلى `next/image` الجديد، فتزيل الخصائص غير المستخدمة وتضيف أنماطًا مضمَّنة (inline styles). يُرجى ملاحظة أن هذه الأداة تجريبية، وتغطي الاستخدام الثابت فقط (مثل `<Image src={img} layout="responsive" />`) ولا تغطي الاستخدام الديناميكي (مثل `<Image {...props} />`).
+- [next-image-experimental](/docs/pages/guides/upgrading/codemods#next-image-experimental): بعد تشغيل الأداة السابقة، يمكنك اختياريًا تشغيل هذه الأداة التجريبية (experimental) لترقية `next/legacy/image` إلى `next/image` الجديد، فتزيل الـ props غير المستخدمة وتضيف أنماطًا مضمَّنة (inline). يُرجى ملاحظة أن هذه الأداة تجريبية، وتغطي الاستخدام الثابت (static) فقط (مثل `<Image src={img} layout="responsive" />`) ولا تغطي الاستخدام الديناميكي (dynamic) (مثل `<Image {...props} />`).
 
-وبدلًا من ذلك، يمكنك التحديث يدويًا باتباع [دليل الترحيل](/docs/pages/guides/upgrading/codemods#next-image-experimental)، كما يمكنك الاطلاع على [المقارنة مع المكوّن القديم](/docs/pages/api-reference/components/image-legacy#comparison).
+وبدلًا من ذلك، يمكنك التحديث يدويًا باتباع [دليل الـ migration](/docs/pages/guides/upgrading/codemods#next-image-experimental)، كما يمكنك الاطلاع على [المقارنة مع الـ component القديم](/docs/pages/api-reference/components/image-legacy#comparison).
 
-### المكوّن `<Link>`
+### الـ component `<Link>`
 
-لم يعد [المكوّن `<Link>`](/docs/pages/api-reference/components/link) يتطلب إضافة وسم `<a>` يدويًا بوصفه ابنًا. أُضيف هذا السلوك خيارًا تجريبيًا في [الإصدار 12.2](https://nextjs.org/blog/next-12-2)، وأصبح الآن هو الافتراضي. في Next.js 13، يصيّر `<Link>` دائمًا الوسم `<a>`، ويتيح لك تمرير الخصائص (props) إلى الوسم الأساسي.
+لم يعد [الـ component `<Link>`](/docs/pages/api-reference/components/link) يتطلب إضافة وسم `<a>` يدويًا بوصفه ابنًا (child). أُضيف هذا السلوك خيارًا تجريبيًا (experimental) في [الإصدار 12.2](https://nextjs.org/blog/next-12-2)، وأصبح الآن هو الافتراضي. في Next.js 13، يعرض `<Link>` دائمًا الوسم `<a>`، ويتيح لك تمرير الـ props إلى الوسم الأساسي.
 
 على سبيل المثال:
 
@@ -77,12 +77,12 @@ import Link from 'next/link'
 
 لترقية روابطك إلى Next.js 13، يمكنك استخدام [أداة `new-link` codemod](/docs/pages/guides/upgrading/codemods#new-link).
 
-### المكوّن `<Script>`
+### الـ component `<Script>`
 
 حُدِّث سلوك [`next/script`](/docs/pages/api-reference/components/script) ليدعم كلًّا من `pages` و`app`. وإذا كنت تعتمد `app` تدريجيًا، فاقرأ [دليل الترقية](/docs/pages/guides/upgrading).
 
 ### تحسين الخطوط
 
-كان Next.js سابقًا يساعدك على تحسين الخطوط عبر تضمين CSS الخاص بالخطوط في الصفحة. يقدّم الإصدار 13 الوحدة الجديدة [`next/font`](/docs/pages/api-reference/components/font)، التي تتيح لك تخصيص تجربة تحميل الخطوط مع ضمان أداء وخصوصية ممتازين.
+كان Next.js سابقًا يساعدك على تحسين الخطوط عبر تضمين CSS الخاص بالخطوط في الصفحة. يقدّم الإصدار 13 الـ module الجديد [`next/font`](/docs/pages/api-reference/components/font)، الذي يتيح لك تخصيص تجربة تحميل الخطوط مع ضمان أداء وخصوصية ممتازين.
 
 راجع [تحسين الخطوط](/docs/pages/api-reference/components/font) لتعرف كيفية استخدام `next/font`.

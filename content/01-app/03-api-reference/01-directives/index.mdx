@@ -1,27 +1,27 @@
 ---
-title: التوجيهات (Directives)
-description: تعرّف على الكيفية التي تحدد بها توجيهات React وNext.js نقاط الدخول إلى العميل ودوال الخادم والمخرجات المخزَّنة مؤقتًا.
+title: الـ Directives
+description: تعرّف على الكيفية التي تحدد بها الـ directives في React وNext.js نقاط الدخول إلى العميل (client) والـ Server Functions والمخرجات المحفوظة في الـ cache.
 ---
 
-التوجيهات (Directives) هي سلاسل نصية حرفية تخبر المصرِّف وأداة التحزيم كيف تتعامل مع الشيفرة المحيطة بها. تبدو التوجيهات وحدها كسلاسل نصية عادية، لكن Next.js وReact يقرآنها بوصفها تعليمات تحوّل الشيفرة التي تشملها. يمكن للتوجيه أن ينشئ نقطة دخول إلى العميل أو دالة خادم، أو أن يخزّن مخرجات دالة أو مكوّن في ذاكرة التخزين المؤقت.
+الـ Directives هي سلاسل نصية (string) حرفية تخبر المصرِّف (compiler) والـ bundler كيف تتعامل مع الشيفرة المحيطة بها. تبدو الـ directives وحدها كسلاسل نصية عادية، لكن Next.js وReact يقرآنها بوصفها تعليمات تحوّل الشيفرة التي تشملها. يمكن للـ directive أن ينشئ نقطة دخول إلى العميل أو Server Function، أو أن يحفظ مخرجات دالة (function) أو component في الـ cache.
 
-| التوجيه                                                         | الجهة المعرِّفة | الأثر                                               |
+| الـ directive                                                   | الجهة المعرِّفة | الأثر                                               |
 | --------------------------------------------------------------- | ---------- | --------------------------------------------------- |
-| [`'use client'`](/docs/app/api-reference/directives/use-client) | React      | ينشئ نقطة دخول إلى العميل من مكوّنات الخادم |
-| [`'use server'`](/docs/app/api-reference/directives/use-server) | React      | يتيح الدوال التي تعمل على الخادم بوصفها دوال خادم   |
-| [`'use cache'`](/docs/app/api-reference/directives/use-cache)   | Next.js    | يخزّن المخرجات مؤقتًا ويعيد استخدامها اعتمادًا على مدخلات الشيفرة |
+| [`'use client'`](/docs/app/api-reference/directives/use-client) | React      | ينشئ نقطة دخول إلى العميل من الـ Server Components |
+| [`'use server'`](/docs/app/api-reference/directives/use-server) | React      | يتيح الدوال التي تعمل على الخادم بوصفها Server Functions   |
+| [`'use cache'`](/docs/app/api-reference/directives/use-cache)   | Next.js    | يحفظ المخرجات في الـ cache ويعيد استخدامها اعتمادًا على مدخلات الشيفرة |
 
-للتوجيه `'use cache'` أيضًا الصيغتان [`'use cache: remote'`](/docs/app/api-reference/directives/use-cache-remote) و[`'use cache: private'`](/docs/app/api-reference/directives/use-cache-private). اضبط [معالجات تخزين مؤقت (cache handlers)](/docs/app/api-reference/config/next-config-js/cacheHandlers) مخصصة للتحكم في مكان تخزين الإدخالات المخزَّنة مؤقتًا.
+للـ directive `'use cache'` أيضًا الصيغتان [`'use cache: remote'`](/docs/app/api-reference/directives/use-cache-remote) و[`'use cache: private'`](/docs/app/api-reference/directives/use-cache-private). اضبط [cache handlers](/docs/app/api-reference/config/next-config-js/cacheHandlers) مخصصة للتحكم في مكان تخزين الـ cache entries.
 
-> **معلومة مفيدة**: يطبّق Next.js التوجيهات أثناء التصريف في بيئتي التطوير والإنتاج.
+> **معلومة مفيدة**: يطبّق Next.js الـ directives أثناء التصريف في بيئتي التطوير والإنتاج.
 >
-> تشير طبقة الأخطاء (error overlay) والمؤشرات وتتبعات المكدس إلى ملفك المصدري والسطر المعني فيه بدلًا من المخرجات المولَّدة.
+> تشير الـ error overlay والمؤشرات والـ stack traces إلى ملفك المصدري والسطر المعني فيه بدلًا من المخرجات المولَّدة.
 
-## أين تضع التوجيه
+## أين تضع الـ directive
 
-يجب أن يظهر التوجيه `'use client'` في أعلى الملف، قبل أي استيراد. وهو ينطبق على الوحدة بأكملها ويحدد حدًّا على مستوى الملف، لأن الوحدة تُحزَّم وتُرسل إلى المتصفح. لا يمكنك استخدام `'use client'` داخل دالة (inline).
+يجب أن يظهر الـ directive `'use client'` في أعلى الملف، قبل أي استيراد. وهو ينطبق على الـ module بأكمله ويحدد حدًّا (boundary) على مستوى الملف، لأن الـ module يُحزَّم ويُرسل إلى المتصفح. لا يمكنك استخدام `'use client'` بشكل مضمّن (inline).
 
-ضع `'use server'` أو `'use cache'` في أعلى الملف لتطبيق التوجيه على كل ما يُصدَّر منه. وضع أيًّا منهما في أعلى دالة لتطبيقه على تلك الدالة فقط.
+ضع `'use server'` أو `'use cache'` في أعلى الملف لتطبيق الـ directive على كل ما يُصدَّر منه. وضع أيًّا منهما في أعلى دالة (function) لتطبيقه على تلك الدالة فقط.
 
 ```ts filename="app/data.ts" switcher
 // File-level: applies to every export
@@ -57,26 +57,26 @@ export async function User() {
 }
 ```
 
-صرّح بـ `'use server'` و`'use cache'` في وحدات الخادم، وليس في وحدة تحمل `'use client'`.
+صرّح بـ `'use server'` و`'use cache'` في الـ modules الخاصة بالخادم (server)، وليس في الـ module الذي يحمل `'use client'`.
 
-لاستيراد دالة تحمل `'use server'` أو `'use cache'` داخل مكوّن عميل، ضع التوجيه في أعلى وحدة الخادم. يتلقى مكوّن العميل مرجعًا يستدعي الدالة على الخادم.
+لاستيراد دالة تحمل `'use server'` أو `'use cache'` داخل Client Component، ضع الـ directive في أعلى الـ module الخاص بالخادم. يتلقى الـ Client Component مرجعًا يستدعي الدالة على الخادم.
 
-ضع التوجيه داخل الدالة عندما ينبغي أن ينطبق على تلك الدالة أو ذلك المكوّن فقط. وعندما ينبغي أن ينطبق على عدة دوال مُصدَّرة، ضعه في أعلى الملف بدلًا من تكراره.
+ضع الـ directive داخل الدالة عندما ينبغي أن ينطبق على تلك الدالة أو ذلك الـ component فقط. وعندما ينبغي أن ينطبق على عدة دوال مُصدَّرة، ضعه في أعلى الملف بدلًا من تكراره.
 
-يجب أن تكون كل دالة مُصدَّرة يشملها توجيه `'use server'` أو `'use cache'` على مستوى الملف دالة `async`.
+يجب أن تكون كل دالة مُصدَّرة يشملها directive `'use server'` أو `'use cache'` على مستوى الملف دالة `async`.
 
-## ما الذي يتطلبه كل توجيه
+## ما الذي يتطلبه كل directive
 
-يفرض التوجيه قواعد على الشيفرة التي يشملها:
+يفرض الـ directive قواعد على الشيفرة التي يشملها:
 
-- **`'use client'`** يحدد ما يُصدَّر منه بوصفه الحد الفاصل بين الخادم والعميل. يجب أن تكون خصائص (props) مكوّن العميل التي تعبر هذا الحد [قابلة للتسلسل](https://react.dev/reference/rsc/use-client#serializable-types). لا يمكن للدوال العادية، مثل معالجات الأحداث، أن تعبر الحد، لكن دوال الخادم تستطيع العبور بوصفها مراجع.
-- **`'use server'`** يحدد الدوال التي يشملها بوصفها [دوال خادم](/docs/app/glossary#server-function). يجب أن تكون دوال الخادم `async`. وعند استدعائها من مكوّن عميل، تُسلسَل وسائطها وقيمها المُرجعة وتُنقل عبر الشبكة. يتلقى مكوّن العميل مرجعًا يستدعي الدالة على الخادم، وليس شيفرة الدالة نفسها.
-- **`'use cache'`** يخزّن مؤقتًا مخرجات الدوال أو المكوّنات التي يشملها اعتمادًا على مدخلاتها. يجب أن تكون الدوال والمكوّنات المخزَّنة مؤقتًا `async`. ويجب أن تكون وسائطها وقيمها المُرجعة قابلة للتسلسل، باستثناء القيم غير القابلة للتسلسل التي تمررها الشيفرة المخزَّنة مؤقتًا دون فحصها. لا يمكن للشيفرة المخزَّنة مؤقتًا أن تقرأ مباشرةً واجهات وقت الطلب مثل `cookies()` و`headers()` و`searchParams`.
+- **`'use client'`** يحدد ما يُصدَّر منه بوصفه الحد (boundary) الفاصل بين الخادم (server) والعميل (client). يجب أن تكون الـ props الخاصة بالـ Client Component التي تعبر هذا الحد [serializable](https://react.dev/reference/rsc/use-client#serializable-types). لا يمكن للدوال (function) العادية، مثل معالجات الأحداث (event handlers)، أن تعبر الحد، لكن الـ Server Functions تستطيع العبور بوصفها مراجع.
+- **`'use server'`** يحدد الدوال التي يشملها بوصفها [Server Functions](/docs/app/glossary#server-function). يجب أن تكون الـ Server Functions `async`. وعند استدعائها من الـ Client Component، تخضع وسائطها (argument) وقيمها المُرجعة للـ serialization وتُنقل عبر الشبكة. يتلقى الـ Client Component مرجعًا يستدعي الدالة على الخادم، وليس شيفرة الدالة نفسها.
+- **`'use cache'`** يحفظ في الـ cache مخرجات الدوال أو الـ components التي يشملها اعتمادًا على مدخلاتها. يجب أن تكون الدوال والـ components المحفوظة نتيجتها في الـ cache `async`. ويجب أن تكون وسائطها وقيمها المُرجعة قابلة للـ serialization، باستثناء القيم التي لا تقبل الـ serialization والتي تمررها الشيفرة المحفوظة في الـ cache دون فحصها. لا يمكن للشيفرة المحفوظة في الـ cache أن تقرأ مباشرةً الـ APIs الخاصة بوقت الطلب (request time) مثل `cookies()` و`headers()` و`searchParams`.
 
-عند وضع `'use cache'` في أعلى ملف صفحة أو تخطيط (layout)، يجب أن تكون الدوال المُصدَّرة مثل `generateMetadata` و`generateStaticParams` دوال `async`.
+عند وضع `'use cache'` في أعلى ملف صفحة أو layout، يجب أن تكون الدوال المُصدَّرة مثل `generateMetadata` و`generateStaticParams` دوال `async`.
 
-## موضع التوجيه يحدد ما تخزّنه مؤقتًا
+## موضع الـ directive يحدد ما تحفظه في الـ cache
 
-مع `'use cache'`، يحدد موضع التوجيه نطاق إدخال التخزين المؤقت. فالتوجيه في أعلى صفحة يخزّن مؤقتًا مخرجات الصفحة والمكوّنات التي تستوردها. أما التوجيه نفسه داخل دالة بيانات فيخزّن مؤقتًا نتيجة تلك الدالة فقط. وعندما ينفّذ طلب بيانات واحد العمل المكلف، خزّن تلك الدالة مؤقتًا بدلًا من الصفحة.
+مع `'use cache'`، يحدد موضع الـ directive نطاق الـ cache entry. فالـ directive في أعلى صفحة يحفظ في الـ cache مخرجات الصفحة والـ components التي تستوردها. أما الـ directive نفسه داخل دالة (function) بيانات فيحفظ في الـ cache نتيجة تلك الدالة فقط. وعندما ينفّذ طلب (request) بيانات واحد العمل المكلف، احفظ تلك الدالة في الـ cache بدلًا من الصفحة.
 
-مع [`'use cache: remote'`](/docs/app/api-reference/directives/use-cache-remote)، يخزّن معالج تخزين مؤقت بعيد (remote cache handler) الإدخالات. وقد تزيد الإدخالات الأكبر تكاليف التخزين والشبكة.
+مع [`'use cache: remote'`](/docs/app/api-reference/directives/use-cache-remote)، يخزّن cache handler بعيد (remote) الـ cache entries. وقد تزيد الـ cache entries الأكبر تكاليف التخزين والشبكة.

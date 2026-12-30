@@ -1,39 +1,39 @@
 ---
 title: التعامل مع انقطاع الاتصال
-description: كيف يمكن لتطبيق Next.js أن يتعافى عند انقطاع الشبكة أثناء عملية جلب أو أثناء إجراء خادم (Server Action)، وكيف تُبلغ المستخدم بهذه الحالة.
+description: كيف يمكن لتطبيق Next.js أن يتعافى عند انقطاع الشبكة أثناء عملية جلب أو أثناء الـ Server Action، وكيف تُبلغ المستخدم بهذه الحالة.
 nav_title: دعم العمل دون اتصال
 version: experimental
 related:
   title: اعرف المزيد
-  description: الخطّاف وراية الإعداد (flag) المستخدمان في هذا الدليل.
+  description: الـ Hook وخيار الإعداد المستخدمان في هذا الدليل.
   links:
     - app/api-reference/functions/use-offline
     - app/api-reference/config/next-config-js/useOffline
     - app/guides/progressive-web-apps
 ---
 
-تؤدي أعطال الشبكة أثناء التنقل السلس (soft navigation) أو جلب البيانات أو تعديلها إلى رمي أخطاء في العميل. وبدون معالجة صريحة، إما أن تتعطل الواجهة وإما أن تضطر إلى بناء واجهة بديلة تطلب من المستخدم إعادة المحاولة.
+تؤدي أعطال الشبكة أثناء الـ soft navigation أو جلب البيانات أو تعديل البيانات (mutation) إلى رمي أخطاء في العميل (client). وبدون معالجة صريحة، إما أن تتعطل الواجهة وإما أن تضطر إلى بناء واجهة الـ fallback التي تطلب من المستخدم إعادة المحاولة.
 
-عند تفعيل [`experimental.useOffline`](/docs/app/api-reference/config/next-config-js/useOffline)، لا يعود التنقل الفاشل أو جلب بيانات RSC أو الجلب المسبق (prefetch) أو إجراء الخادم (Server Action) يرمي خطأً حين تنقطع الشبكة. يُبقي Next.js الطلب معلّقًا ويعيد محاولته بمجرد عودة الاتصال.
+عند تفعيل [`experimental.useOffline`](/docs/app/api-reference/config/next-config-js/useOffline)، لا يعود التنقل الفاشل أو جلب بيانات RSC أو الـ prefetch أو الـ Server Action يرمي خطأً حين تنقطع الشبكة. يُبقي Next.js الطلب (request) معلّقًا ويعيد محاولته بمجرد عودة الاتصال.
 
-وما دام الطلب معلّقًا، تبقى الواجهة في حالة التحميل (المحتوى البديل (fallback) الخاص بـ Suspense، أو انتقال (Transition) معلّق في حالة إجراء الخادم)، وهذا يشبه ما يظهر عند بطء الخادم. استخدم الخطّاف (Hook) [`useOffline`](/docs/app/api-reference/functions/use-offline) لإعطاء المستخدمين استجابة بصرية عندما يكون التطبيق دون اتصال.
+وما دام الطلب معلّقًا، تبقى الواجهة في حالة (state) التحميل (الـ fallback الخاص بـ Suspense، أو Transition معلّق في حالة الـ Server Action)، وهذا يشبه ما يظهر عند بطء الخادم (server). استخدم الـ Hook [`useOffline`](/docs/app/api-reference/functions/use-offline) لإعطاء المستخدمين استجابة بصرية عندما يكون التطبيق دون اتصال.
 
-أما الطلبات التي تجريها مباشرةً باستخدام `fetch()` داخل مكوّن عميل (Client Component)، أو عبر مكتبة جلب بيانات في جهة العميل مثل React Query أو SWR، فتبقى خاضعة لسياسة إعادة المحاولة الخاصة بتلك المكتبة. راجع [كيف تعمل إعادة المحاولة](/docs/app/api-reference/config/next-config-js/useOffline#how-retry-works) لمعرفة سلوك إطار العمل في الكشف والاستطلاع الدوري (polling).
+أما الطلبات التي تجريها مباشرةً باستخدام `fetch()` داخل Client Component، أو عبر مكتبة جلب بيانات في جهة العميل مثل React Query أو SWR، فتبقى خاضعة لسياسة إعادة المحاولة الخاصة بتلك المكتبة. راجع [كيف تعمل إعادة المحاولة](/docs/app/api-reference/config/next-config-js/useOffline#how-retry-works) لمعرفة سلوك إطار العمل (framework) في الكشف والـ polling.
 
 ## مثال
 
-سنبني صفحة مقاييس حية تجلب بيانات جديدة مع كل طلب، إضافةً إلى نموذج «ping» يستدعي إجراء خادم.
+سنبني صفحة مقاييس حية تجلب بيانات جديدة مع كل طلب (request)، إضافةً إلى نموذج «ping» يستدعي Server Action.
 
 - المصدر: [github.com/nextjs/use-offline](https://github.com/nextjs/use-offline)
 - العرض التجريبي المباشر: [use-offline.labs.vercel.dev](https://use-offline.labs.vercel.dev)
 
-يحتوي العرض التجريبي المرافق على نسختين من لوحة المعلومات هذه: `/without-feedback` تستخدم محتوى بديلًا (fallback) عامًا للتحميل، و`/with-feedback` تستخدم محتوى بديلًا يراعي حالة الاتصال. تشرح الأقسام التالية من هذا الدليل بناء كل منهما.
+يحتوي العرض التجريبي المرافق على نسختين من لوحة المعلومات هذه: `/without-feedback` تستخدم fallback عامًا للتحميل، و`/with-feedback` تستخدم fallback يراعي حالة الاتصال. تشرح الأقسام التالية من هذا الدليل بناء كل منهما.
 
 ## تفعيل الكشف عن انقطاع الاتصال ومشاهدة السلوك الافتراضي
 
-فعّل `experimental.useOffline`. يفعّل هذا الدليل أيضًا [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents) و[الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/api-reference/config/next-config-js/partialPrefetching). تتيح لك Cache Components وضع حدّ Suspense أقرب ما يمكن إلى البيانات غير المخزنة مؤقتًا، مع تصيير [App Shell](/docs/app/glossary#app-shell) حوله. أما الجلب المسبق الجزئي فيجعل App Shell هذا هو الوحدة التي يجلبها `<Link>` مسبقًا، فيكون جاهزًا للتصيير عند حدوث تنقل أثناء انقطاع الاتصال.
+فعّل `experimental.useOffline`. يفعّل هذا الدليل أيضًا [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents) و[Partial Prefetching](/docs/app/api-reference/config/next-config-js/partialPrefetching). تتيح لك Cache Components وضع حدّ (boundary) Suspense أقرب ما يمكن إلى البيانات غير المحفوظة في الـ cache، مع عمل render للـ [App Shell](/docs/app/glossary#app-shell) حوله. أما Partial Prefetching فيجعل هذا الـ App Shell هو الوحدة التي يعمل لها `<Link>` prefetch، فيكون جاهزًا لعمل render عند حدوث تنقل أثناء انقطاع الاتصال.
 
-وبدون Cache Components، يمنحك الملف [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) على مستوى المسار السلوك نفسه عند مستوى المقطع. راجع [بدون Cache Components](#without-cache-components) أدناه.
+وبدون Cache Components، يمنحك الملف [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) على مستوى الـ route السلوك نفسه على مستوى الـ segment. راجع [بدون Cache Components](#without-cache-components) أدناه.
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -59,7 +59,7 @@ module.exports = {
 }
 ```
 
-تحتاج أيضًا إلى صفحة مصدر فيها `<Link>` يشير إلى لوحة المعلومات. يجلب Next.js مسبقًا App Shell لأي `<Link>` يدخل منفذ العرض (viewport)، وهذا الجلب المسبق هو ما يجعل الهيكل متاحًا دون اتصال.
+تحتاج أيضًا إلى صفحة مصدر فيها `<Link>` يشير إلى لوحة المعلومات. يعمل Next.js prefetch للـ App Shell الخاص بأي `<Link>` يدخل الـ viewport، وهذا الـ prefetch هو ما يجعل الـ shell متاحًا دون اتصال.
 
 ```tsx filename="app/page.tsx" switcher
 import Link from 'next/link'
@@ -85,7 +85,7 @@ export default function Home() {
 }
 ```
 
-ثم ابنِ لوحة المعلومات نفسها: هيكل ثابت (static shell) وقسم بيانات غير مخزَّن مؤقتًا داخل حدّ `<Suspense>`. الدالة `getLiveMetrics` دالة غير مخزَّنة مؤقتًا تُرسل طلب fetch إلى نقطة نهاية؛ وكل استدعاء لها يصل إلى الشبكة.
+ثم ابنِ لوحة المعلومات نفسها: static shell وقسم بيانات غير محفوظة في الـ cache داخل حدّ `<Suspense>`. الدالة `getLiveMetrics` دالة (function) غير محفوظة نتيجتها في الـ cache تُرسل طلب (request) fetch إلى endpoint؛ وكل استدعاء لها يصل إلى الشبكة.
 
 ```tsx filename="app/dashboard/page.tsx" switcher
 import { Suspense } from 'react'
@@ -129,22 +129,22 @@ async function MetricsTable() {
 }
 ```
 
-حمّل الصفحة الرئيسية. ما دام `<Link>` ضمن منفذ العرض، فإن الهيكل الثابت للوحة المعلومات يُجلب مسبقًا. اقطع الاتصال (انظر [الاختبار](#testing) أدناه) ثم انتقل بالنقر إلى `/dashboard`.
+حمّل الصفحة الرئيسية. ما دام `<Link>` ضمن الـ viewport، فإنه يجري عمل prefetch للـ static shell الخاص بلوحة المعلومات. اقطع الاتصال (انظر [الاختبار](#testing) أدناه) ثم انتقل بالنقر إلى `/dashboard`.
 
-يُصيَّر العنوان والحاوية من الهيكل الثابت. ويبقى المحتوى البديل `Loading...` على الشاشة إلى أجل غير محدد لأن الاستدعاء `getLiveMetrics()` غير المخزَّن مؤقتًا لا يمكنه الاكتمال. فيرى المستخدم مؤشر التحميل نفسه الذي سيراه مع خادم بطيء.
+يعمل render للعنوان والحاوية انطلاقًا من الـ static shell. ويبقى الـ fallback `Loading...` على الشاشة إلى أجل غير محدد لأن استدعاء `getLiveMetrics()` غير المحفوظ نتيجته في الـ cache لا يمكنه الاكتمال. فيرى المستخدم مؤشر التحميل نفسه الذي سيراه مع خادم (server) بطيء.
 
-بدّل الحالة إلى **Online**. يُبثّ جدول المقاييس تلقائيًا. فقد أعاد Next.js محاولة الطلب من تلقاء نفسه، دون أي شيفرة في جهة العميل.
+بدّل الحالة (state) إلى **Online**. يصل جدول المقاييس عبر الـ stream تلقائيًا. فقد أعاد Next.js محاولة الطلب من تلقاء نفسه، دون أي شيفرة في جهة العميل (client).
 
 > [!NOTE]
-> تنطبق هذه الميزة فقط على التنقلات السلسة (soft navigations) إلى مسارات جُلبت مسبقًا، وعلى استدعاءات إجراءات الخادم من الصفحة الحالية. أما إعادة تحميل الصفحة كاملةً أثناء انقطاع الاتصال فتفشل، لأن المتصفح يحتاج إلى الشبكة لتسليم HTML؛ ويتطلب التحميل الكامل دون اتصال service worker (راجع دليل [Progressive Web Apps](/docs/app/guides/progressive-web-apps)).
+> تنطبق هذه الميزة فقط على الـ soft navigations إلى الـ routes التي جرى عمل prefetch لها، وعلى استدعاءات الـ Server Actions من الصفحة الحالية. أما إعادة تحميل الصفحة كاملةً أثناء انقطاع الاتصال فتفشل، لأن المتصفح يحتاج إلى الشبكة لتسليم HTML؛ ويتطلب التحميل الكامل دون اتصال service worker (راجع دليل [Progressive Web Apps](/docs/app/guides/progressive-web-apps)).
 
-بعد ذلك، استبدل واجهة المحتوى البديل العامة بواجهة تقرأ حالة الاتصال.
+بعد ذلك، استبدل واجهة الـ fallback العامة بواجهة تقرأ حالة الاتصال.
 
-## الإبلاغ عن حالة الاتصال داخل المحتوى البديل لـ Suspense
+## الإبلاغ عن حالة الاتصال داخل الـ fallback الخاص بـ Suspense
 
-يُرجع `useOffline` القيمة `true` عندما يُطلق المتصفح حدث `offline` **أو** عندما يفشل جلب خاص بتنقل أو جلب مسبق أو إجراء خادم. ويعود إلى `false` عندما ينجح فحص اتصال في الخلفية. وهذا أوثق من `navigator.onLine` الذي يعكس فقط واجهة الشبكة في نظام التشغيل، ويظل يُرجع `true` لجهاز متصل بـ WiFi دون إنترنت فعلي.
+يُرجع `useOffline` القيمة `true` عندما يُطلق المتصفح حدث `offline` **أو** عندما يفشل جلب خاص بتنقل أو prefetch أو Server Action. ويعود إلى `false` عندما ينجح فحص اتصال في الخلفية. وهذا أوثق من `navigator.onLine` الذي يعكس فقط واجهة (interface) الشبكة في نظام التشغيل، ويظل يُرجع `true` لجهاز متصل بـ WiFi دون إنترنت فعلي.
 
-أنشئ مكوّن عميل (client component) يختار رسالته بناءً على الخطّاف.
+أنشئ Client Component يختار رسالته بناءً على الـ Hook.
 
 ```tsx filename="app/dashboard/connectivity-fallback.tsx" switcher
 'use client'
@@ -183,9 +183,9 @@ export function ConnectivityFallback() {
 ```
 
 > [!NOTE]
-> يُرجع `useOffline` القيمة `false` أثناء التصيير من جهة الخادم والترطيب (hydration) الأولي. وأول قيمة دقيقة هي ما يُبلغ عنه المتصفح بعد تركيب التطبيق.
+> يُرجع `useOffline` القيمة `false` أثناء الـ server-side rendering والـ hydration الأولي. وأول قيمة دقيقة هي ما يُبلغ عنه المتصفح بعد عمل mount للتطبيق.
 
-مرّره بوصفه المحتوى البديل لـ Suspense.
+مرّره بوصفه الـ fallback الخاص بـ Suspense.
 
 ```tsx filename="app/dashboard/page.tsx" highlight={3,9} switcher
 import { Suspense } from 'react'
@@ -221,9 +221,9 @@ export default function Dashboard() {
 }
 ```
 
-عند الانتقال إلى لوحة المعلومات أثناء انقطاع الاتصال، يعرض المحتوى البديل الآن "Waiting for connection to load this section...". وعند استعادة الاتصال تُبثّ المقاييس ويختفي المحتوى البديل.
+عند الانتقال إلى لوحة المعلومات أثناء انقطاع الاتصال، يعرض الـ fallback الآن "Waiting for connection to load this section...". وعند استعادة الاتصال تصل المقاييس عبر الـ stream ويختفي الـ fallback.
 
-لا يظهر المحتوى البديل إلا في هذه الصفحة، ولا يظهر إلا ما دام حدّ Suspense الخاص بها في حالة انتظار. في هذا التطبيق نضيف شريطًا (banner) في التخطيط الجذر لتكون حالة الاتصال مرئية في كل مكان.
+لا يظهر الـ fallback إلا في هذه الصفحة، ولا يظهر إلا ما دام الـ Suspense boundary الخاص بها في حالة (state) انتظار. في هذا التطبيق نضيف شريطًا (banner) في الـ root layout لتكون حالة الاتصال مرئية في كل مكان.
 
 ```tsx filename="app/offline-banner.tsx" switcher
 'use client'
@@ -265,7 +265,7 @@ export function OfflineBanner() {
 }
 ```
 
-أضِفه إلى التخطيط الجذر.
+أضِفه إلى الـ root layout.
 
 ```tsx filename="app/layout.tsx" highlight={1,7} switcher
 import { OfflineBanner } from './offline-banner'
@@ -301,19 +301,19 @@ export default function RootLayout({ children }) {
 }
 ```
 
-يظهر الشريط في كل مسار أثناء انقطاع الاتصال، ويختفي عند عودة الاتصال.
+يظهر الشريط في كل route أثناء انقطاع الاتصال، ويختفي عند عودة الاتصال.
 
-في معظم التطبيقات تكفي حالة التحميل المعلّقة. أضف شريطًا في التخطيط الجذر لإبلاغ المستخدم بحالة الاتصال في التطبيق كله. ولإظهار هذه الحالة في المكان الذي يُحمَّل فيه المحتوى مباشرةً، اجعل المحتوى البديل لـ Suspense الخاص بالمسار نفسه واعيًا بانقطاع الاتصال باستخدام `useOffline`.
+في معظم التطبيقات تكفي حالة التحميل المعلّقة. أضف شريطًا في الـ root layout لإبلاغ المستخدم بحالة الاتصال في التطبيق كله. ولإظهار هذه الحالة في المكان الذي يُحمَّل فيه المحتوى مباشرةً، اجعل الـ fallback الخاص بـ Suspense في الـ route نفسه واعيًا بانقطاع الاتصال باستخدام `useOffline`.
 
-ينطبق النمط نفسه على المسارات ذات المعاملات. فمسار مثل `/chats/[id]` يصيّر [App Shell](/docs/app/glossary#app-shell) المشترك عند الانتقال إلى `/chats/42` أثناء انقطاع الاتصال، وتُحمَّل الرسائل الديناميكية الموجودة خلف حدّ `<Suspense>` الخاص به عند عودة الاتصال.
+ينطبق النمط نفسه على الـ routes ذات المعاملات (parameter). فأي route مثل `/chats/[id]` يعمل render للـ [App Shell](/docs/app/glossary#app-shell) المشترك عند الانتقال إلى `/chats/42` أثناء انقطاع الاتصال، وتُحمَّل الرسائل الديناميكية الموجودة خلف حدّ `<Suspense>` الخاص به عند عودة الاتصال.
 
-وإذا كان المسار يجلب مسبقًا أيضًا بيانات URL الخاصة بكل رابط قبل النقر، فإن `/chats/42` يصيّر رسائله فورًا من ذلك الجلب المسبق، حتى دون اتصال، بدلًا من انتظار عودة الاتصال. راجع [تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching) لمعرفة المزيد.
+وإذا كان الـ route يعمل prefetch أيضًا لبيانات URL الخاصة بكل رابط قبل النقر، فإن `/chats/42` يعمل render لرسائله فورًا من ذلك الـ prefetch، حتى دون اتصال، بدلًا من انتظار عودة الاتصال. راجع [تحسين الـ prefetching](/docs/app/guides/optimizing-prefetching) لمعرفة المزيد.
 
-## إعادة محاولة إجراءات الخادم بعد عودة الشبكة
+## إعادة محاولة الـ Server Actions بعد عودة الشبكة
 
-بدون هذه الراية، يرمي إجراء الخادم الذي يُستدعى دون شبكة خطأ fetch، ويُرفض الوعد (promise) المنتظَر. وعلى النموذج عندئذٍ التقاط الرفض وتحديد ما يفعله: عرض خطأ، أو إعادة المحاولة، أو وضع الطلب في قائمة انتظار في مكان ما.
+بدون هذا الخيار، يرمي الـ Server Action الذي يُستدعى دون شبكة خطأ fetch، ويُرفض الـ promise المنتظَر. وعلى النموذج عندئذٍ التقاط الرفض وتحديد ما يفعله: عرض خطأ، أو إعادة المحاولة، أو وضع الطلب (request) في قائمة انتظار في مكان ما.
 
-عند تفعيل `experimental.useOffline`، لا يصل هذا الفشل إلى شيفرتك. يبقى الاستدعاء معلّقًا حتى يعود الاتصال، ثم يُشغَّل الطلب مرة أخرى، ويُحَلّ الوعد المنتظَر باستجابة الخادم. لا try/catch، ولا حلقة إعادة محاولة، ولا معالج لإعادة الاتصال في المكوّن.
+عند تفعيل `experimental.useOffline`، لا يصل هذا الفشل إلى شيفرتك. يبقى الاستدعاء معلّقًا حتى يعود الاتصال، ثم يُشغَّل الطلب مرة أخرى، ويُحَلّ الـ promise المنتظَر باستجابة (response) الخادم (server). لا try/catch، ولا حلقة إعادة محاولة، ولا معالج لإعادة الاتصال في الـ component.
 
 مع ذلك سيبقى الزر يبدو متجمدًا. ادمج `useTransition` مع `useOffline` لمنحه تسمية تراعي انقطاع الاتصال.
 
@@ -413,10 +413,10 @@ export function PingForm() {
 }
 ```
 
-عند النقر على **Ping** أثناء انقطاع الاتصال، يُعطَّل الزر وتتغير تسميته إلى "Pinging (offline, will retry)...". وعند استعادة الاتصال يُحَلّ الاستدعاء المنتظَر `ping()`، ويُضاف الطابع الزمني إلى القائمة، وتعود التسمية إلى "Ping". لا نقرة ثانية ولا شيفرة إعادة محاولة في جهة العميل.
+عند النقر على **Ping** أثناء انقطاع الاتصال، يُعطَّل الزر وتتغير تسميته إلى "Pinging (offline, will retry)...". وعند استعادة الاتصال يُحَلّ الاستدعاء المنتظَر `ping()`، ويُضاف الطابع الزمني إلى القائمة، وتعود التسمية إلى "Ping". لا نقرة ثانية ولا شيفرة إعادة محاولة في جهة العميل (client).
 
 > [!NOTE]
-> أثناء انقطاع الاتصال، قد يبدو أن النقر على رابط خلال إجراء خادم معلّق لا يفعل شيئًا. فتنقّل الرابط يحتاج أيضًا إلى الشبكة، ويقف في قائمة الانتظار خلف إشارة الاتصال نفسها التي ينتظرها الإجراء. وكلاهما يكتمل عند عودة الاتصال.
+> أثناء انقطاع الاتصال، قد يبدو أن النقر على رابط خلال الـ Server Action المعلّق لا يفعل شيئًا. فتنقّل الرابط يحتاج أيضًا إلى الشبكة، ويقف في قائمة الانتظار خلف إشارة الاتصال نفسها التي ينتظرها الـ action. وكلاهما يكتمل عند عودة الاتصال.
 
 ## الاختبار
 
@@ -426,11 +426,11 @@ export function PingForm() {
 
 ## بدون Cache Components
 
-يؤدي الملف [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) على مستوى المسار المهمة نفسها. فهو يمنح Next.js حدًّا يجلبه مسبقًا بوصفه هيكل المسار، فيُصيَّر الهيكل دون اتصال وتستأنف الصفحة عملها حين تعود الشبكة. لمعرفة كيف يعمل الجلب المسبق لـ `loading.tsx`، راجع [الجلب المسبق](/docs/app/guides/prefetching). أما الخطّاف `useOffline` والشريط وإعادة محاولة إجراء الخادم فتعمل كلها بالطريقة نفسها.
+يؤدي الملف [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) على مستوى الـ route المهمة نفسها. فهو يمنح Next.js حدًّا (boundary) يعمل له prefetch بوصفه الـ shell الخاص بالـ route، فيجري عمل render للـ shell دون اتصال وتستأنف الصفحة عملها حين تعود الشبكة. لمعرفة كيف يعمل الـ prefetching لـ `loading.tsx`، راجع [الـ prefetching](/docs/app/guides/prefetching). أما الـ Hook `useOffline` والشريط (banner) وإعادة محاولة الـ Server Action فتعمل كلها بالطريقة نفسها.
 
 ## الخطوات التالية
 
-- [مرجع الخطّاف `useOffline`](/docs/app/api-reference/functions/use-offline)
+- [مرجع الـ Hook `useOffline`](/docs/app/api-reference/functions/use-offline)
 - [مرجع إعداد `experimental.useOffline`](/docs/app/api-reference/config/next-config-js/useOffline)
 - [اصطلاح الملف `loading.tsx`](/docs/app/api-reference/file-conventions/loading)
-- [دليل Progressive Web Apps](/docs/app/guides/progressive-web-apps) للتخزين المؤقت دون اتصال المعتمد على service worker
+- [دليل Progressive Web Apps](/docs/app/guides/progressive-web-apps) للـ caching دون اتصال المعتمد على service worker

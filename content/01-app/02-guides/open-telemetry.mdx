@@ -1,36 +1,36 @@
 ---
-title: كيفية إعداد الرصد (instrumentation) باستخدام OpenTelemetry
+title: كيفية إعداد الـ instrumentation باستخدام OpenTelemetry
 nav_title: OpenTelemetry
-description: تعرّف على كيفية إضافة الرصد (instrumentation) إلى تطبيق Next.js الخاص بك باستخدام OpenTelemetry.
+description: تعرّف على كيفية إضافة الـ instrumentation إلى تطبيق Next.js باستخدام OpenTelemetry.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-تُعد قابلية المراقبة (observability) أمرًا حاسمًا لفهم سلوك تطبيق Next.js وأدائه وتحسينهما.
+تُعد الـ observability أمرًا حاسمًا لفهم سلوك تطبيق Next.js وأدائه وتحسينهما.
 
-كلما ازدادت التطبيقات تعقيدًا، صار من الأصعب تحديد المشكلات التي قد تظهر وتشخيصها. وباستخدام أدوات قابلية المراقبة، مثل السجلات والمقاييس، يستطيع المطورون فهم سلوك تطبيقهم وتحديد المجالات التي تحتاج إلى تحسين. ومع قابلية المراقبة، يمكن للمطورين معالجة المشكلات استباقيًا قبل أن تصبح كبيرة، وتقديم تجربة مستخدم أفضل. لذلك يوصى بشدة باستخدام قابلية المراقبة في تطبيقات Next.js لتحسين الأداء وترشيد استخدام الموارد وتعزيز تجربة المستخدم.
+كلما ازدادت التطبيقات تعقيدًا، صار من الأصعب تحديد المشكلات التي قد تظهر وتشخيصها. وباستخدام أدوات الـ observability، مثل السجلات والمقاييس، يستطيع المطورون فهم سلوك تطبيقهم وتحديد المجالات التي تحتاج إلى تحسين. ومع الـ observability، يمكن للمطورين معالجة المشكلات استباقيًا قبل أن تصبح كبيرة، وتقديم تجربة مستخدم أفضل. لذلك يوصى بشدة باستخدام الـ observability في تطبيقات Next.js لتحسين الأداء وترشيد استخدام الموارد وتعزيز تجربة المستخدم.
 
 نوصي باستخدام OpenTelemetry لرصد تطبيقاتك.
-فهو طريقة لا ترتبط بمنصة معينة لرصد التطبيقات، وتتيح لك تغيير مزوّد قابلية المراقبة دون تغيير شيفرتك.
+فهو طريقة لا ترتبط بمنصة معينة لرصد التطبيقات، وتتيح لك تغيير الـ observability provider دون تغيير شيفرتك.
 اقرأ [توثيق OpenTelemetry الرسمي](https://opentelemetry.io/docs/) لمعرفة المزيد عن OpenTelemetry وطريقة عمله.
 
-يستخدم هذا التوثيق مصطلحات مثل _Span_ و_Trace_ و_Exporter_ في مواضع كثيرة، وجميعها موضّحة في [دليل OpenTelemetry التمهيدي لقابلية المراقبة](https://opentelemetry.io/docs/concepts/observability-primer/).
+يستخدم هذا التوثيق مصطلحات مثل _Span_ و_Trace_ و_Exporter_ في مواضع كثيرة، وجميعها موضّحة في [دليل OpenTelemetry التمهيدي للـ observability](https://opentelemetry.io/docs/concepts/observability-primer/).
 
-يدعم Next.js الرصد باستخدام OpenTelemetry جاهزًا، أي أن Next.js نفسه مجهَّز بالرصد مسبقًا.
+يدعم Next.js الـ instrumentation باستخدام OpenTelemetry جاهزًا، أي أن Next.js نفسه مجهَّز بالرصد مسبقًا.
 
 <PagesOnly>
   عند تفعيل OpenTelemetry سنغلّف تلقائيًا كل شيفرتك، مثل
-  `getStaticProps`، داخل _spans_ مع سمات (attributes) مفيدة.
+  `getStaticProps`، داخل _spans_ مع سمات (attribute) مفيدة.
 </PagesOnly>
 
 ## البدء
 
 OpenTelemetry قابل للتوسعة، لكن إعداده بالشكل الصحيح قد يتطلب كثيرًا من الشيفرة.
-ولذلك جهّزنا الحزمة `@vercel/otel` التي تساعدك على البدء بسرعة.
+ولذلك جهّزنا الـ package `@vercel/otel` الذي يساعدك على البدء بسرعة.
 
 ### استخدام `@vercel/otel`
 
-للبدء، ثبّت الحزم التالية:
+للبدء، ثبّت الـ packages التالية:
 
 ```bash package="pnpm"
 pnpm add @vercel/otel @opentelemetry/sdk-logs @opentelemetry/api-logs @opentelemetry/instrumentation
@@ -100,9 +100,9 @@ export function register() {
 
 ### إعداد OpenTelemetry يدويًا
 
-توفر الحزمة `@vercel/otel` خيارات إعداد كثيرة، وينبغي أن تلبّي معظم حالات الاستخدام الشائعة. لكن إن لم تناسب احتياجاتك، فيمكنك إعداد OpenTelemetry يدويًا.
+يوفر الـ package `@vercel/otel` خيارات إعداد كثيرة، وينبغي أن يلبّي معظم حالات الاستخدام الشائعة. لكن إن لم تناسب احتياجاتك، فيمكنك إعداد OpenTelemetry يدويًا.
 
-أولًا، عليك تثبيت حزم OpenTelemetry:
+أولًا، عليك تثبيت OpenTelemetry packages:
 
 ```bash package="pnpm"
 pnpm add @opentelemetry/sdk-node @opentelemetry/resources @opentelemetry/semantic-conventions @opentelemetry/sdk-trace-node @opentelemetry/exporter-trace-otlp-http
@@ -173,12 +173,12 @@ sdk.start()
 
 يعادل ذلك استخدام `@vercel/otel`، لكن يمكنك به تعديل بعض الميزات التي لا تتيحها `@vercel/otel` وتوسعتها. وإذا كان دعم Edge Runtime ضروريًا، فعليك استخدام `@vercel/otel`.
 
-## اختبار الرصد (instrumentation)
+## اختبار الـ instrumentation
 
-تحتاج إلى OpenTelemetry collector مع نظام خلفي (backend) متوافق لاختبار الـ traces الخاصة بـ OpenTelemetry محليًا.
+تحتاج إلى OpenTelemetry collector مع backend متوافق لاختبار الـ traces الخاصة بـ OpenTelemetry محليًا.
 نوصي باستخدام [بيئة تطوير OpenTelemetry](https://github.com/vercel/opentelemetry-collector-dev-setup) التي نوفرها.
 
-إذا سار كل شيء على ما يرام، فستتمكن من رؤية span الخادم الجذر الذي يحمل التسمية `GET /requested/pathname`.
+إذا سار كل شيء على ما يرام، فستتمكن من رؤية span الخادم (server) الجذر الذي يحمل التسمية `GET /requested/pathname`.
 وتتداخل تحته جميع الـ spans الأخرى الخاصة بذلك الـ trace.
 
 يتتبع Next.js عددًا من الـ spans أكبر مما يُصدَر افتراضيًا.
@@ -189,21 +189,21 @@ sdk.start()
 ### استخدام OpenTelemetry Collector
 
 عند النشر باستخدام OpenTelemetry Collector، يمكنك استخدام `@vercel/otel`.
-وسيعمل على Vercel وفي الاستضافة الذاتية على حد سواء.
+وسيعمل على Vercel وعندما يكون مستضافًا ذاتيًا على حد سواء.
 
 #### النشر على Vercel
 
 تأكدنا من أن OpenTelemetry يعمل جاهزًا على Vercel.
 
-اتبع [توثيق Vercel](https://vercel.com/docs/tracing/instrumentation) لربط مشروعك بمزوّد قابلية المراقبة.
+اتبع [توثيق Vercel](https://vercel.com/docs/tracing/instrumentation) لربط مشروعك بالـ observability provider.
 
 #### الاستضافة الذاتية
 
-النشر على المنصات الأخرى سهل أيضًا. ستحتاج إلى تشغيل OpenTelemetry Collector خاص بك لاستقبال بيانات القياس عن بُعد (telemetry) الواردة من تطبيق Next.js ومعالجتها.
+النشر على المنصات الأخرى سهل أيضًا. ستحتاج إلى تشغيل OpenTelemetry Collector خاص بك لاستقبال بيانات الـ telemetry الواردة من تطبيق Next.js ومعالجتها.
 
 ولفعل ذلك، اتبع [دليل البدء مع OpenTelemetry Collector](https://opentelemetry.io/docs/collector/getting-started/)، الذي يرشدك إلى إعداد الـ collector وضبطه لاستقبال البيانات من تطبيق Next.js.
 
-وبعد تشغيل الـ collector الخاص بك، يمكنك نشر تطبيق Next.js على المنصة التي تختارها باتباع أدلة النشر الخاصة بها.
+وبعد تشغيل الـ collector، يمكنك نشر تطبيق Next.js على المنصة التي تختارها باتباع أدلة النشر الخاصة بها.
 
 ### Exporters مخصصة
 
@@ -211,7 +211,7 @@ sdk.start()
 
 ## Spans مخصصة
 
-يمكنك إضافة span مخصص باستخدام [واجهات OpenTelemetry البرمجية](https://opentelemetry.io/docs/instrumentation/js/instrumentation).
+يمكنك إضافة span مخصص باستخدام [الـ APIs الخاصة بـ OpenTelemetry](https://opentelemetry.io/docs/instrumentation/js/instrumentation).
 
 ```bash package="pnpm"
 pnpm add @opentelemetry/api
@@ -229,7 +229,7 @@ yarn add @opentelemetry/api
 bun add @opentelemetry/api
 ```
 
-يوضح المثال التالي دالة تجلب عدد نجوم GitHub وتضيف span مخصصًا باسم `fetchGithubStars` لتتبع نتيجة طلب الجلب:
+يوضح المثال التالي دالة (function) تجلب عدد نجوم GitHub وتضيف span مخصصًا باسم `fetchGithubStars` لتتبع نتيجة طلب (request) fetch:
 
 ```ts
 import { trace } from '@opentelemetry/api'
@@ -250,18 +250,18 @@ export async function fetchGithubStars() {
 تُنفَّذ الدالة `register` قبل تشغيل شيفرتك في بيئة جديدة.
 وبعد ذلك، تُضاف الـ spans التي تنشئها أثناء معالجة طلب إلى الـ trace الخاص بذلك الطلب.
 
-> **معلومة مفيدة**: الـ spans التي تُنشأ أثناء تحميل ملف `instrumentation` أو داخل `register` لا تنضم تلقائيًا إلى trace خاص بطلب. فالـ spans التي تبدأ قبل تثبيت tracer provider (مثلًا في المستوى الأعلى من الملف قبل تنفيذ `registerOTel`) لا تُسجَّل، والـ spans التي تبدأ داخل `register` بعد بدء `registerOTel` (أو OpenTelemetry SDK الخاص بك) تصبح عادةً traces جذرية منفصلة. ولتتبّع عمل ما بوصفه جزءًا من طلب، أنشئ الـ span في شيفرة تعمل أثناء معالجة الطلب، مثل أثناء تصيير صفحة أو في معالج مسار (Route Handler) أو مسار API (API Route).
+> **معلومة مفيدة**: الـ spans التي تُنشأ أثناء تحميل ملف `instrumentation` أو داخل `register` لا تنضم تلقائيًا إلى trace خاص بطلب. فالـ spans التي تبدأ قبل تثبيت tracer provider (مثلًا في المستوى الأعلى من الملف قبل تنفيذ `registerOTel`) لا تُسجَّل، والـ spans التي تبدأ داخل `register` بعد بدء `registerOTel` (أو OpenTelemetry SDK الخاص بك) تصبح عادةً traces جذرية منفصلة. ولتتبّع عمل ما بوصفه جزءًا من طلب، أنشئ الـ span في شيفرة تعمل أثناء معالجة الطلب، مثل أثناء عمل render لصفحة أو في Route Handler أو API Route.
 
 ## الـ Spans الافتراضية في Next.js
 
 يرصد Next.js تلقائيًا عدة spans نيابةً عنك ليوفر رؤى مفيدة حول أداء تطبيقك.
 
-تتبع السمات (attributes) في الـ spans [اصطلاحات OpenTelemetry الدلالية](https://opentelemetry.io/docs/reference/specification/trace/semantic_conventions/). كما نضيف بعض السمات المخصصة ضمن مساحة الأسماء `next`:
+تتبع السمات (attribute) في الـ spans [اصطلاحات OpenTelemetry الدلالية](https://opentelemetry.io/docs/reference/specification/trace/semantic_conventions/). كما نضيف بعض السمات المخصصة ضمن مساحة الأسماء `next`:
 
 - `next.span_name` - يكرر اسم الـ span
 - `next.span_type` - لكل نوع span معرّف فريد
-- `next.route` - نمط مسار (route) الطلب (مثل `/[param]/user`).
-- `next.rsc` (true/false) - هل الطلب طلب RSC، مثل الجلب المسبق (prefetch).
+- `next.route` - نمط الـ route للطلب (request) (مثل `/[param]/user`).
+- `next.rsc` (true/false) - هل الطلب طلب RSC، مثل الـ prefetch.
 - `next.page`
   - هذه قيمة داخلية يستخدمها App Router.
   - يمكنك اعتبارها مسارًا إلى ملف خاص (مثل `page.ts` و`layout.ts` و`loading.ts` وغيرها)
@@ -271,14 +271,14 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `BaseServer.handleRequest`
 
-يمثل هذا الـ span الـ span الجذر لكل طلب وارد إلى تطبيق Next.js الخاص بك. ويتتبع طريقة HTTP والمسار والهدف ورمز حالة الطلب.
+يمثل هذا الـ span الـ span الجذر لكل طلب (request) وارد إلى تطبيق Next.js. ويتتبع طريقة HTTP (HTTP method) والـ route والهدف ورمز حالة الطلب.
 
-السمات:
+السمات (attribute):
 
 - [سمات HTTP الشائعة](https://opentelemetry.io/docs/reference/specification/trace/semantic_conventions/http/#common-attributes)
   - `http.method`
   - `http.status_code`
-- [سمات HTTP الخاصة بالخادم](https://opentelemetry.io/docs/reference/specification/trace/semantic_conventions/http/#http-server-semantic-conventions)
+- [سمات HTTP الخاصة بالخادم (server)](https://opentelemetry.io/docs/reference/specification/trace/semantic_conventions/http/#http-server-semantic-conventions)
   - `http.route`
   - `http.target`
 - `next.span_name`
@@ -289,9 +289,9 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `AppRender.getBodyResult`.
 
-يمثل هذا الـ span عملية تصيير مسار في App Router.
+يمثل هذا الـ span عملية عمل render لـ route في App Router.
 
-السمات:
+السمات (attribute):
 
 - `next.span_name`
 - `next.span_type`
@@ -301,9 +301,9 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `AppRender.devValidation`
 
-يمثل هذا الـ span عملية التحقق التي يشغّلها `next dev` في الخلفية بعد تصيير مسار باستخدام [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents). وهي تعمل بعد انتهاء الاستجابة، لذلك يكون هذا الـ span جذر trace خاص به، مع رابط إلى الـ span `render route (app) [next.route]` الخاص بالتصيير الذي يتحقق منه. أما الـ spans الخاصة بتصيير التحقق فهي أبناؤه.
+يمثل هذا الـ span عملية التحقق التي يشغّلها `next dev` في الخلفية بعد عمل render لـ route باستخدام [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents). وهي تعمل بعد انتهاء الاستجابة (response)، لذلك يكون هذا الـ span جذر trace خاص به، مع رابط إلى الـ span `render route (app) [next.route]` الخاص بالـ render الذي يتحقق منه. أما الـ spans الخاصة بالـ render الخاص بالتحقق فهي أبناؤه (child).
 
-السمات:
+السمات (attribute):
 
 - `next.span_name`
 - `next.span_type`
@@ -313,28 +313,28 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `AppRender.fetch`
 
-يمثل هذا الـ span طلب الجلب (fetch) المنفَّذ في شيفرتك.
+يمثل هذا الـ span طلب (request) fetch المنفَّذ في شيفرتك.
 
-السمات:
+السمات (attribute):
 
 - [سمات HTTP الشائعة](https://opentelemetry.io/docs/reference/specification/trace/semantic_conventions/http/#common-attributes)
   - `http.method`
-- [سمات HTTP الخاصة بالعميل](https://opentelemetry.io/docs/reference/specification/trace/semantic_conventions/http/#http-client)
+- [سمات HTTP الخاصة بالعميل (client)](https://opentelemetry.io/docs/reference/specification/trace/semantic_conventions/http/#http-client)
   - `http.url`
   - `net.peer.name`
   - `net.peer.port` (فقط إذا حُدد)
 - `next.span_name`
 - `next.span_type`
 
-يمكن إيقاف هذا الـ span بضبط `NEXT_OTEL_FETCH_DISABLED=1` في بيئتك. ويفيد ذلك عندما تريد استخدام مكتبة رصد مخصصة لطلبات fetch.
+يمكن إيقاف هذا الـ span بضبط `NEXT_OTEL_FETCH_DISABLED=1` في بيئتك. ويفيد ذلك عندما تريد استخدام مكتبة instrumentation مخصصة لطلبات fetch.
 
 ### `executing api route (app) [next.route]`
 
 - `next.span_type`: `AppRouteRouteHandlers.runHandler`.
 
-يمثل هذا الـ span تنفيذ معالج مسار API (API Route Handler) في App Router.
+يمثل هذا الـ span تنفيذ API Route Handler في App Router.
 
-السمات:
+السمات (attribute):
 
 - `next.span_name`
 - `next.span_type`
@@ -344,9 +344,9 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `Render.getServerSideProps`.
 
-يمثل هذا الـ span تنفيذ `getServerSideProps` لمسار محدد.
+يمثل هذا الـ span تنفيذ `getServerSideProps` لـ route محدد.
 
-السمات:
+السمات (attribute):
 
 - `next.span_name`
 - `next.span_type`
@@ -356,9 +356,9 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `Render.getStaticProps`.
 
-يمثل هذا الـ span تنفيذ `getStaticProps` لمسار محدد.
+يمثل هذا الـ span تنفيذ `getStaticProps` لـ route محدد.
 
-السمات:
+السمات (attribute):
 
 - `next.span_name`
 - `next.span_type`
@@ -368,9 +368,9 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `Render.renderDocument`.
 
-يمثل هذا الـ span عملية تصيير المستند (document) لمسار محدد.
+يمثل هذا الـ span عملية عمل render للمستند (document) لـ route محدد.
 
-السمات:
+السمات (attribute):
 
 - `next.span_name`
 - `next.span_type`
@@ -380,9 +380,9 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `ResolveMetadata.generateMetadata`.
 
-يمثل هذا الـ span عملية توليد البيانات الوصفية لصفحة محددة (قد يكون للمسار الواحد عدة spans من هذا النوع).
+يمثل هذا الـ span عملية توليد الـ metadata لصفحة محددة (قد يكون للـ route الواحد عدة spans من هذا النوع).
 
-السمات:
+السمات (attribute):
 
 - `next.span_name`
 - `next.span_type`
@@ -392,9 +392,9 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `NextNodeServer.findPageComponents`.
 
-يمثل هذا الـ span عملية تحديد مكوّنات صفحة معينة.
+يمثل هذا الـ span عملية تحديد الـ components الخاصة بصفحة معينة.
 
-السمات:
+السمات (attribute):
 
 - `next.span_name`
 - `next.span_type`
@@ -404,9 +404,9 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `NextNodeServer.getLayoutOrPageModule`.
 
-يمثل هذا الـ span تحميل وحدات الشيفرة الخاصة بتخطيط (layout) أو صفحة.
+يمثل هذا الـ span تحميل الـ code modules الخاصة بـ layout أو صفحة.
 
-السمات:
+السمات (attribute):
 
 - `next.span_name`
 - `next.span_type`
@@ -416,9 +416,9 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `Middleware.execute`.
 
-يمثل هذا الـ span تنفيذ [Proxy](/docs/app/api-reference/file-conventions/proxy) لطلب ما.
+يمثل هذا الـ span تنفيذ [Proxy](/docs/app/api-reference/file-conventions/proxy) لطلب (request) ما.
 
-السمات:
+السمات (attribute):
 
 - `http.method`
 - `http.target`
@@ -429,9 +429,9 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `Next.request`.
 
-هذا الـ span هو الـ span الجذر لطلب ما عندما يعمل Proxy بمعزل عن التصيير ولا يحمل الطلب سياق trace واردًا. يمرر Next.js سياقه إلى التصيير، فيظهر الـ span الخاص بـ Proxy والـ spans الخاصة بالتصيير في trace واحد.
+هذا الـ span هو الـ span الجذر لطلب (request) ما عندما يعمل Proxy بمعزل عن الـ render ولا يحمل الطلب سياق trace واردًا. يمرر Next.js سياقه إلى الـ render، فيظهر الـ span الخاص بـ Proxy والـ spans الخاصة بالـ render في trace واحد.
 
-السمات:
+السمات (attribute):
 
 - `http.method`
 - `http.target`
@@ -442,4 +442,4 @@ export async function fetchGithubStars() {
 
 - `next.span_type`: `NextNodeServer.startResponse`.
 
-يمثل هذا الـ span ذو المدة الصفرية اللحظةَ التي أُرسل فيها أول بايت من الاستجابة.
+يمثل هذا الـ span ذو المدة الصفرية اللحظةَ التي أُرسل فيها أول بايت من الاستجابة (response).

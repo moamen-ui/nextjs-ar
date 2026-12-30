@@ -1,9 +1,9 @@
 ---
 title: loading.js
-description: مرجع API لملف loading.js.
+description: مرجع الـ API لملف loading.js.
 ---
 
-يساعدك الملف الخاص `loading.js` على إنشاء واجهة تحميل (Loading UI) ذات معنى باستخدام [React Suspense](https://react.dev/reference/react/Suspense). وبهذا الاصطلاح، يمكنك عرض [حالة تحميل فورية](#instant-loading-states) من الخادم بينما يُبَثّ محتوى مقطع المسار (route segment). ويحلّ المحتوى الجديد محلّها تلقائيًا فور اكتماله.
+يساعدك الملف الخاص `loading.js` على إنشاء واجهة تحميل (Loading UI) ذات معنى باستخدام [React Suspense](https://react.dev/reference/react/Suspense). وبهذا الاصطلاح، يمكنك عرض [حالة (state) التحميل الفورية](#instant-loading-states) من الخادم (server) بينما يصل محتوى الـ route segment عبر الـ streaming. ويحلّ المحتوى الجديد محلّها تلقائيًا فور اكتماله.
 
 <Image
   alt="واجهة التحميل"
@@ -27,28 +27,28 @@ export default function Loading() {
 }
 ```
 
-داخل الملف `loading.js` يمكنك إضافة أي واجهة تحميل خفيفة. وقد تجد من المفيد استخدام [React Developer Tools](https://react.dev/learn/react-developer-tools) لتبديل حالة حدود Suspense يدويًا.
+داخل الملف `loading.js` يمكنك إضافة أي واجهة تحميل خفيفة. وقد تجد من المفيد استخدام [React Developer Tools](https://react.dev/learn/react-developer-tools) لتبديل حالة الـ Suspense boundaries يدويًا.
 
-افتراضيًا، يكون هذا الملف [مكوّن خادم (Server Component)](/docs/app/getting-started/server-and-client-components)، لكن يمكن استخدامه أيضًا كمكوّن عميل (Client Component) عبر التوجيه (directive) `"use client"`.
+افتراضيًا، يكون هذا الملف [Server Component](/docs/app/getting-started/server-and-client-components)، لكن يمكن استخدامه أيضًا كـ Client Component عبر الـ directive `"use client"`.
 
 ## المرجع
 
 ### المعاملات
 
-لا تقبل مكوّنات واجهة التحميل أي معاملات.
+لا تقبل الـ components الخاصة بواجهة التحميل أي معاملات (parameter).
 
 ## السلوك
 
 ### التنقل
 
-- يُجلب المحتوى البديل (fallback) [مسبقًا](/docs/app/getting-started/linking-and-navigating#prefetching)، مما يجعل التنقل فوريًا ما لم يكتمل الجلب المسبق.
-- التنقل قابل للمقاطعة، أي أن تغيير المسارات لا يحتاج إلى انتظار اكتمال تحميل محتوى المسار قبل الانتقال إلى مسار آخر.
-- تبقى التخطيطات المشتركة تفاعلية أثناء تحميل مقاطع المسار الجديدة.
-- قد يُبقي التنقل الذي يحدّث معاملات البحث فقط الصفحة الحالية ظاهرة إلى أن يصبح المحتوى الجديد جاهزًا. ولإظهار حالة الانتظار، استخدم [`useLinkStatus`](/docs/app/api-reference/functions/use-link-status) أو انتقالًا (Transition). راجع [الاستجابة البصرية أثناء الانتظار](/docs/app/guides/interactive-apps#step-3-filter-with-pending-feedback) للاطلاع على مثال.
+- يعمل Next.js [prefetch](/docs/app/getting-started/linking-and-navigating#prefetching) لواجهة الـ fallback، مما يجعل التنقل فوريًا ما لم يكتمل الـ prefetching.
+- التنقل قابل للمقاطعة، أي أن تغيير الـ routes لا يحتاج إلى انتظار اكتمال تحميل محتوى الـ route قبل الانتقال إلى route آخر.
+- تبقى الـ layouts المشتركة تفاعلية أثناء تحميل الـ route segments الجديدة.
+- قد يُبقي التنقل الذي يحدّث معاملات (parameter) البحث فقط الصفحة الحالية ظاهرة إلى أن يصبح المحتوى الجديد جاهزًا. ولإظهار حالة (state) الانتظار، استخدم [`useLinkStatus`](/docs/app/api-reference/functions/use-link-status) أو Transition. راجع [الاستجابة البصرية أثناء الانتظار](/docs/app/guides/interactive-apps#step-3-filter-with-pending-feedback) للاطلاع على مثال.
 
 ### حالات التحميل الفورية
 
-حالة التحميل الفورية هي محتوى بديل يُعرض فور التنقل. يمكنك عرض مؤشرات التحميل مسبقًا (prerender) مثل الهياكل المؤقتة (skeletons) والدوّارات (spinners)، أو جزء صغير لكنه ذو معنى من الشاشات القادمة مثل صورة الغلاف والعنوان وغيرها. وهذا يساعد المستخدمين على إدراك أن التطبيق يستجيب ويوفر تجربة مستخدم أفضل.
+حالة (state) التحميل الفورية هي واجهة الـ fallback التي تُعرض فور التنقل. يمكنك عمل prerender لمؤشرات التحميل مثل الـ skeletons والـ spinners، أو جزء صغير لكنه ذو معنى من الشاشات القادمة مثل صورة الغلاف والعنوان وغيرها. وهذا يساعد المستخدمين على إدراك أن التطبيق يستجيب ويوفر تجربة مستخدم أفضل.
 
 أنشئ حالة تحميل بإضافة ملف `loading.js` داخل مجلد.
 
@@ -74,7 +74,7 @@ export default function Loading() {
 }
 ```
 
-في المجلد نفسه، سيكون `loading.js` متداخلًا داخل `layout.js`. وسيغلّف تلقائيًا الملف `page.js` وأي أبناء تحته بحدّ `<Suspense>`.
+في المجلد نفسه، سيكون `loading.js` متداخلًا (nested) داخل `layout.js`. وسيغلّف تلقائيًا الملف `page.js` وأي children تحته بـ `<Suspense>` boundary.
 
 <Image
   alt="نظرة عامة على loading.js"
@@ -84,72 +84,72 @@ export default function Loading() {
   height="768"
 />
 
-في [التسلسل الهرمي للمكوّنات](/docs/app/getting-started/project-structure#component-hierarchy)، يغلّف `loading.js` الملفات `not-found.js` و`page.js` وملفات `layout.js` المتداخلة بحدّ `<Suspense>`. و**لا** يغلّف `layout.js` ولا `template.js` ولا `error.js` في المقطع نفسه.
+في [التسلسل الهرمي للـ components](/docs/app/getting-started/project-structure#component-hierarchy)، يغلّف `loading.js` الملفات `not-found.js` و`page.js` وملفات `layout.js` المتداخلة بـ `<Suspense>` boundary. و**لا** يغلّف `layout.js` ولا `template.js` ولا `error.js` في الـ segment نفسه.
 
-> **معلومة مفيدة**: إذا وصل التخطيط إلى بيانات غير مخزّنة مؤقتًا أو بيانات وقت التشغيل (مثل `cookies()` أو `headers()` أو عمليات جلب غير مخزّنة مؤقتًا)، فلن يعرض `loading.js` محتوى بديلًا لها.
+> **معلومة مفيدة**: إذا وصل الـ layout إلى بيانات غير محفوظة في الـ cache أو بيانات وقت التشغيل (runtime) (مثل `cookies()` أو `headers()` أو استدعاءات fetch غير محفوظة في الـ cache)، فلن يعرض `loading.js` fallback لها.
 >
-> - **بدون [Cache Components](/docs/app/getting-started/caching):** يُحجب التنقل إلى أن ينتهي التخطيط من التصيير.
-> - **مع [Cache Components](/docs/app/getting-started/caching):** يجب تغليف الوصول إلى البيانات غير المخزّنة مؤقتًا أو بيانات وقت التشغيل في التخطيط صراحةً بـ `<Suspense>`، وإلا فسيرشدك Next.js بخطأ أثناء البناء. ويُبَثّ الهيكل الثابت (static shell) أولًا، ثم يملأ المحتوى غير المخزّن مؤقتًا مكانه فيه.
+> - **بدون [Cache Components](/docs/app/getting-started/caching):** يُحجب التنقل إلى أن ينتهي الـ layout من عمل render.
+> - **مع [Cache Components](/docs/app/getting-started/caching):** يجب تغليف الوصول إلى البيانات غير المحفوظة في الـ cache أو بيانات وقت التشغيل في الـ layout صراحةً بـ `<Suspense>`، وإلا فسيرشدك Next.js بخطأ في وقت البناء (build time). ويعمل الـ static shell stream أولًا، ثم يملأ المحتوى غير المحفوظ في الـ cache مكانه فيه.
 >
-> لضمان تنقل فوري، انقل جلب البيانات غير المخزّنة مؤقتًا من `layout.js` إلى `page.js`، أو غلّف الوصول إلى بيانات وقت التشغيل في تخطيطك بحدّ `<Suspense>` خاص به. راجع [محاذير layout.js](/docs/app/api-reference/file-conventions/layout#interaction-with-loadingjs) للتفاصيل والأمثلة.
+> لضمان الـ instant navigation، انقل جلب البيانات غير المحفوظة في الـ cache من `layout.js` إلى `page.js`، أو غلّف الوصول إلى بيانات وقت التشغيل في الـ layout بـ `<Suspense>` boundary خاص به. راجع [محاذير layout.js](/docs/app/api-reference/file-conventions/layout#interaction-with-loadingjs) للتفاصيل والأمثلة.
 
-### تحسين محركات البحث (SEO)
+### تحسين محركات البحث
 
-- بالنسبة إلى الروبوتات التي تجمع HTML الثابت فقط ولا تستطيع تنفيذ JavaScript كما يفعل متصفح كامل، مثل Twitterbot، ينتظر Next.js اكتمال الدالة [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata) قبل بثّ واجهة المستخدم، وتوضع البيانات الوصفية في `<head>` ضمن HTML الأولي.
-- وفيما عدا ذلك، يمكن استخدام [بثّ البيانات الوصفية](/docs/app/api-reference/functions/generate-metadata#streaming-metadata). ويكتشف Next.js وكلاء المستخدم (user agents) تلقائيًا ليختار بين السلوك الحاجب وسلوك البثّ.
-- بما أن البثّ يُصيَّر على الخادم، فلا يؤثر على SEO. يمكنك استخدام أداة [Rich Results Test](https://search.google.com/test/rich-results) من Google لمعرفة كيف تظهر صفحتك لزواحف الويب التابعة لـ Google ولعرض HTML المُسلسَل ([المصدر](https://web.dev/rendering-on-the-web/#seo-considerations)).
+- بالنسبة إلى الروبوتات التي تجمع HTML الثابت (static) فقط ولا تستطيع تنفيذ JavaScript كما يفعل متصفح كامل، مثل Twitterbot، ينتظر Next.js اكتمال الدالة [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata) قبل عمل stream لواجهة المستخدم، ويوضع الـ metadata في `<head>` ضمن HTML الأولي.
+- وفيما عدا ذلك، يمكن استخدام [الـ streaming metadata](/docs/app/api-reference/functions/generate-metadata#streaming-metadata). ويكتشف Next.js وكلاء المستخدم (user agents) تلقائيًا ليختار بين السلوك الحاجب وسلوك الـ streaming.
+- بما أن الـ streaming يعتمد على الـ server rendering، فلا يؤثر على SEO. يمكنك استخدام أداة [Rich Results Test](https://search.google.com/test/rich-results) من Google لمعرفة كيف تظهر صفحتك لزواحف الويب التابعة لـ Google ولعرض الـ HTML بعد الـ serialization ([المصدر](https://web.dev/rendering-on-the-web/#seo-considerations)).
 
 ### رموز الحالة
 
-تبدأ استجابات الصفحات المبثوثة برمز الحالة `200`.
+تبدأ استجابات (response) الصفحات عند الـ streaming برمز الحالة `200`.
 
-تحدد ترويسات الاستجابة الأولية الحالة لبقية الاستجابة. وبعدها يستطيع Next.js بثّ عمليات إعادة التوجيه والمحتوى البديل لأخطاء الوصول عبر HTTP (HTTP access fallbacks) باستخدام [`redirect`](/docs/app/api-reference/functions/redirect) أو [`notFound`](/docs/app/api-reference/functions/not-found) أو [`forbidden`](/docs/app/api-reference/functions/forbidden) أو [`unauthorized`](/docs/app/api-reference/functions/unauthorized).
+تحدد الـ headers الأولية للاستجابة الحالة لبقية الاستجابة. وبعدها يستطيع Next.js عمل stream للـ redirects والـ HTTP access fallbacks باستخدام [`redirect`](/docs/app/api-reference/functions/redirect) أو [`notFound`](/docs/app/api-reference/functions/not-found) أو [`forbidden`](/docs/app/api-reference/functions/forbidden) أو [`unauthorized`](/docs/app/api-reference/functions/unauthorized).
 
-> **معلومة مفيدة**: مع Cache Components، يرسل Next.js الهيكل المعروض مسبقًا أولًا، مع ترويسات تحمّل مسبقًا موارد مثل CSS والخطوط والصور. ويؤدي إرسال الهيكل إلى بدء الاستجابة برمز `200`، حتى عندما لا تكون في الهيكل واجهة مرئية.
+> **معلومة مفيدة**: مع Cache Components، يرسل Next.js الـ shell الذي ينتجه الـ prerendering أولًا، مع headers تعمل preload لموارد مثل CSS والخطوط والصور. ويؤدي إرسال الـ shell إلى بدء الاستجابة برمز `200`، حتى عندما لا تكون في الـ shell واجهة مرئية.
 
-على سبيل المثال، عندما تُبَثّ صفحة 404 إلى العميل، يضمّن Next.js الوسم `<meta name="robots" content="noindex">` في HTML المبثوث. وهذا يمنع محركات البحث من فهرسة ذلك العنوان حتى لو كانت حالة HTTP هي 200. راجع إرشادات Google حول [الوسم الوصفي `robots`](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag).
+على سبيل المثال، عند عمل stream لصفحة 404 إلى العميل (client)، يضمّن Next.js الوسم `<meta name="robots" content="noindex">` في الـ HTML المرسل عبر الـ streaming. وهذا يمنع محركات البحث من فهرسة ذلك العنوان حتى لو كانت حالة HTTP هي 200. راجع إرشادات Google حول [الوسم الوصفي `robots`](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag).
 
-لمزيد من السياق، راجع [هل يؤثر البثّ على SEO وهل يمكن فهرسة المحتوى المبثوث؟](https://vercel.com/kb/guide/does-streaming-affect-seo) و[كيف تتعامل Google مع JavaScript خلال عملية الفهرسة](https://vercel.com/blog/how-google-handles-javascript-throughout-the-indexing-process).
+لمزيد من السياق، راجع [هل يؤثر الـ streaming على SEO وهل يمكن فهرسة المحتوى المرسل عبره؟](https://vercel.com/kb/guide/does-streaming-affect-seo) و[كيف تتعامل Google مع JavaScript خلال عملية الفهرسة](https://vercel.com/blog/how-google-handles-javascript-throughout-the-indexing-process).
 
 قد تصف بعض الزواحف هذه الاستجابات بأنها «soft 404». ويُبقيها الوسم `noindex` خارج نتائج البحث.
 
-شغّل الفحص المناسب قبل بدء البثّ لإرجاع رمز الحالة `404` أو `403` أو `401` لأغراض الامتثال أو التحليلات.
+شغّل الفحص المناسب قبل بدء الـ streaming لإرجاع رمز الحالة `404` أو `403` أو `401` لأغراض الامتثال أو التحليلات.
 
-وبالنسبة إلى `404`، يمكنك فحص المعرّف النصي (slug) في [Proxy](/docs/app/api-reference/file-conventions/proxy)، ثم إعادة كتابته (rewrite) إلى مسار «غير موجود» (not-found) أو [إرجاع استجابة `404`](/docs/app/api-reference/file-conventions/proxy#producing-a-response). أبقِ فحوصات Proxy سريعة، وتجنّب جلب المحتوى الكامل هناك.
+وبالنسبة إلى `404`، يمكنك فحص المعرّف النصي (slug) في [Proxy](/docs/app/api-reference/file-conventions/proxy)، ثم عمل rewrite له إلى الـ route الخاص بـ not-found أو [إرجاع استجابة `404`](/docs/app/api-reference/file-conventions/proxy#producing-a-response). أبقِ فحوصات Proxy سريعة، وتجنّب جلب المحتوى الكامل هناك.
 
 <details>
-<summary>متى يبدأ البثّ؟</summary>
+<summary>متى يبدأ الـ streaming؟</summary>
 
-يؤدي بدء البثّ إلى إرسال الترويسات وتثبيت رمز الحالة.
+يؤدي بدء الـ stream إلى إرسال الـ headers وتثبيت رمز الحالة.
 
-بدون Cache Components، يؤدي تصيير محتوى بديل من `loading.js` أو `<Suspense>` إلى بدء البثّ. وإذا لم يبدأ أيٌّ منهما الاستجابة، فلا يزال بإمكان Next.js إرجاع `404` أو `403` أو `401` عند تشغيل المقاطعة (interrupt) المقابلة.
+بدون Cache Components، يؤدي عمل render لـ fallback من `loading.js` أو `<Suspense>` إلى بدء الـ streaming. وإذا لم يبدأ أيٌّ منهما الاستجابة، فلا يزال بإمكان Next.js إرجاع `404` أو `403` أو `401` عند تشغيل المقاطعة (interrupt) المقابلة.
 
-ومع Cache Components، يمكن للمقاطعة أن تحتفظ بحالتها عندما تعمل أثناء العرض المسبق، قبل بدء الاستجابة. أما الفحص وقت الطلب داخل الصفحة فيعمل بعد إرسال الهيكل، حتى عندما يكون الهيكل فارغًا ويضبط المسار `instant = false`، لذا تبقى الحالة `200`.
+ومع Cache Components، يمكن للمقاطعة أن تحتفظ بحالتها عندما تعمل أثناء الـ prerendering، قبل بدء الاستجابة. أما الفحص وقت الطلب (request time) داخل الصفحة فيعمل بعد إرسال الـ shell، حتى عندما يكون الـ shell فارغًا ويضبط الـ route القيمة `instant = false`، لذا تبقى الحالة `200`.
 
 </details>
 
 ### حدود المتصفحات
 
-[بعض المتصفحات](https://bugs.webkit.org/show_bug.cgi?id=252413) تخزّن استجابة البثّ مؤقتًا في ذاكرة وسيطة (buffer). وقد لا ترى الاستجابة المبثوثة إلى أن تتجاوز الاستجابة 1024 بايت. وهذا يؤثر عادةً على تطبيقات «hello world» فقط، لا على التطبيقات الحقيقية.
+[بعض المتصفحات](https://bugs.webkit.org/show_bug.cgi?id=252413) تعمل buffer لاستجابة (response) الـ streaming. وقد لا ترى الاستجابة المرسلة بالـ streaming إلى أن تتجاوز الاستجابة 1024 بايت. وهذا يؤثر عادةً على تطبيقات «hello world» فقط، لا على التطبيقات الحقيقية.
 
 ## دعم المنصات
 
 | خيار النشر                                                          | مدعوم             |
 | ------------------------------------------------------------------- | ----------------- |
-| [خادم Node.js](/docs/app/getting-started/deploying#nodejs-server)   | نعم               |
+| [خادم (server) Node.js](/docs/app/getting-started/deploying#nodejs-server) | نعم               |
 | [حاوية Docker](/docs/app/getting-started/deploying#docker)          | نعم               |
-| [التصدير الثابت](/docs/app/getting-started/deploying#static-export) | لا                |
-| [المحوّلات (Adapters)](/docs/app/getting-started/deploying#adapters) | بحسب المنصة       |
+| [الـ static export](/docs/app/getting-started/deploying#static-export) | لا                |
+| [الـ Adapters](/docs/app/getting-started/deploying#adapters)         | بحسب المنصة       |
 
-تعلّم كيفية [إعداد البثّ](/docs/app/guides/self-hosting#streaming-and-suspense) عند الاستضافة الذاتية لـ Next.js.
+تعلّم كيفية [إعداد الـ streaming](/docs/app/guides/self-hosting#streaming-and-suspense) عند الاستضافة الذاتية (self-hosting) لـ Next.js.
 
 ## أمثلة
 
-### البثّ مع Suspense
+### الـ streaming مع Suspense
 
-إضافةً إلى `loading.js`، يمكنك أيضًا إنشاء حدود Suspense يدويًا لمكوّنات واجهة المستخدم الخاصة بك. يدعم App Router البثّ مع [Suspense](https://react.dev/reference/react/Suspense). راجع [دليل البثّ](/docs/app/guides/streaming) لمزيد من التفاصيل حول كيفية عمل البثّ، بما في ذلك أنماط Suspense الدقيقة وبثّ معالجات المسار (Route Handlers) واعتبارات البنية التحتية.
+إضافةً إلى `loading.js`، يمكنك أيضًا إنشاء Suspense boundaries يدويًا للـ UI components الخاصة بك. يدعم App Router الـ streaming مع [Suspense](https://react.dev/reference/react/Suspense). راجع [دليل الـ streaming](/docs/app/guides/streaming) لمزيد من التفاصيل حول كيفية عمل الـ streaming، بما في ذلك أنماط Suspense الدقيقة والـ streaming في الـ Route Handlers واعتبارات البنية التحتية.
 
-يعمل `<Suspense>` بتغليف مكوّن ينفّذ عملية غير متزامنة (مثل جلب البيانات)، وعرض محتوى بديل (مثل هيكل مؤقت أو دوّار) أثناء تنفيذها، ثم إحلال مكوّنك محلّه بعد اكتمال العملية.
+يعمل `<Suspense>` بتغليف component ينفّذ عملية غير متزامنة (asynchronous) (مثل جلب البيانات)، وعرض واجهة الـ fallback (مثل الـ skeleton أو الـ spinner) أثناء تنفيذها، ثم إحلال الـ component الخاص بك محلّه بعد اكتمال العملية.
 
 ```tsx filename="app/dashboard/page.tsx" switcher
 import { Suspense } from 'react'
@@ -189,8 +189,8 @@ export default function Posts() {
 
 باستخدام Suspense، تحصل على الفوائد التالية:
 
-1. **التصيير على الخادم بالبثّ (Streaming Server Rendering)** - تصيير HTML تدريجيًا من الخادم إلى العميل.
-2. **الترطيب الانتقائي (Selective Hydration)** - يحدد React أي المكوّنات يجعلها تفاعلية أولًا بناءً على تفاعل المستخدم.
+1. **الـ Streaming Server Rendering** - عمل render لـ HTML تدريجيًا من الخادم (server) إلى العميل (client).
+2. **الـ Selective Hydration** - يحدد React أي الـ components يجعلها تفاعلية أولًا بناءً على تفاعل المستخدم.
 
 لمزيد من أمثلة Suspense وحالات استخدامه، راجع [توثيق React](https://react.dev/reference/react/Suspense).
 

@@ -1,6 +1,6 @@
 ---
 title: unauthorized
-description: مرجع API للدالة unauthorized.
+description: مرجع الـ API للدالة unauthorized.
 version: experimental
 related:
   links:
@@ -10,11 +10,11 @@ related:
     - app/api-reference/config/next-config-js/authInterrupts
 ---
 
-تَرمي الدالة `unauthorized` خطأً يُصيِّر واجهة "غير مصرّح" (unauthorized UI). وهي مفيدة للتعامل مع أخطاء المصادقة عندما يأتي الطلب من مستخدم لم يسجّل الدخول. يمكنك تخصيص الواجهة باستخدام [الملف `unauthorized.js`](/docs/app/api-reference/file-conventions/unauthorized).
+تَرمي الدالة `unauthorized` خطأً يعرض واجهة "غير مصرّح" (unauthorized UI). وهي مفيدة للتعامل مع أخطاء المصادقة (authentication) عندما يأتي الطلب (request) من مستخدم لم يسجّل الدخول. يمكنك تخصيص الواجهة باستخدام [الملف `unauthorized.js`](/docs/app/api-reference/file-conventions/unauthorized).
 
-يؤدي استدعاء `unauthorized()` إلى رمي الخطأ `NEXT_HTTP_ERROR_FALLBACK;401` وإنهاء تصيير مقطع المسار (route segment) الذي رُمي فيه. كما يضيف Next.js الوسم `<meta name="robots" content="noindex" />` حتى لا تُفهرَس الصفحة. ولأن الدالة تعمل بالرمي، استدعِها ضمن مسار التصيير: في مكوّن، أو في دالة ينتظرها (`await`) مكوّن. أما الاستدعاء المتروك داخل وعد (promise) غير منتظَر فيَرمي في موضع لا يلتقطه فيه شيء، فلا تُصيَّر واجهة "غير مصرّح".
+يؤدي استدعاء `unauthorized()` إلى رمي الخطأ `NEXT_HTTP_ERROR_FALLBACK;401` وإنهاء الـ rendering للـ route segment الذي رُمي فيه. كما يضيف Next.js الوسم `<meta name="robots" content="noindex" />` حتى لا تُفهرَس الصفحة. ولأن الدالة تعمل بالرمي، استدعِها ضمن مسار الـ render: في component، أو في دالة (function) ينتظرها (`await`) الـ component. أما الاستدعاء المتروك داخل promise غير منتظَر فيَرمي في موضع لا يلتقطه فيه شيء، فلا تُعرَض واجهة "غير مصرّح".
 
-لبدء استخدام `unauthorized`، فعّل خيار الإعداد التجريبي [`authInterrupts`](/docs/app/api-reference/config/next-config-js/authInterrupts) في الملف `next.config.js`:
+لبدء استخدام `unauthorized`، فعّل خيار الإعداد التجريبي (experimental) [`authInterrupts`](/docs/app/api-reference/config/next-config-js/authInterrupts) في الملف `next.config.js`:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -36,7 +36,7 @@ module.exports = {
 }
 ```
 
-يمكن استدعاء `unauthorized` في [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) و[دوال الخادم](/docs/app/getting-started/mutating-data) و[معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route).
+يمكن استدعاء `unauthorized` في [الـ Server Components](/docs/app/getting-started/server-and-client-components) و[الـ Server Functions](/docs/app/getting-started/mutating-data) و[الـ Route Handlers](/docs/app/api-reference/file-conventions/route).
 
 ```tsx filename="app/dashboard/page.tsx" switcher
 import { verifySession } from '@/app/lib/dal'
@@ -82,15 +82,15 @@ export default async function DashboardPage() {
 
 ## معلومة مفيدة
 
-- لا يمكن استدعاء الدالة `unauthorized` في [التخطيط الجذر](/docs/app/api-reference/file-conventions/layout#root-layout).
-- لا تحتاج إلى كتابة `return unauthorized()`. فهي ترمي استثناءً (نوع قيمتها المُرجعة في TypeScript هو [`never`](https://www.typescriptlang.org/docs/handbook/2/functions.html#never))، فيتوقف التنفيذ. وإحاطة الاستدعاء بـ `try/catch` تكتم المقاطعة فلا تُصيَّر واجهة "غير مصرّح". استخدم [`unstable_rethrow`](/docs/app/api-reference/functions/unstable_rethrow) لتمريرها.
-- استدعاء `unauthorized()` المتروك داخل وعد غير منتظَر يَرمي في موضع لا يلتقطه فيه شيء، فلا تُصيَّر واجهة "غير مصرّح". وفي بيئة التطوير يسجل الخادم `⨯ unhandledRejection: NEXT_HTTP_ERROR_FALLBACK;401`. انتظر (`await`) دائمًا الدالة التي قد تستدعيها.
+- لا يمكن استدعاء الدالة `unauthorized` في [الـ root layout](/docs/app/api-reference/file-conventions/layout#root-layout).
+- لا تحتاج إلى كتابة `return unauthorized()`. فهي ترمي استثناءً (نوع (type) قيمتها المُرجعة في TypeScript هو [`never`](https://www.typescriptlang.org/docs/handbook/2/functions.html#never))، فيتوقف التنفيذ. وإحاطة الاستدعاء بـ `try/catch` تكتم المقاطعة فلا تُعرَض واجهة "غير مصرّح". استخدم [`unstable_rethrow`](/docs/app/api-reference/functions/unstable_rethrow) لتمريرها.
+- استدعاء `unauthorized()` المتروك داخل promise غير منتظَر يَرمي في موضع لا يلتقطه فيه شيء، فلا تُعرَض واجهة "غير مصرّح". وفي بيئة التطوير يسجل الخادم (server) `⨯ unhandledRejection: NEXT_HTTP_ERROR_FALLBACK;401`. انتظر (`await`) دائمًا الدالة (function) التي قد تستدعيها.
 
 ## أمثلة
 
-### استدعاء `unauthorized()` بعد بدء البث
+### استدعاء `unauthorized()` بعد بدء الـ streaming
 
-للإبقاء على هيكل الصفحة (shell) وواجهة التحميل ظاهرين أثناء التحقق من الجلسة، ضع فحص المصادقة في دالة [طبقة الوصول إلى البيانات (Data Access Layer)](/docs/app/guides/authentication#creating-a-data-access-layer-dal) التي تحمّل البيانات، وصيّرها في مكوّن مغلَّف بـ [`<Suspense>`](https://react.dev/reference/react/Suspense). يُنفَّذ الفحص داخل الحدّ، فيُبَثّ الهيكل بينما تُحَلّ الجلسة:
+للإبقاء على الـ shell وواجهة التحميل ظاهرين أثناء التحقق من الـ session، ضع فحص المصادقة في دالة (function) [طبقة الوصول إلى البيانات (Data Access Layer)](/docs/app/guides/authentication#creating-a-data-access-layer-dal) التي تحمّل البيانات، ثم اعمل render لها في component مغلَّف بـ [`<Suspense>`](https://react.dev/reference/react/Suspense). يُنفَّذ الفحص داخل الـ Suspense boundary، فيعمل الـ shell stream بينما يُحَلّ الـ session:
 
 ```tsx filename="app/account/page.tsx" switcher highlight={8}
 import { Suspense } from 'react'
@@ -152,9 +152,9 @@ export default function AccountPage() {
 }
 ```
 
-عندما يأتي الطلب من مستخدم لم يسجّل الدخول، تستدعي `getAccount` الدالة `unauthorized()` فترمي استثناءً. ولأن ذلك يحدث أثناء التصيير، ينتشر الاستثناء إلى أقرب حدّ [`unauthorized`](/docs/app/api-reference/file-conventions/unauthorized)، فيُصيَّر بدلًا من المحتوى المبثوث، رغم أن هيكل الصفحة أُرسل بالفعل.
+عندما يأتي الطلب (request) من مستخدم لم يسجّل الدخول، تستدعي `getAccount` الدالة `unauthorized()` فترمي استثناءً. ولأن ذلك يحدث أثناء الـ rendering، ينتشر الاستثناء إلى أقرب حدّ [`unauthorized`](/docs/app/api-reference/file-conventions/unauthorized)، فيُعرَض بدلًا من المحتوى الذي وصل عبر الـ streaming، رغم أن الـ shell أُرسل بالفعل.
 
-أضف الملف `unauthorized.tsx` بجوار المسار لتعريف تلك الواجهة:
+أضف الملف `unauthorized.tsx` بجوار الـ route لتعريف تلك الواجهة:
 
 ```tsx filename="app/account/unauthorized.tsx" switcher
 import Link from 'next/link'
@@ -186,9 +186,9 @@ export default function Unauthorized() {
 }
 ```
 
-تبدأ الاستجابة بالبث من حدّ `<Suspense>` قبل تنفيذ `unauthorized()`، ولذلك تحتفظ برمز الحالة `200`. ويضيف Next.js الوسم `noindex`.
+تبدأ الاستجابة (response) في عمل stream من الـ `<Suspense>` boundary قبل تنفيذ `unauthorized()`، ولذلك تحتفظ برمز الحالة `200`. ويضيف Next.js الوسم `noindex`.
 
-يُرجع `unauthorized()` الرمز `401` عندما يُنفَّذ قبل بدء الاستجابة، بما في ذلك أثناء العرض المسبق (prerendering). راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes).
+يُرجع `unauthorized()` الرمز `401` عندما يُنفَّذ قبل بدء الاستجابة، بما في ذلك أثناء الـ prerendering. راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes).
 
 ### عرض واجهة تسجيل الدخول للمستخدمين غير المصادَق عليهم
 
@@ -252,9 +252,9 @@ export default function UnauthorizedPage() {
 }
 ```
 
-### تعديل البيانات باستخدام إجراءات الخادم
+### تعديل البيانات باستخدام الـ Server Actions
 
-يمكنك استدعاء `unauthorized` في إجراءات الخادم (Server Actions) لضمان ألا ينفّذ تعديلات معينة إلا المستخدمون المصادَق عليهم.
+يمكنك استدعاء `unauthorized` في الـ Server Actions لضمان ألا ينفّذ تعديلات (mutation) معينة إلا المستخدمون المصادَق عليهم.
 
 ```ts filename="app/actions/update-profile.ts" switcher
 'use server'
@@ -296,9 +296,9 @@ export async function updateProfile(data) {
 }
 ```
 
-### جلب البيانات باستخدام معالجات المسار
+### جلب البيانات باستخدام الـ Route Handlers
 
-يمكنك استخدام `unauthorized` في معالجات المسار لضمان ألا يصل إلى نقطة النهاية (endpoint) إلا المستخدمون المصادَق عليهم.
+يمكنك استخدام `unauthorized` في الـ Route Handlers لضمان ألا يصل إلى الـ endpoint إلا المستخدمون المصادَق عليهم.
 
 ```tsx filename="app/api/profile/route.ts" switcher
 import { NextRequest, NextResponse } from 'next/server'

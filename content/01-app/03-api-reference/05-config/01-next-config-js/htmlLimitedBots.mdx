@@ -1,46 +1,46 @@
 ---
 title: htmlLimitedBots
-description: حدّد وكلاء المستخدم (user agents) الذين يحتاجون إلى البيانات الوصفية في استجابة HTML الأولية.
+description: حدّد الـ user agents التي تحتاج إلى الـ metadata في استجابة HTML الأولية.
 ---
 
-يتيح لك الإعداد `htmlLimitedBots` تجاوز القائمة الافتراضية لوكلاء المستخدم الذين يجب أن يتلقوا البيانات الوصفية بصورة حاجبة (blocking) بدلًا من [البيانات الوصفية المبثوثة](/docs/app/api-reference/functions/generate-metadata#streaming-metadata).
+يتيح لك الإعداد `htmlLimitedBots` تجاوز القائمة الافتراضية للـ user agents التي يجب أن تتلقى الـ metadata بصورة حاجبة (blocking) بدلًا من [الـ streaming metadata](/docs/app/api-reference/functions/generate-metadata#streaming-metadata).
 
-عندما لا تكون البيانات الوصفية القادمة من [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata)
-جاهزة مع HTML الأولي، يبثّها Next.js إلى العميل بعد
-الواجهة الأولية. بعض الروبوتات البسيطة تحتاج إلى وجود البيانات الوصفية في
-`<head>` ضمن HTML الأولي، ولا تقرأ أبدًا الوسوم التي تُبثّ بعد ذلك. وبالنسبة إلى الطلبات القادمة من
-هذه **الروبوتات المحدودة بـ HTML (HTML-limited bots)**، ينتظر Next.js اكتمال البيانات الوصفية قبل
-إرسال الاستجابة، فتكون الوسوم مضمونة الوجود في `<head>` الأولي.
+عندما لا يكون الـ metadata القادم من [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata)
+جاهزًا مع HTML الأولي، يعمل Next.js stream له إلى العميل (client) بعد
+الواجهة الأولية. بعض الروبوتات البسيطة تحتاج إلى وجود الـ metadata في
+`<head>` ضمن HTML الأولي، ولا تقرأ أبدًا الوسوم التي تُرسَل عبر الـ stream بعد ذلك. وبالنسبة إلى الطلبات (request) القادمة من
+هذه **الروبوتات المحدودة بـ HTML (HTML-limited bots)**، ينتظر Next.js اكتمال الـ metadata قبل
+إرسال الاستجابة (response)، فتكون الوسوم مضمونة الوجود في `<head>` الأولي.
 
-يتعرّف Next.js على هذه الروبوتات بمطابقة ترويسة `User-Agent` في الطلب
+يتعرّف Next.js على هذه الروبوتات بمطابقة الـ header `User-Agent` في الطلب
 مع تعبير نمطي (regex). و[القائمة الافتراضية](#default-list) تغطي الروبوتات الشائعة
 المحدودة بـ HTML، لذا لا ينبغي لمعظم التطبيقات ضبط هذا الخيار.
 
 ## متى تتجاوز القائمة الافتراضية
 
 اضبط `htmlLimitedBots` فقط إذا كان هناك روبوت تحتاج إلى
-دعمه وهو غير موجود في [القائمة الافتراضية](#default-list) ومن المعروف أنه يحتاج إلى البيانات الوصفية
+دعمه وهو غير موجود في [القائمة الافتراضية](#default-list) ومن المعروف أنه يحتاج إلى الـ metadata
 في `<head>` ضمن HTML الأولي.
 
 إذا كان الروبوت يوفّر أداة معاينة، فاستخدمها لإطلاق عملية جلب جديدة.
-قد يدل غياب البيانات الوصفية على روبوت محدود بـ HTML، لكن تأكد من أنه
-يحتاج فعلًا إلى البيانات الوصفية في `<head>` ضمن HTML الأولي قبل إضافته.
+قد يدل غياب الـ metadata على روبوت محدود بـ HTML، لكن تأكد من أنه
+يحتاج فعلًا إلى الـ metadata في `<head>` ضمن HTML الأولي قبل إضافته.
 
 لا تحاول سرد كل الروبوتات المعروفة،
 ولا تضف روبوتًا لمجرد أنه زاحف (crawler). فـ `Googlebot` مثلًا
 لا مكان له في القائمة: فقد
 [تحقق](/docs/app/api-reference/functions/generate-metadata#streaming-metadata) Next.js
-من أن Googlebot يقرأ البيانات الوصفية المبثوثة، لذا فإن مطابقته لا تؤدي إلا إلى استجابة أبطأ
+من أن Googlebot يقرأ الـ streaming metadata، لذا فإن مطابقته لا تؤدي إلا إلى استجابة (response) أبطأ
 وحاجبة دون أي فائدة.
 
-> **معلومة مفيدة**: لمطابقة وكيل المستخدم كلفة. فالطلبات المطابقة تنتظر
-> اكتمال `generateMetadata` قبل أن تبدأ الاستجابة بالبثّ، لذا فإن النمط الأوسع يعني استجابات أبطأ لكل طلب
+> **معلومة مفيدة**: لمطابقة الـ user agent كلفة. فالطلبات (request) المطابقة تنتظر
+> اكتمال `generateMetadata` قبل أن تبدأ الاستجابة في الـ streaming، لذا فإن النمط الأوسع يعني استجابات أبطأ لكل طلب
 > يطابقه. كما أن التعابير النمطية الكبيرة ذات المجموعات الكثيرة قد تُبطئ كل الطلبات، حتى الطلبات التي لا تطابقها.
 
 ## الاستخدام
 
 ضبط `htmlLimitedBots` يستبدل [القائمة الافتراضية](#default-list)، فالقائمتان لا تُدمجان.
-يعني الإعداد التالي أن `MyMetadataBot` و`MySimpleCrawler` وحدهما سيتلقيان البيانات الوصفية بصورة حاجبة:
+يعني الإعداد التالي أن `MyMetadataBot` و`MySimpleCrawler` وحدهما سيتلقيان الـ metadata بصورة حاجبة:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -62,11 +62,11 @@ module.exports = {
 
 ## القائمة الافتراضية
 
-يتضمن Next.js [تعبيرًا نمطيًا افتراضيًا للروبوتات المحدودة بـ HTML](https://github.com/vercel/next.js/blob/canary/packages/next/src/shared/lib/router/utils/html-bots.ts) يضم وكلاء مستخدم مثل Bingbot وTwitterbot وSlackbot وغيرها.
+يتضمن Next.js [تعبيرًا نمطيًا افتراضيًا للروبوتات المحدودة بـ HTML](https://github.com/vercel/next.js/blob/canary/packages/next/src/shared/lib/router/utils/html-bots.ts) يضم الـ user agents مثل Bingbot وTwitterbot وSlackbot وغيرها.
 
 ## التعطيل
 
-لتعطيل بثّ البيانات الوصفية بالكامل:
+لتعطيل الـ streaming metadata بالكامل:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'

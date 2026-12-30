@@ -1,66 +1,66 @@
 ---
-title: كيف تمنع الوميض قبل الترطيب
+title: كيف تمنع الوميض قبل الـ hydration
 nav_title: منع الوميض
-description: تعرّف على كيفية منع وميض المحتوى غير المنسَّق (FOUC) في Next.js الناتج عن ملفات الأنماط والحالة الخاصة بالعميل فقط، مثل مظهر الوضع الداكن، وكيفية تقليل تبديل الخطوط.
+description: تعرّف على كيفية منع وميض المحتوى غير المنسَّق في Next.js الناتج عن ملفات الأنماط والحالة الخاصة بالعميل فقط، مثل مظهر الوضع الداكن، وكيفية تقليل تبديل الخطوط.
 ---
 
-يحدث وميض المحتوى غير المنسَّق (FOUC)، ويُوصف أيضًا بالرمشة عند تحميل الصفحة، عندما يرسم المتصفح الصفحة قبل وصول شيء تعتمد عليه. قد يكون الجزء الناقص ملف أنماط، أو قيمة لا توجد إلا في المتصفح، مثل المظهر (theme) أو اللغة المحلية (locale) أو تفضيل محفوظ. ويسبّب خط الويب الذي يصل متأخرًا وميضًا مشابهًا، إذ يُصيَّر النص بخط بديل ثم يتبدّل، ويُعرف هذا بوميض النص غير المنسَّق (FOUT).
+يحدث وميض المحتوى غير المنسَّق (FOUC)، ويُوصف أيضًا بالرمشة عند تحميل الصفحة، عندما يرسم المتصفح الصفحة قبل وصول شيء تعتمد عليه. قد يكون الجزء الناقص ملف أنماط، أو قيمة لا توجد إلا في المتصفح، مثل المظهر (theme) أو اللغة المحلية (locale) أو تفضيل محفوظ. ويسبّب خط الويب الذي يصل متأخرًا وميضًا مشابهًا، إذ يظهر النص بخط fallback ثم يتبدّل، ويُعرف هذا بوميض النص غير المنسَّق (FOUT).
 
-يمنع Next.js حدوث FOUC من ملفات [CSS](/docs/app/getting-started/css) التي تستوردها، ويقلّل FOUT عند تحميل الخطوط باستخدام [`next/font`](/docs/app/getting-started/fonts). يغطي هذا الدليل الأمرين، ثم يوضح كيف تمنع FOUC الناتج عن الحالة الخاصة بالعميل فقط باستخدام سكربت مضمَّن يعمل قبل أول عملية رسم.
+يمنع Next.js حدوث FOUC من ملفات [CSS](/docs/app/getting-started/css) التي تستوردها، ويقلّل FOUT عند تحميل الخطوط باستخدام [`next/font`](/docs/app/getting-started/fonts). يغطي هذا الدليل الأمرين، ثم يوضح كيف تمنع FOUC الناتج عن الحالة (state) الخاصة بالعميل (client) فقط باستخدام سكربت مضمَّن (inline) يعمل قبل أول عملية رسم.
 
 ## ملفات الأنماط والخطوط
 
 ### ملفات الأنماط
 
-عندما [تستورد CSS](/docs/app/getting-started/css)، يضيف Next.js وسم `<link rel="stylesheet">` الخاص به إلى `<head>` في HTML المُصيَّر على الخادم. ينتظر المتصفح ملفات الأنماط الموجودة في `<head>` قبل أن يرسم الصفحة، فتكون عملية الرسم الأولى منسَّقة. وعند التنقل من جهة العميل، ينتظر React تحميل ملفات أنماط المسار الجديد قبل أن يعرضه.
+عندما [تستورد CSS](/docs/app/getting-started/css)، يضيف Next.js وسم `<link rel="stylesheet">` الخاص به إلى `<head>` في HTML الناتج عن الـ server rendering. ينتظر المتصفح ملفات الأنماط الموجودة في `<head>` قبل أن يرسم الصفحة، فتكون عملية الرسم الأولى منسَّقة. وعند الـ client-side navigation، ينتظر React تحميل ملفات أنماط الـ route الجديد قبل أن يعرضه.
 
 ### CSS-in-JS
 
-المكتبات التي تولّد قواعد CSS أثناء تصيير مكوّناتك لا يوجد لها ملف أنماط يمكن لـ Next.js ربطه. ولتضمين القواعد في HTML المُصيَّر على الخادم، اجمعها في سجل أنماط (style registry) وأدرجها باستخدام [`useServerInsertedHTML`](/docs/app/api-reference/functions/use-server-inserted-html). وبدون السجل، تغيب القواعد عن HTML وقد تُرسم الصفحة دون تنسيق حتى تعمل المكتبة في المتصفح. راجع [CSS-in-JS](/docs/app/guides/css-in-js) لمعرفة الإعداد.
+المكتبات التي تولّد قواعد CSS أثناء عمل render للـ components لا يوجد لها ملف أنماط يمكن لـ Next.js ربطه. ولتضمين القواعد في HTML الناتج عن الـ server rendering، اجمعها في سجل أنماط (style registry) وأدرجها باستخدام [`useServerInsertedHTML`](/docs/app/api-reference/functions/use-server-inserted-html). وبدون السجل، تغيب القواعد عن HTML وقد تُرسم الصفحة دون تنسيق حتى تعمل المكتبة في المتصفح. راجع [CSS-in-JS](/docs/app/guides/css-in-js) لمعرفة الإعداد.
 
 ### الخطوط
 
-من دون التحميل المسبق، يبدأ تنزيل خط الويب بعد ملف الأنماط الذي يعلن عنه، فقد يُصيَّر النص بخط بديل أولًا ثم يتبدّل. وبشكل افتراضي، تجعل وحدة [`next/font`](/docs/app/api-reference/components/font) التبديل أقل وضوحًا:
+من دون الـ preloading، يبدأ تنزيل خط الويب بعد ملف الأنماط الذي يصرّح عنه، فقد يظهر النص بخط fallback أولًا ثم يتبدّل. وبشكل افتراضي، تجعل الـ module [`next/font`](/docs/app/api-reference/components/font) التبديل أقل وضوحًا:
 
-- تقدّم ملفات الخطوط مع بقية أصولك الثابتة، فلا يفتح المتصفح اتصالًا بأصل آخر.
-- [تحمّل مسبقًا](/docs/app/api-reference/components/font#preloading) ملفات الخطوط للمسارات التي تستخدمها.
-- تولّد [خطًا بديلًا](/docs/app/api-reference/components/font#adjustfontfallback) بمقاييس مضبوطة لتطابق خط الويب، فيشغل النص مساحة قريبة من نفسها قبل التبديل وبعده.
+- تقدّم ملفات الخطوط مع بقية أصولك الثابتة (static)، فلا يفتح المتصفح اتصالًا بأصل آخر.
+- [تعمل preload](/docs/app/api-reference/components/font#preloading) لملفات الخطوط للـ routes التي تستخدمها.
+- تولّد [خط fallback](/docs/app/api-reference/components/font#adjustfontfallback) بمقاييس مضبوطة لتطابق خط الويب، فيشغل النص مساحة قريبة من نفسها قبل التبديل وبعده.
 
-القيمة الافتراضية لـ [`display`](/docs/app/api-reference/components/font#display) هي `swap`، لذلك يكون النص مقروءًا بالخط البديل أثناء تحميل خط الويب.
+القيمة الافتراضية لـ [`display`](/docs/app/api-reference/components/font#display) هي `swap`، لذلك يكون النص مقروءًا بخط الـ fallback أثناء تحميل خط الويب.
 
-تُقدَّم ملفات الخطوط من `/_next/static/` مع ترويسة `Cache-Control` بقيمة `public, max-age=31536000, immutable`، فيمكن للمتصفح إعادة استخدامها في الزيارات اللاحقة دون إرسال طلب. وإذا كنت تستضيف تطبيقك ذاتيًا خلف CDN أو وكيل عكسي (reverse proxy)، فتأكد من أنه يمرّر هذه الترويسة. فالخط الذي يُطلب من جديد مع كل تحميل للصفحة قد يُظهر الخط البديل في كل مرة. راجع [التخزين المؤقت في CDN](/docs/app/guides/cdn-caching#static-assets).
+تُقدَّم ملفات الخطوط من `/_next/static/` مع header `Cache-Control` بقيمة `public, max-age=31536000, immutable`، فيمكن للمتصفح إعادة استخدامها في الزيارات اللاحقة دون إرسال طلب (request). وإذا كنت تستضيف تطبيقك ذاتيًا خلف CDN أو reverse proxy، فتأكد من أنه يمرّر هذا الـ header. فالخط الذي يُطلب من جديد مع كل تحميل للصفحة قد يُظهر خط الـ fallback في كل مرة. راجع [الـ CDN caching](/docs/app/guides/cdn-caching#static-assets).
 
-ملفات الأنماط والخطوط معروفة عندما يصيّر الخادم HTML. أما الحالة الخاصة بالعميل فقط فليست كذلك، وهذا ما تعالجه بقية الدليل.
+ملفات الأنماط والخطوط معروفة عندما يعمل الخادم (server) render لـ HTML. أما الحالة (state) الخاصة بالعميل (client) فقط فليست كذلك، وهذا ما تعالجه بقية الدليل.
 
 ## الحالة الخاصة بالعميل فقط
 
-تفضيلات المستخدم وإعدادات المتصفح والتخزين من جهة العميل غير متاحة أثناء التصيير على الخادم. يُخرج الخادم قيمة افتراضية معقولة، لكن واجهة المستخدم التي تعتمد على حالة خاصة بالعميل فقط (اللغة المحلية أو المنطقة الزمنية أو المظهر أو التفاعلات المحفوظة) قد تحتاج إلى التحديث في المتصفح. وتصحيحها بعد أن يرسم المتصفح الصفحة قد يسبّب وميض المحتوى غير المنسَّق (FOUC).
+تفضيلات المستخدم وإعدادات المتصفح والتخزين من جهة العميل (client) غير متاحة أثناء الـ server rendering. يُخرج الخادم (server) قيمة افتراضية معقولة، لكن واجهة المستخدم التي تعتمد على حالة (state) خاصة بالعميل فقط (اللغة المحلية أو المنطقة الزمنية أو المظهر أو التفاعلات المحفوظة) قد تحتاج إلى التحديث في المتصفح. وتصحيحها بعد أن يرسم المتصفح الصفحة قد يسبّب وميض المحتوى غير المنسَّق (FOUC).
 
 بعض الأساليب الشائعة لهذه المشكلة:
 
-- مكوّن عميل (Client Component) يصيّر في البداية قيمًا مختلفة على الخادم وعلى العميل يسبّب خطأ ترطيب (hydration).
-- تحديث الحالة في `useEffect` بعد الترطيب يتجنب الخطأ، لكنه قد يُظهر وميضًا ويضيف عملية تصيير.
-- التصيير على الخادم فقط يعني التخلي تمامًا عن التنسيق الخاص بالعميل.
+- يسبّب الـ Client Component الذي يعمل render في البداية بقيم مختلفة على الخادم وعلى العميل خطأ hydration.
+- تحديث الحالة في `useEffect` بعد الـ hydration يتجنب الخطأ، لكنه قد يُظهر وميضًا ويضيف render.
+- الـ server rendering فقط يعني التخلي تمامًا عن التنسيق الخاص بالعميل.
 
-باستخدام **سكربت مضمَّن** يعمل بشكل متزامن أثناء تحليل المتصفح لـ HTML، يمكنك تحديث DOM **قبل أول عملية رسم**. يغطي هذا الدليل التواريخ والمظاهر وحالة الواجهة المحفوظة.
+باستخدام **سكربت مضمَّن (inline)** يعمل بشكل متزامن (synchronous) أثناء تحليل المتصفح لـ HTML، يمكنك تحديث الـ DOM **قبل أول عملية رسم**. يغطي هذا الدليل التواريخ والمظاهر وحالة الواجهة المحفوظة.
 
 ## مثال
 
-بُني [العرض التوضيحي](https://preventing-flash-before-hydration.labs.vercel.dev/) المرافق ([المصدر](https://github.com/nextjs/preventing-flash-before-hydration)) باستخدام `LANG=ja_JP.UTF-8` لمحاكاة عدم تطابق اللغة المحلية بين الخادم والعميل. ويتيح لك المقارنة بين:
+بُني [العرض التوضيحي](https://preventing-flash-before-hydration.labs.vercel.dev/) المرافق ([المصدر](https://github.com/nextjs/preventing-flash-before-hydration)) باستخدام `LANG=ja_JP.UTF-8` لمحاكاة عدم تطابق اللغة المحلية (locale) بين الخادم (server) والعميل (client). ويتيح لك المقارنة بين:
 
-- تنسيق التاريخ بسكربت مضمَّن دون وميض ودون خطأ ترطيب
-- مكوّن عميل يستدعي `toLocaleDateString()` مباشرةً، ويظهر فيه خطأ الترطيب
-- أكورديون يحفظ القسم المفتوح في `localStorage` باستخدام مُهيِّئ كسول لـ `useState`
+- تنسيق التاريخ بسكربت مضمَّن (inline) دون وميض ودون خطأ hydration
+- الـ Client Component الذي يستدعي `toLocaleDateString()` مباشرةً، ويظهر فيه خطأ الـ hydration
+- أكورديون يحفظ القسم المفتوح في `localStorage` باستخدام مُهيِّئ lazy لـ `useState`
 
 استخدم [Sensors](https://developer.chrome.com/docs/devtools/sensors) في Chrome DevTools لتغيير لغتك المحلية (مثل `ru-RU`) ولاحظ سلوك كل أسلوب.
 
 ## التواريخ والتنسيق
 
-الطابع الزمني بتوقيت UTC مثل `2026-06-15T18:00:00Z` يمثّل لحظة ثابتة في الزمن، لكن طريقة تنسيقه للعرض تعتمد على اللغة المحلية للمستخدم ومنطقته الزمنية. أما `toLocaleDateString()` و`Intl.DateTimeFormat` على الخادم فتستخدمان إعدادات الخادم، وقد لا تطابق إعدادات المستخدم.
+الطابع الزمني بتوقيت UTC مثل `2026-06-15T18:00:00Z` يمثّل لحظة ثابتة في الزمن، لكن طريقة تنسيقه للعرض تعتمد على اللغة المحلية (locale) للمستخدم ومنطقته الزمنية. أما `toLocaleDateString()` و`Intl.DateTimeFormat` على الخادم (server) فتستخدمان إعدادات الخادم، وقد لا تطابق إعدادات المستخدم.
 
 ### المشكلة
 
-الأسلوب الطبيعي هو مكوّن عميل ينسّق التاريخ:
+الأسلوب الطبيعي هو Client Component ينسّق التاريخ:
 
 ```tsx filename="app/components/event-date.tsx" switcher
 'use client'
@@ -78,19 +78,19 @@ export function EventDate({ date }) {
 }
 ```
 
-أثناء SSR، يعمل `toLocaleDateString()` في Node.js وينسّق التاريخ باللغة المحلية للخادم (مثل `6/15/2026`). وعند الترطيب، يعيد React تنفيذ المكوّن في المتصفح فينتج التاريخ باللغة المحلية للمستخدم (مثل `2026/6/15`). يكتشف React عدم التطابق ويرمي خطأ ترطيب، ويرى المستخدم وميضًا.
+أثناء SSR، يعمل `toLocaleDateString()` في Node.js وينسّق التاريخ باللغة المحلية (locale) للخادم (server) (مثل `6/15/2026`). وعند الـ hydration، يعيد React تنفيذ الـ component في المتصفح فينتج التاريخ باللغة المحلية للمستخدم (مثل `2026/6/15`). يكتشف React عدم التطابق ويرمي خطأ hydration، ويرى المستخدم وميضًا.
 
-يمكنك التحايل على ذلك باستخدام `useEffect` لتحديث التاريخ بعد الترطيب، لكن المستخدم سيظل يرى التاريخ المنسَّق على الخادم أولًا. ويتجنب مكوّن الخادم الخطأ تمامًا، لكن التاريخ يبقى دائمًا باللغة المحلية للخادم.
+يمكنك التحايل على ذلك باستخدام `useEffect` لتحديث التاريخ بعد الـ hydration، لكن المستخدم سيظل يرى التاريخ المنسَّق على الخادم أولًا. ويتجنب الـ Server Component الخطأ تمامًا، لكن التاريخ يبقى دائمًا باللغة المحلية للخادم.
 
 > **معلومة مفيدة**: من السهل أن تفوتك هذه المشكلة في بيئة التطوير المحلية إذا كانت اللغة المحلية لجهازك تطابق لغة متصفحك. شغّل خادم التطوير مع ضبط `TZ` و`LANG` بقيم تختلف عن متصفحك لاكتشاف حالات عدم التطابق مبكرًا (مثل `TZ=UTC LANG=ja_JP.UTF-8 next dev`). والقيمة `TZ=UTC` خيار افتراضي جيد لأن معظم الخوادم تعمل بتوقيت UTC.
 
 ### إصلاحها بسكربت مضمَّن
 
-استخدم هذا الأسلوب عندما يجب أن يظهر التاريخ المنسَّق في المتصفح قبل تحميل React. وإذا كانت القيمة المنسَّقة على الخادم أو نص مؤقت مقبولين، فراجع [تصيير المحتوى الخاص بالعميل](#rendering-client-specific-content).
+استخدم هذا الأسلوب عندما يجب أن يظهر التاريخ المنسَّق في المتصفح قبل تحميل React. وإذا كانت القيمة المنسَّقة على الخادم (server) أو نص مؤقت مقبولين، فراجع [عمل render للمحتوى الخاص بالعميل (client)](#rendering-client-specific-content).
 
-1. يصيّر الخادم التاريخ بلغته المحلية داخل `<p>`.
-2. ضع `<script>` (عبر [`dangerouslySetInnerHTML`](https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html)) بعد العنصر. يشغّله المتصفح **بشكل متزامن** أثناء تحليل HTML، قبل أول عملية رسم.
-3. أضف [`suppressHydrationWarning`](https://react.dev/reference/react-dom/client/hydrateRoot#suppressing-unavoidable-hydration-mismatch-errors) إلى العنصر، لأن السكربت المضمَّن يغيّر النص قبل أن يرطّب React الصفحة. راجع [فهم `suppressHydrationWarning`](#understanding-suppresshydrationwarning) أدناه.
+1. يعمل الخادم render للتاريخ بلغته المحلية داخل `<p>`.
+2. ضع `<script>` (عبر [`dangerouslySetInnerHTML`](https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html)) بعد العنصر (element). يشغّله المتصفح **بشكل متزامن (synchronous)** أثناء تحليل HTML، قبل أول عملية رسم.
+3. أضف [`suppressHydrationWarning`](https://react.dev/reference/react-dom/client/hydrateRoot#suppressing-unavoidable-hydration-mismatch-errors) إلى العنصر، لأن السكربت المضمَّن (inline) يغيّر النص قبل أن يعمل React hydrate للصفحة. راجع [فهم `suppressHydrationWarning`](#understanding-suppresshydrationwarning) أدناه.
 
 ```tsx filename="app/events/page.tsx" switcher
 import { getEvent } from '@/app/lib/events'
@@ -136,22 +136,22 @@ export default async function Page() {
 }
 ```
 
-يعمل هذا في تحميلات الصفحة الكاملة (الزيارات المباشرة وإعادة التحميل). أما في التنقلات من جهة العميل عبر `<Link>`، فراجع [استخراج مكوّن قابل لإعادة الاستخدام](#extracting-a-reusable-component).
+يعمل هذا في تحميلات الصفحة الكاملة (الزيارات المباشرة وإعادة التحميل). أما في الـ client-side navigations عبر `<Link>`، فراجع [استخراج component قابل لإعادة الاستخدام](#extracting-a-reusable-component).
 
 ### فهم `suppressHydrationWarning`
 
-عندما يرطّب React الصفحة ويجد عدم تطابق في النص:
+عندما يعمل React hydrate للصفحة ويجد عدم تطابق في النص:
 
-- **بدون `suppressHydrationWarning`**: يعامل React ذلك كخطأ ترطيب ويتعافى بالتصيير من جهة العميل بدءًا من أقرب حدّ خطأ أو حدّ Suspense. وهذا يسبّب وميضًا، و**تضيع تصحيحات السكربتات المضمَّنة في المكوّنات الأخرى** داخل ذلك الحدّ لأن السكربتات لا يُعاد تنفيذها عندما يعيد React بناء DOM.
-- **مع `suppressHydrationWarning`**: يُبقي React على ما هو موجود في DOM ويتجاهل ناتج العميل لذلك العنصر. أي أن DOM هو الذي يفوز.
+- **بدون `suppressHydrationWarning`**: يعامل React ذلك كخطأ hydration ويتعافى عبر الـ client rendering بدءًا من أقرب Error Boundary أو Suspense boundary. وهذا يسبّب وميضًا، و**تضيع تصحيحات السكربتات المضمَّنة (inline) في الـ components الأخرى** داخل ذلك الحدّ (boundary) لأن السكربتات لا يُعاد تنفيذها عندما يعيد React بناء الـ DOM.
+- **مع `suppressHydrationWarning`**: يُبقي React على ما هو موجود في الـ DOM ويتجاهل ناتج العميل (client) لذلك العنصر (element). أي أن الـ DOM هو الذي يفوز.
 
-يضع السكربت المضمَّن القيمة الصحيحة في DOM قبل أن يرطّب React الصفحة. وحتى مع مكوّنات الخادم، يقارن React بين DOM وحمولة RSC أثناء الترطيب، وقد غيّر السكربت المضمَّن النص. وتطلب الخاصية `suppressHydrationWarning` من React أن يقبل ما في DOM بدلًا من الحمولة.
+يضع السكربت المضمَّن القيمة الصحيحة في الـ DOM قبل أن يعمل React hydrate للصفحة. وحتى مع الـ Server Components، يقارن React بين الـ DOM والـ RSC payload أثناء الـ hydration، وقد غيّر السكربت المضمَّن النص. وتطلب الخاصية `suppressHydrationWarning` من React أن يقبل ما في الـ DOM بدلًا من الـ payload.
 
-### استخراج مكوّن قابل لإعادة الاستخدام
+### استخراج component قابل لإعادة الاستخدام
 
-السكربتات التي تُدرَج عبر تحديثات DOM لا تُنفَّذ في المتصفح. وعند التنقل من جهة العميل، يصيّر React المكوّن من حمولة RSC فلا يعمل السكربت. وجعل المكوّن مكوّن عميل يحل ذلك: يعمل `toLocaleDateString()` مباشرةً في المتصفح عند التنقلات السلسة (soft navigations)، بينما يتولى السكربت المضمَّن التنقلات الكاملة (hard navigations). ويولّد [`useId`](https://react.dev/reference/react/useId) معرّفًا فريدًا ثابتًا لكل نسخة.
+السكربتات التي تُدرَج عبر تحديثات الـ DOM لا تُنفَّذ في المتصفح. وعند الـ client-side navigation، يعمل React render للـ component من الـ RSC payload فلا يعمل السكربت. وتحويل الـ component إلى Client Component يحل ذلك: يعمل `toLocaleDateString()` مباشرةً في المتصفح عند الـ soft navigations، بينما يتولى السكربت المضمَّن (inline) الـ hard navigations. ويولّد [`useId`](https://react.dev/reference/react/useId) معرّفًا فريدًا ثابتًا لكل نسخة.
 
-ويحذّر React أيضًا أثناء التطوير عندما ينتج التصيير وسوم `<script>`. ولتجنب ذلك، غلّف السكربت في دالة مساعدة تضبط `type="text/javascript"` على الخادم و`type="text/plain"` على العميل. وضع على الدالة المساعدة `'use client'` ليعمل أيضًا عندما يستوردها مكوّن خادم مباشرةً. ويعالج `suppressHydrationWarning` عدم تطابق النوع.
+ويحذّر React أيضًا أثناء التطوير عندما ينتج الـ render وسوم `<script>`. ولتجنب ذلك، غلّف السكربت في دالة (function) مساعدة تضبط `type="text/javascript"` على الخادم (server) و`type="text/plain"` على العميل (client). وضع على الدالة المساعدة `'use client'` ليعمل أيضًا عندما يستوردها Server Component مباشرةً. ويعالج `suppressHydrationWarning` عدم تطابق النوع (type).
 
 ```tsx filename="app/components/inline-script.tsx" switcher
 'use client'
@@ -181,7 +181,7 @@ export function InlineScript({ html }) {
 }
 ```
 
-> **معلومة مفيدة**: يتجنب [`useServerInsertedHTML`](/docs/app/api-reference/functions/use-server-inserted-html) هذا التحذير أيضًا، لكنه لا يستطيع أن يحل محل `InlineScript` هنا. فهو يدرج السكربت قبل ترميز المكوّن، فيعمل السكربت قبل وجود عنصر `<time>`. وهو مناسب للسكربتات التي تعمل على المستند نفسه، مثل سكربت المظهر في [المظاهر](#themes).
+> **معلومة مفيدة**: يتجنب [`useServerInsertedHTML`](/docs/app/api-reference/functions/use-server-inserted-html) هذا التحذير أيضًا، لكنه لا يستطيع أن يحل محل `InlineScript` هنا. فهو يدرج السكربت قبل ترميز (markup) الـ component، فيعمل السكربت قبل وجود عنصر `<time>`. وهو مناسب للسكربتات التي تعمل على المستند نفسه، مثل سكربت المظهر في [المظاهر](#themes).
 
 ```tsx filename="app/components/local-date.tsx" switcher
 'use client'
@@ -233,8 +233,8 @@ export function LocalDate({ date, options }) {
 }
 ```
 
-- **التنقل الكامل (Hard navigation)** (التحميل الأول، إعادة التحميل): ينفَّذ السكربت أثناء تحليل HTML ويصحّح التاريخ. وتطلب الخاصية `suppressHydrationWarning` من React أن يقبل ما في DOM.
-- **التنقل من جهة العميل (Client-side navigation)** (عبر `<Link>`): يعمل `toLocaleDateString()` في المتصفح كجزء من تصيير مكوّن العميل. والسكربت من النوع `text/plain` فيُتجاهل.
+- **الـ hard navigation** (التحميل الأول، إعادة التحميل): ينفَّذ السكربت أثناء تحليل HTML ويصحّح التاريخ. وتطلب الخاصية `suppressHydrationWarning` من React أن يقبل ما في الـ DOM.
+- **الـ client-side navigation** (عبر `<Link>`): يعمل `toLocaleDateString()` في المتصفح كجزء من عمل render للـ Client Component. والسكربت من النوع `text/plain` فيُتجاهل.
 
 ```tsx filename="app/events/page.tsx" switcher
 import { LocalDate } from '@/app/components/local-date'
@@ -276,12 +276,12 @@ export default async function Page() {
 
 > **معلومة مفيدة**:
 >
-> - استخدم عنصر [`<time>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/time) مع السمة `dateTime` حتى تتمكن محركات البحث وقارئات الشاشة من تحليل سلسلة ISO بغض النظر عن النص المعروض.
+> - استخدم عنصر [`<time>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/time) مع السمة `dateTime` حتى تتمكن محركات البحث وقارئات الشاشة من تحليل سلسلة نصية (string) بتنسيق ISO بغض النظر عن النص المعروض.
 > - تحظر [سياسات أمان المحتوى](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) الصارمة التي لا تسمح بـ `'unsafe-inline'` السكربتات المضمَّنة التي تستخدم `dangerouslySetInnerHTML`. وإذا كان تطبيقك يستخدم CSP، فستحتاج إلى إضافة [nonce](/docs/app/guides/content-security-policy).
 
 ## المظاهر
 
-قد تُصيَّر صفحتك على الخادم بمظهر افتراضي (مثل الفاتح)، بينما حفظ المستخدم تفضيل الوضع الداكن في `localStorage`. وتعمل تقنية السكربت المضمَّن نفسها: اقرأ القيمة واضبط السمة `data-theme` على `<html>` قبل أن يرسم المتصفح الصفحة.
+قد يعمل الخادم (server) render لصفحتك بمظهر افتراضي (مثل الفاتح)، بينما حفظ المستخدم تفضيل الوضع الداكن في `localStorage`. وتعمل تقنية السكربت المضمَّن (inline) نفسها: اقرأ القيمة واضبط السمة `data-theme` على `<html>` قبل أن يرسم المتصفح الصفحة.
 
 ```tsx filename="app/layout.tsx" switcher
 export default function RootLayout({ children }: LayoutProps<'/'>) {
@@ -331,11 +331,11 @@ export default function RootLayout({ children }) {
 
 يعمل السكربت في `<head>`، فيُطبَّق المظهر الصحيح قبل رسم أي محتوى. ويعالج `try/catch` الحالات التي لا يتوفر فيها `localStorage`.
 
-> **معلومة مفيدة**: يمكنك أيضًا إرجاع سكربت المظهر من [`useServerInsertedHTML`](/docs/app/api-reference/functions/use-server-inserted-html) في مكوّن عميل، مع راية (flag) `useRef` حتى يُدرَج مرة واحدة فقط. هذا يتجنب تحذير السكربت، لكن السكربت يعمل على المستند الأولي فقط. وهذا مقبول مع المظهر، لأن السمة التي يضبطها على `<html>` تبقى عبر التنقلات.
+> **معلومة مفيدة**: يمكنك أيضًا إرجاع سكربت المظهر من [`useServerInsertedHTML`](/docs/app/api-reference/functions/use-server-inserted-html) في Client Component، مع flag `useRef` حتى يُدرَج مرة واحدة فقط. هذا يتجنب تحذير السكربت، لكن السكربت يعمل على المستند الأولي فقط. وهذا مقبول مع المظهر، لأن السمة (attribute) التي يضبطها على `<html>` تبقى عبر التنقلات.
 
-### حفظ المظهر في ملف تعريف الارتباط (cookie)
+### حفظ المظهر في cookie
 
-على عكس `localStorage`، يُرسَل ملف تعريف الارتباط (cookie) مع كل طلب، لذلك _يمكن_ للخادم قراءته باستخدام [`cookies()`](/docs/app/api-reference/functions/cookies). لكن قراءته في التخطيط الجذر تُخرج التطبيق كله من العرض المسبق الثابت (static prerendering) (وفي ظل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، تفرض الحجب على كل مقطع تحت ذلك التخطيط). وللإبقاء على الصفحة معروضة مسبقًا بشكل ثابت بقيمة افتراضية عامة مع تجنب الوميض، اقرأ ملف تعريف الارتباط داخل السكربت المضمَّن بدلًا من ذلك:
+على عكس `localStorage`، يُرسَل الـ cookie مع كل طلب (request)، لذلك _يمكن_ للخادم (server) قراءته باستخدام [`cookies()`](/docs/app/api-reference/functions/cookies). لكن قراءته في الـ root layout تُخرج التطبيق كله من الـ static prerendering (وفي ظل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، تفرض الحجب على كل segment تحت ذلك الـ layout). وللإبقاء على الصفحة ناتجة عن الـ static prerendering بقيمة افتراضية عامة مع تجنب الوميض، اقرأ الـ cookie داخل السكربت المضمَّن (inline) بدلًا من ذلك:
 
 ```tsx filename="app/layout.tsx" switcher
 export default function RootLayout({ children }: LayoutProps<'/'>) {
@@ -371,7 +371,7 @@ export default function RootLayout({ children }) {
 }
 ```
 
-ولتبديل المظاهر، اضبط السمة على `<html>` واحفظ الاختيار في ملف تعريف الارتباط:
+ولتبديل المظاهر، اضبط السمة (attribute) على `<html>` واحفظ الاختيار في الـ cookie:
 
 ```js
 const theme = 'dark'
@@ -381,7 +381,7 @@ document.cookie = `theme=${encodeURIComponent(theme)}; path=/; max-age=31536000;
 
 ## المزامنة مع حالة React
 
-عندما يدير مكوّن عميل حالة تفاعلية (مثل أي قسم من الأكورديون مفتوح)، يجب أن تطابق الحالة الأولية لـ React ما وضعه السكربت المضمَّن في DOM. استخدم **مُهيِّئ حالة كسول** يقرأ من المصدر نفسه الذي يقرأ منه السكربت.
+عندما يدير Client Component حالة (state) تفاعلية (مثل أي قسم من الأكورديون مفتوح)، يجب أن تطابق الحالة الابتدائية لـ React ما وضعه السكربت المضمَّن (inline) في الـ DOM. استخدم **مُهيِّئ حالة lazy** يقرأ من المصدر نفسه الذي يقرأ منه السكربت.
 
 ```tsx filename="app/components/accordion.tsx" switcher
 'use client'
@@ -517,13 +517,13 @@ export function Accordion() {
 }
 ```
 
-يقرأ السكربت المضمَّن ومُهيِّئ `useState` الكسول كلاهما من `localStorage`. ولذلك يتفقان دائمًا، فتطابق حالة React الأولية ما في DOM.
+يقرأ السكربت المضمَّن ومُهيِّئ lazy لـ `useState` كلاهما من `localStorage`. ولذلك يتفقان دائمًا، فتطابق حالة React الابتدائية ما في الـ DOM.
 
 ## إعادة تطبيق السمات أثناء التطوير
 
-يضبط السكربت المضمَّن السمة أثناء التحليل، وهذا كل ما يحتاجه إصدار الإنتاج. أما أثناء التطوير، فإن [الوضع الصارم في React (Strict Mode)](https://react.dev/reference/react/StrictMode) يعيد تركيب المكوّنات مرة واحدة لكشف الأخطاء، وعند إعادة التركيب هذه يعيد ضبط `<html>` و`<head>` و`<body>` بحيث تبقى السمات التي يديرها من JSX فقط، فيمحو السمة التي ضبطها السكربت. فتُصيَّر الصفحة بدون السمة، متجاهلةً مصدر القيمة الحقيقي.
+يضبط السكربت المضمَّن (inline) السمة (attribute) أثناء التحليل، وهذا كل ما يحتاجه إصدار الإنتاج. أما أثناء التطوير، فإن [الـ Strict Mode في React](https://react.dev/reference/react/StrictMode) يعيد عمل mount للـ components مرة واحدة لكشف الأخطاء، وعند إعادة الـ mount هذه يعيد ضبط `<html>` و`<head>` و`<body>` بحيث تبقى السمات التي يديرها من JSX فقط، فيمحو السمة التي ضبطها السكربت. فتُعرض الصفحة بدون السمة، متجاهلةً مصدر القيمة الحقيقي.
 
-إحدى طرق الإصلاح هي أن تفعل ما كنت ستفعله لو لم يكن هناك سكربت مضمَّن أصلًا. اقرأ القيمة المخزَّنة على العميل وطبّقها، في المكوّن الذي يملك المظهر، داخل [`useLayoutEffect`](https://react.dev/reference/react/useLayoutEffect) الذي يعمل [قبل الرسم](#why-not-useeffect):
+إحدى طرق الإصلاح هي أن تفعل ما كنت ستفعله لو لم يكن هناك سكربت مضمَّن أصلًا. اقرأ القيمة المخزَّنة على العميل (client) وطبّقها، في الـ component الذي يملك المظهر، داخل [`useLayoutEffect`](https://react.dev/reference/react/useLayoutEffect) الذي يعمل [قبل الرسم](#why-not-useeffect):
 
 ```tsx filename="app/components/theme-toggle.tsx"
 'use client'
@@ -550,20 +550,20 @@ export function ThemeToggle() {
 
 ## متى تستخدم أساليب أخرى
 
-إذا كان بإمكان المتصفح إعادة استخدام قيمة مولَّدة على الخادم، فـ[مرّرها كخاصية](/docs/app/getting-started/server-and-client-components#passing-data-from-server-to-client-components). ولا تستخدم سكربتًا مضمَّنًا إلا عندما تحتاج القيمة الخاصة بالمتصفح إلى الظهور قبل أول عملية رسم.
+إذا كان بإمكان المتصفح إعادة استخدام قيمة مولَّدة على الخادم (server)، فـ[مرّرها كـ prop](/docs/app/getting-started/server-and-client-components#passing-data-from-server-to-client-components). ولا تستخدم سكربتًا مضمَّنًا (inline) إلا عندما تحتاج القيمة الخاصة بالمتصفح إلى الظهور قبل أول عملية رسم.
 
 | الحالة                                                            | الأسلوب                                                                                                                                                                                                |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| يعتمد التاريخ على بيانات الطلب (ملفات تعريف الارتباط، الترويسات)  | استخدم [`headers()`](/docs/app/api-reference/functions/headers) أو [`cookies()`](/docs/app/api-reference/functions/cookies) لقراءة بيانات الطلب والتنسيق على الخادم                                  |
-| يتحدث التاريخ مباشرةً (عدّادات تنازلية، ساعات)                    | استخدم القيمة الأولية نفسها على الخادم والعميل، ثم [حدّثها في تأثير (Effect)](/docs/messages/blocking-prerender-current-time-client#move-into-effect-or-event-handler)                                 |
-| الصفحة ديناميكية بالكامل أصلًا                                    | نسّق التاريخ على الخادم باستخدام ترويسة `Accept-Language`                                                                                                                                              |
-| ترجمة المحتوى بين اللغات                                          | استخدم [التدويل](/docs/app/guides/internationalization) مع عمليات بناء ثابتة لكل لغة محلية أو التصيير الديناميكي                                                                                            |
-| يمكن للمحتوى الخاص بالمتصفح أن ينتظر حتى الترطيب                  | اعرض [محتوى بديلًا مصيَّرًا على الخادم](#rendering-client-specific-content)                                                                                                                           |
-| تشترك الواجهة في قيمة متغيرة في المتصفح، مثل حالة الشبكة          | استخدم [`useSyncExternalStore` مع لقطة للخادم](https://react.dev/reference/react/useSyncExternalStore#adding-support-for-server-rendering) ليبدأ الترطيب بالقيمة التي صيّرها الخادم                    |
+| يعتمد التاريخ على بيانات الطلب (الـ cookies، الـ headers)         | استخدم [`headers()`](/docs/app/api-reference/functions/headers) أو [`cookies()`](/docs/app/api-reference/functions/cookies) لقراءة بيانات الطلب والتنسيق على الخادم                                  |
+| يتحدث التاريخ مباشرةً (عدّادات تنازلية، ساعات)                    | استخدم القيمة الأولية نفسها على الخادم والعميل، ثم [حدّثها في Effect](/docs/messages/blocking-prerender-current-time-client#move-into-effect-or-event-handler)                                         |
+| الصفحة ديناميكية بالكامل أصلًا                                    | نسّق التاريخ على الخادم باستخدام الـ header `Accept-Language`                                                                                                                                          |
+| ترجمة المحتوى بين اللغات                                          | استخدم [التدويل (internationalization)](/docs/app/guides/internationalization) مع عمليات بناء ثابتة لكل لغة محلية أو الـ dynamic rendering                                                              |
+| يمكن للمحتوى الخاص بالمتصفح أن ينتظر حتى الـ hydration            | اعرض [fallback ناتجًا عن الـ server rendering](#rendering-client-specific-content)                                                                                                                      |
+| تعمل الواجهة subscribe في قيمة متغيرة في المتصفح، مثل حالة الشبكة | استخدم [`useSyncExternalStore` مع لقطة للخادم](https://react.dev/reference/react/useSyncExternalStore#adding-support-for-server-rendering) ليبدأ الـ hydration بالقيمة التي عمل الخادم render لها         |
 
-### تصيير المحتوى الخاص بالعميل
+### عمل render للمحتوى الخاص بالعميل
 
-إذا كان التاريخ المنسَّق على الخادم مفيدًا عند أول رسم، فاعرضه كمحتوى بديل (fallback) لـ[مكوّن يعمل في المتصفح فقط](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser). احسب النص مرة واحدة على الخادم:
+إذا كان التاريخ المنسَّق على الخادم (server) مفيدًا عند أول رسم، فاعرضه كـ fallback لـ[component يعمل في المتصفح فقط](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser). احسب النص مرة واحدة على الخادم:
 
 ```jsx filename="app/page.js"
 import { LocalDateWithFallback } from '@/app/components/browser-date'
@@ -576,7 +576,7 @@ export default function Page() {
 }
 ```
 
-استخدم هذا النص كما هو في المحتوى البديل. وينسّق المتصفح نسخته الخاصة بعد أن يكتمل `use(browser())`:
+استخدم هذا النص كما هو في الـ fallback. وينسّق المتصفح نسخته الخاصة بعد أن يكتمل `use(browser())`:
 
 ```jsx filename="app/components/browser-date.js"
 'use client'
@@ -599,20 +599,20 @@ export function LocalDateWithFallback({ date, serverLabel }) {
 }
 ```
 
-قد يتغير التاريخ عندما يستبدل React المحتوى البديل. وإذا كان يجب أن يظهر التاريخ المنسَّق في المتصفح عند أول رسم، فاستخدم [السكربت المضمَّن](#fixing-it-with-an-inline-script). وبالنسبة إلى مكوّن [يُحمَّل ويُصيَّر أول مرة بعد نقرة](/docs/app/guides/lazy-loading#loading-on-interaction)، لا يوجد محتوى مصيَّر على الخادم لذلك المكوّن ليرطّبه React.
+قد يتغير التاريخ عندما يستبدل React الـ fallback. وإذا كان يجب أن يظهر التاريخ المنسَّق في المتصفح عند أول رسم، فاستخدم [السكربت المضمَّن (inline)](#fixing-it-with-an-inline-script). وبالنسبة إلى component [يُحمَّل ويُعرض أول مرة بعد نقرة](/docs/app/guides/lazy-loading#loading-on-interaction)، لا يوجد محتوى ناتج عن الـ server rendering لذلك الـ component ليعمل React hydrate له.
 
 ### لماذا لا نستخدم `useEffect`؟
 
-يستخدم [مثال التصيير على مرحلتين](https://react.dev/reference/react/useEffect#displaying-different-content-on-the-server-and-the-client) في React النص المؤقت نفسه على الخادم وأثناء الترطيب، ثم يحدّثه في تأثير (Effect). وقد يرى المستخدم النص المؤقت قبل أن يعمل التأثير. كما أن ضبط الحالة بشكل متزامن داخل التأثير يضيف عملية تصيير ويُفعّل [`react-hooks/set-state-in-effect`](https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect).
+يستخدم [مثال الـ rendering على مرحلتين](https://react.dev/reference/react/useEffect#displaying-different-content-on-the-server-and-the-client) في React النص المؤقت نفسه على الخادم (server) وأثناء الـ hydration، ثم يحدّثه في Effect. وقد يرى المستخدم النص المؤقت قبل أن يعمل الـ Effect. كما أن ضبط الحالة (state) بشكل متزامن (synchronous) داخل الـ Effect يضيف render ويُطلق [`react-hooks/set-state-in-effect`](https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect).
 
-يعمل `useLayoutEffect` قبل الرسم لكن بعد الترطيب. فهو يمنع الوميض بين الترطيب والرسم، لكنه لا يمنع الوميض بين وصول HTML وترطيب React. ففي الاتصالات البطيئة، يرسم المتصفح HTML القادم من الخادم قبل أن يُحمَّل React. أما السكربت المضمَّن فيعمل أثناء **تحليل** HTML، قبل أن يدخل React في الصورة.
+يعمل `useLayoutEffect` قبل الرسم لكن بعد الـ hydration. فهو يمنع الوميض بين الـ hydration والرسم، لكنه لا يمنع الوميض بين وصول HTML وعمل React hydrate. ففي الاتصالات البطيئة، يرسم المتصفح HTML القادم من الخادم قبل أن يُحمَّل React. أما السكربت المضمَّن (inline) فيعمل أثناء **تحليل** HTML، قبل أن يدخل React في الصورة.
 
-### لماذا لا نقرأ من الترويسات أو ملفات تعريف الارتباط وقت الطلب؟
+### لماذا لا نقرأ من الـ headers أو الـ cookies وقت الطلب؟
 
-تتيح قراءة `Accept-Language` باستخدام `await headers()` للخادم التنسيق لكل طلب. ومع Cache Components، يمكنك تغليف التاريخ وحده بـ Suspense مع محتوى بديل لتبقى بقية الصفحة ثابتة. لكنك ستضطر إلى عرض محتوى بديل بدلًا من المحتوى الفوري، كما أن `Accept-Language` لا تتضمن معلومات المنطقة الزمنية.
+تتيح قراءة `Accept-Language` باستخدام `await headers()` للخادم (server) التنسيق لكل طلب (request). ومع Cache Components، يمكنك تغليف التاريخ وحده بـ Suspense مع fallback لتبقى بقية الصفحة ثابتة. لكنك ستضطر إلى عرض fallback بدلًا من المحتوى الفوري، كما أن `Accept-Language` لا تتضمن معلومات المنطقة الزمنية.
 
 ## الخطوات التالية
 
-- [اقرأ ملفات تعريف الارتباط](/docs/app/api-reference/functions/cookies) أو [الترويسات](/docs/app/api-reference/functions/headers) عندما تحتاج إلى التنسيق بناءً على بيانات الطلب.
+- [اقرأ الـ cookies](/docs/app/api-reference/functions/cookies) أو [الـ headers](/docs/app/api-reference/functions/headers) عندما تحتاج إلى التنسيق بناءً على بيانات الطلب (request).
 - [اضبط التدويل](/docs/app/guides/internationalization) لدعم لغات متعددة.
-- [خطأ ترطيب React](/docs/messages/react-hydration-error) لحلول الأسباب الشائعة الأخرى لعدم تطابق الترطيب.
+- [خطأ hydration في React](/docs/messages/react-hydration-error) لحلول الأسباب الشائعة الأخرى لعدم تطابق الـ hydration.

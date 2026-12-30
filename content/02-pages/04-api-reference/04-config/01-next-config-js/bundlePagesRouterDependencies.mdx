@@ -1,9 +1,9 @@
 ---
 title: bundlePagesRouterDependencies
-description: تفعيل تحزيم التبعيات تلقائيًا في Pages Router
+description: تفعيل تحزيم الـ dependencies تلقائيًا في Pages Router
 ---
 
-فعّل التحزيم التلقائي لتبعيات الخادم في تطبيقات Pages Router. وهو يطابق التحزيم التلقائي للتبعيات في App Router.
+فعّل التحزيم التلقائي للـ dependencies على جهة الخادم (server) في تطبيقات Pages Router. وهو يطابق التحزيم التلقائي للـ dependencies في App Router.
 
 ```js filename="next.config.js"
 /** @type {import('next').NextConfig} */
@@ -14,10 +14,10 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-يمكنك استثناء حزم معينة من التحزيم صراحةً باستخدام الخيار [`serverExternalPackages`](/docs/pages/api-reference/config/next-config-js/serverExternalPackages).
+يمكنك استثناء packages معينة من التحزيم صراحةً باستخدام الخيار [`serverExternalPackages`](/docs/pages/api-reference/config/next-config-js/serverExternalPackages).
 
 ## سجل الإصدارات
 
 | الإصدار   | التغييرات                                                                                                 |
 | --------- | --------------------------------------------------------------------------------------------------------- |
-| `v15.0.0` | نُقل من تجريبي إلى مستقر. أُعيدت تسميته من `bundlePagesExternals` إلى `bundlePagesRouterDependencies` |
+| `v15.0.0` | نُقل من تجريبي (experimental) إلى مستقر. أُعيدت تسميته من `bundlePagesExternals` إلى `bundlePagesRouterDependencies` |

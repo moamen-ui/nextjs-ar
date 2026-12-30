@@ -1,29 +1,29 @@
 ---
 title: default.js
-description: مرجع API للملف default.js.
+description: مرجع الـ API للملف default.js.
 related:
-  title: اعرف المزيد عن المسارات المتوازية
+  title: اعرف المزيد عن الـ Parallel Routes
   links:
     - app/api-reference/file-conventions/parallel-routes
 ---
 
-يُستخدم الملف `default.js` لتصيير محتوى بديل (fallback) داخل [المسارات المتوازية (Parallel Routes)](/docs/app/api-reference/file-conventions/parallel-routes) عندما لا يستطيع Next.js استعادة الحالة النشطة لـ[فتحة (slot)](/docs/app/api-reference/file-conventions/parallel-routes#slots) بعد تحميل كامل للصفحة.
+يُستخدم الملف `default.js` لعرض الـ fallback داخل [الـ Parallel Routes](/docs/app/api-reference/file-conventions/parallel-routes) عندما لا يستطيع Next.js استعادة الحالة (state) النشطة للـ [slot](/docs/app/api-reference/file-conventions/parallel-routes#slots) بعد تحميل كامل للصفحة.
 
-أثناء [التنقل السلس (soft navigation)](/docs/app/getting-started/linking-and-navigating#client-side-transitions)، يتتبع Next.js _الحالة_ النشطة (الصفحة الفرعية) لكل فتحة. أما في التنقل الكامل (hard navigation)، أي التحميل الكامل للصفحة، فلا يستطيع Next.js استعادة الحالة النشطة. وفي هذه الحالة، يمكن تصيير ملف `default.js` للصفحات الفرعية التي لا تطابق عنوان URL الحالي.
+أثناء [الـ soft navigation](/docs/app/getting-started/linking-and-navigating#client-side-transitions)، يتتبع Next.js _الحالة_ النشطة (الصفحة الفرعية) لكل slot. أما في الـ hard navigation، أي التحميل الكامل للصفحة، فلا يستطيع Next.js استعادة الحالة النشطة. وفي هذه الحالة، يمكن عمل render لملف `default.js` للصفحات الفرعية التي لا تطابق عنوان URL الحالي.
 
-لنفترض بنية المجلدات التالية. تحتوي الفتحة `@team` على صفحة `settings`، لكن `@analytics` لا تحتوي عليها.
+لنفترض بنية المجلدات التالية. يحتوي الـ slot `@team` على صفحة `settings`، لكن `@analytics` لا يحتوي عليها.
 
 <Image
-  alt="المسارات غير المطابقة في المسارات المتوازية"
+  alt="الـ routes غير المطابقة في الـ Parallel Routes"
   srcLight="/docs/light/parallel-routes-unmatched-routes.png"
   srcDark="/docs/dark/parallel-routes-unmatched-routes.png"
   width="1600"
   height="930"
 />
 
-عند التنقل إلى `/settings`، ستصيّر الفتحة `@team` الصفحة `settings` مع الإبقاء على الصفحة النشطة حاليًا للفتحة `@analytics`.
+عند التنقل إلى `/settings`، سيعرض الـ slot `@team` الصفحة `settings` مع الإبقاء على الصفحة النشطة حاليًا للـ slot `@analytics`.
 
-وعند التحديث، سيصيّر Next.js الملف `default.js` للفتحة `@analytics`. وإذا لم يوجد `default.js`، فسيُرجَع خطأ للفتحات المسمّاة (`@team` و`@analytics` وغيرها) ويُطلب منك تعريف `default.js` لمتابعة العمل. وإذا أردت الإبقاء على السلوك القديم المتمثل في إرجاع 404 في هذه المواقف، فيمكنك إنشاء `default.js` يحتوي على:
+وعند التحديث، سيعمل Next.js render للملف `default.js` للـ slot `@analytics`. وإذا لم يوجد `default.js`، فسيُرجَع خطأ للـ slots المسمّاة (`@team` و`@analytics` وغيرها) ويُطلب منك تعريف `default.js` لمتابعة العمل. وإذا أردت الإبقاء على السلوك القديم المتمثل في إرجاع 404 في هذه المواقف، فيمكنك إنشاء `default.js` يحتوي على:
 
 ```jsx filename="app/@team/default.js"
 import { notFound } from 'next/navigation'
@@ -33,13 +33,13 @@ export default function Default() {
 }
 ```
 
-بالإضافة إلى ذلك، ولأن `children` فتحة ضمنية، فعليك أيضًا إنشاء ملف `default.js` لتصيير محتوى بديل لـ`children` عندما لا يستطيع Next.js استعادة الحالة النشطة للصفحة الأب. وإذا لم تنشئ `default.js` للفتحة `children`، فستُرجع صفحة 404 للمسار.
+بالإضافة إلى ذلك، ولأن `children` هو slot ضمني، فعليك أيضًا إنشاء ملف `default.js` لعرض الـ fallback للـ `children` عندما لا يستطيع Next.js استعادة الحالة النشطة للصفحة الأب (parent). وإذا لم تنشئ `default.js` للـ slot `children`، فستُرجع صفحة 404 للـ route.
 
 ## المرجع
 
 ### `params` (اختياري)
 
-وعد (promise) يُحلّ إلى كائن يحتوي على [معاملات المسار الديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes) من المقطع الجذر نزولًا إلى الصفحات الفرعية للفتحة. على سبيل المثال:
+الـ promise الذي يُحلّ إلى كائن (object) يحتوي على [معاملات (parameter) الـ dynamic route](/docs/app/api-reference/file-conventions/dynamic-routes) من الـ root segment نزولًا إلى الصفحات الفرعية للـ slot. على سبيل المثال:
 
 ```tsx filename="app/[artist]/@sidebar/default.tsx" switcher
 export default async function Default({
@@ -62,5 +62,5 @@ export default async function Default({ params }) {
 | `app/[artist]/@sidebar/default.js`         | `/zack`      | `Promise<{ artist: 'zack' }>`                |
 | `app/[artist]/[album]/@sidebar/default.js` | `/zack/next` | `Promise<{ artist: 'zack', album: 'next' }>` |
 
-- بما أن الخاصية `params` وعد، فيجب عليك استخدام `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) من React للوصول إلى القيم.
-  - في الإصدار 14 وما قبله، كانت `params` خاصية متزامنة. ولتسهيل التوافق مع الإصدارات السابقة، لا يزال بإمكانك الوصول إليها بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا في المستقبل.
+- بما أن الـ prop `params` عبارة عن promise، فيجب عليك استخدام `async/await` أو الدالة [`use`](https://react.dev/reference/react/use) من React للوصول إلى القيم.
+  - في الإصدار 14 وما قبله، كان `params` هو prop متزامن (synchronous). ولتسهيل التوافق مع الإصدارات السابقة، لا يزال بإمكانك الوصول إليه بشكل متزامن في Next.js 15، لكن هذا السلوك سيصبح مهملًا (deprecated) في المستقبل.

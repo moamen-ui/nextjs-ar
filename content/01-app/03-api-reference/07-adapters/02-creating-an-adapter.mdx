@@ -1,11 +1,11 @@
 ---
-title: إنشاء محوّل (Adapter)
-description: أنشئ وحدة محوّل تنفّذ الواجهة `NextAdapter`.
+title: إنشاء Adapter
+description: أنشئ module لـ adapter ينفّذ الواجهة `NextAdapter`.
 ---
 
-المحوّل (adapter) وحدة تصدّر كائنًا ينفّذ الواجهة `NextAdapter`.
+الـ adapter هو module يصدّر كائنًا (object) ينفّذ الواجهة `NextAdapter`.
 
-يمكن استيراد الواجهة من الحزمة `next`:
+يمكن استيراد الواجهة من الـ package `next`:
 
 ```typescript
 import type { NextAdapter } from 'next'
@@ -77,9 +77,9 @@ export interface NextAdapter {
 }
 ```
 
-## البنية الأساسية للمحوّل
+## البنية الأساسية للـ adapter
 
-إليك مثالًا بسيطًا لمحوّل:
+إليك مثالًا بسيطًا لـ adapter:
 
 ```js filename="my-adapter.js"
 /** @type {import('next').NextAdapter} */

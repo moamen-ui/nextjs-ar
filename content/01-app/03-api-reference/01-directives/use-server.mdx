@@ -1,17 +1,17 @@
 ---
 title: use server
-description: تعرّف على كيفية استخدام التوجيه (directive) use server لتنفيذ الشيفرة على الخادم.
+description: تعرّف على كيفية استخدام الـ directive use server لتنفيذ الشيفرة على الخادم (server).
 ---
 
-يحدد التوجيه `use server` أن دالة أو ملفًا يُنفَّذ على **جهة الخادم**. يمكن وضعه في أعلى الملف للدلالة على أن جميع الدوال في الملف تعمل على الخادم، أو وضعه مباشرةً (inline) في أعلى دالة لتمييزها بوصفها [دالة خادم (Server Function)](https://19.react.dev/reference/rsc/server-functions). وهذه ميزة في React.
+يحدد الـ directive `use server` أن دالة (function) أو ملفًا يُنفَّذ على **جهة الخادم**. يمكن وضعه في أعلى الملف للدلالة على أن جميع الدوال في الملف تعمل على الخادم، أو وضعه مباشرةً (inline) في أعلى دالة لتمييزها بوصفها [Server Function](https://19.react.dev/reference/rsc/server-functions). وهذه ميزة في React.
 
-للاطلاع على السلوكيات الخاصة بـ Next.js في إجراءات الخادم (Server Actions)، مثل نموذج الاستجابة والأمان والإعدادات والنشر، راجع [إجراءات الخادم وتعديل البيانات](/docs/app/guides/server-actions).
+للاطلاع على السلوكيات الخاصة بـ Next.js في الـ Server Actions، مثل نموذج الاستجابة (response) والأمان والإعدادات والنشر، راجع [الـ Server Actions وتعديل البيانات (mutation)](/docs/app/guides/server-actions).
 
-> **معلومة مفيدة**: لا يطبّق [Proxy](/docs/app/api-reference/file-conventions/proxy) [تحويلات التوجيهات](/docs/app/api-reference/directives)، لذا لا يكون لـ `use server` أي أثر داخل Proxy. وإذا استورد Proxy دالة هي دالة خادم في أماكن أخرى من تطبيقك، فإنها تعمل كدالة عادية.
+> **معلومة مفيدة**: لا يطبّق [Proxy](/docs/app/api-reference/file-conventions/proxy) [تحويلات الـ directives](/docs/app/api-reference/directives)، لذا لا يكون لـ `use server` أي أثر داخل Proxy. وإذا استورد Proxy دالة هي Server Function في أماكن أخرى من تطبيقك، فإنها تعمل كدالة عادية.
 
 ## استخدام `use server` في أعلى الملف
 
-يوضح المثال التالي ملفًا يحتوي على التوجيه `use server` في أعلاه. تُنفَّذ جميع الدوال في الملف على الخادم.
+يوضح المثال التالي ملفًا يحتوي على الـ directive `use server` في أعلاه. تُنفَّذ جميع الدوال (function) في الملف على الخادم (server).
 
 ```tsx filename="app/actions.ts" highlight={1} switcher
 'use server'
@@ -45,13 +45,13 @@ export async function createUser(data) {
 }
 ```
 
-> **معلومة مفيدة**: لا يمكن لملف يحتوي على `use server` في أعلاه أن يصدّر وقت التشغيل إلا دوالَّ غير متزامنة (async). يؤدي تصدير قيم أخرى إلى ظهور الخطأ [Invalid "use server" Value](/docs/messages/invalid-use-server-value). أما عمليات التصدير وإعادة التصدير الخاصة بأنواع TypeScript عبر `export type`، مثل `export type { ActionResult } from './types'`، فتُحذف أثناء التصريف (compilation) وهي مسموح بها.
+> **معلومة مفيدة**: لا يمكن لملف يحتوي على `use server` في أعلاه أن يصدّر وقت التشغيل (runtime) إلا دوالَّ غير متزامنة (async). يؤدي تصدير قيم أخرى إلى ظهور الخطأ [Invalid "use server" Value](/docs/messages/invalid-use-server-value). أما عمليات التصدير وإعادة التصدير الخاصة بأنواع (type) TypeScript عبر `export type`، مثل `export type { ActionResult } from './types'`، فتُحذف أثناء التصريف (compilation) وهي مسموح بها.
 
-### استخدام دوال الخادم في مكوّن عميل
+### استخدام الـ Server Functions في الـ Client Component
 
-لاستخدام دوال الخادم في مكوّنات العميل، أنشئ دوال الخادم في ملف مخصص لها مع وضع التوجيه `use server` في أعلاه. بعد ذلك يمكن استيراد هذه الدوال في مكوّنات العميل ومكوّنات الخادم وتنفيذها.
+لاستخدام الـ Server Functions في الـ Client Components، أنشئ الـ Server Functions في ملف مخصص لها مع وضع الـ directive `use server` في أعلاه. بعد ذلك يمكن استيراد هذه الـ Server Functions في الـ Client Components والـ Server Components وتنفيذها.
 
-لنفترض أن لديك دالة الخادم `fetchUsers` في الملف `actions.ts`:
+لنفترض أن لديك الـ Server Function `fetchUsers` في الملف `actions.ts`:
 
 ```tsx filename="app/actions.ts" highlight={1} switcher
 'use server'
@@ -89,7 +89,7 @@ export async function fetchUsers() {
 }
 ```
 
-يمكنك بعد ذلك استيراد دالة الخادم `fetchUsers` في مكوّن عميل وتنفيذها على جهة العميل.
+يمكنك بعد ذلك استيراد الـ Server Function `fetchUsers` في الـ Client Component وتنفيذها على جهة العميل (client).
 
 ```tsx filename="app/components/my-button.tsx" highlight={1,2,5} switcher
 'use client'
@@ -109,9 +109,9 @@ export default function MyButton() {
 }
 ```
 
-## استخدام `use server` داخل دالة (inline)
+## استخدام `use server` داخل دالة
 
-في المثال التالي، يُستخدم `use server` مباشرةً في أعلى دالة لتمييزها بوصفها [دالة خادم (Server Function)](https://19.react.dev/reference/rsc/server-functions):
+في المثال التالي، يُستخدم `use server` مباشرةً (inline) في أعلى دالة (function) لتمييزها بوصفها [Server Function](https://19.react.dev/reference/rsc/server-functions):
 
 ```tsx filename="app/posts/[id]/page.tsx" switcher highlight={9}
 import { EditPost } from './edit-post'
@@ -153,13 +153,13 @@ export default async function PostPage({ params }) {
 
 ## اعتبارات الأمان
 
-صمّم دوال الوصول إلى البيانات لديك كوحدات أساسية آمنة: تحقق من المدخلات، وافحص المصادقة والتفويض، وقيّد أنواع القيم المُرجعة بما يحتاجه المستدعي فقط. وعندما تفوّض دوال الخادم المهمة إلى [طبقة الوصول إلى البيانات](/docs/app/guides/data-security#using-a-data-access-layer-for-mutations)، تتركز هذه الضمانات في مكان واحد وتُطبَّق بشكل متسق.
+صمّم دوال (function) الوصول إلى البيانات لديك كوحدات أساسية آمنة: تحقق من المدخلات، وافحص المصادقة (authentication) والتفويض (authorization)، وقيّد أنواع (type) القيم المُرجعة بما يحتاجه المستدعي فقط. وعندما تفوّض الـ Server Functions المهمة إلى [طبقة الوصول إلى البيانات](/docs/app/guides/data-security#using-a-data-access-layer-for-mutations)، تتركز هذه الضمانات في مكان واحد وتُطبَّق بشكل متسق.
 
 {/* TODO: showcase input validation */}
 
 ### المصادقة والتفويض
 
-صادِق على المستخدمين وفوّضهم دائمًا قبل تنفيذ العمليات الحساسة على الخادم. اقرأ المصادقة من ملفات تعريف الارتباط (cookies) أو الترويسات بدلًا من قبول الرموز (tokens) كمعاملات للدالة.
+صادِق على المستخدمين وفوّضهم دائمًا قبل تنفيذ العمليات الحساسة على الخادم (server). اقرأ المصادقة (authentication) من الـ cookies أو الـ headers بدلًا من قبول الـ tokens كمعاملات (parameter) للدالة (function).
 
 ```tsx filename="app/actions.ts" highlight={1,7,8,9,10} switcher
 'use server'
@@ -195,7 +195,7 @@ export async function createUser(data) {
 
 ### القيم المُرجعة
 
-تُسلسَل القيم التي تُرجعها دوال الخادم وتُرسل إلى العميل. أرجِع البيانات التي تحتاجها واجهة المستخدم فقط، وليس سجلات قاعدة البيانات الخام. راجع [دليل أمان البيانات](/docs/app/guides/data-security#controlling-return-values) لمزيد من التفاصيل.
+يجري عمل serialize للقيم التي تُرجعها الـ Server Functions وإرسالها إلى العميل (client). أرجِع البيانات التي تحتاجها واجهة المستخدم فقط، وليس سجلات قاعدة البيانات الخام. راجع [دليل أمان البيانات](/docs/app/guides/data-security#controlling-return-values) لمزيد من التفاصيل.
 
 ## المرجع
 

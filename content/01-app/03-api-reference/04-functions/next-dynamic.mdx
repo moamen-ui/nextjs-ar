@@ -1,16 +1,16 @@
 ---
 title: next/dynamic
-description: مرجع API للدالة next/dynamic، التي تحمّل مكوّنًا تحميلًا كسولًا باستخدام استيراد ديناميكي.
+description: مرجع الـ API للدالة (function) next/dynamic، التي تحمّل component بأسلوب lazy باستخدام استيراد ديناميكي (dynamic).
 related:
   title: الخطوات التالية
-  description: تعرّف على متى تحمّل مكوّنًا تحميلًا كسولًا، وكيف تحمّله أو تحمّله مسبقًا تبعًا لتفاعل المستخدم.
+  description: تعرّف على متى تحمّل component بأسلوب lazy، وكيف تحمّله أو تعمل له preload تبعًا لتفاعل المستخدم.
   links:
     - app/guides/lazy-loading
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-تُرجع الدالة `dynamic` من `next/dynamic` مكوّنًا يحمّل شيفرته باستخدام [`import()`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Operators/import) ديناميكي في أول مرة يُصيَّر فيها. استخدمها لتحميل مكوّن تحميلًا كسولًا، بحيث تنفصل شيفرة JavaScript الخاصة به عن بقية المسار.
+تُرجع الدالة `dynamic` من `next/dynamic` component يحمّل شيفرته باستخدام [`import()`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Operators/import) ديناميكي في أول مرة يعمل فيها render. استخدمها لتحميل component بأسلوب lazy، بحيث تنفصل شيفرة JavaScript الخاصة به عن بقية الـ route.
 
 <AppOnly>
 
@@ -38,7 +38,7 @@ export default function Page() {
 }
 ```
 
-لتحديد المكوّنات التي ينبغي تحميلها تحميلًا كسولًا، راجع [دليل التحميل الكسول](/docs/app/guides/lazy-loading).
+لتحديد الـ components التي ينبغي تحميلها بأسلوب lazy، راجع [دليل الـ lazy loading](/docs/app/guides/lazy-loading).
 
 </AppOnly>
 
@@ -64,7 +64,7 @@ export default function Page() {
 }
 ```
 
-لتحديد المكوّنات التي ينبغي تحميلها تحميلًا كسولًا، راجع [دليل التحميل الكسول](/docs/pages/guides/lazy-loading).
+لتحديد الـ components التي ينبغي تحميلها بأسلوب lazy، راجع [دليل الـ lazy loading](/docs/pages/guides/lazy-loading).
 
 </PagesOnly>
 
@@ -78,29 +78,29 @@ const Component = dynamic(loader, options)
 
 | المعامل   | النوع                                                | مطلوب | الوصف                                                  |
 | --------- | ---------------------------------------------------- | ----- | ------------------------------------------------------ |
-| `loader`  | `() => Promise<Component \| { default: Component }>` | نعم   | دالة تُرجع `import()` للمكوّن.                         |
-| `options` | كائن                                                 | -     | راجع [الخيارات](#options).                             |
+| `loader`  | `() => Promise<Component \| { default: Component }>` | نعم   | دالة (function) تُرجع `import()` للـ component.        |
+| `options` | كائن (object)                                        | -     | راجع [الخيارات](#options).                             |
 
 #### `loader`
 
-دالة تستدعي `import()` وتُرجع الوعد (Promise) الخاص بها. يُحَلّ هذا الوعد إلى وحدة (module) يكون تصديرها `default` مكوّنًا، أو إلى مكوّن. ولتحميل تصدير مُسمّى (named export)، راجع [استيراد تصدير مُسمّى](#importing-a-named-export).
+دالة (function) تستدعي `import()` وتُرجع الـ Promise الخاص بها. يُحَلّ هذا الـ Promise إلى module يكون تصديره `default` هو component، أو إلى component. ولتحميل تصدير مُسمّى (named export)، راجع [استيراد تصدير مُسمّى](#importing-a-named-export).
 
 > **معلومة مفيدة**:
 >
-> - استدعِ `dynamic()` في المستوى الأعلى من الوحدة، خارج أي مكوّن.
-> - اكتب `import()` داخل الاستدعاء `dynamic()`، مع كتابة المسار على هيئة قيمة نصية حرفية (string literal). يقرأ Next.js المسار وقت البناء ليحمّل شيفرة المكوّن مسبقًا وليطبّق [`ssr: false`](#ssr).
+> - استدعِ `dynamic()` في المستوى الأعلى من الـ module، خارج أي component.
+> - اكتب `import()` داخل الاستدعاء `dynamic()`، مع كتابة المسار على هيئة قيمة نصية حرفية (string literal). يقرأ Next.js المسار وقت البناء (build time) ليعمل preload لشيفرة الـ component وليطبّق [`ssr: false`](#ssr).
 > - اكتب `options` على هيئة كائن حرفي (object literal) في الاستدعاء. راجع [`next/dynamic` options must be an object literal](/docs/messages/invalid-dynamic-options-type).
 
 ### الخيارات
 
 | الخيار                | النوع     | الافتراضي | الوصف                                                           |
 | --------------------- | --------- | --------- | --------------------------------------------------------------- |
-| [`loading`](#loading) | مكوّن     | -         | مكوّن يُصيَّر أثناء تحميل الشيفرة.                              |
-| [`ssr`](#ssr)         | `boolean` | `true`    | اضبطه على `false` لاستبعاد المكوّن من التصيير على الخادم.       |
+| [`loading`](#loading) | component | -         | component يُعرض أثناء تحميل الشيفرة.                            |
+| [`ssr`](#ssr)         | `boolean` | `true`    | اضبطه على `false` لاستبعاد الـ component من الـ server rendering. |
 
 #### `loading`
 
-مكوّن يُصيَّر أثناء تحميل الشيفرة.
+الـ component الذي يُعرض أثناء تحميل الشيفرة.
 
 <AppOnly>
 
@@ -124,9 +124,9 @@ const Chart = dynamic(() => import('../components/chart'), {
 })
 ```
 
-عند ضبط `loading`، يصيّر `next/dynamic` حدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) خاصًا به حول المكوّن ويستخدم `loading` محتوى بديلًا (fallback). راجع [حدّ Suspense](#suspense-boundary).
+عند ضبط `loading`، يعرض `next/dynamic` [`<Suspense>` boundary](https://react.dev/reference/react/Suspense) خاصًا به حول الـ component ويستخدم `loading` بوصفه الـ fallback. راجع [الـ Suspense boundary](#suspense-boundary).
 
-لا يتلقى المكوّن `loading` حالة التحميل. فخصائصه (props) دائمًا هي `isLoading: true` و`pastDelay: true` و`error: null`. أما التحميل الفاشل فيذهب إلى حدّ خطأ (error boundary) بدلًا من ذلك. راجع [الأخطاء](#errors).
+لا يتلقى الـ component `loading` حالة (state) التحميل. فالـ props الخاصة به دائمًا هي `isLoading: true` و`pastDelay: true` و`error: null`. أما التحميل الفاشل فيذهب إلى الـ Error Boundary بدلًا من ذلك. راجع [الأخطاء](#errors).
 
 </AppOnly>
 
@@ -148,17 +148,17 @@ const Chart = dynamic(() => import('../components/chart'), {
 })
 ```
 
-يتلقى المكوّن `loading` الخصائص التالية:
+يتلقى الـ component `loading` الـ props التالية:
 
-| الخاصية     | النوع           | الوصف                                                   |
+| الـ prop    | النوع           | الوصف                                                   |
 | ----------- | --------------- | ------------------------------------------------------- |
 | `isLoading` | `boolean`       | تكون `true` أثناء تحميل الشيفرة.                        |
 | `pastDelay` | `boolean`       | تصبح `true` بعد أن تظل الشيفرة قيد التحميل مدة 200 مللي ثانية.       |
-| `timedOut`  | `boolean`       | تكون `false`. لا يضبط Next.js مهلة زمنية للمحمِّل.      |
+| `timedOut`  | `boolean`       | تكون `false`. لا يضبط Next.js مهلة زمنية للـ loader.      |
 | `error`     | `Error \| null` | الخطأ الصادر من `loader`، أو `null`.                    |
-| `retry`     | `() => void`    | تستدعي `loader` مرة أخرى. لا تُمرَّر على الخادم.        |
+| `retry`     | `() => void`    | تستدعي `loader` مرة أخرى. لا تُمرَّر على الخادم (server).        |
 
-عندما يفشل `loader`، يستمر Next.js في تصيير المكوّن `loading` مع ضبط `error`. استخدم `retry` لتحميل الشيفرة مرة أخرى:
+عندما يفشل `loader`، يستمر Next.js في عرض الـ component `loading` مع ضبط `error`. استخدم `retry` لتحميل الشيفرة مرة أخرى:
 
 ```tsx filename="pages/index.tsx" highlight={4,5} switcher
 import dynamic from 'next/dynamic'
@@ -178,13 +178,13 @@ const Chart = dynamic(() => import('../components/chart'), {
 })
 ```
 
-بدون `loading`، لا يُصيَّر شيء مكان المكوّن أثناء تحميل الشيفرة. وفي بيئة الإنتاج، لا يُصيَّر شيء أيضًا عندما يفشل التحميل.
+بدون `loading`، لا يُعرض شيء مكان الـ component أثناء تحميل الشيفرة. وفي بيئة الإنتاج، لا يُعرض شيء أيضًا عندما يفشل التحميل.
 
 </PagesOnly>
 
 #### `ssr`
 
-اضبط `ssr` على `false` لتصيير المكوّن في المتصفح فقط. يصيّر الخادم المكوّن [`loading`](#loading) مكانه، أو لا يصيّر شيئًا إذا لم يُضبط `loading`.
+اضبط `ssr` على `false` لعمل render للـ component في المتصفح فقط. يعمل الخادم (server) render للـ component [`loading`](#loading) مكانه، أو لا يعمل render لشيء إذا لم يُضبط `loading`.
 
 <AppOnly>
 
@@ -208,14 +208,14 @@ const MapView = dynamic(() => import('../components/map'), {
 })
 ```
 
-مع `ssr: false`، لا يصيّر الخادم المكوّن ولا يستورد وحدته. وبذلك يمكن بناء الوحدة التي تقرأ `window` أو `document` عند استيرادها، ويمكن عرضها مسبقًا.
+مع `ssr: false`، لا يعمل الخادم render للـ component ولا يستورد الـ module الخاص به. وبذلك يمكن بناء الـ module الذي يقرأ `window` أو `document` عند استيراده، ويمكن عمل prerender له.
 
 > **معلومة مفيدة**:
 >
-> - استخدم `ssr: false` في [مكوّن عميل](/docs/app/api-reference/directives/use-client). أما في مكوّن خادم فيفشل البناء بالرسالة `` `ssr: false` is not allowed with `next/dynamic` in Server Components ``.
-> - اكتب `ssr: false` على هيئة قيمة حرفية في الاستدعاء `dynamic()`. يقرأها Next.js وقت البناء.
-> - مع `ssr: false`، يصيّر `next/dynamic` حدّ `<Suspense>` خاصًا به حول المكوّن. راجع [حدّ Suspense](#suspense-boundary).
-> - المكوّن الذي يُصيَّر لأول مرة بعد تفاعل، مثل نافذة منبثقة تُفتح بنقرة، ليس جزءًا من التصيير على الخادم ولا يحتاج إلى `ssr: false`. راجع [التحميل عند التفاعل](/docs/app/guides/lazy-loading#loading-on-interaction).
+> - استخدم `ssr: false` في [الـ Client Component](/docs/app/api-reference/directives/use-client). أما في الـ Server Component فيفشل البناء بالرسالة `` `ssr: false` is not allowed with `next/dynamic` in Server Components ``.
+> - اكتب `ssr: false` على هيئة قيمة حرفية في الاستدعاء `dynamic()`. يقرأها Next.js وقت البناء (build time).
+> - مع `ssr: false`، يعرض `next/dynamic` `<Suspense>` boundary خاصًا به حول الـ component. راجع [الـ Suspense boundary](#suspense-boundary).
+> - الـ component الذي يعمل render لأول مرة بعد تفاعل، مثل modal يُفتح بنقرة، ليس جزءًا من الـ server rendering ولا يحتاج إلى `ssr: false`. راجع [التحميل عند التفاعل](/docs/app/guides/lazy-loading#loading-on-interaction).
 
 </AppOnly>
 
@@ -241,23 +241,23 @@ const MapView = dynamic(() => import('../components/map'), {
 
 ### القيمة المُرجعة
 
-مكوّن React يقبل خصائص المكوّن المحمَّل ويمررها إليه.
+تُرجع الدالة component من React يقبل الـ props الخاصة بالـ component المحمَّل ويمررها إليه.
 
 <AppOnly>
 
-يُربط المرجع (`ref`) الممرَّر إلى المكوّن المُرجَع بالمكوّن المحمَّل.
+يُربط الـ `ref` الممرَّر إلى الـ component المُرجَع بالـ component المحمَّل.
 
 </AppOnly>
 
 <PagesOnly>
 
-لا يصل المرجع (`ref`) الممرَّر إلى المكوّن المُرجَع إلى المكوّن المحمَّل. بل يتلقى المرجع كائنًا فيه الدالة `retry`، التي تستدعي `loader` مرة أخرى.
+لا يصل الـ `ref` الممرَّر إلى الـ component المُرجَع إلى الـ component المحمَّل. بل يتلقى الـ ref كائنًا (object) فيه الدالة `retry`، التي تستدعي `loader` مرة أخرى.
 
 </PagesOnly>
 
 #### `preload()`
 
-يحتوي المكوّن المُرجَع على الدالة `preload()` التي تبدأ تحميل الشيفرة دون تصيير المكوّن.
+يحتوي الـ component المُرجَع على الدالة `preload()` التي تبدأ تحميل الشيفرة دون عمل render للـ component.
 
 ```tsx
 const Chart = dynamic(() => import('../components/chart'))
@@ -269,18 +269,18 @@ Chart.preload()
 | ----------- | --------------- | --------------------------------------------------------------------------- |
 | `preload()` | `Promise<void>` | يُحَلّ عندما تُحمَّل الشيفرة. ويُرفض بالخطأ الصادر من `loader`.             |
 
-- يؤدي استدعاء `preload()` أكثر من مرة، أو تصيير المكوّن بعد ذلك، إلى إعادة استخدام التحميل نفسه، حتى لو كان تحميلًا فاشلًا.
-- مع `ssr: false`، يُحَلّ استدعاء `preload()` على الخادم دون تحميل الوحدة.
+- يؤدي استدعاء `preload()` أكثر من مرة، أو عمل render للـ component بعد ذلك، إلى إعادة استخدام التحميل نفسه، حتى لو كان تحميلًا فاشلًا.
+- مع `ssr: false`، يُحَلّ استدعاء `preload()` على الخادم (server) دون تحميل الـ module.
 
 <AppOnly>
 
-يمكن للمكوّن المحمَّل مسبقًا أن يُعلَّق (suspend) عند تصييره لأول مرة. فإذا ضبط المكوّن `loading` أو `ssr: false` وكانت شيفرته قد حُمِّلت بالفعل، فصيّره من داخل [انتقال (Transition)](https://react.dev/reference/react/useTransition) ليعرضه React دون المحتوى البديل. راجع [التحميل المسبق قبل التفاعل](/docs/app/guides/lazy-loading#preloading-before-interaction).
+يمكن للـ component الذي عمل Next.js preload له أن يعمل suspend عند عمل render له لأول مرة. فإذا ضبط الـ component `loading` أو `ssr: false` وكانت شيفرته قد حُمِّلت بالفعل، فاعمل render له من داخل [Transition](https://react.dev/reference/react/useTransition) ليعرضه React دون الـ fallback. راجع [الـ preloading قبل التفاعل](/docs/app/guides/lazy-loading#preloading-before-interaction).
 
 </AppOnly>
 
 <PagesOnly>
 
-بعد أن يُحَلّ الوعد، يُصيَّر المكوّن دون إظهار `loading`. راجع [التحميل المسبق لمكوّن](/docs/pages/guides/lazy-loading#preloading-a-component).
+بعد أن يُحَلّ الـ Promise، يُعرض الـ component دون إظهار `loading`. راجع [الـ preloading لـ component](/docs/pages/guides/lazy-loading#preloading-a-component).
 
 </PagesOnly>
 
@@ -288,30 +288,30 @@ Chart.preload()
 
 ## السلوك
 
-### حدّ Suspense
+### الـ Suspense boundary
 
-في App Router، يعمل `next/dynamic` مثل [`React.lazy`](https://react.dev/reference/react/lazy) مع حدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) اختياري.
+في App Router، يعمل `next/dynamic` مثل [`React.lazy`](https://react.dev/reference/react/lazy) مع [`<Suspense>` boundary](https://react.dev/reference/react/Suspense) اختياري.
 
-| الخيارات                   | الحدّ الذي يصيّره `next/dynamic` | أثناء تحميل الشيفرة على العميل                                                                  |
+| الخيارات                   | الـ Suspense boundary الذي يعرضه `next/dynamic` | أثناء تحميل الشيفرة على العميل (client)                                                         |
 | -------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| لا شيء                     | لا                               | يعرض أقرب حدّ `<Suspense>` أعلاه محتواه البديل، ما لم يكن التصيير انتقالًا (Transition).        |
-| `loading`                  | نعم                              | يُصيَّر `loading` مكان المكوّن.                                                                 |
-| `ssr: false`               | نعم                              | لا يُصيَّر شيء مكان المكوّن.                                                                    |
-| `ssr: false` و`loading`    | نعم                              | يُصيَّر `loading` مكان المكوّن.                                                                 |
+| لا شيء                     | لا                               | يعرض أقرب `<Suspense>` boundary أعلاه الـ fallback الخاص به، ما لم يكن الـ render عبارة عن Transition. |
+| `loading`                  | نعم                              | يُعرض `loading` مكان الـ component.                                                             |
+| `ssr: false`               | نعم                              | لا يُعرض شيء مكان الـ component.                                                                |
+| `ssr: false` و`loading`    | نعم                              | يُعرض `loading` مكان الـ component.                                                             |
 
-عندما يعرض الحدّ محتواه البديل، يُظهر React المكوّن مع الدفعة التالية من المحتوى المعلَّق، وقد يكون ذلك بعد اللحظة التي تنتهي فيها الشيفرة من التحميل. راجع [محاذير Suspense](https://react.dev/reference/react/Suspense#caveats).
+عندما يعرض الـ Suspense boundary الـ fallback الخاص به، يُظهر React الـ component مع الدفعة التالية من المحتوى الذي عمل suspend، وقد يكون ذلك بعد اللحظة التي تنتهي فيها الشيفرة من التحميل. راجع [محاذير Suspense](https://react.dev/reference/react/Suspense#caveats).
 
-للإبقاء على واجهة المستخدم الحالية على الشاشة بدلًا من المحتوى البديل، لا تضبط أيًّا من الخيارين وصيّر المكوّن من داخل [انتقال (Transition)](https://react.dev/reference/react/useTransition). راجع [التحميل عند التفاعل](/docs/app/guides/lazy-loading#loading-on-interaction).
+للإبقاء على واجهة المستخدم الحالية على الشاشة بدلًا من الـ fallback، لا تضبط أيًّا من الخيارين واعمل render للـ component من داخل [Transition](https://react.dev/reference/react/useTransition). راجع [التحميل عند التفاعل](/docs/app/guides/lazy-loading#loading-on-interaction).
 
-### العرض المسبق
+### الـ prerendering
 
-مع الخيارات الافتراضية، يعرض Next.js المكوّن مسبقًا ضمن HTML ويحمّل شيفرة JavaScript الخاصة به مسبقًا، فيبدأ المتصفح التنزيل قبل الترطيب (hydration). أما `React.lazy` بدون `next/dynamic` فلا يضيف التحميل المسبق.
+مع الخيارات الافتراضية، يعمل Next.js prerender للـ component ضمن HTML ويعمل preload لشيفرة JavaScript الخاصة به، فيبدأ المتصفح التنزيل قبل الـ hydration. أما `React.lazy` بدون `next/dynamic` فلا يضيف الـ preload.
 
-مع `ssr: false`، يحتوي HTML على المكوّن `loading`، أو لا يحتوي على شيء في مكانه.
+مع `ssr: false`، يحتوي HTML على الـ component `loading`، أو لا يحتوي على شيء في مكانه.
 
 ### الأخطاء
 
-عندما يفشل `loader`، يذهب الخطأ إلى أقرب [حدّ خطأ (error boundary)](/docs/app/api-reference/file-conventions/error). ولا يتلقى المكوّن `loading` الخطأ.
+عندما يفشل `loader`، يذهب الخطأ إلى أقرب [Error Boundary](/docs/app/api-reference/file-conventions/error). ولا يتلقى الـ component `loading` الخطأ.
 
 </AppOnly>
 
@@ -321,17 +321,17 @@ Chart.preload()
 
 ### حالة التحميل
 
-في Pages Router، يتتبع المكوّن المُرجَع التحميل بنفسه ويصيّر `loading` إلى أن تصبح الشيفرة جاهزة.
+في Pages Router، يتتبع الـ component المُرجَع التحميل بنفسه ويعرض `loading` إلى أن تصبح الشيفرة جاهزة.
 
-### التصيير على الخادم
+### الـ server rendering
 
-مع الخيارات الافتراضية، يكون المكوّن جزءًا من HTML المصيَّر على الخادم.
+مع الخيارات الافتراضية، يكون الـ component جزءًا من HTML الناتج عن الـ server rendering.
 
-مع `ssr: false`، يحتوي HTML على المكوّن `loading`، أو لا يحتوي على شيء في مكانه.
+مع `ssr: false`، يحتوي HTML على الـ component `loading`، أو لا يحتوي على شيء في مكانه.
 
 ### الأخطاء
 
-عندما يفشل `loader`، يصيّر Next.js المكوّن `loading` مع ضبط الخاصية `error`. ولا يذهب الخطأ إلى حدّ خطأ (error boundary).
+عندما يفشل `loader`، يعرض Next.js الـ component `loading` مع ضبط الـ prop `error`. ولا يذهب الخطأ إلى الـ Error Boundary.
 
 </PagesOnly>
 
@@ -339,7 +339,7 @@ Chart.preload()
 
 ### استيراد تصدير مُسمّى
 
-أرجع المكوّن من الوعد الذي يُرجعه `import()`:
+أرجع الـ component من الـ Promise الذي يُرجعه `import()`:
 
 <AppOnly>
 
@@ -399,8 +399,8 @@ const Hello = dynamic(() =>
 
 <AppOnly>
 
-### التحميل والتحميل المسبق المرتبطان بالتفاعل
+### التحميل والـ preloading المرتبطان بالتفاعل
 
-راجع [التحميل عند التفاعل](/docs/app/guides/lazy-loading#loading-on-interaction) و[التحميل المسبق قبل التفاعل](/docs/app/guides/lazy-loading#preloading-before-interaction) في دليل التحميل الكسول.
+راجع [التحميل عند التفاعل](/docs/app/guides/lazy-loading#loading-on-interaction) و[الـ preloading قبل التفاعل](/docs/app/guides/lazy-loading#preloading-before-interaction) في دليل الـ lazy loading.
 
 </AppOnly>

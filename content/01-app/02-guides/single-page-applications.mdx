@@ -13,40 +13,40 @@ related:
     - app/guides/static-exports
 ---
 
-ابنِ تطبيقات الصفحة الواحدة (Single-Page Applications، واختصارها SPAs) بتنقل وجلب بيانات من جهة العميل. يدعم Next.js أنماط العميل والخادم في التطبيق نفسه، ويمكن ترحيل تطبيقات SPA الحالية دون إعادة كتابة كاملة.
+ابنِ تطبيقات الصفحة الواحدة (Single-Page Applications، واختصارها SPAs) بالـ client-side navigation وجلب بيانات من جهة العميل (client). يدعم Next.js أنماط العميل والخادم (server) في التطبيق نفسه، ويمكن لتطبيقات SPA الحالية أن تنتقل إليه دون إعادة كتابة كاملة.
 
 ## ما هو تطبيق الصفحة الواحدة؟
 
-يختلف تعريف SPA. وسنعرّف "SPA الصارم" بأنه:
+يختلف تعريف SPA. وسنعرّف «SPA الصارم» بأنه:
 
-- **التصيير من جهة العميل (CSR)**: يُقدَّم التطبيق بملف HTML واحد (مثل `index.html`). وتتولى JavaScript في المتصفح كل مسار (route) وكل انتقال بين الصفحات وكل عملية جلب بيانات.
-- **لا إعادة تحميل كاملة للصفحة**: فبدلًا من طلب مستند جديد لكل مسار، تعدّل JavaScript على جهة العميل DOM الخاص بالصفحة الحالية وتجلب البيانات عند الحاجة.
+- **الـ client-side rendering (CSR)**: يُقدَّم التطبيق بملف HTML واحد (مثل `index.html`). وتتولى JavaScript في المتصفح كل route وكل انتقال بين الصفحات وكل عملية جلب بيانات.
+- **لا إعادة تحميل كاملة للصفحة**: فبدلًا من طلب (request) مستند جديد لكل route، تعدّل JavaScript على جهة العميل (client) الـ DOM الخاص بالصفحة الحالية وتجلب البيانات عند الحاجة.
 
-غالبًا ما تتطلب تطبيقات SPA الصارمة تحميل كمية كبيرة من JavaScript قبل أن تصبح الصفحة تفاعلية. كما قد يصعب التعامل مع التسلسل المتتابع لطلبات البيانات (waterfall) على العميل. ويمكن لبناء تطبيقات SPA باستخدام Next.js معالجة هذه المشكلات.
+غالبًا ما تتطلب تطبيقات SPA الصارمة تحميل كمية كبيرة من JavaScript قبل أن تصبح الصفحة تفاعلية. كما قد يصعب التعامل مع الـ waterfalls لطلبات البيانات على العميل. ويمكن لبناء تطبيقات SPA باستخدام Next.js معالجة هذه المشكلات.
 
 ## لماذا تستخدم Next.js لتطبيقات SPA؟
 
-يستطيع Next.js تقسيم حزم JavaScript تلقائيًا (code splitting)، وتوليد عدة نقاط دخول HTML إلى مسارات مختلفة. وهذا يتجنب تحميل شيفرة JavaScript غير الضرورية على جهة العميل، فيقلل حجم الحزمة ويسرّع تحميل الصفحات.
+يستطيع Next.js عمل code splitting لـ JavaScript bundles تلقائيًا، وتوليد عدة نقاط دخول HTML إلى routes مختلفة. وهذا يتجنب تحميل شيفرة JavaScript غير الضرورية على جهة العميل (client)، فيقلل حجم الـ bundle ويسرّع تحميل الصفحات.
 
-يجلب المكوّن [`next/link`](/docs/app/api-reference/components/link) المسارات [جلبًا مسبقًا (prefetching)](/docs/app/api-reference/components/link#prefetch) تلقائيًا، فتحصل على سرعة الانتقال بين الصفحات التي يوفرها SPA الصارم، مع ميزة حفظ حالة توجيه التطبيق في عنوان URL لإتاحة الربط والمشاركة.
+يعمل الـ component [`next/link`](/docs/app/api-reference/components/link) [prefetch](/docs/app/api-reference/components/link#prefetch) للـ routes تلقائيًا، فتحصل على سرعة الانتقال بين الصفحات التي يوفرها SPA الصارم، مع ميزة حفظ حالة (state) الـ routing الخاصة بالتطبيق في عنوان URL لإتاحة الربط والمشاركة.
 
-يمكن أن يبدأ Next.js موقعًا ثابتًا، أو حتى SPA صارمًا يُصيَّر كل شيء فيه على جهة العميل. وإذا نما مشروعك، فيمكنك إضافة المزيد من ميزات الخادم تدريجيًا عند الحاجة (مثل [مكوّنات خادم React](/docs/app/getting-started/server-and-client-components) و[إجراءات الخادم (Server Actions)](/docs/app/guides/server-actions) وغيرها).
+يمكن أن يبدأ Next.js موقعًا ثابتًا (static)، أو حتى SPA صارمًا يحدث render لكل شيء فيه على جهة العميل. وإذا نما مشروعك، فيمكنك إضافة المزيد من ميزات الخادم (server) تدريجيًا عند الحاجة (مثل [React Server Components](/docs/app/getting-started/server-and-client-components) و[الـ Server Actions](/docs/app/guides/server-actions) وغيرها).
 
 ## ابنِ أنماط SPA الشائعة
 
 تغطي الأمثلة التالية أنماطًا شائعة لبناء SPA باستخدام Next.js. ويعرض [العرض التوضيحي](https://next-spa-patterns.labs.vercel.dev) المرافق ([المصدر](https://github.com/nextjs/next-spa-patterns)) كل نمط وهو يعمل.
 
-### استخدام `use` في React داخل مزوّد السياق
+### استخدام `use` في React داخل الـ context provider
 
-يمكنك استخدام [واجهة `use`](https://react.dev/reference/react/use) في React لبثّ البيانات من الخادم إلى مكوّن عميل (Client Component). اجلب البيانات في مكوّن خادم (Server Component)، أي أب أو تخطيط (layout)، ومرّر الوعد (promise) إلى الأسفل. ويفك مكوّن العميل تغليفه باستخدام `use()`، لأنه لا يستطيع استخدام `await` أثناء التصيير.
+يمكنك استخدام [الـ API `use`](https://react.dev/reference/react/use) في React لعمل stream للبيانات من الخادم (server) إلى Client Component. اجلب البيانات في Server Component، أي component أب (parent) أو layout، ومرّر الـ promise إلى الأسفل. ويفك الـ Client Component تغليفه باستخدام `use()`، لأنه لا يستطيع استخدام `await` أثناء الـ render.
 
-يتيح بدء الطلب على الخادم، قبل تصيير بقية التطبيق، بثّ الاستجابة فورًا وتجنب التسلسل المتتابع للطلبات على جهة العميل.
+يتيح بدء الطلب (request) على الخادم، قبل عمل render لبقية التطبيق، عمل stream للاستجابة (response) فورًا وتجنب الـ waterfalls الخاصة بالطلبات على جهة العميل (client).
 
-يمكنك تمرير وعد واحد بوصفه خاصية وفك تغليفه بـ `use()`، أو إقرانه بمزوّد سياق (context provider) في React ليتمكن أي مكوّن عميل من قراءة القيمة عبر خطّاف مخصص (custom Hook).
+يمكنك تمرير promise واحد بوصفه prop وفك تغليفه بـ `use()`، أو إقرانه بـ context provider في React ليتمكن أي Client Component من قراءة القيمة عبر custom Hook.
 
-وعندما يحتاج مكوّن عميل إلى إعادة التحقق عند التركيز أو الاستطلاع (polling) أو تعديل البيانات أو إزالة تكرار الطلبات، فاستخدم مكتبة مثل SWR أو TanStack Query. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching) للجلب المباشر من المتصفح، وتوفير بيانات أولية من مكوّن خادم، وتنسيق ذاكرة المكتبة المؤقتة مع ذاكرتي Next.js المؤقتتين على الخادم والعميل.
+وعندما يحتاج Client Component إلى revalidation عند التركيز أو polling أو تعديل البيانات (mutation) أو إزالة تكرار الطلبات، فاستخدم مكتبة مثل SWR أو TanStack Query. راجع [جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching) للجلب المباشر من المتصفح، وتوفير بيانات أولية من Server Component، وتنسيق الـ cache الخاص بالمكتبة مع الـ caches الخاصة بـ Next.js على الخادم والعميل.
 
-ابدأ الطلب في مكوّن خادم (هنا التخطيط الجذر) دون انتظاره بـ await، ومرّر الوعد إلى المزوّد:
+ابدأ الطلب في Server Component (هنا الـ root layout) دون انتظاره بـ await، ومرّر الـ promise إلى الـ provider:
 
 ```tsx filename="app/layout.tsx" switcher
 import { UserProvider } from './user-provider'
@@ -82,11 +82,11 @@ export default function RootLayout({ children }) {
 }
 ```
 
-> **معلومة مفيدة**: إعادة جلب وعد عُيِّن في أعلى الشجرة تعيد تشغيل مكوّن الخادم الذي عيّنه، لذا إذا كانت البيانات لازمة لجزء واحد فقط من التطبيق، فضع المزوّد على تلك الشجرة الفرعية بدلًا من التخطيط الجذر. راجع [تحذير React بشأن قراءة وعد من السياق](https://react.dev/reference/react/use#reading-a-promise-from-context).
+> **معلومة مفيدة**: إعادة جلب promise عُيِّن في أعلى الشجرة (tree) تعيد تشغيل الـ Server Component الذي عيّنه، لذا إذا كانت البيانات لازمة لجزء واحد فقط من التطبيق، فضع الـ provider على تلك الشجرة الفرعية بدلًا من الـ root layout. راجع [تحذير React بشأن قراءة promise من الـ context](https://react.dev/reference/react/use#reading-a-promise-from-context).
 
-وإذا قرأت عدة مكوّنات البيانات نفسها في طلب واحد، فغلّف `getUser` بالدالة [`cache`](https://react.dev/reference/react/cache) في React لتتشارك استدعاءً واحدًا. راجع [إعادة استخدام البيانات باستخدام `React.cache`](/docs/app/getting-started/fetching-data#reusing-data-with-reactcache) لمزيد من التفاصيل عن هذا النمط.
+وإذا قرأت عدة components البيانات نفسها في طلب واحد، فغلّف `getUser` بالدالة [`cache`](https://react.dev/reference/react/cache) في React لتتشارك استدعاءً واحدًا. راجع [إعادة استخدام البيانات باستخدام `React.cache`](/docs/app/getting-started/fetching-data#reusing-data-with-reactcache) لمزيد من التفاصيل عن هذا النمط.
 
-يمرّر المزوّد الوعد عبر السياق:
+يمرّر الـ provider الـ promise عبر الـ context:
 
 ```tsx filename="app/user-provider.tsx" switcher
 'use client'
@@ -140,7 +140,7 @@ export function UserProvider({ children, userPromise }) {
 }
 ```
 
-وأخيرًا، استدعِ الخطّاف `useUser()` في أي مكوّن عميل وفك تغليف الوعد بـ `use()`، وهذا يعلّق المكوّن (suspend) حتى تصبح البيانات جاهزة:
+وأخيرًا، استدعِ الـ hook `useUser()` في أي Client Component وفك تغليف الـ promise بـ `use()`، وهذا يجعل الـ component يعمل suspend حتى تصبح البيانات جاهزة:
 
 ```tsx filename="app/profile.tsx" switcher
 'use client'
@@ -170,7 +170,7 @@ export function Profile() {
 }
 ```
 
-غلّف المستهلك بحدّ [`<Suspense>`](https://react.dev/reference/react/Suspense) لعرض المحتوى البديل (fallback) إلى أن يُحَلّ الوعد:
+غلّف الـ consumer بـ [`<Suspense>`](https://react.dev/reference/react/Suspense) boundary لعرض الـ fallback إلى أن يُحَلّ الـ promise:
 
 ```tsx filename="app/page.tsx" switcher
 import { Suspense } from 'react'
@@ -198,29 +198,29 @@ export default function Page() {
 }
 ```
 
-يُعلَّق المكوّن الذي يستهلك الوعد (مثل `Profile` أعلاه) إلى أن يُحَلّ الوعد، فترى HTML المبثوث والمعروض مسبقًا قبل أن تنتهي JavaScript من التحميل.
+يعمل الـ component الذي يستهلك الـ promise (مثل `Profile` أعلاه) suspend إلى أن يُحَلّ الـ promise، فترى HTML الناتج عن الـ streaming والـ prerendering قبل أن تنتهي JavaScript من التحميل.
 
 راجع [العرض التوضيحي المباشر](https://next-spa-patterns.labs.vercel.dev/use-context) و[شيفرته المصدرية](https://github.com/nextjs/next-spa-patterns/tree/main/app/use-context).
 
-### تصيير المكوّنات في المتصفح فقط
+### عمل render للـ components في المتصفح فقط
 
-يمكن لمكوّنات العميل أن تُصيَّر على الخادم أثناء [العرض المسبق (prerendering)](/docs/app/glossary#prerendering) والتصيير وقت الطلب. وإذا أردت تعطيل العرض المسبق لمكوّن عميل وتصييره في المتصفح فقط، فاستدعِ `use(browser())` في المكوّن وغلّف المكوّن بحدّ `<Suspense>`.
+يمكن أن يحدث render للـ Client Components على الخادم (server) أثناء [الـ prerendering](/docs/app/glossary#prerendering) والـ rendering وقت الطلب (request time). وإذا أردت تعطيل الـ prerendering لـ Client Component وعمل render له في المتصفح فقط، فاستدعِ `use(browser())` في الـ component وغلّف الـ component بـ `<Suspense>` boundary.
 
-يعتمد اختيار الواجهة المناسبة على ما يحتاج إليه المكوّن أيضًا:
+يعتمد اختيار الـ API المناسب على ما يحتاج إليه الـ component أيضًا:
 
-| تريد تخطي العرض المسبق، و                                      | استخدم                               |
+| تريد تخطي الـ prerendering، و                                  | استخدم                               |
 | -------------------------------------------------------------- | ------------------------------------ |
-| يمكن تحميل شيفرة المكوّن مع بقية المسار                        | `use(browser())` داخل `<Suspense>` |
-| وحدة يستوردها تقرأ `window` أو `document` عند استيرادها        | `next/dynamic` مع `ssr: false`     |
-| ينبغي تحميل شيفرته منفصلةً، عند تصيير المكوّن                  | `next/dynamic` مع `ssr: false`     |
+| يمكن تحميل شيفرة الـ component مع بقية الـ route                | `use(browser())` داخل `<Suspense>` |
+| الـ module الذي يستورده يقرأ `window` أو `document` عند استيراده | `next/dynamic` مع `ssr: false`     |
+| ينبغي تحميل شيفرته منفصلةً، عند عمل render للـ component       | `next/dynamic` مع `ssr: false`     |
 
-المكوّن الذي يُصيَّر بعد تفاعل فقط يُستبعد أصلًا من العرض المسبق. استخدم هذه الواجهات عندما كان المكوّن سيُعرض مسبقًا لولاها، أو عندما يجب أن يُصيَّر في المتصفح فقط مهما كانت طريقة تقييده.
+الـ component الذي يحدث له render بعد تفاعل فقط يُستبعد أصلًا من الـ prerendering. استخدم هذه الـ APIs عندما كان الـ component سيخضع للـ prerendering لولاها، أو عندما يجب أن يحدث له render في المتصفح فقط مهما كانت طريقة تقييده.
 
-وللبتّ فيما إذا كان ينبغي تحميل شيفرة المكوّن منفصلةً، راجع [اختيار ما يُحمَّل تحميلًا كسولًا](/docs/app/guides/lazy-loading#choosing-what-to-lazy-load).
+وللبتّ فيما إذا كان ينبغي تحميل شيفرة الـ component منفصلةً، راجع [اختيار ما يُحمَّل بأسلوب lazy](/docs/app/guides/lazy-loading#choosing-what-to-lazy-load).
 
-يتضمن React 19.3 واجهة [`browser`](https://react.dev/reference/react-dom/browser). استخدم `use(browser())` فقط عندما لا يمكن أن يطابق أول تصيير في المتصفح لمكوّن عميل HTML المصيَّر على الخادم. فحدّ `<Suspense>` وحده لا يعطّل التصيير على الخادم؛ أما `use(browser())` فيجعل المكوّن يُعلَّق على الخادم.
+يتضمن React 19.3 الـ API [`browser`](https://react.dev/reference/react-dom/browser). استخدم `use(browser())` فقط عندما لا يمكن أن يطابق أول render في المتصفح لـ Client Component الـ HTML الناتج عن الـ server rendering. فالـ `<Suspense>` boundary وحده لا يعطّل الـ server rendering؛ أما `use(browser())` فيجعل الـ component يعمل suspend على الخادم.
 
-وإذا كان على مكوّن عميل أن يقرأ واجهة متصفح مثل `window` أو `localStorage` أثناء التصيير، فاستدعِ `use(browser())` قبل تلك القراءة. وعلى الخادم يُعلَّق المكوّن عند ذلك الاستدعاء، ويصيّر أقرب حدّ `<Suspense>` محتواه البديل. وأثناء العرض المسبق يصبح المحتوى البديل هو HTML الأولي للمكوّن، فترى الزواحف التي لا تنفّذ JavaScript المحتوى البديل بدلًا من المكوّن. أبقِ المحتوى الذي ينبغي فهرسته خارج الحدّ الخاص بالمتصفح فقط. وإذا لزم أن تكون القيمة الخاصة بالعميل مرئية قبل تحميل React، فراجع [منع الوميض قبل الترطيب](/docs/app/guides/preventing-flash-before-hydration).
+وإذا كان على Client Component أن يقرأ أحد الـ APIs الخاصة بالمتصفح مثل `window` أو `localStorage` أثناء الـ render، فاستدعِ `use(browser())` قبل تلك القراءة. وعلى الخادم يعمل الـ component suspend عند ذلك الاستدعاء، ويعرض أقرب `<Suspense>` boundary الـ fallback الخاص به. وأثناء الـ prerendering يصبح الـ fallback هو HTML الأولي للـ component، فترى الزواحف التي لا تنفّذ JavaScript الـ fallback بدلًا من الـ component. أبقِ المحتوى الذي ينبغي فهرسته خارج الـ Suspense boundary الخاص بالمتصفح فقط. وإذا لزم أن تكون القيمة الخاصة بالعميل (client) مرئية قبل تحميل React، فراجع [منع الوميض قبل الـ hydration](/docs/app/guides/preventing-flash-before-hydration).
 
 على سبيل المثال، يقرأ هذا المحرر مسودة محفوظة من `localStorage`:
 
@@ -245,7 +245,7 @@ export default function BrowserOnlyEditor() {
 }
 ```
 
-ثم غلّف المحرر بحدّ Suspense. وفي التخطيط، صيّر `{children}` خارج ذلك الحدّ حتى تظل المسارات الفرعية قادرة على التصيير على الخادم:
+ثم غلّف المحرر بـ Suspense boundary. وفي الـ layout، اعمل render لـ `{children}` خارج ذلك الـ boundary حتى تظل الـ routes الأبناء (child) قادرة على عمل render على الخادم:
 
 ```jsx filename="app/editor/layout.jsx"
 import { Suspense } from 'react'
@@ -263,15 +263,15 @@ export default function EditorLayout({ children }) {
 }
 ```
 
-في المتصفح يُرجع `browser()` القيمة `undefined`، ويُصيَّر المحرر مع المسودة المحفوظة بدلًا من المحتوى البديل.
+في المتصفح يُرجع `browser()` القيمة `undefined`، ويحدث render للمحرر مع المسودة المحفوظة بدلًا من الـ fallback.
 
-يعمل [التحقق من التنقل الفوري](/docs/app/guides/instant-navigation) على الخادم. وإذا غلّف تخطيط مشترك `{children}` بمكوّن يستدعي `use(browser())`، فسيصيّر الخادم المحتوى البديل ولن يصل إلى المقاطع الفرعية. ويُبلغ Next.js عن [مقطع غير مصيَّر](/docs/messages/instant-unrendered-segment).
+يعمل [التحقق من الـ instant navigation](/docs/app/guides/instant-navigation) على الخادم. وإذا غلّف layout مشترك `{children}` بـ component يستدعي `use(browser())`، فسيعمل الخادم render للـ fallback ولن يصل إلى الـ segments الأبناء. ويُبلغ Next.js عن [segment لم يحدث له render](/docs/messages/instant-unrendered-segment).
 
-وإذا كنت تصيّر الشجرة الفرعية كلها في المتصفح فقط عن قصد، فـ[استثنِ كل مقطع متأثر من التحقق](/docs/messages/instant-unrendered-segment#skip-validation-on-the-segment). فضبط `instant = false` على التخطيط وحده يظل يتيح لـ Next.js التحقق من التنقلات بين صفحاته الفرعية.
+وإذا كنت تعمل render للشجرة (tree) الفرعية كلها في المتصفح فقط عن قصد، فـ[استثنِ كل segment متأثر من التحقق](/docs/messages/instant-unrendered-segment#skip-validation-on-the-segment). فضبط `instant = false` على الـ layout وحده يظل يتيح لـ Next.js التحقق من التنقلات بين صفحاته الأبناء.
 
-استدعاء `use(browser())` يحمي تصيير المكوّن. أما وحدة المكوّن فتظل تُستورد أثناء العرض المسبق، لذا فإن الشيفرة التي تقرأ `window` أو `document` في المستوى الأعلى من الوحدة، كما تفعل بعض المكتبات الخارجية، ترمي خطأً قبل تصيير المكوّن.
+استدعاء `use(browser())` يحمي الـ render الخاص بالـ component. أما الـ module الخاص بالـ component فيظل يُستورد أثناء الـ prerendering، لذا فإن الشيفرة التي تقرأ `window` أو `document` في المستوى الأعلى من الـ module، كما تفعل بعض المكتبات الخارجية، ترمي خطأً قبل عمل render للـ component.
 
-ولإبقاء وحدة خارج العرض المسبق، أو لتحميل JavaScript الخاصة بالمكوّن تحميلًا كسولًا، استخدم [`next/dynamic`](/docs/app/guides/lazy-loading#nextdynamic) مع `ssr: false`. فهو يستخدم `React.lazy` مع `import()` الديناميكي الذي تمرره، فلا يحمّل المتصفح JavaScript إلا عند تصيير المكوّن. ومع `ssr: false` يتخطى الخادم تصيير المكوّن واستيراد وحدته معًا:
+ولإبقاء module خارج الـ prerendering، أو لتحميل JavaScript الخاصة بالـ component بأسلوب lazy، استخدم [`next/dynamic`](/docs/app/guides/lazy-loading#nextdynamic) مع `ssr: false`. فهو يستخدم `React.lazy` مع `import()` الديناميكي (dynamic) الذي تمرره، فلا يحمّل المتصفح JavaScript إلا عند عمل render للـ component. ومع `ssr: false` يتخطى الخادم عمل render للـ component واستيراد الـ module الخاص به معًا:
 
 ```jsx
 import dynamic from 'next/dynamic'
@@ -282,21 +282,21 @@ const ClientOnlyComponent = dynamic(() => import('./component'), {
 })
 ```
 
-يُضمَّن المكوّن `loading` في HTML الأولي بوصفه عنصرًا نائبًا. وبدونه لا يصيّر `next/dynamic` شيئًا إلى أن يُحمَّل المكوّن.
+يُضمَّن الـ component `loading` في HTML الأولي بوصفه عنصرًا نائبًا. وبدونه لا يعرض `next/dynamic` شيئًا إلى أن يُحمَّل الـ component.
 
-يظهر المكوّن بعد أن ينزّل المتصفح شيفرة JavaScript الخاصة به. ويكشف React المحتوى المعلَّق على دفعات، فالمكوّنات التي تصبح جاهزة في وقت متقارب تظهر معًا لا واحدًا تلو الآخر. راجع [محاذير Suspense](https://react.dev/reference/react/Suspense#caveats).
+يظهر الـ component بعد أن ينزّل المتصفح شيفرة JavaScript الخاصة به. ويكشف React المحتوى الذي عمل suspend على دفعات، فالـ components التي تصبح جاهزة في وقت متقارب تظهر معًا لا واحدًا تلو الآخر. راجع [محاذير Suspense](https://react.dev/reference/react/Suspense#caveats).
 
-وإذا كان من المرجّح أن يكون المكوّن عنصر [Largest Contentful Paint](https://web.dev/articles/lcp) في الصفحة، فاعرضه مسبقًا متى أمكن. أزل الخيارين `ssr: false` و`loading` ليتضمن HTML الأولي المكوّن. وإذا ظللت تريد تصيير المكوّن في المتصفح فقط، فوفّر مكوّن `loading` يشبه المحتوى النهائي.
+وإذا كان من المرجّح أن يكون الـ component هو عنصر (element) [Largest Contentful Paint](https://web.dev/articles/lcp) في الصفحة، فاعمل له prerender متى أمكن. أزل الخيارين `ssr: false` و`loading` ليتضمن HTML الأولي الـ component. وإذا ظللت تريد عمل render للـ component في المتصفح فقط، فوفّر component `loading` يشبه المحتوى النهائي.
 
 شاهد النهجين كليهما في [العرض التوضيحي المباشر](https://next-spa-patterns.labs.vercel.dev/browser-only). وتحتوي [شيفرة العرض التوضيحي](https://github.com/nextjs/next-spa-patterns/tree/main/app/browser-only) على الأمثلة الكاملة.
 
-### التوجيه السطحي على العميل
+### الـ shallow routing على العميل
 
-إذا كنت تنتقل من SPA صارم مثل [Create React App](/docs/app/guides/migrating/from-create-react-app) أو [Vite](/docs/app/guides/migrating/from-vite)، فقد تكون لديك شيفرة حالية تستخدم التوجيه السطحي (shallow routing) لتحديث حالة URL. وهذا مفيد للانتقالات اليدوية بين العروض في تطبيقك _دون_ استخدام التوجيه الافتراضي في Next.js القائم على نظام الملفات.
+إذا كنت تنتقل من SPA صارم مثل [Create React App](/docs/app/guides/migrating/from-create-react-app) أو [Vite](/docs/app/guides/migrating/from-vite)، فقد تكون لديك شيفرة حالية تعمل shallow routing لتحديث حالة (state) URL. وهذا مفيد للانتقالات اليدوية بين العروض في تطبيقك _دون_ استخدام الـ routing الافتراضي في Next.js القائم على نظام الملفات.
 
 يتيح لك Next.js استخدام الدالتين الأصليتين [`window.history.pushState`](https://developer.mozilla.org/en-US/docs/Web/API/History/pushState) و[`window.history.replaceState`](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState) لتحديث سجل المتصفح دون إعادة تحميل الصفحة.
 
-يدمج Next.js استدعاءات `pushState` و`replaceState` في الموجّه، فتتحدث المكوّنات التي تُصيَّر باستخدام [`usePathname`](/docs/app/api-reference/functions/use-pathname) أو [`useSearchParams`](/docs/app/api-reference/functions/use-search-params) عند تغيّر URL. وعندما يكون معالج الحدث هو الموضع الوحيد الذي يحتاج فيه المكوّن إلى URL، فاقرأ `window.location` في المعالج بدلًا من استدعاء `usePathname` أو `useSearchParams`. فكلا الخطّافين يؤثر في [العرض المسبق](/docs/app/api-reference/functions/use-search-params#prerendering).
+يدمج Next.js استدعاءات `pushState` و`replaceState` في الـ router، فتتحدث الـ components التي تعمل render باستخدام [`usePathname`](/docs/app/api-reference/functions/use-pathname) أو [`useSearchParams`](/docs/app/api-reference/functions/use-search-params) عند تغيّر URL. وعندما يكون معالج الحدث (event handler) هو الموضع الوحيد الذي يحتاج فيه الـ component إلى URL، فاقرأ `window.location` في المعالج بدلًا من استدعاء `usePathname` أو `useSearchParams`. فكلا الـ hooks يؤثر في [الـ prerendering](/docs/app/api-reference/functions/use-search-params#prerendering).
 
 ```tsx filename="app/ui/sort-products.tsx" switcher
 'use client'
@@ -336,17 +336,17 @@ export default function SortProducts() {
 }
 ```
 
-اعرف المزيد عن كيفية عمل [التوجيه والتنقل](/docs/app/getting-started/linking-and-navigating#how-navigation-works) في Next.js.
+اعرف المزيد عن كيفية عمل [الـ routing والتنقل](/docs/app/getting-started/linking-and-navigating#how-navigation-works) في Next.js.
 
 راجع [العرض التوضيحي المباشر](https://next-spa-patterns.labs.vercel.dev/shallow-routing) و[شيفرته المصدرية](https://github.com/nextjs/next-spa-patterns/tree/main/app/shallow-routing).
 
-### تعديل البيانات باستخدام إجراءات الخادم
+### تعديل البيانات باستخدام الـ Server Actions
 
-كثيرًا ما تتطلب التفاعلية كتابة البيانات. ويستطيع مكوّن العميل استدعاء [إجراء خادم (Server Action)](/docs/app/guides/server-actions) لتنفيذ التعديل على الخادم. ويمكن لمكتبة جلب بيانات على العميل أن تنسّق تحديثًا متفائلًا في المتصفح حول إجراء الخادم نفسه، كما يظهر في [دليل جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching#coordinate-mutations). أما بقية هذا القسم فتنسّق إجراء الخادم مع واجهات الحالة المدمجة في React.
+كثيرًا ما تتطلب التفاعلية كتابة البيانات. ويستطيع Client Component استدعاء [الـ Server Action](/docs/app/guides/server-actions) لتنفيذ تعديل البيانات (mutation) على الخادم (server). ويمكن لمكتبة جلب بيانات على العميل (client) أن تنسّق تحديثًا متفائلًا (optimistic) في المتصفح حول الـ Server Action نفسه، كما يظهر في [دليل جلب البيانات من جهة العميل](/docs/app/guides/client-side-data-fetching#coordinate-mutations). أما بقية هذا القسم فتنسّق الـ Server Action مع الـ APIs الخاصة بالحالة (state) والمدمجة في React.
 
-يستغرق إجراء الخادم وقتًا وقد يفشل. ويوفر React أدوات مفيدة لإبقاء واجهة المستخدم متجاوبة أثناء تنفيذه، فيبدو التعديل فوريًا مثل SPA المصيَّر على العميل: [الانتقالات (transitions)](https://react.dev/reference/react/useTransition) و[`useOptimistic`](https://react.dev/reference/react/useOptimistic) و[`useActionState`](https://react.dev/reference/react/useActionState) و[`useFormStatus`](https://react.dev/reference/react-dom/hooks/useFormStatus).
+يستغرق الـ Server Action وقتًا وقد يفشل. ويوفر React أدوات مفيدة لإبقاء واجهة المستخدم متجاوبة أثناء تنفيذه، فيبدو التعديل فوريًا مثل SPA الذي يعتمد على الـ client rendering: [الـ transitions](https://react.dev/reference/react/useTransition) و[`useOptimistic`](https://react.dev/reference/react/useOptimistic) و[`useActionState`](https://react.dev/reference/react/useActionState) و[`useFormStatus`](https://react.dev/reference/react-dom/hooks/useFormStatus).
 
-في أبسط صورة، يستدعي مكوّن العميل إجراء خادم داخل انتقال (transition) ويستخدم حالة الانتظار (pending) لإعطاء المستخدم استجابة بصرية:
+في أبسط صورة، يستدعي Client Component الـ Server Action داخل transition ويستخدم حالة الانتظار (pending) لإعطاء المستخدم استجابة بصرية:
 
 ```tsx filename="app/delete-post.tsx" switcher
 'use client'
@@ -388,7 +388,7 @@ export function DeletePost({ id }) {
 }
 ```
 
-وللحالة الشبيهة بالقوائم، حيث ينبغي أن يظهر كل تغيير فورًا، يمكنك الجمع بين `useActionState` و`useOptimistic`. والمثال أدناه قائمة مهام: يحدد مختزِل (reducer) نقي كيف يغيّر كل إجراء القائمة، فيتشارك العميل والخادم نسخة واحدة من هذا المنطق:
+وللحالة الشبيهة بالقوائم، حيث ينبغي أن يظهر كل تغيير فورًا، يمكنك الجمع بين `useActionState` و`useOptimistic`. والمثال أدناه قائمة مهام: يحدد الـ reducer النقي كيف يغيّر كل action القائمة، فيتشارك العميل والخادم نسخة واحدة من هذا المنطق:
 
 ```ts filename="app/todos-reducer.ts" switcher
 export type Todo = { id: string; text: string; done: boolean }
@@ -440,7 +440,7 @@ export function todosReducer(todos, action) {
 }
 ```
 
-يطبّق إجراء الخادم المختزِل، ويحفظ النتيجة، ويُرجع القائمة التالية:
+يطبّق الـ Server Action الـ reducer، ويحفظ النتيجة، ويُرجع القائمة التالية:
 
 ```ts filename="app/actions.ts" switcher
 'use server'
@@ -471,7 +471,7 @@ export async function saveTodos(todos, action) {
 }
 ```
 
-يمرر العميل المختزِل نفسه إلى `useOptimistic`، فيحسب التحديث المتفائل والخادم الحالة التالية بالطريقة نفسها. وتطبّق الدالة المساعدة `runAction` التغيير المتفائل وتُرسل إجراء الخادم ضمن الانتقال نفسه، فيظهر كل تغيير فورًا:
+يمرر العميل الـ reducer نفسه إلى `useOptimistic`، فيحسب التحديث المتفائل والخادم الحالة التالية بالطريقة نفسها. وتطبّق الدالة المساعدة `runAction` التغيير المتفائل وتعمل dispatch للـ Server Action ضمن الـ transition نفسه، فيظهر كل تغيير فورًا:
 
 ```tsx filename="app/todo-list.tsx" switcher
 'use client'
@@ -587,20 +587,20 @@ export function TodoList({ initialTodos }) {
 }
 ```
 
-يظهر التحديث المتفائل فورًا، بينما تتيح لك راية (flag) الانتظار في `useActionState` عرض مؤشر خفيف (مثل `Syncing to server…`) إلى أن يكتمل إجراء الخادم.
+يظهر التحديث المتفائل فورًا، بينما يتيح لك الـ flag الخاص بالانتظار في `useActionState` عرض مؤشر خفيف (مثل `Syncing to server…`) إلى أن يكتمل الـ Server Action.
 
 راجع [العرض التوضيحي المباشر](https://next-spa-patterns.labs.vercel.dev/mutations) و[شيفرته المصدرية](https://github.com/nextjs/next-spa-patterns/tree/main/app/mutations).
 
-ولمعرفة المزيد عن إضافة التفاعلية فوق التطبيقات المصيَّرة على الخادم لتبدو مثل تطبيقات SPA، راجع دليل [بناء تطبيقات تفاعلية](/docs/app/guides/interactive-apps) وعرضه التوضيحي القابل للتشغيل.
+ولمعرفة المزيد عن إضافة التفاعلية فوق التطبيقات التي تعتمد على الـ server rendering لتبدو مثل تطبيقات SPA، راجع دليل [بناء تطبيقات تفاعلية](/docs/app/guides/interactive-apps) وعرضه التوضيحي القابل للتشغيل.
 
-## التصدير الثابت (اختياري)
+## الـ static export (اختياري)
 
-يدعم Next.js أيضًا توليد [موقع ثابت](/docs/app/guides/static-exports) بالكامل. ولهذا مزايا على تطبيقات SPA الصارمة:
+يدعم Next.js أيضًا توليد [موقع ثابت (static)](/docs/app/guides/static-exports) بالكامل. ولهذا مزايا على تطبيقات SPA الصارمة:
 
-- **تقسيم تلقائي للشيفرة**: بدلًا من إرسال ملف `index.html` واحد، يولّد Next.js ملف HTML لكل مسار، فيصل المحتوى إلى زوارك أسرع دون انتظار حزمة JavaScript الخاصة بالعميل.
-- **تجربة مستخدم محسّنة:** بدلًا من هيكل مؤقت (skeleton) بسيط لكل المسارات، تحصل على صفحات مصيَّرة بالكامل لكل مسار. وعندما يتنقل المستخدمون من جهة العميل، تبقى الانتقالات فورية وشبيهة بـ SPA.
+- **الـ code splitting التلقائي**: بدلًا من إرسال ملف `index.html` واحد، يولّد Next.js ملف HTML لكل route، فيصل المحتوى إلى زوارك أسرع دون انتظار الـ JavaScript bundle الخاص بالعميل (client).
+- **تجربة مستخدم محسّنة:** بدلًا من skeleton بسيط لكل الـ routes، تحصل على صفحات حدث لها render بالكامل لكل route. وعندما يتنقل المستخدمون من جهة العميل، تبقى الانتقالات فورية وشبيهة بـ SPA.
 
-لتفعيل التصدير الثابت، عدّل إعداداتك:
+لتفعيل الـ static export، عدّل إعداداتك:
 
 ```ts filename="next.config.ts"
 import type { NextConfig } from 'next'
@@ -614,13 +614,13 @@ export default nextConfig
 
 بعد تشغيل `next build`، سينشئ Next.js مجلد `out` يحتوي على أصول HTML/CSS/JS الخاصة بتطبيقك.
 
-> **ملاحظة:** ميزات خادم Next.js غير مدعومة مع التصدير الثابت. [اعرف المزيد](/docs/app/guides/static-exports#unsupported-features).
+> **ملاحظة:** ميزات الخادم (server) في Next.js غير مدعومة مع الـ static export. [اعرف المزيد](/docs/app/guides/static-exports#unsupported-features).
 
-## ترحيل المشاريع الحالية إلى Next.js
+## الـ migration للمشاريع الحالية إلى Next.js
 
-يمكنك الترحيل إلى Next.js تدريجيًا باتباع أدلتنا:
+يمكنك الانتقال إلى Next.js تدريجيًا باتباع أدلتنا:
 
-- [الترحيل من Create React App](/docs/app/guides/migrating/from-create-react-app)
-- [الترحيل من Vite](/docs/app/guides/migrating/from-vite)
+- [الـ migration من Create React App](/docs/app/guides/migrating/from-create-react-app)
+- [الـ migration من Vite](/docs/app/guides/migrating/from-vite)
 
 وإذا كنت تستخدم SPA مع Pages Router بالفعل، فيمكنك أن تتعلم كيف [تتبنى App Router تدريجيًا](/docs/app/guides/migrating/app-router-migration).

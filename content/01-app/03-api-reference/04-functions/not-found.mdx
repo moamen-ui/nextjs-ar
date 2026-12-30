@@ -1,6 +1,6 @@
 ---
 title: notFound
-description: مرجع API للدالة notFound.
+description: مرجع الـ API للدالة notFound.
 related:
   links:
     - app/api-reference/file-conventions/not-found
@@ -8,11 +8,11 @@ related:
     - app/api-reference/functions/unauthorized
 ---
 
-تَرمي الدالة `notFound` خطأً يُصيِّر واجهة "غير موجود" (not-found UI). وهي مفيدة للتعامل مع الموارد المفقودة في تطبيقك. يمكنك تخصيص الواجهة باستخدام [الملف `not-found.js`](/docs/app/api-reference/file-conventions/not-found).
+تَرمي الدالة `notFound` خطأً يعرض واجهة "غير موجود" (not-found UI). وهي مفيدة للتعامل مع الموارد المفقودة في تطبيقك. يمكنك تخصيص الواجهة باستخدام [الملف `not-found.js`](/docs/app/api-reference/file-conventions/not-found).
 
-يؤدي استدعاء `notFound()` إلى رمي الخطأ `NEXT_HTTP_ERROR_FALLBACK;404` وإنهاء تصيير مقطع المسار (route segment) الذي رُمي فيه. كما يضيف Next.js الوسم `<meta name="robots" content="noindex" />` حتى لا تُفهرَس الصفحة. ولأن الدالة تعمل بالرمي، استدعِها ضمن مسار التصيير: في مكوّن، أو في دالة ينتظرها (`await`) مكوّن. أما الاستدعاء المتروك داخل وعد (promise) غير منتظَر فيَرمي في موضع لا يلتقطه فيه شيء، فلا تُصيَّر واجهة "غير موجود" (وفي بيئة التطوير يسجل الخادم `⨯ unhandledRejection: NEXT_HTTP_ERROR_FALLBACK;404`).
+يؤدي استدعاء `notFound()` إلى رمي الخطأ `NEXT_HTTP_ERROR_FALLBACK;404` وإنهاء الـ render للـ route segment الذي رُمي فيه. كما يضيف Next.js الوسم `<meta name="robots" content="noindex" />` حتى لا تُفهرَس الصفحة. ولأن الدالة تعمل بالرمي، استدعِها ضمن مسار الـ render: في component، أو في دالة (function) ينتظرها (`await`) component. أما الاستدعاء المتروك داخل promise غير منتظَر فيَرمي في موضع لا يلتقطه فيه شيء، فلا تُعرض واجهة "غير موجود"، وفي بيئة التطوير يسجل الخادم (server) `⨯ unhandledRejection: NEXT_HTTP_ERROR_FALLBACK;404`.
 
-يمكن استدعاء `notFound()` في [مكوّنات الخادم](/docs/app/getting-started/server-and-client-components) و[دوال الخادم](/docs/app/getting-started/mutating-data) و[معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route).
+يمكن استدعاء `notFound()` في [الـ Server Components](/docs/app/getting-started/server-and-client-components) و[الـ Server Functions](/docs/app/getting-started/mutating-data) و[الـ Route Handlers](/docs/app/api-reference/file-conventions/route).
 
 ```tsx filename="app/user/[id]/page.tsx" switcher
 import { notFound } from 'next/navigation'
@@ -62,7 +62,7 @@ export default async function Profile({ params }) {
 
 ## معلومة مفيدة
 
-لا تحتاج إلى كتابة `return notFound()`. يكفي استدعاؤه، لأنه يرمي استثناءً يوقف تنفيذ الدالة. ويفهم TypeScript ذلك من نوع قيمتها المُرجعة [`never`](https://www.typescriptlang.org/docs/handbook/2/functions.html#never)، ولذلك تبقى القيمة التي فحصتها قبلها مضيَّقة النوع بعد ذلك:
+لا تحتاج إلى كتابة `return notFound()`. يكفي استدعاؤه، لأنه يرمي استثناءً يوقف تنفيذ الدالة (function). ويفهم TypeScript ذلك من نوع (type) قيمتها المُرجعة [`never`](https://www.typescriptlang.org/docs/handbook/2/functions.html#never)، ولذلك تبقى القيمة التي فحصتها قبلها مضيَّقة النوع بعد ذلك:
 
 ```tsx
 // fetchUser resolves to a user object, or undefined
@@ -76,13 +76,13 @@ if (!user) {
 return <Profile user={user} />
 ```
 
-وكأي استثناء، ينتقل صعودًا في مكدّس الاستدعاءات حتى يلتقطه شيء ما. وإحاطة الاستدعاء بـ `try/catch` تكتم الاستثناء، فلا تُصيَّر واجهة "غير موجود". وإذا احتجت إلى التقاط الأخطاء قرب الاستدعاء، فاستخدم [`unstable_rethrow`](/docs/app/api-reference/functions/unstable_rethrow) لتمرير المقاطعة أولًا.
+وكأي استثناء، ينتقل صعودًا في الـ call stack حتى يلتقطه شيء ما. وإحاطة الاستدعاء بـ `try/catch` تكتم الاستثناء، فلا تُعرض واجهة "غير موجود". وإذا احتجت إلى التقاط الأخطاء قرب الاستدعاء، فاستخدم [`unstable_rethrow`](/docs/app/api-reference/functions/unstable_rethrow) لتمرير المقاطعة أولًا.
 
 ## أمثلة
 
-### استدعاء `notFound()` بعد بدء البث
+### استدعاء `notFound()` بعد بدء الـ streaming
 
-للإبقاء على هيكل الصفحة (shell) وواجهة التحميل ظاهرين أثناء تحميل البيانات، أجرِ فحص الوجود داخل مكوّن مغلَّف بـ [`<Suspense>`](https://react.dev/reference/react/Suspense) بدلًا من حجب المسار كله. والموضع المعتاد للفحص هو دالة الوصول إلى البيانات نفسها، ينتظرها المكوّن الذي يحتاج إلى البيانات:
+للإبقاء على الـ shell الخاص بالصفحة وواجهة التحميل ظاهرين أثناء تحميل البيانات، أجرِ فحص الوجود داخل component مغلَّف بـ [`<Suspense>`](https://react.dev/reference/react/Suspense) بدلًا من حجب الـ route كله. والموضع المعتاد للفحص هو دالة (function) الوصول إلى البيانات نفسها، ينتظرها الـ component الذي يحتاج إلى البيانات:
 
 ```tsx filename="app/blog/[slug]/page.tsx" switcher highlight={8}
 import { Suspense } from 'react'
@@ -164,9 +164,9 @@ export default async function PostPage({ params }) {
 }
 ```
 
-عندما لا يوجد المنشور، تستدعي `getPost` الدالة `notFound()` فترمي استثناءً. ولأن ذلك يحدث أثناء التصيير، ينتشر الاستثناء إلى أقرب حدّ [`not-found`](/docs/app/api-reference/file-conventions/not-found)، فيُصيَّر بدلًا من المحتوى المبثوث، رغم أن هيكل الصفحة أُرسل بالفعل.
+عندما لا يوجد المنشور، تستدعي `getPost` الدالة `notFound()` فترمي استثناءً. ولأن ذلك يحدث أثناء الـ render، ينتشر الاستثناء إلى أقرب حدّ (boundary) [`not-found`](/docs/app/api-reference/file-conventions/not-found)، فيُعرض بدلًا من المحتوى المرسل عبر الـ streaming، رغم أن الـ shell الخاص بالصفحة أُرسل بالفعل.
 
-أضف الملف `not-found.tsx` بجوار المسار لتعريف تلك الواجهة. وبدونه يُصيَّر أقرب حدّ `not-found` في المسارات الأب، وصولًا إلى صفحة 404 الافتراضية في Next.js:
+أضف الملف `not-found.tsx` بجوار الـ route لتعريف تلك الواجهة. وبدونه يُعرض أقرب حدّ `not-found` في الـ route الأب (parent)، وصولًا إلى صفحة 404 الافتراضية في Next.js:
 
 ```tsx filename="app/blog/[slug]/not-found.tsx" switcher
 export default function NotFound() {
@@ -190,13 +190,13 @@ export default function NotFound() {
 }
 ```
 
-تبدأ الاستجابة بالبث من حدّ `<Suspense>` قبل تنفيذ `notFound()`، ولذلك تحتفظ برمز الحالة `200`. ويضيف Next.js الوسم `noindex`.
+تبدأ الاستجابة (response) بالـ streaming من الـ `<Suspense>` boundary قبل تنفيذ `notFound()`، ولذلك تحتفظ برمز الحالة `200`. ويضيف Next.js الوسم `noindex`.
 
-يُرجع `notFound()` الرمز `404` عندما يُنفَّذ قبل بدء الاستجابة، بما في ذلك أثناء العرض المسبق (prerendering). راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes).
+يُرجع `notFound()` الرمز `404` عندما يُنفَّذ قبل بدء الاستجابة، بما في ذلك أثناء الـ prerendering. راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes).
 
-### إرجاع 404 من معالج مسار
+### إرجاع 404 من الـ Route Handler
 
-يعمل `notFound()` أيضًا في [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route)، حيث يُرسل `404` إلى من استدعى المسار.
+يعمل `notFound()` أيضًا في [الـ Route Handler](/docs/app/api-reference/file-conventions/route)، حيث يُرسل `404` إلى من استدعى الـ route.
 
 ```tsx filename="app/api/posts/[slug]/route.ts" switcher
 import { NextResponse } from 'next/server'

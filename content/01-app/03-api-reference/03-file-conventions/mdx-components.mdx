@@ -1,15 +1,15 @@
 ---
 title: mdx-components.js
-description: مرجع API لملف mdx-components.js.
+description: مرجع الـ API لملف mdx-components.js.
 related:
-  title: اعرف المزيد عن مكوّنات MDX
+  title: اعرف المزيد عن الـ MDX Components
   links:
     - app/guides/mdx
 ---
 
 الملف `mdx-components.js|tsx` **مطلوب** لاستخدام [`@next/mdx` مع App Router](/docs/app/guides/mdx) ولن يعمل دونه. كما يمكنك استخدامه [لتخصيص الأنماط](/docs/app/guides/mdx#using-custom-styles-and-components).
 
-استخدم الملف `mdx-components.tsx` (أو `.js`) في جذر مشروعك لتعريف مكوّنات MDX. على سبيل المثال، في المستوى نفسه مع `pages` أو `app`، أو داخل `src` إن كان مستخدمًا.
+استخدم الملف `mdx-components.tsx` (أو `.js`) في جذر مشروعك لتعريف الـ MDX Components. على سبيل المثال، في المستوى نفسه مع `pages` أو `app`، أو داخل `src` إن كان مستخدمًا.
 
 ```tsx filename="mdx-components.tsx" switcher
 import type { MDXComponents } from 'mdx/types'
@@ -33,7 +33,7 @@ export function useMDXComponents() {
 
 ### الدالة `useMDXComponents`
 
-يجب أن يصدّر الملف دالة واحدة اسمها `useMDXComponents`. ولا تقبل هذه الدالة أي وسائط.
+يجب أن يصدّر الملف دالة (function) واحدة اسمها `useMDXComponents`. ولا تقبل هذه الدالة أي وسائط (argument).
 
 ```tsx filename="mdx-components.tsx" switcher
 import type { MDXComponents } from 'mdx/types'
@@ -57,4 +57,4 @@ export function useMDXComponents() {
 
 | الإصدار   | التغييرات             |
 | --------- | --------------------- |
-| `v13.1.2` | أُضيفت مكوّنات MDX    |
+| `v13.1.2` | أُضيفت الـ MDX Components |

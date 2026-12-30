@@ -1,7 +1,7 @@
 ---
 title: generateSitemaps
 nav_title: generateSitemaps
-description: تعرّف على كيفية استخدام الدالة generateSitemaps لإنشاء عدة خرائط موقع لتطبيقك.
+description: تعرّف على كيفية استخدام الدالة (function) generateSitemaps لإنشاء عدة خرائط موقع لتطبيقك.
 related:
   title: الخطوات التالية
   description: تعرّف على كيفية إنشاء خرائط الموقع لتطبيق Next.js.
@@ -13,7 +13,7 @@ related:
 
 ## القيمة المُرجعة
 
-يُرجع `generateSitemaps` مصفوفة من الكائنات، لكل كائن منها الخاصية `id`.
+يُرجع `generateSitemaps` مصفوفة (array) من الكائنات (object)، لكل كائن منها الخاصية `id`.
 
 ## عناوين URL
 
@@ -21,7 +21,7 @@ related:
 
 ## مثال
 
-على سبيل المثال، لتقسيم خريطة موقع باستخدام `generateSitemaps`، أرجع مصفوفة من الكائنات تحتوي على المعرّف `id` لكل خريطة موقع. ثم استخدم `id` لإنشاء خرائط الموقع الفريدة.
+على سبيل المثال، لتقسيم خريطة موقع باستخدام `generateSitemaps`، أرجع مصفوفة (array) من الكائنات (object) تحتوي على المعرّف `id` لكل خريطة موقع. ثم استخدم `id` لإنشاء خرائط الموقع الفريدة.
 
 ```ts filename="app/product/sitemap.ts" switcher
 import type { MetadataRoute } from 'next'
@@ -76,6 +76,6 @@ export default async function sitemap(props) {
 
 | الإصدار   | التغييرات                                                                                                                                            |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `v16.0.0` | تُمرَّر قيم `id` التي يُرجعها `generateSitemaps` الآن إلى دالة خريطة الموقع على هيئة وعد (promise) يُحَلّ إلى `string`.                                      |
+| `v16.0.0` | تُمرَّر قيم `id` التي يُرجعها `generateSitemaps` الآن إلى دالة (function) خريطة الموقع على هيئة promise يُحَلّ إلى `string`.                                      |
 | `v15.0.0` | ينشئ `generateSitemaps` الآن عناوين URL متسقة بين التطوير والإنتاج                                                                                   |
 | `v13.3.2` | أُضيف `generateSitemaps`. في بيئة التطوير، يمكنك عرض خريطة الموقع المُنشأة على `/.../sitemap.xml/[id]`. على سبيل المثال: `/product/sitemap.xml/1`. |

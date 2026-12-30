@@ -1,14 +1,14 @@
 ---
 title: unstable_cache
-description: مرجع API للدالة unstable_cache.
+description: مرجع الـ API للدالة unstable_cache.
 ---
 
 > **ملاحظة:**
-> في معظم حالات الاستخدام، يحل [`use cache`](/docs/app/api-reference/directives/use-cache) محل هذه الواجهة في Next.js 16. نوصي بتفعيل [Cache Components](/docs/app/getting-started/caching) والانتقال إلى التوجيه `use cache`.
+> في معظم حالات الاستخدام، يحل [`use cache`](/docs/app/api-reference/directives/use-cache) محل هذا الـ API في Next.js 16. نوصي بتفعيل [Cache Components](/docs/app/getting-started/caching) والانتقال إلى الـ directive `use cache`.
 >
-> واصل استخدام `unstable_cache` للبيانات غير الآتية من `fetch` والتي يجب أن تبقى عبر عمليات النشر، عندما [لا يُعاد استخدام](/docs/app/api-reference/directives/use-cache-remote#when-entries-are-not-reused) إدخالات `use cache`، كما في عمليات البناء باستخدام webpack. ففي هذه الحالات لا تنتقل الإدخالات المخزَّنة مؤقتًا من `use cache` و[`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote) إلى عملية نشر جديدة، لأن [مفاتيح التخزين المؤقت](/docs/app/api-reference/directives/use-cache#cache-keys) الخاصة بها تتضمن معرّف البناء أو `deploymentId`.
+> واصل استخدام `unstable_cache` للبيانات غير الآتية من `fetch` والتي يجب أن تبقى عبر عمليات النشر، عندما [لا يُعاد استخدام](/docs/app/api-reference/directives/use-cache-remote#when-entries-are-not-reused) الـ cache entries الخاصة بـ `use cache`، كما في عمليات البناء باستخدام webpack. ففي هذه الحالات لا تنتقل الـ cache entries الناتجة من `use cache` و[`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote) إلى عملية نشر جديدة، لأن [مفاتيح (key) الـ cache](/docs/app/api-reference/directives/use-cache#cache-keys) الخاصة بها تتضمن معرّف البناء أو `deploymentId`.
 
-يتيح لك `unstable_cache` تخزين نتائج العمليات المكلفة، مثل استعلامات قواعد البيانات، مؤقتًا وإعادة استخدامها عبر طلبات متعددة.
+يتيح لك `unstable_cache` عمل cache لنتائج العمليات المكلفة، مثل استعلامات قواعد البيانات، وإعادة استخدامها عبر طلبات (request) متعددة.
 
 ```jsx
 import { getUser } from './data';
@@ -27,21 +27,21 @@ export default async function Component({ userID }) {
 
 > **معلومة مفيدة**:
 >
-> - الوصول إلى بيانات الطلب مثل `headers` أو `cookies` داخل نطاق التخزين المؤقت غير مدعوم. اقرأ البيانات خارج الدالة المخزَّنة مؤقتًا ومرّر القيم التي تحتاج إليها وسائط.
-> - تستخدم هذه الواجهة ذاكرة التخزين المؤقت المدمجة في Next.js لحفظ النتيجة عبر الطلبات وعمليات النشر. راجع [التخزين المؤقت وإعادة التحقق](/docs/app/getting-started/caching).
+> - الوصول إلى بيانات الطلب مثل `headers` أو `cookies` داخل نطاق الـ cache غير مدعوم. اقرأ البيانات خارج الدالة (function) المحفوظة نتيجتها في الـ cache ومرّر القيم التي تحتاج إليها وسائط (argument).
+> - يستخدم هذا الـ API الـ cache المدمج في Next.js لحفظ النتيجة عبر الطلبات وعمليات النشر. راجع [الـ caching والـ revalidation](/docs/app/getting-started/caching).
 
 ## العمليات غير المدعومة
 
-لا يمكن أن تعتمد الدالة الممرَّرة إلى `unstable_cache` على الطلب الوارد. اقرأ القيم من `cookies()` أو `headers()` قبل استدعاء الدالة المخزَّنة مؤقتًا، ثم مرّرها وسائط لتصبح جزءًا من مفتاح التخزين المؤقت.
+لا يمكن أن تعتمد الدالة (function) الممرَّرة إلى `unstable_cache` على الطلب (request) الوارد. اقرأ القيم من `cookies()` أو `headers()` قبل استدعاء الدالة المحفوظة نتيجتها في الـ cache، ثم مرّرها وسائط (argument) لتصبح جزءًا من مفتاح (key) الـ cache.
 
-ولا يمكن للدالة المخزَّنة مؤقتًا أيضًا:
+ولا يمكن للدالة المحفوظة نتيجتها في الـ cache أيضًا:
 
 - استدعاء `connection()`، لأنه يتطلب طلبًا واردًا
 - تفعيل وضع المسودة (draft mode) أو تعطيله
-- استدعاء `revalidateTag()` أو `updateTag()` أو `revalidatePath()` أثناء تنفيذ التخزين المؤقت
-- استدعاء دالة تستخدم التوجيه `use cache: private`
+- استدعاء `revalidateTag()` أو `updateTag()` أو `revalidatePath()` أثناء تنفيذ الـ cache
+- استدعاء دالة تستخدم الـ directive `use cache: private`
 
-نفّذ العمل المعتمد على الطلب قبل استدعاء الدالة المخزَّنة مؤقتًا. ونفّذ تعديلات البيانات وإعادة التحقق بعده من داخل إجراء خادم (Server Action) أو معالج مسار (Route Handler).
+نفّذ العمل المعتمد على الطلب قبل استدعاء الدالة المحفوظة نتيجتها في الـ cache. ونفّذ تعديلات البيانات (mutation) والـ revalidation بعده من داخل الـ Server Action أو الـ Route Handler.
 
 ## المعاملات
 
@@ -49,15 +49,15 @@ export default async function Component({ userID }) {
 const data = unstable_cache(fetchData, keyParts, options)()
 ```
 
-- `fetchData`: دالة غير متزامنة تجلب البيانات التي تريد تخزينها مؤقتًا. ويجب أن تكون دالة تُرجع `Promise`.
-- `keyParts`: مصفوفة إضافية من المفاتيح تضيف مزيدًا من التعريف إلى ذاكرة التخزين المؤقت. افتراضيًا، يستخدم `unstable_cache` أصلًا الوسائط والصيغة النصية لدالتك مفتاحًا للتخزين المؤقت. وهي اختيارية في معظم الحالات؛ ولا تحتاج إلى استخدامها إلا عندما تستخدم متغيرات خارجية دون تمريرها معاملات. ومع ذلك، من المهم إضافة الإغلاقات (closures) المستخدمة داخل الدالة إذا لم تمرّرها معاملات.
-- `options`: كائن يتحكم في سلوك ذاكرة التخزين المؤقت. ويمكن أن يحتوي على الخصائص التالية:
-  - `tags`: مصفوفة وسوم يمكن استخدامها للتحكم في إبطال ذاكرة التخزين المؤقت. ولن يستخدمها Next.js لتحديد هوية الدالة تحديدًا فريدًا.
-  - `revalidate`: عدد الثواني التي تُعاد بعدها عملية التحقق من ذاكرة التخزين المؤقت. أَغفِله أو مرّر `false` للتخزين المؤقت إلى أجل غير مسمى أو إلى أن تُستدعى دالة `revalidateTag()` أو `revalidatePath()` مطابقة.
+- `fetchData`: دالة (function) غير متزامنة (asynchronous) تجلب البيانات التي تريد عمل cache لها. ويجب أن تكون دالة تُرجع `Promise`.
+- `keyParts`: مصفوفة (array) إضافية من المفاتيح (key) تضيف مزيدًا من التعريف إلى الـ cache. افتراضيًا، يستخدم `unstable_cache` أصلًا الوسائط (argument) والصيغة النصية لدالتك مفتاحًا للـ cache. وهي اختيارية في معظم الحالات؛ ولا تحتاج إلى استخدامها إلا عندما تستخدم متغيرات (variable) خارجية دون تمريرها معاملات (parameter). ومع ذلك، من المهم إضافة الإغلاقات (closures) المستخدمة داخل الدالة إذا لم تمرّرها معاملات.
+- `options`: كائن (object) يتحكم في سلوك الـ cache. ويمكن أن يحتوي على الخصائص (property) التالية:
+  - `tags`: مصفوفة وسوم يمكن استخدامها للتحكم في إبطال الـ cache. ولن يستخدمها Next.js لتحديد هوية الدالة تحديدًا فريدًا.
+  - `revalidate`: عدد الثواني التي يحدث بعدها revalidation للـ cache. أَغفِله أو مرّر `false` لعمل cache إلى أجل غير مسمى أو إلى أن تُستدعى دالة `revalidateTag()` أو `revalidatePath()` مطابقة.
 
 ## القيمة المُرجعة
 
-يُرجع `unstable_cache` دالة تُرجع عند استدعائها وعدًا (`Promise`) يُحَلّ إلى البيانات المخزَّنة مؤقتًا. وإذا لم تكن البيانات في ذاكرة التخزين المؤقت، تُستدعى الدالة المعطاة، وتُخزَّن نتيجتها مؤقتًا وتُرجَع.
+يُرجع `unstable_cache` دالة (function) تُرجع عند استدعائها `Promise` يُحَلّ إلى البيانات المحفوظة في الـ cache. وإذا لم تكن البيانات في الـ cache، تُستدعى الدالة المعطاة، وتُحفَظ نتيجتها في الـ cache وتُرجَع.
 
 ## مثال
 

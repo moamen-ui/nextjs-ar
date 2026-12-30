@@ -1,6 +1,6 @@
 ---
 title: turbopack.ignoreIssue
-description: أخفِ أخطاء وتحذيرات محددة من Turbopack في مخرجات سطر الأوامر وفي طبقة الأخطاء (error overlay).
+description: أخفِ أخطاء وتحذيرات محددة من Turbopack في مخرجات سطر الأوامر وفي الـ error overlay.
 related:
   title: الخطوات التالية
   description: اعرف المزيد عن إعداد Turbopack.
@@ -9,7 +9,7 @@ related:
     - app/api-reference/turbopack
 ---
 
-يتيح لك الخيار `turbopack.ignoreIssue` تصفية أخطاء وتحذيرات محددة من [Turbopack](/docs/app/api-reference/turbopack) حتى لا تظهر في مخرجات سطر الأوامر ولا في طبقة الأخطاء (error overlay). وهذا مفيد لإخفاء التحذيرات المعروفة التي لا تؤثر في تطبيقك، مثل التبعيات الاختيارية التي تُركت عمدًا دون حل (unresolved).
+يتيح لك الخيار `turbopack.ignoreIssue` تصفية أخطاء وتحذيرات محددة من [Turbopack](/docs/app/api-reference/turbopack) حتى لا تظهر في مخرجات سطر الأوامر ولا في الـ error overlay. وهذا مفيد لإخفاء التحذيرات المعروفة التي لا تؤثر في تطبيقك، مثل الـ dependencies الاختيارية التي تُركت عمدًا دون حل (unresolved).
 
 هذا الخيار متاح فقط عند استخدام Turbopack (`next dev --turbopack`).
 
@@ -48,7 +48,7 @@ module.exports = nextConfig
 
 ## الخيارات
 
-كل قاعدة في المصفوفة `ignoreIssue` كائن له الحقول التالية:
+كل قاعدة في المصفوفة `ignoreIssue` كائن (object) له الحقول التالية:
 
 | الحقل                         | النوع              | مطلوب | الوصف                                      |
 | ----------------------------- | ------------------ | ----- | ------------------------------------------ |
@@ -62,7 +62,7 @@ module.exports = nextConfig
 
 ### `path`
 
-**نمط glob** (إذا كان سلسلة نصية) أو **تعبير نمطي** يطابق مسار الملف الذي نشأت فيه المشكلة.
+**نمط glob** إذا كان سلسلة نصية (string) أو **تعبير نمطي** يطابق مسار الملف الذي نشأت فيه المشكلة.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -79,7 +79,7 @@ module.exports = {
 
 ### `title`
 
-**مطابقة تامة للسلسلة** (إذا كان سلسلة نصية) أو **تعبير نمطي** يطابق عنوان المشكلة.
+**مطابقة تامة للسلسلة** إذا كان سلسلة نصية (string) أو **تعبير نمطي** يطابق عنوان المشكلة.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -96,7 +96,7 @@ module.exports = {
 
 ### `description`
 
-**مطابقة تامة للسلسلة** (إذا كان سلسلة نصية) أو **تعبير نمطي** يطابق وصف المشكلة.
+**مطابقة تامة للسلسلة** إذا كان سلسلة نصية (string) أو **تعبير نمطي** يطابق وصف المشكلة.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -113,7 +113,7 @@ module.exports = {
 
 ## أمثلة
 
-### إخفاء التحذيرات الخاصة بالتبعيات الاختيارية
+### إخفاء التحذيرات الخاصة بالـ dependencies الاختيارية
 
 إذا كانت شيفرتك تضع استدعاء `require()` اختياريًا داخل `try/catch`، فقد يعرض Turbopack تحذير "Module not found". يمكنك إخفاؤه:
 

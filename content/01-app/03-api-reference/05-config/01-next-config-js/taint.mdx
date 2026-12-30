@@ -1,17 +1,17 @@
 ---
 title: taint
-description: فعّل تلويث الكائنات والقيم (tainting).
+description: فعّل الـ tainting للكائنات (object) والقيم.
 version: experimental
 ---
 
 ## الاستخدام
 
-يفعّل الخيار `taint` دعم واجهات API التجريبية في React لتلويث الكائنات والقيم (tainting). تساعد هذه الميزة على منع تمرير البيانات الحساسة إلى العميل عن طريق الخطأ. وعند تفعيلها يمكنك استخدام:
+يفعّل الخيار `taint` دعم الـ APIs التجريبية (experimental) في React لعمل tainting للكائنات (object) والقيم. تساعد هذه الميزة على منع تمرير البيانات الحساسة إلى العميل (client) عن طريق الخطأ. وعند تفعيلها يمكنك استخدام:
 
-- [`experimental_taintObjectReference`](https://react.dev/reference/react/experimental_taintObjectReference) لتلويث مراجع الكائنات.
-- [`experimental_taintUniqueValue`](https://react.dev/reference/react/experimental_taintUniqueValue) لتلويث القيم الفريدة.
+- [`experimental_taintObjectReference`](https://react.dev/reference/react/experimental_taintObjectReference) لعمل tainting لمراجع الكائنات.
+- [`experimental_taintUniqueValue`](https://react.dev/reference/react/experimental_taintUniqueValue) لعمل tainting للقيم الفريدة.
 
-> **معلومة مفيدة**: يؤدي تشغيل هذه الراية (flag) أيضًا إلى تفعيل قناة React `experimental` لمجلد `app`، ويلوّث `process.env` فلا يمكن تمريره كاملًا إلى مكوّن عميل (Client Component).
+> **معلومة مفيدة**: يؤدي تشغيل هذا الخيار أيضًا إلى تفعيل قناة React `experimental` لمجلد `app`، ويعمل tainting لـ `process.env` فلا يمكن تمريره كاملًا إلى الـ Client Component.
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -36,30 +36,30 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-> **تحذير:** لا تعتمد على واجهة taint بوصفها الآلية الوحيدة لمنع كشف البيانات الحساسة للعميل. راجع [توصياتنا الأمنية](/blog/security-nextjs-server-components-actions).
+> **تحذير:** لا تعتمد على الـ taint API بوصفه الآلية الوحيدة لمنع كشف البيانات الحساسة للعميل. راجع [توصياتنا الأمنية](/blog/security-nextjs-server-components-actions).
 
-تتيح لك واجهات taint أن تكون استباقيًا في الحماية، بتلويث البيانات التي لا يُسمح بمرورها عبر الحد بين الخادم والعميل (Server-Client boundary) تلويثًا صريحًا وتصريحيًا. وعند تمرير كائن أو قيمة كهذه عبر الحد بين الخادم والعميل، يرمي React خطأً.
+تتيح لك الـ taint APIs أن تكون استباقيًا في الحماية، بتلويث البيانات التي لا يُسمح بمرورها عبر الحد (boundary) بين الخادم (server) والعميل تلويثًا صريحًا وتصريحيًا (declarative). وعند تمرير كائن أو قيمة كهذه عبر الحد بين الخادم والعميل، يرمي React خطأً.
 
 يفيد هذا في الحالات التالية:
 
 - عندما تكون طرق قراءة البيانات خارجة عن سيطرتك
 - عندما تضطر إلى التعامل مع أشكال بيانات حساسة لم تعرّفها أنت
-- عندما يجري الوصول إلى بيانات حساسة أثناء تصيير مكوّن الخادم
+- عندما يجري الوصول إلى بيانات حساسة أثناء الـ rendering للـ Server Component
 
-يُنصح بتصميم بياناتك وواجهات API بحيث لا تُرجَع البيانات الحساسة إلى سياقات لا تحتاج إليها.
+يُنصح بتصميم بياناتك والـ APIs بحيث لا تُرجَع البيانات الحساسة إلى سياقات لا تحتاج إليها.
 
 ## محاذير
 
-- لا يستطيع التلويث تتبّع الكائنات إلا بالمرجع. ونسخ الكائن ينتج نسخة غير ملوّثة، فتفقد كل الضمانات التي توفرها الواجهة. وعليك أن تلوّث النسخة أيضًا.
-- يُطبَّق تلويث `process.env` المدمج على مرجع الكائن فقط. أما قراءة متغيرات فردية مثل `process.env.MY_VAR` وتمرير السلسلة النصية الناتجة إلى مكوّن عميل فلا تتأثر به، وكذلك تمرير نسخة مثل `{ ...process.env }`.
-- لا يستطيع التلويث تتبّع البيانات المشتقة من قيمة ملوّثة. وعليك أن تلوّث القيمة المشتقة أيضًا.
+- لا يستطيع الـ tainting تتبّع الكائنات (object) إلا بالمرجع. ونسخ الكائن ينتج نسخة بلا tainting، فتفقد كل الضمانات التي يوفرها الـ API. وعليك أن تعمل tainting للنسخة أيضًا.
+- يُطبَّق الـ tainting المدمج الخاص بـ `process.env` على مرجع الكائن فقط. أما قراءة متغيرات (variable) فردية مثل `process.env.MY_VAR` وتمرير السلسلة النصية (string) الناتجة إلى الـ Client Component فلا تتأثر به، وكذلك تمرير نسخة مثل `{ ...process.env }`.
+- لا يستطيع الـ tainting تتبّع البيانات المشتقة من قيمة ملوّثة. وعليك أن تعمل tainting للقيمة المشتقة أيضًا.
 - تبقى القيم ملوّثة ما دام مرجع عمرها (lifetime reference) ضمن النطاق. راجع [مرجع معاملات `experimental_taintUniqueValue`](https://react.dev/reference/react/experimental_taintUniqueValue#parameters) لمزيد من المعلومات.
 
 ## أمثلة
 
-### تلويث مرجع كائن
+### الـ tainting لمرجع كائن
 
-في هذه الحالة تُرجع الدالة `getUserDetails` بيانات عن مستخدم معيّن. نلوّث مرجع كائن المستخدم حتى لا يستطيع عبور الحد بين الخادم والعميل. لنفترض مثلًا أن `UserCard` مكوّن عميل.
+في هذه الحالة تُرجع الدالة `getUserDetails` بيانات عن مستخدم معيّن. نعمل tainting لمرجع كائن (object) المستخدم حتى لا يستطيع عبور الحد (boundary) بين الخادم (server) والعميل (client). لنفترض مثلًا أن `UserCard` هو Client Component.
 
 ```ts switcher
 import { experimental_taintObjectReference } from 'react'
@@ -125,7 +125,7 @@ export async function ContactPage({ params }) {
 }
 ```
 
-والآن سيؤدي تمرير الكائن بأكمله إلى مكوّن العميل إلى رمي خطأ.
+والآن سيؤدي تمرير الكائن بأكمله إلى الـ Client Component إلى رمي خطأ.
 
 ```tsx switcher
 export async function ContactPage({
@@ -150,11 +150,11 @@ export async function ContactPage({ params }) {
 }
 ```
 
-### تلويث قيمة فريدة
+### الـ tainting لقيمة فريدة
 
-في هذه الحالة يمكننا الوصول إلى إعدادات الخادم بانتظار (await) استدعاءات `configService.getConfigDetails`. غير أن إعدادات النظام تحتوي على `SERVICE_API_KEY` الذي لا نريد كشفه للعملاء.
+في هذه الحالة يمكننا الوصول إلى إعدادات الخادم (server) بانتظار (await) استدعاءات `configService.getConfigDetails`. غير أن إعدادات النظام تحتوي على `SERVICE_API_KEY` الذي لا نريد كشفه للعملاء (client).
 
-يمكننا تلويث القيمة `config.SERVICE_API_KEY`.
+يمكننا عمل tainting للقيمة `config.SERVICE_API_KEY`.
 
 ```ts switcher
 import { experimental_taintUniqueValue } from 'react'
@@ -188,7 +188,7 @@ async function getSystemConfig() {
 }
 ```
 
-لا يزال بإمكاننا الوصول إلى الخصائص الأخرى في الكائن `systemConfig`.
+لا يزال بإمكاننا الوصول إلى الخصائص (property) الأخرى في الكائن `systemConfig`.
 
 ```tsx
 export async function Dashboard() {
@@ -210,7 +210,7 @@ export async function Dashboard() {
 }
 ```
 
-لاحظ أنه حتى لو أُعيد إسناد `systemConfig.SERVICE_API_KEY` إلى متغير جديد، فإن تمريره إلى مكوّن عميل لا يزال يرمي خطأً.
+لاحظ أنه حتى لو أُعيد إسناد `systemConfig.SERVICE_API_KEY` إلى متغير (variable) جديد، فإن تمريره إلى Client Component لا يزال يرمي خطأً.
 
 أما القيمة المشتقة من قيمة فريدة ملوّثة فستُكشف للعميل.
 

@@ -1,21 +1,21 @@
 ---
 title: assetPrefix
-description: تعرّف على كيفية استخدام خيار الإعداد assetPrefix لضبط شبكة توصيل المحتوى (CDN) الخاصة بك.
+description: تعرّف على كيفية استخدام خيار الإعداد assetPrefix لضبط الـ CDN الخاص بك.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
 <AppOnly>
 
-> **تنبيه**: [النشر على Vercel](/docs/app/getting-started/deploying) يضبط تلقائيًا شبكة توصيل محتوى (CDN) عالمية لمشروع Next.js الخاص بك.
+> **تنبيه**: [النشر على Vercel](/docs/app/getting-started/deploying) يضبط تلقائيًا CDN عالميًا لمشروع Next.js الخاص بك.
 > لا تحتاج إلى إعداد بادئة الأصول (Asset Prefix) يدويًا.
 
 </AppOnly>
 
 <PagesOnly>
 
-> **تنبيه**: [النشر على Vercel](/docs/pages/getting-started/deploying) يضبط تلقائيًا شبكة توصيل محتوى (CDN) عالمية لمشروع Next.js الخاص بك.
-> لا تحتاج إلى إعداد بادئة الأصول (Asset Prefix) يدويًا.
+> **تنبيه**: [النشر على Vercel](/docs/pages/getting-started/deploying) يضبط تلقائيًا CDN عالميًا لمشروع Next.js الخاص بك.
+> لا تحتاج إلى إعداد بادئة الأصول يدويًا.
 
 </PagesOnly>
 
@@ -25,7 +25,7 @@ description: تعرّف على كيفية استخدام خيار الإعداد
 
 ## إعداد CDN
 
-لإعداد [CDN](https://en.wikipedia.org/wiki/Content_delivery_network)، يمكنك ضبط بادئة للأصول (asset prefix) ثم ضبط الأصل (origin) الخاص بشبكة CDN بحيث يشير إلى النطاق الذي يستضيف Next.js.
+لإعداد [CDN](https://en.wikipedia.org/wiki/Content_delivery_network)، يمكنك ضبط بادئة للأصول (asset prefix) ثم ضبط الأصل (origin) الخاص بالـ CDN بحيث يشير إلى النطاق الذي يستضيف Next.js.
 
 افتح `next.config.mjs` وأضف إعداد `assetPrefix` بحسب [المرحلة (phase)](/docs/app/api-reference/config/next-config-js#async-configuration):
 
@@ -45,7 +45,7 @@ export default (phase) => {
 }
 ```
 
-سيستخدم Next.js بادئة الأصول هذه تلقائيًا لملفات JavaScript وCSS التي يحمّلها من المسار `/_next/` (المجلد `.next/static/`). فمثلًا، مع الإعداد أعلاه، يصبح الطلب التالي لجزء JS (chunk):
+سيستخدم Next.js بادئة الأصول هذه تلقائيًا لملفات JavaScript وCSS التي يحمّلها من المسار `/_next/` (المجلد `.next/static/`). فمثلًا، مع الإعداد أعلاه، يصبح الطلب (request) التالي لـ JS chunk:
 
 ```
 /_next/static/chunks/4b9b41aaa062cbbfeff4add70f256968c51ece5d.4d708494b3aed70c04f0.js
@@ -57,7 +57,7 @@ export default (phase) => {
 https://cdn.mydomain.com/_next/static/chunks/4b9b41aaa062cbbfeff4add70f256968c51ece5d.4d708494b3aed70c04f0.js
 ```
 
-يعتمد الإعداد الدقيق لرفع ملفاتك إلى شبكة CDN معيّنة على الشبكة التي تختارها. المجلد الوحيد الذي تحتاج إلى استضافته على شبكة CDN هو محتويات `.next/static/`، ويجب رفعها بالمسار `_next/static/` كما يوضح طلب عنوان URL أعلاه. **لا ترفع بقية مجلد `.next/` الخاص بك**، فلا ينبغي أن تكشف للعامة شيفرة الخادم وبقية الإعدادات.
+يعتمد الإعداد الدقيق لرفع ملفاتك إلى CDN معيّن على الـ CDN الذي تختاره. المجلد الوحيد الذي تحتاج إلى استضافته على الـ CDN هو محتويات `.next/static/`، ويجب رفعها بالمسار `_next/static/` كما يوضح طلب عنوان URL أعلاه. **لا ترفع بقية مجلد `.next/` الخاص بك**، فلا ينبغي أن تكشف للعامة شيفرة الخادم (server) وبقية الإعدادات.
 
 يغطي `assetPrefix` الطلبات الموجّهة إلى `_next/static`، لكنه لا يؤثر في المسارات التالية:
 
@@ -70,7 +70,7 @@ https://cdn.mydomain.com/_next/static/chunks/4b9b41aaa062cbbfeff4add70f256968c51
 <PagesOnly>
 
 - الملفات الموجودة في مجلد [public](/docs/pages/api-reference/file-conventions/public-folder)؛ فإذا أردت تقديم هذه الأصول عبر CDN، فعليك إضافة البادئة بنفسك
-- طلبات `/_next/data/` الخاصة بصفحات `getServerSideProps`. ستُرسل هذه الطلبات دائمًا إلى النطاق الرئيسي لأنها ليست ثابتة.
-- طلبات `/_next/data/` الخاصة بصفحات `getStaticProps`. ستُرسل هذه الطلبات دائمًا إلى النطاق الرئيسي لدعم [إعادة التوليد الثابت التدريجي](/docs/pages/guides/incremental-static-regeneration)، حتى لو لم تكن تستخدمه (للاتساق).
+- طلبات `/_next/data/` الخاصة بصفحات `getServerSideProps`. ستُرسل هذه الطلبات دائمًا إلى النطاق الرئيسي لأنها ليست ثابتة (static).
+- طلبات `/_next/data/` الخاصة بصفحات `getStaticProps`. ستُرسل هذه الطلبات دائمًا إلى النطاق الرئيسي لدعم [الـ ISR](/docs/pages/guides/incremental-static-regeneration)، حتى لو لم تكن تستخدمه (للاتساق).
 
 </PagesOnly>

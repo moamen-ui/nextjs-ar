@@ -1,14 +1,14 @@
 ---
-title: تنفيذ PPR في المحوّل
-description: نفّذ دعم العرض المسبق الجزئي (Partial Prerendering) في المحوّل (adapter) باستخدام مخرجات المحتوى البديل (fallback) وخطّافات ذاكرة التخزين المؤقت.
+title: تنفيذ PPR في الـ adapter
+description: نفّذ دعم Partial Prerendering في الـ adapter باستخدام مخرجات الـ fallback والـ hooks الخاصة بالـ cache.
 ---
 
-بالنسبة لمسارات التطبيق المعروضة مسبقًا جزئيًا، يوفّر لك `onBuildComplete` البيانات اللازمة لتهيئة PPR واستئنافه:
+بالنسبة للـ app routes التي تخضع للـ prerendering الجزئي، يوفّر لك `onBuildComplete` البيانات اللازمة لتهيئة PPR واستئنافه:
 
-- `outputs.prerenders[].fallback.filePath`: مسار هيكل المحتوى البديل (fallback shell) المولَّد (مثل ملف HTML)
-- `outputs.prerenders[].fallback.postponedState`: الحالة المؤجَّلة المسلسَلة المستخدمة لاستئناف التصيير
+- `outputs.prerenders[].fallback.filePath`: مسار الـ fallback shell المولَّد (مثل ملف HTML)
+- `outputs.prerenders[].fallback.postponedState`: الحالة (state) المؤجَّلة بعد الـ serialization المستخدمة لاستئناف الـ render
 
-## 1. تهيئة الهيكل والحالة المؤجَّلة وقت البناء
+## 1. تهيئة الـ shell والحالة المؤجَّلة وقت البناء
 
 ```ts filename="my-adapter.ts"
 import { readFile } from 'node:fs/promises'
@@ -31,12 +31,12 @@ async function seedPprEntries(outputs: AdapterOutputs) {
 }
 ```
 
-## 2. سير العمل وقت التشغيل: تقديم الهيكل المخزَّن مؤقتًا والاستئناف في الخلفية
+## 2. سير العمل وقت التشغيل: تقديم الـ shell المحفوظ في الـ cache والاستئناف في الخلفية
 
-وقت الطلب، يمكنك بثّ استجابة واحدة تضم ما يلي بالتتابع:
+وقت الطلب (request time)، يمكنك عمل stream لاستجابة (response) واحدة تضم ما يلي بالتتابع:
 
-1. تدفّق هيكل HTML المخزَّن مؤقتًا
-2. تدفّق التصيير المستأنَف (يُولَّد بعد استدعاء `handler` مع الحالة المؤجَّلة)
+1. الـ stream الخاص بالـ HTML shell المحفوظ في الـ cache
+2. الـ stream الخاص بالـ render المستأنَف (يُولَّد بعد استدعاء `handler` مع الحالة (state) المؤجَّلة)
 
 ```text
 Client
@@ -61,15 +61,15 @@ Adapter Router
       [shell bytes........][resumed bytes........]
 ```
 
-## 3. تحديث ذاكرة التخزين المؤقت باستخدام `requestMeta.onCacheEntryV2`
+## 3. تحديث الـ cache باستخدام `requestMeta.onCacheEntryV2`
 
-تُستدعى `requestMeta.onCacheEntryV2` عند البحث عن إدخال في ذاكرة تخزين الاستجابات المؤقتة أو عند توليده. استخدمها لحفظ بيانات الهيكل والحالة المؤجَّلة المحدَّثة.
+تُستدعى `requestMeta.onCacheEntryV2` عند البحث عن cache entry خاص بالاستجابة (response) أو عند توليده. استخدمها لحفظ بيانات الـ shell والحالة (state) المؤجَّلة المحدَّثة.
 
 > [!NOTE]
 >
-> - لا تزال `requestMeta.onCacheEntry` تعمل، لكنها مهملة.
+> - لا تزال `requestMeta.onCacheEntry` تعمل، لكنها مهملة (deprecated).
 > - يُفضَّل استخدام `requestMeta.onCacheEntryV2`.
-> - إذا كان محوّلك يستخدم تجريدًا داخليًا باسم `onCacheCallback`، فاربطه بـ `requestMeta.onCacheEntryV2`.
+> - إذا كان الـ adapter يستخدم تجريدًا داخليًا باسم `onCacheCallback`، فاربطه بـ `requestMeta.onCacheEntryV2`.
 
 ```ts filename="my-adapter.ts"
 await handler(req, res, {

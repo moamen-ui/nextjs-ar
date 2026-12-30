@@ -12,7 +12,7 @@ description: نسّق تطبيق Next.js باستخدام Tailwind CSS v3 للح
 
 ## تثبيت Tailwind v3
 
-ثبّت Tailwind CSS وتبعياته النظيرة (peer dependencies)، ثم شغّل الأمر `init` لتوليد الملفين `tailwind.config.js` و`postcss.config.js`:
+ثبّت Tailwind CSS والـ peer dependencies الخاصة به، ثم شغّل الأمر `init` لتوليد الملفين `tailwind.config.js` و`postcss.config.js`:
 
 ```bash package="pnpm"
 pnpm add -D tailwindcss@^3 postcss autoprefixer
@@ -36,7 +36,7 @@ bunx tailwindcss init -p
 
 ## إعداد Tailwind v3
 
-اضبط مسارات القوالب (template) في ملف `tailwind.config.js`:
+اضبط مسارات الـ template في ملف `tailwind.config.js`:
 
 <AppOnly>
 
@@ -55,7 +55,7 @@ module.exports = {
 }
 ```
 
-أضف توجيهات Tailwind (directives) إلى ملف CSS العام:
+أضف الـ directives الخاصة بـ Tailwind إلى ملف CSS العام:
 
 ```css filename="app/globals.css"
 @tailwind base;
@@ -63,7 +63,7 @@ module.exports = {
 @tailwind utilities;
 ```
 
-استورد ملف CSS في التخطيط الجذر:
+استورد ملف CSS في الـ root layout:
 
 ```tsx filename="app/layout.tsx" switcher
 import './globals.css'
@@ -112,7 +112,7 @@ module.exports = {
 }
 ```
 
-أضف توجيهات Tailwind (directives) إلى ملف CSS العام:
+أضف الـ directives الخاصة بـ Tailwind إلى ملف CSS العام:
 
 ```css filename="styles/globals.css"
 @tailwind base;
@@ -134,7 +134,7 @@ export default function MyApp({ Component, pageProps }) {
 
 ## استخدام الأصناف
 
-بعد تثبيت Tailwind CSS وإضافة الأنماط العامة، يمكنك استخدام أصناف الأدوات المساعدة (utility classes) في Tailwind داخل تطبيقك.
+بعد تثبيت Tailwind CSS وإضافة الأنماط العامة، يمكنك استخدام أصناف (class) الأدوات المساعدة في Tailwind داخل تطبيقك.
 
 <AppOnly>
 

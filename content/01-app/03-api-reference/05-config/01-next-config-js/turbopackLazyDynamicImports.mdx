@@ -1,13 +1,13 @@
 ---
 title: turbopackLazyDynamicImports
-description: صرّف الاستيرادات الديناميكية من جهة العميل عند طلبها لأول مرة أثناء التطوير.
+description: صرّف الاستيرادات الديناميكية من جهة العميل (client) عند طلبها لأول مرة أثناء التطوير.
 version: experimental
 related:
   links:
     - app/api-reference/config/next-config-js/turbopackLazyDynamicImportsSSR
 ---
 
-يؤجّل الخيار `experimental.turbopackLazyDynamicImports` تصريف أهداف `import()` الديناميكية من جهة العميل إلى أن يطلبها المتصفح لأول مرة أثناء `next dev`. وهو مفعّل افتراضيًا. لتعطيله، اضبط الخيار على `false`:
+يؤجّل الخيار `experimental.turbopackLazyDynamicImports` تصريف أهداف `import()` الديناميكية (dynamic) من جهة العميل إلى أن يطلبها المتصفح لأول مرة أثناء `next dev`. وهو مفعّل افتراضيًا. لتعطيله، اضبط الخيار على `false`:
 
 ```ts filename="next.config.ts" switcher highlight={5}
 import type { NextConfig } from 'next'
@@ -34,9 +34,9 @@ module.exports = nextConfig
 
 ## كيف يعمل
 
-عند تفعيل `turbopackLazyDynamicImports`، ينتظر Turbopack ولا يصرّف هدف `import()` الديناميكي من جهة العميل حتى يطلب المتصفح الجزء (chunk) الخاص به. وتبقى الشيفرة التي لا يستوردها التطبيق أبدًا غير مصرَّفة طوال جلسة التطوير.
+عند تفعيل `turbopackLazyDynamicImports`، ينتظر Turbopack ولا يصرّف هدف `import()` الديناميكي (dynamic) من جهة العميل (client) حتى يطلب المتصفح الـ chunk الخاص به. وتبقى الشيفرة التي لا يستوردها التطبيق أبدًا غير مصرَّفة طوال الـ development session.
 
-على سبيل المثال، تُصرَّف الوحدة (module) المستوردة في مكوّن العميل هذا عندما يضغط الزائر على الزر:
+على سبيل المثال، يُصرَّف الـ module المستورد في هذا الـ Client Component عندما يضغط الزائر على الزر:
 
 ```tsx filename="app/greeting-button.tsx" switcher
 'use client'
@@ -85,9 +85,9 @@ export function GreetingButton() {
 > **معلومة مفيدة**:
 >
 > - القيمة الافتراضية للخيار هي `true`، ولا يؤثر إلا في Turbopack أثناء `next dev`. ولا يغيّر عمليات البناء للإنتاج.
-> - تظهر الأخطاء في الوحدة المؤجَّلة عندما يصرّف Turbopack تلك الوحدة لأول مرة.
-> - بعض أهداف [`next/dynamic`](/docs/app/guides/lazy-loading#nextdynamic) ما زالت تُصرَّف مبكرًا.
-> - لتأجيل الاستيرادات الديناميكية التي يُوصَل إليها أثناء تصيير مكوّنات العميل على الخادم، استخدم [`turbopackLazyDynamicImportsSSR`](/docs/app/api-reference/config/next-config-js/turbopackLazyDynamicImportsSSR).
+> - تظهر الأخطاء في الـ module المؤجَّل عندما يصرّف Turbopack ذلك الـ module لأول مرة.
+> - بعض أهداف [`next/dynamic`](/docs/app/guides/lazy-loading#nextdynamic) ما زالت تُصرَّف بأسلوب eager.
+> - لتأجيل الاستيرادات الديناميكية التي يُوصَل إليها أثناء عمل render للـ Client Components على الخادم (server)، استخدم [`turbopackLazyDynamicImportsSSR`](/docs/app/api-reference/config/next-config-js/turbopackLazyDynamicImportsSSR).
 
 ## سجل الإصدارات
 

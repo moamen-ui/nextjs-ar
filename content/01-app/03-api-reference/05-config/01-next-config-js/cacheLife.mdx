@@ -3,18 +3,18 @@ title: cacheLife
 description: تعرّف على كيفية إعداد خيارات cacheLife في Next.js.
 related:
   title: ذو صلة
-  description: اطّلع على مراجع API ذات الصلة.
+  description: اطّلع على مراجع الـ API ذات الصلة.
   links:
     - app/api-reference/directives/use-cache
     - app/api-reference/config/next-config-js/cacheHandlers
     - app/api-reference/functions/cacheLife
 ---
 
-يتيح لك الخيار `cacheLife` تعريف **ملفات إعداد تخزين مؤقت مخصصة (cache profiles)** عند استخدام الدالة [`cacheLife`](/docs/app/api-reference/functions/cacheLife) داخل المكوّنات أو الدوال، وضمن نطاق [التوجيه `use cache`](/docs/app/api-reference/directives/use-cache).
+يتيح لك الخيار `cacheLife` تعريف **cache profiles مخصصة** عند استخدام الدالة [`cacheLife`](/docs/app/api-reference/functions/cacheLife) داخل الـ components أو الدوال (function)، وضمن نطاق [الـ directive `use cache`](/docs/app/api-reference/directives/use-cache).
 
 ## الاستخدام
 
-لتعريف ملف إعداد (profile)، فعّل [الراية `cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) وأضف ملف إعداد التخزين المؤقت في الكائن `cacheLife` في ملف `next.config.js`. فمثلًا، ملف إعداد باسم `blog`:
+لتعريف cache profile، فعّل [الخيار `cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) وأضف الـ cache profile في الكائن `cacheLife` في ملف `next.config.js`. فمثلًا، cache profile باسم `blog`:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -46,7 +46,7 @@ module.exports = {
 }
 ```
 
-يمكنك الآن استخدام إعداد `blog` المخصص هذا في مكوّنك أو دالتك على النحو التالي:
+يمكنك الآن استخدام إعداد `blog` المخصص هذا في الـ component أو الدالة (function) على النحو التالي:
 
 ```tsx filename="app/actions.ts" highlight={4,5} switcher
 import { cacheLife } from 'next/cache'
@@ -72,17 +72,17 @@ export async function getCachedData() {
 }
 ```
 
-يمكنك أيضًا تجاوز ملف إعداد مدمج بتعريف ملف يحمل الاسم نفسه (`default` أو `seconds` أو `minutes` أو `hours` أو `days` أو `weeks` أو `max`). راجع [تجاوز ملفات إعداد التخزين المؤقت الافتراضية](/docs/app/api-reference/functions/cacheLife#overriding-the-default-cache-profiles).
+يمكنك أيضًا تجاوز cache profile مدمج بتعريف cache profile يحمل الاسم نفسه (`default` أو `seconds` أو `minutes` أو `hours` أو `days` أو `weeks` أو `max`). راجع [تجاوز الـ cache profiles الافتراضية](/docs/app/api-reference/functions/cacheLife#overriding-the-default-cache-profiles).
 
 ## المرجع
 
-يحتوي كائن الإعداد على مفاتيح وقيم بالصيغة التالية:
+يحتوي كائن (object) الإعداد على مفاتيح (key) وقيم بالصيغة التالية:
 
 | **الخاصية**  | **القيمة** | **الوصف**                                                                                                 | **المتطلب**                                 |
 | ------------ | ---------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `stale`      | `number`   | المدة التي ينبغي أن يحتفظ فيها العميل بالقيمة مخزّنة مؤقتًا دون الرجوع إلى الخادم.                      | اختياري                                     |
-| `revalidate` | `number`   | وتيرة تحديث ذاكرة التخزين المؤقت على الخادم؛ وقد تُقدَّم قيم قديمة (stale) أثناء إعادة التحقق.            | اختياري                                     |
-| `expire`     | `number`   | أقصى مدة يمكن أن تبقى فيها القيمة قديمة قبل التحول إلى التصيير الديناميكي.                               | اختياري - يجب أن تكون أطول من `revalidate` |
+| `stale`      | `number`   | المدة التي ينبغي أن يحفظ فيها العميل (client) القيمة في الـ cache دون الرجوع إلى الخادم (server).                   | اختياري                                     |
+| `revalidate` | `number`   | وتيرة تحديث الـ cache على الخادم؛ وقد تُقدَّم قيم قديمة (stale) أثناء الـ revalidation.            | اختياري                                     |
+| `expire`     | `number`   | أقصى مدة يمكن أن تبقى فيها القيمة قديمة قبل التحول إلى الـ dynamic rendering.                               | اختياري - يجب أن تكون أطول من `revalidate` |
 
 ## سجل الإصدارات
 

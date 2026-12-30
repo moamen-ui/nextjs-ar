@@ -8,7 +8,7 @@ description: رقِّ تطبيق Next.js الخاص بك من الإصدار 14 
 
 ## الترقية من 14 إلى 15
 
-للتحديث إلى الإصدار 15 من Next.js، يمكنك استخدام أداة تعديل الشيفرة (codemod) المسماة `upgrade`:
+للتحديث إلى الإصدار 15 من Next.js، يمكنك استخدام أداة codemod المسماة `upgrade`:
 
 ```bash package="pnpm"
 pnpm dlx @next/codemod@canary upgrade latest
@@ -46,7 +46,7 @@ bun add next@latest react@latest react-dom@latest eslint-config-next@latest
 
 > **معلومة مفيدة**:
 >
-> - إذا ظهر لك تحذير بخصوص التبعيات النظيرة (peer dependencies)، فقد تحتاج إلى تحديث `react` و`react-dom` إلى الإصدارات المقترحة، أو استخدام الراية (flag) `--force` أو `--legacy-peer-deps` لتجاهل التحذير. لن يكون ذلك ضروريًا عندما يصبح كل من Next.js 15 وReact 19 مستقرَّين.
+> - إذا ظهر لك تحذير بخصوص الـ peer dependencies، فقد تحتاج إلى تحديث `react` و`react-dom` إلى الإصدارات المقترحة، أو استخدام خيار سطر الأوامر (flag) `--force` أو `--legacy-peer-deps` لتجاهل التحذير. لن يكون ذلك ضروريًا عندما يصبح كل من Next.js 15 وReact 19 مستقرَّين.
 
 ## React 19
 
@@ -62,17 +62,17 @@ bun add next@latest react@latest react-dom@latest eslint-config-next@latest
 
 </PagesOnly>
 
-- استُبدل `useFormState` بـ `useActionState`. لا يزال الخطّاف (Hook) `useFormState` متاحًا في React 19، لكنه مهمل وسيُزال في إصدار مستقبلي. يُنصح باستخدام `useActionState`، وهو يوفّر خصائص إضافية مثل قراءة الحالة `pending` مباشرةً. [اعرف المزيد](https://react.dev/reference/react/useActionState).
-- أصبح `useFormStatus` يتضمن مفاتيح إضافية مثل `data` و`method` و`action`. إذا كنت لا تستخدم React 19، فالمفتاح `pending` وحده متاح. [اعرف المزيد](https://react.dev/reference/react-dom/hooks/useFormStatus).
+- استُبدل `useFormState` بـ `useActionState`. لا يزال الـ Hook `useFormState` متاحًا في React 19، لكنه مهمل (deprecated) وسيُزال في إصدار مستقبلي. يُنصح باستخدام `useActionState`، وهو يوفّر خصائص (property) إضافية مثل قراءة الحالة (state) `pending` مباشرةً. [اعرف المزيد](https://react.dev/reference/react/useActionState).
+- أصبح `useFormStatus` يتضمن مفاتيح (key) إضافية مثل `data` و`method` و`action`. إذا كنت لا تستخدم React 19، فالمفتاح `pending` وحده متاح. [اعرف المزيد](https://react.dev/reference/react-dom/hooks/useFormStatus).
 - اقرأ المزيد في [دليل الترقية إلى React 19](https://react.dev/blog/2024/04/25/react-19-upgrade-guide).
 
 > **معلومة مفيدة**: إذا كنت تستخدم TypeScript، فتأكد من ترقية `@types/react` و`@types/react-dom` إلى أحدث إصداراتهما أيضًا.
 
 <AppOnly>
 
-## واجهات الطلب غير المتزامنة (Async Request APIs) (تغيير كاسر للتوافق)
+## الـ Async Request APIs (تغيير كاسر للتوافق)
 
-أصبحت واجهات وقت الطلب التي كانت متزامنة سابقًا، والتي تعتمد على معلومات الطلب، **غير متزامنة** الآن:
+أصبحت الـ APIs الخاصة بوقت الطلب (request time) التي كانت متزامنة (synchronous) سابقًا، والتي تعتمد على معلومات الطلب (request)، **غير متزامنة (asynchronous)** الآن:
 
 - [`cookies`](/docs/app/api-reference/functions/cookies)
 - [`headers`](/docs/app/api-reference/functions/headers)
@@ -80,7 +80,7 @@ bun add next@latest react@latest react-dom@latest eslint-config-next@latest
 - `params` في [`layout.js`](/docs/app/api-reference/file-conventions/layout) و[`page.js`](/docs/app/api-reference/file-conventions/page) و[`route.js`](/docs/app/api-reference/file-conventions/route) و[`default.js`](/docs/app/api-reference/file-conventions/default) و[`opengraph-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image) و[`twitter-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image) و[`icon`](/docs/app/api-reference/file-conventions/metadata/app-icons) و[`apple-icon`](/docs/app/api-reference/file-conventions/metadata/app-icons).
 - `searchParams` في [`page.js`](/docs/app/api-reference/file-conventions/page)
 
-لتخفيف عبء الترحيل، تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#150) لأتمتة العملية، ويمكن الوصول إلى هذه الواجهات بشكل متزامن بصورة مؤقتة.
+لتخفيف عبء الـ migration، تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#150) لأتمتة العملية، ويمكن الوصول إلى هذه الـ APIs بشكل متزامن بصورة مؤقتة.
 
 ### `cookies`
 
@@ -210,7 +210,7 @@ const { isEnabled } = draftMode()
 
 ### `params` و`searchParams`
 
-#### تخطيط (layout) غير متزامن
+#### الـ layout غير المتزامن
 
 ```tsx filename="app/layout.tsx" switcher
 // Before
@@ -268,7 +268,7 @@ export default async function Layout({ children, params }) {
 }
 ```
 
-#### تخطيط (layout) متزامن
+#### الـ layout المتزامن
 
 ```tsx filename="app/layout.tsx" switcher
 // Before
@@ -452,7 +452,7 @@ export default function Page(props) {
 
 ```
 
-#### معالجات المسار (Route Handlers)
+#### الـ Route Handlers
 
 ```tsx filename="app/api/route.ts" switcher
 // Before
@@ -488,13 +488,13 @@ export async function GET(request, segmentData) {
 
 ## إعداد `runtime` (تغيير كاسر للتوافق)
 
-كان [إعداد المقطع](/docs/app/api-reference/file-conventions/route-segment-config/runtime) `runtime` يدعم سابقًا القيمة `experimental-edge` بالإضافة إلى `edge`. يشير الإعدادان إلى الشيء نفسه، ولتبسيط الخيارات سيظهر الآن خطأ إذا استُخدمت القيمة `experimental-edge`. لإصلاح ذلك، حدّث إعداد `runtime` إلى `edge`. تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#app-dir-runtime-config-experimental-edge) لفعل ذلك تلقائيًا.
+كان [إعداد الـ segment](/docs/app/api-reference/file-conventions/route-segment-config/runtime) `runtime` يدعم سابقًا القيمة `experimental-edge` بالإضافة إلى `edge`. يشير الإعدادان إلى الشيء نفسه، ولتبسيط الخيارات سيظهر الآن خطأ إذا استُخدمت القيمة `experimental-edge`. لإصلاح ذلك، حدّث إعداد `runtime` إلى `edge`. تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#app-dir-runtime-config-experimental-edge) لفعل ذلك تلقائيًا.
 
 ## طلبات `fetch`
 
-لم تعد [طلبات `fetch`](/docs/app/api-reference/functions/fetch) تُخزَّن مؤقتًا افتراضيًا.
+لم تعد [طلبات `fetch`](/docs/app/api-reference/functions/fetch) تُحفظ في الـ cache افتراضيًا.
 
-لتفعيل التخزين المؤقت لطلبات `fetch` محددة، يمكنك تمرير الخيار `cache: 'force-cache'`.
+لتفعيل الـ caching صراحةً لطلبات `fetch` محددة، يمكنك تمرير الخيار `cache: 'force-cache'`.
 
 ```js filename="app/layout.js"
 export default async function RootLayout() {
@@ -505,7 +505,7 @@ export default async function RootLayout() {
 }
 ```
 
-لتفعيل التخزين المؤقت لجميع طلبات `fetch` في تخطيط (layout) أو صفحة، يمكنك استخدام [خيار إعداد المقطع](/docs/app/api-reference/file-conventions/route-segment-config) التالي: `export const fetchCache = 'default-cache'`. وإذا حدّدت طلبات `fetch` فردية خيار `cache`، فسيُستخدم ذلك الخيار بدلًا منه.
+لتفعيل الـ caching صراحةً لجميع طلبات `fetch` في الـ layout أو صفحة، يمكنك استخدام [خيار إعداد الـ segment](/docs/app/api-reference/file-conventions/route-segment-config) التالي: `export const fetchCache = 'default-cache'`. وإذا حدّدت طلبات `fetch` فردية خيار `cache`، فسيُستخدم ذلك الخيار بدلًا منه.
 
 ```js filename="app/layout.js"
 // Since this is the root layout, all fetch requests in the app
@@ -520,9 +520,9 @@ export default async function RootLayout() {
 }
 ```
 
-## معالجات المسار (Route Handlers)
+## الـ Route Handlers
 
-لم تعد دوال `GET` في [معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) تُخزَّن مؤقتًا افتراضيًا. لتفعيل التخزين المؤقت لدوال `GET`، يمكنك استخدام [خيار إعداد المسار](/docs/app/api-reference/file-conventions/route-segment-config) مثل `export const dynamic = 'force-static'` في ملف معالج المسار.
+لم تعد دوال `GET` في [الـ Route Handlers](/docs/app/api-reference/file-conventions/route) تُحفظ في الـ cache افتراضيًا. لتفعيل الـ caching صراحةً لدوال `GET`، يمكنك استخدام [خيار إعداد الـ route](/docs/app/api-reference/file-conventions/route-segment-config) مثل `export const dynamic = 'force-static'` في ملف الـ Route Handler.
 
 ```js filename="app/api/route.js"
 export const dynamic = 'force-static'
@@ -530,11 +530,11 @@ export const dynamic = 'force-static'
 export async function GET() {}
 ```
 
-## ذاكرة العميل المؤقتة (Client Cache)
+## الـ Client Cache
 
-عند التنقل بين الصفحات عبر `<Link>` أو `useRouter`، لم يعد يُعاد استخدام مقاطع [الصفحة](/docs/app/api-reference/file-conventions/page) من [ذاكرة العميل المؤقتة](/docs/app/glossary#client-cache). ومع ذلك، لا يزال يُعاد استخدامها عند التنقل للخلف وللأمام في المتصفح، وفي التخطيطات (layouts) المشتركة.
+عند التنقل بين الصفحات عبر `<Link>` أو `useRouter`، لم يعد يُعاد استخدام الـ segments الخاصة بـ[الصفحة](/docs/app/api-reference/file-conventions/page) من [الـ Client Cache](/docs/app/glossary#client-cache). ومع ذلك، لا يزال يُعاد استخدامها عند التنقل للخلف وللأمام في المتصفح، وفي الـ layouts المشتركة.
 
-لتفعيل التخزين المؤقت لمقاطع الصفحة، يمكنك استخدام خيار الإعداد [`staleTimes`](/docs/app/api-reference/config/next-config-js/staleTimes):
+لتفعيل الـ caching صراحةً للـ segments الخاصة بالصفحة، يمكنك استخدام خيار الإعداد [`staleTimes`](/docs/app/api-reference/config/next-config-js/staleTimes):
 
 ```js filename="next.config.js"
 /** @type {import('next').NextConfig} */
@@ -550,13 +550,13 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-لا تزال [التخطيطات (layouts)](/docs/app/api-reference/file-conventions/layout) و[حالات التحميل](/docs/app/api-reference/file-conventions/loading) تُخزَّن مؤقتًا ويُعاد استخدامها عند التنقل.
+لا تزال [الـ layouts](/docs/app/api-reference/file-conventions/layout) و[حالات (state) التحميل](/docs/app/api-reference/file-conventions/loading) تُحفظ في الـ cache ويُعاد استخدامها عند التنقل.
 
 </AppOnly>
 
 ## `next/font`
 
-أُزيلت الحزمة `@next/font` لصالح [`next/font`](/docs/app/api-reference/components/font) المدمج. تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#built-in-next-font) لإعادة تسمية الاستيرادات بأمان وبشكل تلقائي.
+أُزيل الـ package `@next/font` لصالح [`next/font`](/docs/app/api-reference/components/font) المدمج. تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#built-in-next-font) لإعادة تسمية الاستيرادات بأمان وبشكل تلقائي.
 
 ```js filename="app/layout.js"
 // Before
@@ -606,13 +606,13 @@ module.exports = nextConfig
 
 ## Speed Insights
 
-أُزيل الرصد التلقائي (auto instrumentation) لـ Speed Insights في Next.js 15.
+أُزيل الـ instrumentation التلقائي لـ Speed Insights في Next.js 15.
 
 لمواصلة استخدام Speed Insights، اتبع دليل [البدء السريع لـ Vercel Speed Insights](https://vercel.com/docs/speed-insights/quickstart).
 
 ## الموقع الجغرافي في `NextRequest`
 
-أُزيلت الخاصيتان `geo` و`ip` من `NextRequest` لأن هاتين القيمتين يوفّرهما مزوّد الاستضافة لديك. تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#150) لأتمتة هذا الترحيل.
+أُزيلت الخاصيتان `geo` و`ip` من `NextRequest` لأن هاتين القيمتين يوفّرهما الـ hosting provider. تتوفر [أداة codemod](/docs/app/guides/upgrading/codemods#150) لأتمتة هذا الـ migration.
 
 إذا كنت تستخدم Vercel، فيمكنك بدلًا من ذلك استخدام الدالتين `geolocation` و`ipAddress` من [`@vercel/functions`](https://vercel.com/docs/functions/functions-api-reference/vercel-functions-package):
 
@@ -642,30 +642,30 @@ export function middleware(request: NextRequest) {
 
 ### فشل التثبيت بعد الترقية إلى React 19
 
-- [ ] إذا رفضت التبعيات النظيرة (peer dependencies) لحزمة أخرى الإصدار React 19، فأعد `react` و`react-dom` وأنواعهما و`react-is` (إن وُجدت) إلى الإصدارات السابقة، بشرط أن يدعمها إصدار Next.js المستهدف والموجّه (router) المستخدم.
+- [ ] إذا رفضت الـ peer dependencies الخاصة بـ package آخر الإصدار React 19، فأعد `react` و`react-dom` وأنواعهما (type) و`react-is` (إن وُجدت) إلى الإصدارات السابقة، بشرط أن يدعمها إصدار Next.js المستهدف والـ router المستخدم.
 - [ ] استعد تجاوزات أنواع React أو قرارات تحليل الإصدارات (resolutions) التي أضافتها الترقية في `package.json` أو `pnpm-workspace.yaml`، أو أزلها.
-- [ ] إذا قطع التثبيتُ أمرَ الترقية، فأعد المحاولة بالهدف نفسه تمامًا مع الخيار `--skip-react-upgrade` للحفاظ على التبعيات التي أصلحتها. وإذا كان Next.js يطابق الهدف بالفعل، فثبّت التبعيات وشغّل أي أدوات codemod تم تخطيها، واحدة تلو الأخرى. ثم شغّل فحوصات التطبيق.
+- [ ] إذا قطع التثبيتُ أمرَ الترقية، فأعد المحاولة بالهدف نفسه تمامًا مع الخيار `--skip-react-upgrade` للحفاظ على الـ dependencies التي أصلحتها. وإذا كان Next.js يطابق الهدف بالفعل، فثبّت الـ dependencies وشغّل أي أدوات codemod تخطّاها الأمر، واحدة تلو الأخرى. ثم شغّل فحوصات التطبيق.
 
 ### فشل التثبيت بعد الترقية إلى ESLint 9
 
-- [ ] إذا رفضت التبعيات النظيرة (peer dependencies) لحزمة أخرى الإصدار ESLint 9، فاستعد الإصدارات المتوافقة السابقة من `eslint` و`eslint-config-next` و`@next/eslint-plugin-next` (إن وُجدت)، مع إعدادات الفحص (lint) السابقة.
-- [ ] إذا قطع التثبيتُ أمرَ الترقية، فأعد المحاولة بالهدف نفسه تمامًا مع الخيار `--skip-eslint-upgrade` للحفاظ على التبعية التي أصلحتها. وإذا كان Next.js يطابق الهدف بالفعل، فثبّت التبعيات وشغّل أي أدوات codemod تم تخطيها، واحدة تلو الأخرى. أكمل يدويًا أي ترحيل مطلوب لإعدادات الفحص، ثم شغّل فحوصات lint الخاصة بالتطبيق.
+- [ ] إذا رفضت الـ peer dependencies الخاصة بـ package آخر الإصدار ESLint 9، فاستعد الإصدارات المتوافقة السابقة من `eslint` و`eslint-config-next` و`@next/eslint-plugin-next` (إن وُجدت)، مع إعدادات الـ linting السابقة.
+- [ ] إذا قطع التثبيتُ أمرَ الترقية، فأعد المحاولة بالهدف نفسه تمامًا مع الخيار `--skip-eslint-upgrade` للحفاظ على الـ dependency الذي أصلحته. وإذا كان Next.js يطابق الهدف بالفعل، فثبّت الـ dependencies وشغّل أي أدوات codemod تخطّاها الأمر، واحدة تلو الأخرى. أكمل يدويًا أي migration مطلوب لإعدادات الـ linting، ثم شغّل فحوصات الـ linting الخاصة بالتطبيق.
 
-## راجع قائمة التحقق من الترحيل
+## راجع قائمة التحقق من الـ migration
 
 بعد تطبيق التغييرات المناسبة لتطبيقك، راجع بنود العمل التالية قبل
-أن تعتبر الترحيل مكتملًا:
+أن تعتبر الـ migration مكتملًا:
 
-- [ ] تستوفي تبعيات React وأنواعها متطلبات React 19 للموجّه (router) الذي يستخدمه التطبيق.
+- [ ] تستوفي الـ dependencies والأنواع (type) الخاصة بـ React متطلبات React 19 للـ router الذي يستخدمه التطبيق.
 - [ ] تستخدم استيرادات الخطوط `next/font` بدلًا من `@next/font`.
-- [ ] تستخدم الإعدادات الحالية `bundlePagesExternals` و`serverComponentsExternalPackages` أسماءها المستقرة الموثّقة مع الحفاظ على إعدادات الحزم.
-- [ ] تستخدم الشيفرة المعتمدة على `geo` و`ip` في `NextRequest` مصدرًا مناسبًا لمزوّد الاستضافة الفعلي.
-- [ ] التطبيقات التي اعتمدت على الرصد التلقائي لـ Speed Insights لديها تكامل صريح إذا كانت لا تزال بحاجة إليه.
-- [ ] تنجح الفحوصات المدعومة في التطبيق ويعمل سلوك وقت التشغيل المتأثر كما ينبغي. ويظل الترحيل غير مكتمل ما دام أي فحص مطلوب يفشل.
+- [ ] تستخدم الإعدادات الحالية `bundlePagesExternals` و`serverComponentsExternalPackages` أسماءها المستقرة الموثّقة مع الحفاظ على إعدادات الـ package.
+- [ ] تستخدم الشيفرة المعتمدة على `geo` و`ip` في `NextRequest` مصدرًا مناسبًا للـ hosting provider الفعلي.
+- [ ] التطبيقات التي اعتمدت على الـ instrumentation التلقائي لـ Speed Insights لديها تكامل صريح إذا كانت لا تزال بحاجة إليه.
+- [ ] تنجح الفحوصات المدعومة في التطبيق ويعمل سلوك وقت التشغيل (runtime) المتأثر كما ينبغي. ويظل الـ migration غير مكتمل ما دام أي فحص مطلوب يفشل.
 
 <AppOnly>
 
-- [ ] رُحّل الوصول إلى واجهات الطلب غير المتزامنة (Async Request APIs)، بما في ذلك الدوال المساعدة المتأثرة والشيفرة التي تستدعيها. عالج تعليقات الأخطاء التي تضيفها أداة codemod وعمليات التحويل `UnsafeUnwrapped` بدلًا من اعتبارها إصلاحات مكتملة.
-- [ ] لم تعد إعدادات `runtime` للمقاطع تستخدم `experimental-edge`.
+- [ ] رُحّل الوصول إلى الـ Async Request APIs، بما في ذلك الدوال المساعدة المتأثرة والشيفرة التي تستدعيها. عالج تعليقات الأخطاء التي تضيفها أداة codemod وعمليات التحويل `UnsafeUnwrapped` بدلًا من اعتبارها إصلاحات مكتملة.
+- [ ] لم تعد إعدادات `runtime` للـ route segments تستخدم `experimental-edge`.
 
 </AppOnly>

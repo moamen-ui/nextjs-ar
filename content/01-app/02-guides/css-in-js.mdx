@@ -8,9 +8,9 @@ description: استخدم مكتبات CSS-in-JS مع Next.js
 
 <AppOnly>
 
-> **تحذير:** يتطلب استخدام CSS-in-JS مع ميزات React الأحدث مثل مكوّنات الخادم (Server Components) والبثّ (Streaming) أن يدعم مؤلفو المكتبات أحدث إصدار من React، بما في ذلك [التصيير التزامني (concurrent rendering)](https://react.dev/blog/2022/03/29/react-v18#what-is-concurrent-react).
+> **تحذير:** يتطلب استخدام CSS-in-JS مع ميزات React الأحدث مثل الـ Server Components والـ streaming أن يدعم مؤلفو المكتبات أحدث إصدار من React، بما في ذلك [الـ concurrent rendering](https://react.dev/blog/2022/03/29/react-v18#what-is-concurrent-react).
 
-المكتبات التالية مدعومة في مكوّنات العميل (Client Components) داخل المجلد `app` (بترتيب أبجدي):
+المكتبات التالية مدعومة في الـ Client Components داخل المجلد `app` (بترتيب أبجدي):
 
 - [`ant-design`](https://ant.design/docs/react/use-with-next#using-app-router)
 - [`chakra-ui`](https://chakra-ui.com/getting-started/nextjs-app-guide)
@@ -36,15 +36,15 @@ description: استخدم مكتبات CSS-in-JS مع Next.js
 
 إعداد CSS-in-JS عملية اختيارية من ثلاث خطوات، وهي:
 
-1. **سجل أنماط (style registry)** لجمع كل قواعد CSS في عملية تصيير واحدة.
-2. الخطّاف [`useServerInsertedHTML`](/docs/app/api-reference/functions/use-server-inserted-html) لحقن القواعد قبل أي محتوى قد يستخدمها.
-3. مكوّن عميل يغلّف تطبيقك بسجل الأنماط أثناء التصيير الأول من جهة الخادم.
+1. **سجل أنماط (style registry)** لجمع كل قواعد CSS في render واحد.
+2. الـ hook [`useServerInsertedHTML`](/docs/app/api-reference/functions/use-server-inserted-html) لحقن القواعد قبل أي محتوى قد يستخدمها.
+3. الـ Client Component الذي يغلّف تطبيقك بسجل الأنماط أثناء الـ server-side rendering الأول.
 
-عند وجود السجل، تصبح قواعد CSS جزءًا من HTML المصيَّر على الخادم، مما يمنع [وميض المحتوى غير المنسَّق (FOUC)](/docs/app/guides/preventing-flash-before-hydration#css-in-js) عند تحميل الصفحة.
+عند وجود السجل، تصبح قواعد CSS جزءًا من HTML الناتج عن الـ server rendering، مما يمنع [وميض المحتوى غير المنسَّق (FOUC)](/docs/app/guides/preventing-flash-before-hydration#css-in-js) عند تحميل الصفحة.
 
 ### `styled-jsx`
 
-يتطلب استخدام `styled-jsx` في مكوّنات العميل استخدام الإصدار `v5.1.0`. أنشئ أولًا سجلًا جديدًا:
+يتطلب استخدام `styled-jsx` في الـ Client Components استخدام الإصدار `v5.1.0`. أنشئ أولًا سجلًا جديدًا:
 
 ```tsx filename="app/registry.tsx" switcher
 'use client'
@@ -94,7 +94,7 @@ export default function StyledJsxRegistry({ children }) {
 }
 ```
 
-ثم غلّف [التخطيط الجذر (root layout)](/docs/app/api-reference/file-conventions/layout#root-layout) بالسجل:
+ثم غلّف [الـ root layout](/docs/app/api-reference/file-conventions/layout#root-layout) بالسجل:
 
 ```tsx filename="app/layout.tsx" switcher
 import StyledJsxRegistry from './registry'
@@ -144,7 +144,7 @@ module.exports = {
 }
 ```
 
-بعد ذلك، استخدم واجهة `styled-components` البرمجية لإنشاء مكوّن سجل عام يجمع كل قواعد أنماط CSS المولَّدة أثناء التصيير، ودالة تُرجع تلك القواعد. ثم استخدم الخطّاف `useServerInsertedHTML` لحقن الأنماط المجمَّعة في السجل داخل الوسم `<head>` في التخطيط الجذر.
+بعد ذلك، استخدم الـ API الخاص بـ `styled-components` لإنشاء component سجل عام يجمع كل قواعد أنماط CSS المولَّدة أثناء الـ render، ودالة (function) تُرجع تلك القواعد. ثم استخدم الـ hook `useServerInsertedHTML` لحقن الأنماط المجمَّعة في السجل داخل الوسم `<head>` في الـ root layout.
 
 ```tsx filename="lib/registry.tsx" switcher
 'use client'
@@ -206,7 +206,7 @@ export default function StyledComponentsRegistry({ children }) {
 }
 ```
 
-غلّف `children` في التخطيط الجذر بمكوّن سجل الأنماط:
+غلّف `children` في الـ root layout بالـ component الخاص بسجل الأنماط:
 
 ```tsx filename="app/layout.tsx" switcher
 import StyledComponentsRegistry from './lib/registry'
@@ -244,10 +244,10 @@ export default function RootLayout({ children }) {
 
 > **معلومة مفيدة**:
 >
-> - أثناء التصيير على الخادم، تُستخرج الأنماط إلى سجل عام ثم تُفرَّغ في `<head>` الخاص بصفحة HTML. هذا يضمن وضع قواعد الأنماط قبل أي محتوى قد يستخدمها. وقد نستخدم في المستقبل ميزة قادمة في React لتحديد مكان حقن الأنماط.
-> - أثناء البثّ، تُجمع الأنماط من كل جزء (chunk) وتُلحق بالأنماط الموجودة. وبعد اكتمال الترطيب (hydration) في جهة العميل، تتولى `styled-components` الأمر كالمعتاد وتحقن أي أنماط ديناميكية إضافية.
-> - نستخدم مكوّن عميل في أعلى الشجرة لسجل الأنماط تحديدًا لأن استخراج قواعد CSS بهذه الطريقة أكثر كفاءة. فهو يتجنب إعادة توليد الأنماط في عمليات التصيير اللاحقة على الخادم، ويمنع إرسالها ضمن حمولة مكوّنات الخادم.
-> - في الحالات المتقدمة التي تحتاج فيها إلى ضبط خصائص فردية لتصريف styled-components، يمكنك قراءة [مرجع styled-components في Next.js](/docs/architecture/nextjs-compiler#styled-components) لمعرفة المزيد.
+> - أثناء الـ server rendering، تُستخرج الأنماط إلى سجل عام ثم تُفرَّغ في `<head>` الخاص بصفحة HTML. هذا يضمن وضع قواعد الأنماط قبل أي محتوى قد يستخدمها. وقد نستخدم في المستقبل ميزة قادمة في React لتحديد مكان حقن الأنماط.
+> - أثناء الـ streaming، تُجمع الأنماط من كل chunk وتُلحق بالأنماط الموجودة. وبعد اكتمال الـ hydration في جهة العميل (client)، تتولى `styled-components` الأمر كالمعتاد وتحقن أي أنماط ديناميكية إضافية.
+> - نستخدم Client Component في أعلى الشجرة (tree) لسجل الأنماط تحديدًا لأن استخراج قواعد CSS بهذه الطريقة أكثر كفاءة. فهو يتجنب إعادة توليد الأنماط في عمليات الـ server rendering اللاحقة، ويمنع إرسالها ضمن حمولة الـ Server Components.
+> - في الحالات المتقدمة التي تحتاج فيها إلى ضبط خصائص (property) فردية لتصريف styled-components، يمكنك قراءة [مرجع styled-components في Next.js](/docs/architecture/nextjs-compiler#styled-components) لمعرفة المزيد.
 
 </AppOnly>
 
@@ -264,7 +264,7 @@ export default function RootLayout({ children }) {
 
 </details>
 
-يمكنك استخدام أي حل CSS-in-JS موجود. أبسطها الأنماط المضمَّنة (inline styles):
+يمكنك استخدام أي حل CSS-in-JS موجود. أبسطها الأنماط المضمَّنة (inline):
 
 ```jsx
 function HiThere() {
@@ -275,11 +275,11 @@ export default HiThere
 ```
 
 نضمّن [styled-jsx](https://github.com/vercel/styled-jsx) لتوفير دعم CSS معزول النطاق.
-والهدف هو دعم "shadow CSS" على غرار Web Components، التي للأسف [لا تدعم التصيير على الخادم وتعمل بـ JS فقط](https://github.com/w3c/webcomponents/issues/71).
+والهدف هو دعم "shadow CSS" على غرار Web Components، التي للأسف [لا تدعم الـ server rendering وتعمل بـ JS فقط](https://github.com/w3c/webcomponents/issues/71).
 
 اطلع على الأمثلة أعلاه لحلول CSS-in-JS الشائعة الأخرى (مثل Styled Components).
 
-يبدو المكوّن الذي يستخدم `styled-jsx` كما يلي:
+يبدو الـ component الذي يستخدم `styled-jsx` كما يلي:
 
 ```jsx
 function HelloWorld() {

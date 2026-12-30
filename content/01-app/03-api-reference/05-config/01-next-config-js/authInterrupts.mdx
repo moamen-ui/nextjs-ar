@@ -1,6 +1,6 @@
 ---
 title: authInterrupts
-description: تعرّف على كيفية تفعيل خيار الإعداد التجريبي `authInterrupts` لاستخدام `forbidden` و`unauthorized`.
+description: تعرّف على كيفية تفعيل خيار الإعداد التجريبي (experimental) `authInterrupts` لاستخدام `forbidden` و`unauthorized`.
 version: canary
 related:
   links:
@@ -10,7 +10,7 @@ related:
     - app/api-reference/file-conventions/unauthorized
 ---
 
-يتيح لك خيار الإعداد `authInterrupts` استخدام واجهتي [`forbidden`](/docs/app/api-reference/functions/forbidden) و[`unauthorized`](/docs/app/api-reference/functions/unauthorized) في تطبيقك. وما دامت هاتان الدالتان تجريبيتين، فعليك تفعيل الخيار `authInterrupts` في ملف `next.config.js` لاستخدامهما:
+يتيح لك خيار الإعداد `authInterrupts` استخدام الـ APIs [`forbidden`](/docs/app/api-reference/functions/forbidden) و[`unauthorized`](/docs/app/api-reference/functions/unauthorized) في تطبيقك. وما دامت هاتان الدالتان (function) تجريبيتين، فعليك تفعيل الخيار `authInterrupts` في ملف `next.config.js` لاستخدامهما:
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'

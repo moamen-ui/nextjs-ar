@@ -3,7 +3,7 @@ import { createElement as h } from 'react'
 
 const FILES = 'https://h8DxKfmAPhn8O0p3.public.blob.vercel-storage.com'
 const GROUPS = {
-  stream: 'البثّ', cache: 'التخزين المؤقت', block: 'الحجب', client: 'العميل',
+  stream: 'الـ streaming', cache: 'الـ cache', block: 'الحجب', client: 'العميل',
   disable: 'التعطيل', dynamic: 'ديناميكي', remove: 'الإزالة', upgrade: 'الترقية',
 }
 

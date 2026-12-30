@@ -1,17 +1,17 @@
 ---
 title: use client
-description: تعرّف على كيفية استخدام التوجيه (directive) use client لتصيير مكوّن على جهة العميل.
+description: تعرّف على كيفية استخدام الـ directive use client لعمل render للـ component على جهة العميل (client).
 ---
 
-يعلن التوجيه (directive) `'use client'` عن نقطة دخول للمكوّنات (components) التي تُصيَّر على **جهة العميل**، وينبغي استخدامه عند إنشاء واجهات مستخدم (UI) تفاعلية تتطلب إمكانات JavaScript على جهة العميل، مثل إدارة الحالة (state) ومعالجة الأحداث والوصول إلى واجهات المتصفح البرمجية (browser APIs). وهذه ميزة في React.
+يصرّح الـ directive `'use client'` عن نقطة دخول للـ components التي يجري عمل render لها على **جهة العميل**، وينبغي استخدامه عند إنشاء واجهات مستخدم (UI) تفاعلية تتطلب إمكانات JavaScript على جهة العميل، مثل إدارة الحالة (state) ومعالجة الأحداث (event) والوصول إلى الـ APIs الخاصة بالمتصفح. وهذه ميزة في React.
 
 > **معلومة مفيدة**:
 >
-> لا تحتاج إلى إضافة التوجيه `'use client'` إلى كل ملف يحتوي على مكوّنات العميل (Client Components). يكفي أن تضيفه إلى الملفات التي تريد تصيير مكوّناتها مباشرةً داخل مكوّنات الخادم (Server Components). يحدد التوجيه `'use client'` [الحدّ بين الخادم والعميل](/docs/app/guides/server-and-client-boundary)، وتعمل المكوّنات المُصدَّرة من هذا الملف كنقاط دخول إلى العميل.
+> لا تحتاج إلى إضافة الـ directive `'use client'` إلى كل ملف يحتوي على الـ Client Components. يكفي أن تضيفه إلى الملفات التي تريد عمل render للـ components الموجودة فيها مباشرةً داخل الـ Server Components. يحدد الـ directive `'use client'` [الحدّ (boundary) بين الخادم (server) والعميل](/docs/app/guides/server-and-client-boundary)، وتعمل الـ components المُصدَّرة من هذا الملف كنقاط دخول إلى العميل.
 
 ## الاستخدام
 
-للإعلان عن نقطة دخول لمكوّنات العميل، أضف التوجيه `'use client'` **في أعلى الملف**، قبل أي عبارات استيراد. يسري التوجيه على الوحدة بأكملها، ولا يمكن وضعه داخل مكوّن أو دالة:
+للتصريح عن نقطة دخول للـ Client Components، أضف الـ directive `'use client'` **في أعلى الملف**، قبل أي عبارات استيراد. يسري الـ directive على الـ module بأكمله، ولا يمكن وضعه داخل component أو دالة (function):
 
 ```tsx filename="app/components/counter.tsx" highlight={1} switcher
 'use client'
@@ -47,7 +47,7 @@ export default function Counter() {
 }
 ```
 
-عند استخدام التوجيه `'use client'`، يجب أن تكون خصائص (props) مكوّنات العميل [قابلة للتسلسل](https://react.dev/reference/rsc/use-client#serializable-types). ويعني ذلك أن الخصائص يجب أن تكون بصيغة يستطيع React تسلسلها عند إرسال البيانات من الخادم إلى العميل.
+عند استخدام الـ directive `'use client'`، يجب أن تكون الـ props الخاصة بالـ Client Components [serializable](https://react.dev/reference/rsc/use-client#serializable-types). ويعني ذلك أن الـ props يجب أن تكون بصيغة يستطيع React عمل serialize لها عند إرسال البيانات من الخادم (server) إلى العميل (client).
 
 ```tsx filename="app/components/counter.tsx" highlight={4} switcher
 'use client'
@@ -77,18 +77,18 @@ export default function Counter({
 }
 ```
 
-## تضمين مكوّنات العميل داخل مكوّنات الخادم
+## تضمين الـ Client Components داخل الـ Server Components
 
-يتيح لك الجمع بين مكوّنات الخادم ومكوّنات العميل بناء تطبيقات عالية الأداء وتفاعلية في آن واحد:
+يتيح لك الجمع بين الـ Server Components والـ Client Components بناء تطبيقات عالية الأداء وتفاعلية في آن واحد:
 
-1. **مكوّنات الخادم**: استخدمها للمحتوى الثابت وجلب البيانات والعناصر الملائمة لمحركات البحث (SEO).
-2. **مكوّنات العميل**: استخدمها للعناصر التفاعلية التي تحتاج إلى الحالة أو التأثيرات (effects) أو واجهات المتصفح البرمجية.
-3. **تركيب المكوّنات**: ضمّن مكوّنات العميل داخل مكوّنات الخادم عند الحاجة، للفصل الواضح بين منطق الخادم ومنطق العميل.
+1. **الـ Server Components**: استخدمها للمحتوى الثابت (static) وجلب البيانات والعناصر (element) الملائمة لمحركات البحث (SEO).
+2. **الـ Client Components**: استخدمها للعناصر التفاعلية التي تحتاج إلى الحالة (state) أو الـ Effects أو الـ APIs الخاصة بالمتصفح.
+3. **تركيب الـ components**: ضمّن الـ Client Components داخل الـ Server Components عند الحاجة، للفصل الواضح بين منطق الخادم (server) ومنطق العميل (client).
 
 في المثال التالي:
 
-- `Header` هو مكوّن خادم يتولى المحتوى الثابت.
-- `Counter` هو مكوّن عميل يتيح التفاعل داخل الصفحة.
+- `Header` هو Server Component يتولى المحتوى الثابت.
+- `Counter` هو Client Component يتيح التفاعل داخل الصفحة.
 
 ```tsx filename="app/page.tsx" highlight={2,8} switcher
 import Header from './header'

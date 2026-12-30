@@ -6,9 +6,9 @@ version: legacy
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-> هذه الميزة خاصة بـ `next export` و**مهملة** حاليًا لصالح `getStaticPaths` مع `pages` أو `generateStaticParams` مع `app`.
+> هذه الميزة خاصة بـ `next export` و**مهملة (deprecated)** حاليًا لصالح `getStaticPaths` مع `pages` أو `generateStaticParams` مع `app`.
 
-يتيح لك `exportPathMap` تحديد تعيين بين مسارات الطلبات ووجهات الصفحات، يُستخدم أثناء التصدير. وستكون المسارات المعرّفة في `exportPathMap` متاحة أيضًا عند استخدام [`next dev`](/docs/app/api-reference/cli/next#next-dev-options).
+يتيح لك `exportPathMap` تحديد تعيين بين مسارات الطلبات (request) ووجهات الصفحات، يُستخدم أثناء التصدير. وستكون المسارات المعرّفة في `exportPathMap` متاحة أيضًا عند استخدام [`next dev`](/docs/app/api-reference/cli/next#next-dev-options).
 
 لنبدأ بمثال ننشئ فيه `exportPathMap` مخصصًا لتطبيق يحتوي على الصفحات التالية:
 
@@ -35,13 +35,13 @@ module.exports = {
 }
 ```
 
-> **معلومة مفيدة**: لا يمكن استخدام الحقل `query` في `exportPathMap` مع [الصفحات المحسّنة تلقائيًا تحسينًا ثابتًا](/docs/pages/building-your-application/rendering/automatic-static-optimization) ولا مع [صفحات `getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props)، لأنها تُصيَّر إلى ملفات HTML وقت البناء، ولا يمكن تقديم معلومات استعلام إضافية أثناء `next export`.
+> **معلومة مفيدة**: لا يمكن استخدام الحقل `query` في `exportPathMap` مع [الصفحات المحسّنة تلقائيًا تحسينًا ثابتًا](/docs/pages/building-your-application/rendering/automatic-static-optimization) ولا مع [صفحات `getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props)، لأن Next.js يعمل render لها إلى ملفات HTML وقت البناء (build time)، ولا يمكن تقديم معلومات استعلام إضافية أثناء `next export`.
 
 ستُصدَّر الصفحات بعد ذلك بوصفها ملفات HTML، فمثلًا يصبح `/about` هو `/about.html`.
 
-`exportPathMap` دالة `async` تستقبل وسيطين: الأول هو `defaultPathMap`، وهو التعيين الافتراضي الذي يستخدمه Next.js. أما الوسيط الثاني فكائن يحتوي على:
+`exportPathMap` دالة `async` تستقبل وسيطين (argument): الأول هو `defaultPathMap`، وهو التعيين الافتراضي الذي يستخدمه Next.js. أما الوسيط الثاني فكائن (object) يحتوي على:
 
-- `dev` - تكون `true` عندما يُستدعى `exportPathMap` في بيئة التطوير، و`false` عند تشغيل `next export`. وفي التطوير يُستخدم `exportPathMap` لتعريف المسارات.
+- `dev` - تكون `true` عندما يُستدعى `exportPathMap` في بيئة التطوير، و`false` عند تشغيل `next export`. وفي التطوير يُستخدم `exportPathMap` لتعريف الـ routes.
 - `dir` - المسار المطلق إلى مجلد المشروع
 - `outDir` - المسار المطلق إلى المجلد `out/` ([قابل للضبط باستخدام `-o`](#customizing-the-output-directory)). وعندما تكون `dev` هي `true` تكون قيمة `outDir` هي `null`.
 - `distDir` - المسار المطلق إلى المجلد `.next/` (قابل للضبط عبر إعداد [`distDir`](/docs/pages/api-reference/config/next-config-js/distDir))
@@ -49,10 +49,10 @@ module.exports = {
 
 الكائن المُرجَع هو تعيين للصفحات يكون فيه `key` هو `pathname` و`value` كائنًا يقبل الحقول التالية:
 
-- `page`: `String` - الصفحة داخل المجلد `pages` المراد تصييرها
-- `query`: `Object` - كائن `query` الممرَّر إلى `getInitialProps` عند العرض المسبق. والقيمة الافتراضية `{}`
+- `page`: `String` - الصفحة داخل المجلد `pages` المراد عمل render لها
+- `query`: `Object` - كائن `query` الممرَّر إلى `getInitialProps` عند الـ prerendering. والقيمة الافتراضية `{}`
 
-> يمكن أن يكون `pathname` المُصدَّر اسم ملف أيضًا (مثل `/readme.md`)، لكنك قد تحتاج إلى تعيين ترويسة `Content-Type` إلى `text/html` عند تقديم محتواه إذا كان مختلفًا عن `.html`.
+> يمكن أن يكون `pathname` المُصدَّر اسم ملف أيضًا (مثل `/readme.md`)، لكنك قد تحتاج إلى تعيين الـ header `Content-Type` إلى `text/html` عند تقديم محتواه إذا كان مختلفًا عن `.html`.
 
 ## إضافة شرطة مائلة في النهاية
 
@@ -84,4 +84,4 @@ module.exports = {
 next export -o outdir
 ```
 
-> **تحذير**: استخدام `exportPathMap` مهمل ويتجاوزه `getStaticPaths` داخل `pages`. ولا نوصي باستخدامهما معًا.
+> **تحذير**: استخدام `exportPathMap` مهمل (deprecated) ويتجاوزه `getStaticPaths` داخل `pages`. ولا نوصي باستخدامهما معًا.

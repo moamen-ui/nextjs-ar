@@ -1,48 +1,48 @@
 ---
-title: الوكيل (Proxy)
-nav_title: الوكيل
-description: استخدم الوكيل (Proxy) في Next.js لإعادة الكتابة أو إعادة التوجيه أو تعديل الترويسات أو الرد مباشرةً قبل اكتمال الطلب.
+title: Proxy
+nav_title: Proxy
+description: استخدم Proxy في Next.js لعمل rewrite أو redirect أو تعديل الـ headers أو الرد مباشرةً قبل اكتمال الطلب (request).
 related:
-  title: مرجع API
-  description: اعرف المزيد عن الوكيل (Proxy)
+  title: مرجع الـ API
+  description: اعرف المزيد عن Proxy
   links:
     - app/api-reference/file-conventions/proxy
     - app/guides/backend-for-frontend
 ---
 
-## الوكيل (Proxy)
+## Proxy
 
-> **معلومة مفيدة**: بدءًا من Next.js 16، أصبحت البرمجية الوسيطة (Middleware) تُسمّى الوكيل (Proxy) ليعبّر الاسم عن غرضها بصورة أفضل. تبقى الوظيفة نفسها.
+> **معلومة مفيدة**: بدءًا من Next.js 16، أصبح Middleware يُسمّى Proxy ليعبّر الاسم عن غرضه بصورة أفضل. تبقى الوظيفة نفسها.
 
-يتيح لك الوكيل تشغيل شيفرة قبل اكتمال الطلب. ثم، بناءً على الطلب الوارد، يمكنك تعديل الاستجابة بإعادة الكتابة (rewrite) أو إعادة التوجيه أو تعديل ترويسات الطلب أو الاستجابة، أو الرد مباشرةً.
+يتيح لك Proxy تشغيل شيفرة قبل اكتمال الطلب (request). ثم، بناءً على الطلب الوارد، يمكنك تعديل الاستجابة (response) بعمل rewrite أو redirect أو تعديل الـ headers في الطلب أو الاستجابة، أو الرد مباشرةً.
 
 ### حالات الاستخدام
 
-من السيناريوهات الشائعة التي يكون فيها الوكيل فعّالًا:
+من السيناريوهات الشائعة التي يكون فيها Proxy فعّالًا:
 
-- تعديل الترويسات لجميع الصفحات أو لمجموعة منها
-- إعادة الكتابة إلى صفحات مختلفة بناءً على اختبارات A/B أو التجارب
-- عمليات إعادة التوجيه البرمجية بناءً على خصائص الطلب الوارد
+- تعديل الـ headers لجميع الصفحات أو لمجموعة منها
+- عمل rewrite إلى صفحات مختلفة بناءً على اختبارات A/B أو التجارب
+- عمليات الـ redirect البرمجية بناءً على خصائص (property) الطلب (request) الوارد
 
-لعمليات إعادة التوجيه البسيطة، فكّر أولًا في استخدام إعداد [`redirects`](/docs/app/api-reference/config/next-config-js/redirects) في `next.config.ts`. يجب استخدام الوكيل عندما تحتاج إلى الوصول إلى بيانات الطلب أو إلى منطق أكثر تعقيدًا.
+لعمليات الـ redirect البسيطة، فكّر أولًا في استخدام إعداد [`redirects`](/docs/app/api-reference/config/next-config-js/redirects) في `next.config.ts`. يجب استخدام Proxy عندما تحتاج إلى الوصول إلى بيانات الطلب أو إلى منطق أكثر تعقيدًا.
 
 ### القيود
 
-الوكيل _ليس_ مخصصًا لجلب البيانات البطيء. ورغم أنه قد يفيد في [الفحوصات المتفائلة](/docs/app/guides/authentication#optimistic-checks-with-proxy-optional) مثل إعادة التوجيه المبنية على الصلاحيات، فلا ينبغي استخدامه حلًا كاملًا لإدارة الجلسات أو التفويض.
+Proxy _ليس_ مخصصًا لجلب البيانات البطيء. ورغم أنه قد يفيد في [الفحوصات المتفائلة (optimistic)](/docs/app/guides/authentication#optimistic-checks-with-proxy-optional) مثل عمليات الـ redirect المبنية على الصلاحيات، فلا ينبغي استخدامه حلًا كاملًا لإدارة الـ session أو التفويض (authorization).
 
-التوجيهات (directives) مثل [`use cache`](/docs/app/api-reference/directives/use-cache) و[`use server`](/docs/app/api-reference/directives/use-server) لا تأثير لها في الوكيل، لأن الوكيل لا يطبّق [تحويلات التوجيهات](/docs/app/api-reference/directives).
+الـ directives مثل [`use cache`](/docs/app/api-reference/directives/use-cache) و[`use server`](/docs/app/api-reference/directives/use-server) لا تأثير لها في Proxy، لأن Proxy لا يطبّق [تحويلات الـ directives](/docs/app/api-reference/directives).
 
-كذلك لا تخزّن خيارات `fetch` مثل `cache` و`next.revalidate` و`next.tags` الاستجابات مؤقتًا. لإعادة استخدام البيانات المخزَّنة مؤقتًا في الوكيل، استخدم [ذاكرة تخزين مؤقت خارجية أو مخزن بيانات خارجيًا](/docs/app/guides/redirecting#managing-redirects-at-scale-advanced). أو انقل العمل إلى سياق مدعوم، مثل أحد مكوّنات الخادم (Server Components) أو معالج المسار (Route Handler).
+كذلك لا تحفظ خيارات `fetch` مثل `cache` و`next.revalidate` و`next.tags` الاستجابات في الـ cache. لإعادة استخدام البيانات المحفوظة في الـ cache في Proxy، استخدم [cache خارجي أو مخزن بيانات خارجي](/docs/app/guides/redirecting#managing-redirects-at-scale-advanced). أو انقل العمل إلى سياق مدعوم، مثل الـ Server Component أو الـ Route Handler.
 
 ### الاصطلاح
 
 أنشئ ملف `proxy.ts` (أو `.js`) في جذر المشروع، أو داخل `src` إن وُجد، بحيث يكون في المستوى نفسه الذي يوجد فيه `pages` أو `app`.
 
-> **ملاحظة**: لا يُدعم إلا ملف `proxy.ts` واحد لكل مشروع، لكن يمكنك مع ذلك تنظيم منطق الوكيل في وحدات. افصل وظائف الوكيل في ملفات `.ts` أو `.js` منفصلة واستوردها في ملف `proxy.ts` الرئيسي. يتيح ذلك إدارة أنظف لمنطق الوكيل الخاص بكل مسار، مع تجميعه في `proxy.ts` للتحكم المركزي. وفرض ملف وكيل واحد يبسّط الإعداد، ويمنع التعارضات المحتملة، ويحسّن الأداء بتجنّب طبقات الوكيل المتعددة.
+> **ملاحظة**: لا يُدعم إلا ملف `proxy.ts` واحد لكل مشروع، لكن يمكنك مع ذلك تنظيم منطق Proxy في الـ modules. افصل وظائف Proxy في ملفات `.ts` أو `.js` منفصلة واستوردها في ملف `proxy.ts` الرئيسي. يتيح ذلك إدارة أنظف لمنطق Proxy الخاص بكل route، مع تجميعه في `proxy.ts` للتحكم المركزي. وفرض ملف Proxy واحد يبسّط الإعداد، ويمنع التعارضات المحتملة، ويحسّن الأداء بتجنّب طبقات Proxy المتعددة.
 
 ### مثال
 
-يمكنك تصدير دالة الوكيل إما تصديرًا افتراضيًا (default export) أو تصديرًا مسمّى `proxy`:
+يمكنك تصدير دالة (function) Proxy إما تصديرًا افتراضيًا (default export) أو تصديرًا مسمّى `proxy`:
 
 ```ts filename="proxy.ts" switcher
 import { NextResponse } from 'next/server'
@@ -77,6 +77,6 @@ export const config = {
 }
 ```
 
-يتيح لك الإعداد `matcher` تقييد الوكيل ليعمل على مسارات محددة فقط. راجع توثيق [Matcher](/docs/app/api-reference/file-conventions/proxy#matcher) لمزيد من التفاصيل حول مطابقة المسارات.
+يتيح لك الإعداد `matcher` تقييد Proxy ليعمل على مسارات محددة فقط. راجع توثيق [Matcher](/docs/app/api-reference/file-conventions/proxy#matcher) لمزيد من التفاصيل حول مطابقة المسارات.
 
-اقرأ المزيد عن [استخدام `proxy`](/docs/app/guides/backend-for-frontend#proxy)، أو راجع [مرجع API](/docs/app/api-reference/file-conventions/proxy) الخاص بـ`proxy`.
+اقرأ المزيد عن [استخدام `proxy`](/docs/app/guides/backend-for-frontend#proxy)، أو راجع [مرجع الـ API](/docs/app/api-reference/file-conventions/proxy) الخاص بـ`proxy`.

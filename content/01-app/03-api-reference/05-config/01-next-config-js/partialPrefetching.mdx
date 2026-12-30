@@ -1,9 +1,9 @@
 ---
 title: partialPrefetching
-description: اضبط سلوك الجلب المسبق الافتراضي للروابط ليجلب الأجزاء الثابتة فقط من كل مسار.
+description: اضبط السلوك الافتراضي للـ prefetch في الروابط ليجلب الأجزاء الثابتة (static) فقط من كل route.
 related:
   title: ذو صلة
-  description: اطّلع على مراجع API والأدلة ذات الصلة.
+  description: اطّلع على مراجع الـ API والأدلة ذات الصلة.
   links:
     - app/api-reference/config/next-config-js/cacheComponents
     - app/api-reference/file-conventions/route-segment-config/prefetch
@@ -11,7 +11,7 @@ related:
     - app/guides/optimizing-prefetching
 ---
 
-يفعّل `partialPrefetching` الجلب المسبق الجزئي (Partial Prefetching) على مستوى التطبيق. يجلب إطار العمل مسبقًا الأجزاء الثابتة من كل مسار افتراضيًا؛ واضبط `prefetch={true}` على روابط محددة لاستخدام [الجلب المسبق لكل رابط](/docs/app/guides/optimizing-prefetching) وجلب المزيد.
+يفعّل `partialPrefetching` ميزة Partial Prefetching على مستوى التطبيق. يعمل إطار العمل (framework) prefetch للأجزاء الثابتة من كل route افتراضيًا؛ واضبط `prefetch={true}` على روابط محددة لاستخدام [الـ prefetching لكل رابط](/docs/app/guides/optimizing-prefetching) وجلب المزيد.
 
 ## الاستخدام
 
@@ -39,28 +39,28 @@ module.exports = {
 
 | القيمة   | الوصف                                                                                                            |
 | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `true`  | يفعّل الجلب المسبق الجزئي في التطبيق كله.                                                                            |
-| `false` | يبقي سلوك الجلب المسبق السابق، للتطبيقات التي اعتمدت Cache Components قبل توفر الجلب المسبق الجزئي. |
+| `true`  | يفعّل Partial Prefetching في التطبيق كله.                                                                            |
+| `false` | يبقي سلوك الـ prefetch السابق، للتطبيقات التي اعتمدت Cache Components قبل توفر Partial Prefetching. |
 
 ترك الخيار دون ضبط يعمل مثل `false`، ويسجّل تحذيرًا عند تفعيل `cacheComponents`. وستُفعَّل الميزتان معًا في كل مكان في الإصدار الرئيسي التالي، وستُزال هذه الخيارات.
 
-## كيف تُحلّ عمليات الجلب المسبق
+## كيف تُحلّ الـ prefetches
 
-قبل الجلب المسبق الجزئي، كان Next.js يجلب مسبقًا لكل رابط ظاهر: فصفحة فيها N رابطًا إلى N مسارًا كانت تنتج نحو N عملية جلب مسبق للمسارات عند دخول تلك الروابط إلى منفذ العرض (viewport).
+قبل Partial Prefetching، كان Next.js يعمل prefetch لكل رابط ظاهر: فصفحة فيها N رابطًا إلى N من الـ routes كانت تنتج نحو N من الـ prefetches للـ routes عند دخول تلك الروابط إلى الـ viewport.
 
-أما مع `partialPrefetching: true`، فيجلب Next.js مسبقًا [App Shell](/docs/app/glossary#app-shell) واحدًا قابلًا لإعادة الاستخدام لكل مسار. ويحتوي App Shell على المخرجات المصيَّرة التي لا تعتمد على عنوان URL الخاص بالرابط. أما المحتوى المرتبط بعنوان URL محدد، بما في ذلك المحتوى الذي يعتمد على `params` أو `searchParams`، فيُحلّ افتراضيًا بعد التنقل. وتُخزَّن App Shells مؤقتًا على العميل، فتعيد الروابط المؤدية إلى المسار نفسه استخدام جلب مسبق واحد.
+أما مع `partialPrefetching: true`، فيعمل Next.js prefetch للـ [App Shell](/docs/app/glossary#app-shell) واحد قابل لإعادة الاستخدام لكل route. ويحتوي الـ App Shell على ناتج الـ render الذي لا يعتمد على عنوان URL الخاص بالرابط. أما المحتوى المرتبط بعنوان URL محدد، بما في ذلك المحتوى الذي يعتمد على `params` أو `searchParams`، فيُحلّ افتراضيًا بعد التنقل. وتُحفظ الـ App Shells في الـ cache على العميل (client)، فتعيد الروابط المؤدية إلى الـ route نفسه استخدام prefetch واحد.
 
-والنمط مشابه لتقسيم الشيفرة لكل مسار في تطبيقات الصفحة الواحدة: ناتج واحد لكل مسار، تتشاركه كل الروابط التي تشير إليه.
+والنمط مشابه للـ code splitting لكل route في الـ SPAs: ناتج واحد لكل route، تتشاركه كل الروابط التي تشير إليه.
 
-> **معلومة مفيدة**: المسارات التي تقرأ `cookies()` أو `headers()` تنتج App Shell يتضمن بيانات الجلسة. ويكتشف إطار العمل ذلك تلقائيًا ويخزّن الهيكل مؤقتًا لكل جلسة على العميل.
+> **معلومة مفيدة**: الـ routes التي تقرأ `cookies()` أو `headers()` تنتج App Shell يتضمن بيانات الـ session. ويكتشف إطار العمل (framework) ذلك تلقائيًا ويحفظ الـ shell في الـ cache لكل session على العميل.
 
-يمكن للرابط أن يطلب أكثر من App Shell باستخدام [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch). فيحلّ الجلب المسبق أيضًا بيانات URL مثل `params` و`searchParams` وعنوان URL الكامل، والمحتوى المخزَّن مؤقتًا المرتبط بها. راجع [تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching).
+يمكن للرابط أن يطلب أكثر من الـ App Shell باستخدام [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch). فيحلّ الـ prefetch أيضًا بيانات URL مثل `params` و`searchParams` وعنوان URL الكامل، والمحتوى المحفوظ في الـ cache المرتبط بها. راجع [تحسين الـ prefetching](/docs/app/guides/optimizing-prefetching).
 
-> **معلومة مفيدة**: إذا استخدمت `<Link prefetch={true}>` مع مسار لم يُفعَّل فيه الجلب المسبق الجزئي، يظهر خطأ في وحدة تحكم التطوير يقترح تفعيل `partialPrefetching` على مستوى التطبيق كله أو `prefetch = 'partial'` على المقطع. ويتناول [ملاحظة التطوير التحذيرية (Insight)](/docs/messages/instant-link-prefetch-partial) كل حل بالتفصيل.
+> **معلومة مفيدة**: إذا استخدمت `<Link prefetch={true}>` مع route لم يفعّل Partial Prefetching صراحةً، يظهر خطأ في وحدة تحكم (console) التطوير يقترح تفعيل `partialPrefetching` على مستوى التطبيق كله أو `prefetch = 'partial'` على الـ segment. ويتناول [ملاحظة التطوير التحذيرية (Insight)](/docs/messages/instant-link-prefetch-partial) كل حل بالتفصيل.
 
-## التجاوز لكل مقطع
+## التجاوز لكل segment
 
-المقطع الذي يصدّر قيمة [`prefetch`](/docs/app/api-reference/file-conventions/route-segment-config/prefetch) صريحة يتجاوز الإعداد الافتراضي على مستوى التطبيق لذلك المسار.
+الـ segment الذي يصدّر قيمة [`prefetch`](/docs/app/api-reference/file-conventions/route-segment-config/prefetch) صريحة يتجاوز الإعداد الافتراضي على مستوى التطبيق لذلك الـ route.
 
 ## سجل الإصدارات
 

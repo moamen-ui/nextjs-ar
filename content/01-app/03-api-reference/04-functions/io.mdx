@@ -1,19 +1,19 @@
 ---
 title: io
-description: مرجع API للدالة io.
+description: مرجع الـ API للدالة (function) io.
 ---
 
-عند تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، يتطلب Next.js منك أن تقرر ما إذا كنت ستلتقط قيمة متزامنة مثل `new Date()` أو `Math.random()` مرة واحدة وتعيد استخدامها لكل زائر، أم ستنتجها من جديد عند كل طلب.
+عند تفعيل [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، يتطلب Next.js منك أن تقرر ما إذا كنت ستلتقط قيمة متزامنة (synchronous) مثل `new Date()` أو `Math.random()` مرة واحدة وتعيد استخدامها لكل زائر، أم ستنتجها من جديد عند كل طلب (request).
 
-لالتقاط القيمة في [الهيكل الثابت (static shell)](/docs/app/glossary#static-shell)، غلّفها بـ [`"use cache"`](/docs/app/api-reference/directives/use-cache). ولإبقائها خارج الهيكل الثابت، استخدم `await io()`، الذي يعلّق التنفيذ أثناء العرض المسبق (prerendering).
+لالتقاط القيمة في [الـ static shell](/docs/app/glossary#static-shell)، غلّفها بـ [`"use cache"`](/docs/app/api-reference/directives/use-cache). ولإبقائها خارج الـ static shell، استخدم `await io()`، الذي يعمل suspend أثناء الـ prerendering.
 
-أثناء الطلب، وداخل النطاقات المخزَّنة مؤقتًا، وفي المتصفح، وفي التطبيقات التي لا تستخدم Cache Components (بما فيها Pages Router)، يُحَلّ استدعاء `io()` فورًا.
+أثناء الطلب، وداخل النطاقات المحفوظة في الـ cache، وفي المتصفح، وفي التطبيقات التي لا تستخدم Cache Components (بما فيها Pages Router)، يُحَلّ استدعاء `io()` فورًا.
 
 ## الاستخدام
 
 استدعِ `io()` لإعلام Next.js بأن عملية إدخال/إخراج (IO) ستأتي بعدها.
 
-في مكوّن خادم، استدعِ `await io()` قبل قراءة قيمة مثل `new Date()` أو `Math.random()` أو `crypto.randomUUID()` أو مشغّل قاعدة بيانات متزامن مثل [`node:sqlite`](https://nodejs.org/api/sqlite.html):
+في الـ Server Component، استدعِ `await io()` قبل قراءة قيمة مثل `new Date()` أو `Math.random()` أو `crypto.randomUUID()` أو مشغّل قاعدة بيانات متزامن (synchronous) مثل [`node:sqlite`](https://nodejs.org/api/sqlite.html):
 
 ```tsx filename="app/page.tsx" highlight={13} switcher
 import { Suspense } from 'react'
@@ -51,9 +51,9 @@ async function CurrentTime() {
 }
 ```
 
-في هذا المسار، يكون `CurrentTime` مغلَّفًا بحدّ `<Suspense>`، وأثناء العرض المسبق يعلّق `await io()` التنفيذ ويُرسَل المحتوى البديل (fallback) ضمن الهيكل الثابت. أما لو صُيِّر `CurrentTime` داخل نطاق [`"use cache"`](/docs/app/api-reference/directives/use-cache)، فسيكون `io()` بلا أثر، وتُلتقط القيمة في الهيكل الثابت، ولا يلزم وجود حدّ `<Suspense>`.
+في هذا الـ route، يكون `CurrentTime` مغلَّفًا بالـ `<Suspense>` boundary، وأثناء الـ prerender يعمل `await io()` suspend ويُرسَل الـ fallback ضمن الـ static shell. أما لو جرى عمل render لـ `CurrentTime` داخل نطاق [`"use cache"`](/docs/app/api-reference/directives/use-cache)، فسيكون `io()` بلا أثر، وتُلتقط القيمة في الـ static shell، ولا يلزم وجود `<Suspense>` boundary.
 
-في مكوّن عميل، استدعِ `io()` مع الخطّاف [`use`](https://react.dev/reference/react/use) من React قبل قراءة مصدر متزامن مثل `Date.now()`. تُعرض مكوّنات العميل مسبقًا على الخادم أثناء SSR، ولولا هذا الاستدعاء لأُدرجت القراءة في الهيكل الثابت:
+في الـ Client Component، استدعِ `io()` مع الـ Hook [`use`](https://react.dev/reference/react/use) من React قبل قراءة مصدر متزامن مثل `Date.now()`. تعمل الـ Client Components prerender على الخادم (server) أثناء الـ SSR، ولولا هذا الاستدعاء لأُدرجت القراءة في الـ static shell:
 
 ```tsx filename="app/components.tsx" highlight={6} switcher
 'use client'
@@ -83,17 +83,17 @@ export function CurrentTime() {
 
 ## متى لا تحتاج إلى `io()`
 
-إذا كانت العملية تعلّق العرض المسبق أصلًا، مثل `fetch` غير مخزَّن مؤقتًا أو استعلام قاعدة بيانات غير متزامن داخل `<Suspense>`، فلا حاجة إلى استدعاء `io()` إضافي قبلها.
+إذا كانت العملية تعمل suspend للـ prerendering أصلًا، مثل `fetch` غير محفوظ في الـ cache أو استعلام قاعدة بيانات غير متزامن (asynchronous) داخل `<Suspense>`، فلا حاجة إلى استدعاء `io()` إضافي قبلها.
 
 ### عملية IO متزامنة بعد بيانات الطلب
 
-أثناء العرض المسبق وقت البناء، يعلّق انتظار [`cookies()`](/docs/app/api-reference/functions/cookies) أو [`headers()`](/docs/app/api-reference/functions/headers) التنفيذ قبل أن تُنفَّذ الشيفرة التالية. ومع [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/api-reference/config/next-config-js/partialPrefetching)، يمكن أن تُحَلّ هذه الواجهات أثناء العرض المسبق في وقت التشغيل. ومع ذلك، قد تؤدي قراءة الوقت أو قيمة عشوائية دون تخزين مؤقت بعد هذه الواجهات إلى خطأ في العرض المسبق، حتى داخل `<Suspense>`.
+أثناء الـ prerendering وقت البناء (build time)، يعمل انتظار [`cookies()`](/docs/app/api-reference/functions/cookies) أو [`headers()`](/docs/app/api-reference/functions/headers) suspend للتنفيذ قبل أن تُنفَّذ الشيفرة التالية. ومع [Partial Prefetching](/docs/app/api-reference/config/next-config-js/partialPrefetching)، يمكن أن تُحَلّ هذه الـ APIs أثناء الـ prerendering في وقت التشغيل (runtime). ومع ذلك، قد تؤدي قراءة الوقت أو قيمة عشوائية دون حفظها في الـ cache بعد هذه الـ APIs إلى خطأ في الـ prerendering، حتى داخل `<Suspense>`.
 
-استدعِ `await io()` قبل القراءة المتزامنة، أو قبل استدعاء دالة مساعدة تنفّذها. وللإبقاء على الدالة المساعدة مؤهلة للجلب المسبق في وقت التشغيل، [اقرأ قيم الطلب المطلوبة خارج نطاق `use cache` ومرّرها بوصفها وسائط](/docs/app/getting-started/caching#passing-runtime-values-to-cached-functions). وضمّن القراءة المتزامنة في النطاق المخزَّن مؤقتًا.
+استدعِ `await io()` قبل القراءة المتزامنة، أو قبل استدعاء دالة (function) مساعدة تنفّذها. وللإبقاء على الدالة المساعدة مؤهلة للـ prefetching في وقت التشغيل، [اقرأ قيم الطلب (request) المطلوبة خارج نطاق `use cache` ومرّرها بوصفها وسائط (argument)](/docs/app/getting-started/caching#passing-runtime-values-to-cached-functions). وضمّن القراءة المتزامنة في النطاق المحفوظ في الـ cache.
 
 ## كيف يختلف `io()` عن `connection()`
 
-على خلاف [`connection()`](/docs/app/api-reference/functions/connection)، يعمل `io()` أيضًا داخل نطاق [`"use cache"`](/docs/app/api-reference/directives/use-cache)، حيث يُحَلّ فورًا، ولذلك يمكن للدالة التي تستدعيه أن تعمل في الشيفرة المخزَّنة مؤقتًا وغير المخزَّنة على السواء. أما استدعاء `connection()` داخل نطاق مخزَّن مؤقتًا فيرمي خطأ. وخارج نطاق التخزين المؤقت تتصرف الدالتان بالطريقة نفسها: تُستبعد الشيفرة التي تلي أيًّا منهما من كل عرض مسبق، سواء جرى العرض المسبق وقت البناء أو من أجل [جلب مسبق (prefetch)](/docs/app/guides/prefetching). فضّل `io()` على `connection()`، ولا تلجأ إلى `connection()` إلا عندما تحتاج إلى انتظار طلب مستخدم حقيقي.
+على خلاف [`connection()`](/docs/app/api-reference/functions/connection)، يعمل `io()` أيضًا داخل نطاق [`"use cache"`](/docs/app/api-reference/directives/use-cache)، حيث يُحَلّ فورًا، ولذلك يمكن للدالة (function) التي تستدعيه أن تعمل في الشيفرة المحفوظة في الـ cache وغير المحفوظة على السواء. أما استدعاء `connection()` داخل نطاق محفوظ في الـ cache فيرمي خطأ. وخارج نطاق الـ cache تتصرف الدالتان بالطريقة نفسها: تُستبعد الشيفرة التي تلي أيًّا منهما من كل prerender، سواء جرى الـ prerender وقت البناء (build time) أو من أجل [الـ prefetch](/docs/app/guides/prefetching). فضّل `io()` على `connection()`، ولا تلجأ إلى `connection()` إلا عندما تحتاج إلى انتظار طلب (request) مستخدم حقيقي.
 
 ## المرجع
 
@@ -105,11 +105,11 @@ function io(): Promise<void>
 
 ### المعاملات
 
-- لا تقبل الدالة أي معاملات.
+- لا تقبل الدالة (function) أي معاملات (parameter).
 
 ### القيمة المُرجعة
 
-تُرجع `Promise<void>`. عند تفعيل Cache Components، يوقف انتظار هذا الوعد (promise) العرض المسبق، فتُستبعد الشيفرة التي تليه من مخرجات العرض المسبق. وفي كل سياق آخر (الطلبات الحقيقية، ونطاقات التخزين المؤقت، و[`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params)، والمتصفح، والمسارات التي لا تستخدم Cache Components)، يُحَلّ فورًا.
+تُرجع `Promise<void>`. عند تفعيل Cache Components، يوقف انتظار هذا الـ promise عملية الـ prerendering، فتُستبعد الشيفرة التي تليه من مخرجات الـ prerender. وفي كل سياق آخر (الطلبات الحقيقية، ونطاقات الـ cache، و[`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params)، والمتصفح، والـ routes التي لا تستخدم Cache Components)، يُحَلّ فورًا.
 
 ## سجل الإصدارات
 

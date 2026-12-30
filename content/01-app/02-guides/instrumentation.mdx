@@ -1,22 +1,22 @@
 ---
-title: كيفية إعداد الرصد (instrumentation)
-nav_title: الرصد (Instrumentation)
-description: تعرّف على كيفية استخدام الرصد لتشغيل الشيفرة عند بدء تشغيل الخادم في تطبيق Next.js الخاص بك
+title: كيفية إعداد الـ instrumentation
+nav_title: Instrumentation
+description: تعرّف على كيفية استخدام الـ instrumentation لتشغيل الشيفرة عند بدء تشغيل الخادم (server) في تطبيق Next.js الخاص بك
 related:
-  title: اعرف المزيد عن الرصد (Instrumentation)
+  title: اعرف المزيد عن الـ instrumentation
   links:
     - app/api-reference/file-conventions/instrumentation
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-الرصد (instrumentation) هو عملية استخدام الشيفرة لدمج أدوات المراقبة والتسجيل في تطبيقك. يتيح لك ذلك تتبّع أداء تطبيقك وسلوكه، وتصحيح الأخطاء التي تظهر في بيئة الإنتاج.
+الـ instrumentation هو عملية استخدام الشيفرة لدمج أدوات المراقبة والتسجيل في تطبيقك. يتيح لك ذلك تتبّع أداء تطبيقك وسلوكه، وتصحيح الأخطاء التي تظهر في بيئة الإنتاج.
 
 ## الاصطلاح
 
-لإعداد الرصد، أنشئ ملف `instrumentation.ts|js` في **المجلد الجذر** لمشروعك (أو داخل المجلد [`src`](/docs/app/api-reference/file-conventions/src-folder) إن كنت تستخدمه).
+لإعداد الـ instrumentation، أنشئ ملف `instrumentation.ts|js` في **المجلد الجذر** لمشروعك (أو داخل المجلد [`src`](/docs/app/api-reference/file-conventions/src-folder) إن كنت تستخدمه).
 
-ثم صدّر دالة `register` من الملف. تُستدعى هذه الدالة **مرة واحدة** عند بدء تشغيل نسخة جديدة من خادم Next.js، ويجب أن تكتمل قبل أن يصبح الخادم جاهزًا لمعالجة الطلبات.
+ثم صدّر دالة `register` من الملف. تُستدعى هذه الدالة (function) **مرة واحدة** عند بدء تشغيل نسخة جديدة من خادم (server) Next.js، ويجب أن تكتمل قبل أن يصبح الخادم جاهزًا لمعالجة الطلبات (request).
 
 على سبيل المثال، لاستخدام Next.js مع [OpenTelemetry](https://opentelemetry.io/) و[@vercel/otel](https://vercel.com/docs/tracing/instrumentation):
 
@@ -45,11 +45,11 @@ export function register() {
 
 ## أمثلة
 
-### استيراد ملفات لها أثر جانبي
+### استيراد ملفات لها side effects
 
-قد يكون من المفيد أحيانًا استيراد ملف في شيفرتك بسبب الأثر الجانبي (side effect) الذي يُحدثه. على سبيل المثال، قد تستورد ملفًا يعرّف مجموعة من المتغيرات العامة، لكنك لا تستخدم الملف المستورد صراحةً في شيفرتك. ومع ذلك سيظل بإمكانك الوصول إلى المتغيرات العامة التي صرّحت بها الحزمة.
+قد يكون من المفيد أحيانًا استيراد ملف في شيفرتك بسبب الـ side effects التي يُحدثها. على سبيل المثال، قد تستورد ملفًا يعرّف مجموعة من المتغيرات (variable) العامة، لكنك لا تستخدم الملف المستورد صراحةً في شيفرتك. ومع ذلك سيظل بإمكانك الوصول إلى المتغيرات العامة التي صرّح عنها الـ package.
 
-نوصي باستيراد الملفات باستخدام صياغة `import` في JavaScript داخل دالة `register`. يوضح المثال التالي استخدامًا أساسيًا لـ `import` داخل دالة `register`:
+نوصي باستيراد الملفات باستخدام الصياغة (syntax) `import` في JavaScript داخل دالة `register`. يوضح المثال التالي استخدامًا أساسيًا لـ `import` داخل دالة `register`:
 
 ```ts filename="instrumentation.ts" switcher
 export async function register() {
@@ -65,11 +65,11 @@ export async function register() {
 
 > **معلومة مفيدة**:
 >
-> نوصي باستيراد الملف من داخل دالة `register` بدلًا من أعلى الملف. بهذه الطريقة يمكنك جمع كل آثارك الجانبية في مكان واحد من شيفرتك، وتتجنب أي عواقب غير مقصودة ناتجة عن الاستيراد العام في أعلى الملف.
+> نوصي باستيراد الملف من داخل دالة `register` بدلًا من أعلى الملف. بهذه الطريقة يمكنك جمع كل الـ side effects في مكان واحد من شيفرتك، وتتجنب أي عواقب غير مقصودة ناتجة عن الاستيراد العام في أعلى الملف.
 
 ### استيراد شيفرة خاصة ببيئة تشغيل معينة
 
-يستدعي Next.js الدالة `register` في جميع البيئات، لذا من المهم استيراد أي شيفرة لا تدعم بيئات تشغيل معينة (مثل [Edge أو Node.js](/docs/app/api-reference/edge)) بشكل شرطي. يمكنك استخدام متغير البيئة `NEXT_RUNTIME` لمعرفة البيئة الحالية:
+يستدعي Next.js الدالة `register` في جميع البيئات، لذا من المهم استيراد أي شيفرة لا تدعم بيئات تشغيل (runtime) معينة (مثل [Edge أو Node.js](/docs/app/api-reference/edge)) بشكل شرطي. يمكنك استخدام متغير البيئة `NEXT_RUNTIME` لمعرفة البيئة الحالية:
 
 ```ts filename="instrumentation.ts" switcher
 export async function register() {

@@ -1,22 +1,22 @@
 ---
-title: التصيير من جهة العميل (CSR)
-description: تعرّف على كيفية تنفيذ التصيير من جهة العميل في Pages Router.
+title: الـ client-side rendering (CSR)
+description: تعرّف على كيفية تنفيذ الـ client-side rendering في Pages Router.
 related:
-  description: تعرّف على طرق التصيير البديلة في Next.js.
+  description: تعرّف على طرق الـ rendering البديلة في Next.js.
   links:
     - pages/building-your-application/rendering/server-side-rendering
     - pages/building-your-application/rendering/static-site-generation
     - pages/guides/incremental-static-regeneration
 ---
 
-في التصيير من جهة العميل (CSR) مع React، ينزّل المتصفح صفحة HTML بسيطة جدًا وشيفرة JavaScript اللازمة للصفحة. ثم تُستخدم JavaScript لتحديث DOM وتصيير الصفحة. وعند تحميل التطبيق أول مرة، قد يلاحظ المستخدم تأخرًا بسيطًا قبل أن يرى الصفحة كاملة، لأن الصفحة لا تُصيَّر بالكامل إلا بعد تنزيل كل شيفرة JavaScript وتحليلها وتنفيذها.
+في الـ client-side rendering (CSR) مع React، ينزّل المتصفح صفحة HTML بسيطة جدًا وشيفرة JavaScript اللازمة للصفحة. ثم تُستخدم JavaScript لتحديث الـ DOM وعمل render للصفحة. وعند تحميل التطبيق أول مرة، قد يلاحظ المستخدم تأخرًا بسيطًا قبل أن يرى الصفحة كاملة، لأن الـ render الكامل للصفحة لا يحدث إلا بعد تنزيل كل شيفرة JavaScript وتحليلها وتنفيذها.
 
-بعد تحميل الصفحة أول مرة، يكون التنقل إلى صفحات أخرى في الموقع نفسه أسرع عادةً، إذ لا يلزم جلب سوى البيانات الضرورية، ويمكن لـ JavaScript إعادة تصيير أجزاء من الصفحة دون الحاجة إلى تحديث الصفحة كاملة.
+بعد تحميل الصفحة أول مرة، يكون التنقل إلى صفحات أخرى في الموقع نفسه أسرع عادةً، إذ لا يلزم جلب سوى البيانات الضرورية، ويمكن لـ JavaScript عمل re-render لأجزاء من الصفحة دون الحاجة إلى تحديث الصفحة كاملة.
 
-في Next.js، هناك طريقتان لتنفيذ التصيير من جهة العميل:
+في Next.js، هناك طريقتان لتنفيذ الـ client-side rendering:
 
-1. استخدام الخطّاف `useEffect()` من React داخل صفحاتك بدلًا من دوال التصيير من جهة الخادم ([`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) و[`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props)).
-2. استخدام مكتبة لجلب البيانات مثل [SWR](https://swr.vercel.app/) أو [TanStack Query](https://tanstack.com/query/latest/) لجلب البيانات في العميل (موصى به).
+1. استخدام الـ Hook `useEffect()` من React داخل صفحاتك بدلًا من طرق الـ server-side rendering ([`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) و[`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props)).
+2. استخدام مكتبة لجلب البيانات مثل [SWR](https://swr.vercel.app/) أو [TanStack Query](https://tanstack.com/query/latest/) لجلب البيانات في العميل (client) (موصى به).
 
 إليك مثالًا على استخدام `useEffect()` داخل صفحة Next.js:
 
@@ -46,9 +46,9 @@ export function Page() {
 }
 ```
 
-في المثال أعلاه، يبدأ المكوّن بتصيير `Loading...`. ثم، بعد جلب البيانات، يُعاد تصييره ويعرض البيانات.
+في المثال أعلاه، يبدأ الـ component بعرض `Loading...`. ثم، بعد جلب البيانات، يعمل re-render ويعرض البيانات.
 
-ورغم أن جلب البيانات داخل `useEffect` نمط قد تراه في تطبيقات React الأقدم، فإننا نوصي باستخدام مكتبة لجلب البيانات للحصول على أداء أفضل، وتخزين مؤقت، وتحديثات متفائلة (optimistic updates)، وغير ذلك. وفيما يلي مثال بسيط يستخدم [SWR](https://swr.vercel.app/) لجلب البيانات في العميل:
+ورغم أن جلب البيانات داخل `useEffect` نمط قد تراه في تطبيقات React الأقدم، فإننا نوصي باستخدام مكتبة لجلب البيانات للحصول على أداء أفضل، والـ caching، وتحديثات متفائلة (optimistic)، وغير ذلك. وفيما يلي مثال بسيط يستخدم [SWR](https://swr.vercel.app/) لجلب البيانات في العميل:
 
 ```jsx filename="pages/index.js"
 import useSWR from 'swr'
@@ -68,4 +68,4 @@ export function Page() {
 
 > **معلومة مفيدة**:
 >
-> ضع في اعتبارك أن CSR قد يؤثر في تحسين محركات البحث (SEO). فقد لا تنفّذ بعض زواحف محركات البحث JavaScript، وبالتالي لا ترى سوى الحالة الأولية الفارغة أو حالة التحميل لتطبيقك. وقد يؤدي أيضًا إلى مشكلات في الأداء للمستخدمين ذوي الاتصال البطيء بالإنترنت أو الأجهزة الضعيفة، لأنهم يحتاجون إلى انتظار تحميل كل JavaScript وتشغيلها قبل أن يروا الصفحة كاملة. ويشجّع Next.js على نهج هجين يتيح لك الجمع بين [التصيير من جهة الخادم](/docs/pages/building-your-application/rendering/server-side-rendering) و[توليد المواقع الثابتة](/docs/pages/building-your-application/rendering/static-site-generation) والتصيير من جهة العميل، **بحسب احتياجات كل صفحة** في تطبيقك. وفي App Router، يمكنك أيضًا استخدام [واجهة التحميل مع Suspense](/docs/app/api-reference/file-conventions/loading) لعرض مؤشر تحميل أثناء تصيير الصفحة.
+> ضع في اعتبارك أن الـ CSR قد يؤثر في تحسين محركات البحث (SEO). فقد لا تنفّذ بعض زواحف محركات البحث JavaScript، وبالتالي لا ترى سوى الحالة (state) الابتدائية الفارغة أو حالة التحميل لتطبيقك. وقد يؤدي أيضًا إلى مشكلات في الأداء للمستخدمين ذوي الاتصال البطيء بالإنترنت أو الأجهزة الضعيفة، لأنهم يحتاجون إلى انتظار تحميل كل JavaScript وتشغيلها قبل أن يروا الصفحة كاملة. ويشجّع Next.js على نهج هجين يتيح لك الجمع بين [الـ server-side rendering](/docs/pages/building-your-application/rendering/server-side-rendering) و[الـ static site generation](/docs/pages/building-your-application/rendering/static-site-generation) والـ client-side rendering، **بحسب احتياجات كل صفحة** في تطبيقك. وفي App Router، يمكنك أيضًا استخدام [واجهة التحميل مع Suspense](/docs/app/api-reference/file-conventions/loading) لعرض مؤشر تحميل أثناء عمل render للصفحة.

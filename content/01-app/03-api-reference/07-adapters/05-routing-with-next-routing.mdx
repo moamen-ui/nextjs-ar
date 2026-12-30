@@ -1,9 +1,9 @@
 ---
-title: التوجيه باستخدام @next/routing
-description: استخدم `@next/routing` لتطبيق سلوك مطابقة المسارات في Next.js داخل المحوّلات (adapters).
+title: الـ routing باستخدام @next/routing
+description: استخدم `@next/routing` لتطبيق سلوك مطابقة الـ routes في Next.js داخل الـ adapters.
 ---
 
-يمكنك استخدام [`@next/routing`](https://www.npmjs.com/package/@next/routing) لإعادة إنتاج سلوك مطابقة المسارات في Next.js بالاعتماد على بيانات `onBuildComplete`.
+يمكنك استخدام [`@next/routing`](https://www.npmjs.com/package/@next/routing) لإعادة إنتاج سلوك مطابقة الـ routes في Next.js بالاعتماد على بيانات `onBuildComplete`.
 
 ```typescript
 import { resolveRoutes } from '@next/routing'
@@ -40,14 +40,14 @@ if (result.resolvedPathname) {
 
 يُرجع `resolveRoutes()` ما يلي:
 
-- `middlewareResponded`: تكون `true` عندما تكون البرمجية الوسيطة (middleware) قد أرسلت استجابة بالفعل (ولا ينبغي للمحوّل استدعاء نقطة دخول).
-- `externalRewrite`: كائن `URL` عندما ينتهي التوجيه إلى وجهة إعادة كتابة (rewrite) خارجية.
-- `redirect`: كائن يحتوي على `url` (من النوع `URL`) و`status` عندما ينبغي إعادة توجيه الطلب.
-- `resolvedPathname`: اسم المسار (pathname) الذي اختاره توجيه Next.js. وفي المسارات الديناميكية يكون قالب المسار المطابَق، مثل `/blog/[slug]`.
-- `resolvedQuery`: الاستعلام النهائي بعد أن تضيف إعادة الكتابة أو البرمجية الوسيطة معاملات بحث أو تستبدلها.
-- `invocationTarget`: اسم المسار والاستعلام الفعليان اللذان يجب استدعاؤهما للمسار المطابَق.
-- `resolvedHeaders`: كائن `Headers` يحتوي على أي ترويسات أُضيفت أو عُدّلت أثناء التوجيه.
-- `status`: رمز حالة HTTP يحدده التوجيه (مثلًا من قاعدة إعادة توجيه أو إعادة كتابة).
-- `routeMatches`: سجل (record) بالمطابقات المسمّاة المستخرجة من مقاطع المسار الديناميكية.
+- `middlewareResponded`: تكون `true` عندما يكون الـ middleware قد أرسل استجابة (response) بالفعل (ولا ينبغي للـ adapter استدعاء نقطة دخول (entrypoint)).
+- `externalRewrite`: كائن `URL` عندما ينتهي الـ routing إلى وجهة rewrite خارجية.
+- `redirect`: كائن (object) يحتوي على `url` (من النوع `URL`) و`status` عندما ينبغي عمل redirect للطلب (request).
+- `resolvedPathname`: اسم مسار (pathname) الـ route الذي اختاره الـ routing في Next.js. وفي الـ dynamic routes يكون قالب الـ route المطابَق، مثل `/blog/[slug]`.
+- `resolvedQuery`: الاستعلام النهائي بعد أن تضيف الـ rewrites أو الـ middleware معاملات (parameter) البحث أو تستبدلها.
+- `invocationTarget`: اسم المسار والاستعلام الفعليان اللذان يجب استدعاؤهما للـ route المطابَق.
+- `resolvedHeaders`: كائن `Headers` يحتوي على أي headers أُضيفت أو عُدّلت أثناء الـ routing.
+- `status`: رمز حالة HTTP يحدده الـ routing (مثلًا من قاعدة redirect أو rewrite).
+- `routeMatches`: سجل (record) بالمطابقات المسمّاة المستخرجة من الـ dynamic segments الخاصة بالـ route.
 
 على سبيل المثال، إذا طابق `/blog/post-1?draft=1` المسار `/blog/[slug]?slug=post-1`، فإن `resolvedPathname` تساوي `/blog/[slug]` بينما `invocationTarget.pathname` تساوي `/blog/post-1`.

@@ -14,7 +14,8 @@
 - النص الأصلي من إعداد Vercel والمساهمين في Next.js، والترجمة مبنية على الإصدار [`86f777b8`](https://github.com/vercel/next.js/tree/86f777b88d054365ae13fee17b63d419d8f57d8f/docs) من مستودع Next.js.
 - شيفرة موقع nextjs.org غير منشورة، لذلك بُني هذا الموقع من الصفر، ولا يستخدم تصميمه ولا شعاراته.
 - الصور ومقاطع الفيديو لا تُنسخ هنا، بل تُعرض من عناوينها الأصلية.
-- المصطلحات المعتمدة في [TERMS.md](TERMS.md).
+- المصطلحات التقنية مكتوبة بالإنجليزية داخل النص، وكلمات البرمجة العامة بالعربية ومعها الأصل الإنجليزي بين قوسين عند أول ورود في كل قسم. القاعدة كاملة في [TERMS.md](TERMS.md)، ومقابل كل مصطلح ومعناه في صفحة [المصطلحات](https://moamen-ui.github.io/nextjs-ar/docs/terms/)، وهي من إضافتنا وليست في الأصل.
+- طُبّقت هذه القاعدة على كل الصفحات في 30 ديسمبر 2026 بأدوات الذكاء الاصطناعي. فُحصت كل الصفحات آليًا (الشيفرة والروابط والمصطلحات)، وأُعيدت قراءة 57 صفحة كاملةً من أصل 358 في جولة منفصلة بالأدوات نفسها. لم يراجعها إنسان صفحةً صفحة.
 
 ## وجدت خطأ؟
 
@@ -62,6 +63,7 @@ pnpm preview       # http://localhost:4173/nextjs-ar/
 An **unofficial** Arabic translation of the Next.js documentation ([nextjs.org/docs](https://nextjs.org/docs)), published at https://moamen-ui.github.io/nextjs-ar/. It is not affiliated with or endorsed by Vercel or the Next.js team.
 
 - **Translation:** made and checked with AI tools, from upstream commit [`86f777b8`](https://github.com/vercel/next.js/tree/86f777b88d054365ae13fee17b63d419d8f57d8f/docs).
+- **Terms:** technical terms stay in English in the text; general programming words are Arabic with the English in brackets at the first use in each section ([TERMS.md](TERMS.md)). The [glossary page](https://moamen-ui.github.io/nextjs-ar/docs/terms/) gives the Arabic equivalent of each; it is our addition. The rule was applied to all pages with AI tools on 30 December 2026: every page was checked by script (code, links, terms), and 57 of the 358 changed pages were read again in full by a separate AI run. No person has reviewed them page by page.
 - **Site:** written for this project; it does not use the design or the logos of nextjs.org. Images and videos are loaded from their original addresses.
 - **Licence:** the original documentation is by Vercel and contributors, under the MIT licence. The translation and the site code are under the [MIT licence](LICENSE) too.
 - **Typeface:** Thmanyah Sans belongs to [Thmanyah](https://font.thmanyah.com/) and has its own licence. It is used here with permission and is **not** covered by this repository's licence. Do not take the font files from here.

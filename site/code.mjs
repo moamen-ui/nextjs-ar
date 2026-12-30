@@ -68,7 +68,7 @@ function tabs(group, items) {
   const names = items.map((x) => nameTag(fileName(x.node)))
   return `<div class="code" data-group="${group}"><div class="bar" data-pagefind-ignore>` +
     names.map((n, i) => n && `<span data-value="${items[i].value}"${i ? ' hidden' : ''}>${n}</span>`).join('') +
-    `<div class="tabs" role="tablist" dir="ltr" aria-label="${group === 'lang' ? 'لغة المثال' : 'مدير الحزم'}">` +
+    `<div class="tabs" role="tablist" dir="ltr" aria-label="${group === 'lang' ? 'لغة المثال' : 'مدير الـ packages'}">` +
     items.map((x, i) => `<button type="button" role="tab" id="${id}t${i}" aria-controls="${id}p${i}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''} data-value="${x.value}">${x.label}</button>`).join('') +
     `</div>${COPY}</div>` +
     items.map((x, i) => `<div role="tabpanel" id="${id}p${i}" aria-labelledby="${id}t${i}" data-value="${x.value}"${i ? ' hidden data-pagefind-ignore' : ''}>${pre(x.node)}</div>`).join('') +

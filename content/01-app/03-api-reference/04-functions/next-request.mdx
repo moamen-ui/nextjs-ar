@@ -1,19 +1,19 @@
 ---
 title: NextRequest
-description: مرجع API الخاص بـ NextRequest.
+description: مرجع الـ API الخاص بـ NextRequest.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يوسّع NextRequest واجهة [Web Request API](https://developer.mozilla.org/docs/Web/API/Request) بدوال مساعدة إضافية.
+يوسّع NextRequest الـ [Web Request API](https://developer.mozilla.org/docs/Web/API/Request) بدوال مساعدة إضافية.
 
 ## `cookies`
 
-اقرأ ترويسة [`Set-Cookie`](https://developer.mozilla.org/docs/Web/HTTP/Headers/Set-Cookie) الخاصة بالطلب أو عدّلها.
+اقرأ الـ header [`Set-Cookie`](https://developer.mozilla.org/docs/Web/HTTP/Headers/Set-Cookie) الخاص بالطلب (request) أو عدّله (mutate).
 
 ### `set(name, value)`
 
-تضبط على الطلب ملف تعريف ارتباط (cookie) بالاسم والقيمة المعطيين.
+تضبط على الطلب (request) cookie بالاسم والقيمة المعطيين.
 
 ```ts
 // Given incoming request /home
@@ -24,7 +24,7 @@ request.cookies.set('show-banner', 'false')
 
 ### `get(name)`
 
-تُرجع قيمة ملف تعريف الارتباط ذي الاسم المعطى. وإذا لم يُعثر عليه، تُرجع `undefined`. وإذا عُثر على عدة ملفات، تُرجع الأول منها.
+تُرجع قيمة الـ cookie ذي الاسم المعطى. وإذا لم يُعثر عليه، تُرجع `undefined`. وإذا عُثر على عدة cookies، تُرجع الأول منها.
 
 ```ts
 // Given incoming request /home
@@ -34,7 +34,7 @@ request.cookies.get('show-banner')
 
 ### `getAll()`
 
-تُرجع قيم ملف تعريف الارتباط ذي الاسم المعطى. وإذا لم يُعطَ اسم، تُرجع جميع ملفات تعريف الارتباط الموجودة على الطلب.
+تُرجع قيم الـ cookie ذي الاسم المعطى. وإذا لم يُعطَ اسم، تُرجع جميع الـ cookies الموجودة على الطلب (request).
 
 ```ts
 // Given incoming request /home
@@ -49,7 +49,7 @@ request.cookies.getAll()
 
 ### `delete(name)`
 
-تحذف ملف تعريف الارتباط ذا الاسم المعطى من الطلب.
+تحذف الـ cookie ذا الاسم المعطى من الطلب (request).
 
 ```ts
 // Returns true for deleted, false is nothing is deleted
@@ -58,7 +58,7 @@ request.cookies.delete('experiments')
 
 ### `has(name)`
 
-تُرجع `true` إذا كان ملف تعريف الارتباط ذو الاسم المعطى موجودًا على الطلب.
+تُرجع `true` إذا كان الـ cookie ذو الاسم المعطى موجودًا على الطلب (request).
 
 ```ts
 // Returns true if cookie exists, false if it does not
@@ -67,7 +67,7 @@ request.cookies.has('experiments')
 
 ### `clear()`
 
-تزيل جميع ملفات تعريف الارتباط من الطلب.
+تزيل جميع الـ cookies من الطلب (request).
 
 ```ts
 request.cookies.clear()
@@ -75,7 +75,7 @@ request.cookies.clear()
 
 ## `nextUrl`
 
-يوسّع واجهة [`URL`](https://developer.mozilla.org/docs/Web/API/URL) الأصلية بدوال مساعدة إضافية، بما فيها خصائص خاصة بـ Next.js.
+يوسّع الـ API الأصلي [`URL`](https://developer.mozilla.org/docs/Web/API/URL) بدوال مساعدة إضافية، بما فيها خصائص (property) خاصة بـ Next.js.
 
 ```ts
 // Given a request to /home, pathname is /home
@@ -92,14 +92,14 @@ request.nextUrl.searchParams
 | ----------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `basePath`        | `string`                  | [المسار الأساسي](/docs/pages/api-reference/config/next-config-js/basePath) للـ URL.                                                    |
 | `buildId`         | `string` \| `undefined`   | معرّف البناء لتطبيق Next.js. يمكن [تخصيصه](/docs/pages/api-reference/config/next-config-js/generateBuildId).                           |
-| `defaultLocale`   | `string` \| `undefined`   | اللغة المحلية (locale) الافتراضية لـ[التدويل](/docs/pages/guides/internationalization).                                                |
+| `defaultLocale`   | `string` \| `undefined`   | اللغة المحلية (locale) الافتراضية لـ[التدويل (internationalization)](/docs/pages/guides/internationalization).                                                |
 | `domainLocale`    |                           |                                                                                                                                        |
 | - `defaultLocale` | `string`                  | اللغة المحلية الافتراضية داخل نطاق.                                                                                                    |
 | - `domain`        | `string`                  | النطاق المرتبط بلغة محلية معينة.                                                                                                       |
 | - `http`          | `boolean` \| `undefined`  | يشير إلى ما إذا كان النطاق يستخدم HTTP.                                                                                                |
-| `locales`         | `string[]` \| `undefined` | مصفوفة باللغات المحلية المتاحة.                                                                                                        |
+| `locales`         | `string[]` \| `undefined` | مصفوفة (array) باللغات المحلية المتاحة.                                                                                                        |
 | `locale`          | `string` \| `undefined`   | اللغة المحلية النشطة حاليًا.                                                                                                           |
-| `url`             | `URL`                     | كائن URL.                                                                                                                              |
+| `url`             | `URL`                     | كائن (object) URL.                                                                                                                           |
 
 </PagesOnly>
 
@@ -110,7 +110,7 @@ request.nextUrl.searchParams
 | `basePath`     | `string`                | [المسار الأساسي](/docs/app/api-reference/config/next-config-js/basePath) للـ URL.                                                    |
 | `buildId`      | `string` \| `undefined` | معرّف البناء لتطبيق Next.js. يمكن [تخصيصه](/docs/app/api-reference/config/next-config-js/generateBuildId).                           |
 | `pathname`     | `string`                | مسار الـ URL.                                                                                                                        |
-| `searchParams` | `Object`                | معاملات البحث في الـ URL.                                                                                                            |
+| `searchParams` | `Object`                | معاملات (parameter) البحث في الـ URL.                                                                                                            |
 
 > **ملاحظة:** خصائص التدويل الموجودة في Pages Router غير متاحة للاستخدام في App Router. اعرف المزيد عن [التدويل مع App Router](/docs/app/guides/internationalization).
 

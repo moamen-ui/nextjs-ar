@@ -1,11 +1,11 @@
 ---
 title: poweredByHeader
-description: يضيف Next.js الترويسة `x-powered-by` افتراضيًا. تعرّف هنا على كيفية إلغائها.
+description: يضيف Next.js الـ header `x-powered-by` افتراضيًا. تعرّف هنا على كيفية استثناء تطبيقك منه.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-افتراضيًا يضيف Next.js الترويسة `x-powered-by`. ولإلغاء ذلك، افتح `next.config.js` وعطّل الإعداد `poweredByHeader`:
+افتراضيًا يضيف Next.js الـ header `x-powered-by`. ولاستثناء تطبيقك من ذلك، افتح `next.config.js` وعطّل الإعداد `poweredByHeader`:
 
 ```js filename="next.config.js"
 module.exports = {

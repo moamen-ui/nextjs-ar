@@ -1,6 +1,6 @@
 ---
 title: useOffline
-description: مرجع API للخطّاف useOffline.
+description: مرجع الـ API للـ hook useOffline.
 version: experimental
 related:
   links:
@@ -8,11 +8,11 @@ related:
     - app/guides/progressive-web-apps
 ---
 
-يُرجع الخطّاف (Hook) `useOffline` قيمة منطقية تشير إلى ما إذا كان التطبيق غير متصل بالشبكة حاليًا. استخدمه لتصيير واجهة تراعي حالة الاتصال، مثل شريط تنبيه عند فقدان المستخدم اتصاله بالشبكة، أو محتوى بديل (fallback) لـ Suspense يراعي حالة عدم الاتصال.
+يُرجع الـ hook `useOffline` قيمة منطقية (boolean) تشير إلى ما إذا كان التطبيق غير متصل بالشبكة حاليًا. استخدمه لعمل render لواجهة تراعي حالة الاتصال، مثل شريط تنبيه عند فقدان المستخدم اتصاله بالشبكة، أو واجهة الـ fallback لـ Suspense التي تراعي حالة عدم الاتصال.
 
-هذا الخطّاف جزء واحد من ميزة أكبر. فتفعيل خيار الإعداد [`experimental.useOffline`](/docs/app/api-reference/config/next-config-js/useOffline) يشغّل اكتشاف انقطاع الاتصال بالشبكة وإعادة المحاولة تلقائيًا للطلبات المحجوبة الخاصة بالتنقل والجلب المسبق وإجراءات الخادم (Server Actions)، ويتيح هذا الخطّاف حتى تتمكن مكوّنات العميل (Client Components) من قراءة الحالة.
+هذا الـ hook جزء واحد من ميزة أكبر. فتفعيل خيار الإعداد [`experimental.useOffline`](/docs/app/api-reference/config/next-config-js/useOffline) يشغّل اكتشاف انقطاع الاتصال بالشبكة وإعادة المحاولة تلقائيًا للطلبات (request) المحجوبة الخاصة بالتنقل والـ prefetch والـ Server Actions، ويتيح هذا الـ hook حتى تتمكن الـ Client Components من قراءة الحالة (state).
 
-وبدون هذه الراية، يُرجع هذا الخطّاف `false` دائمًا.
+وبدون هذا الخيار، يُرجع هذا الـ hook `false` دائمًا.
 
 ```js filename="next.config.js"
 module.exports = {
@@ -52,7 +52,7 @@ export function OfflineStatus() {
 const isOffline = useOffline()
 ```
 
-لا يقبل `useOffline` أي معاملات.
+لا يقبل `useOffline` أي معاملات (parameter).
 
 ## القيمة المُرجعة
 
@@ -60,8 +60,8 @@ const isOffline = useOffline()
 
 | القيمة  | المعنى                                                                                                          |
 | ------- | --------------------------------------------------------------------------------------------------------------- |
-| `true`  | التطبيق غير متصل. فشل أحد طلبات الشبكة، أو أطلق المتصفح الحدث `offline`.                                        |
-| `false` | التطبيق متصل، أو يجري التصيير على الخادم. وهذه أيضًا القيمة الأولية قبل اكتمال الترطيب (hydration).            |
+| `true`  | التطبيق غير متصل. فشل أحد طلبات (request) الشبكة، أو أطلق المتصفح الحدث (event) `offline`.                                        |
+| `false` | التطبيق متصل، أو يجري عمل render على الخادم (server). وهذه أيضًا القيمة الأولية قبل اكتمال الـ hydration.            |
 
 ## أمثلة
 
@@ -109,7 +109,7 @@ export function OfflineBanner() {
 }
 ```
 
-صيّره في التخطيط الجذر (root layout) ليظهر الشريط في كل مسار:
+اعمل render له في الـ root layout ليظهر الشريط في كل route:
 
 ```tsx filename="app/layout.tsx" switcher
 import { OfflineBanner } from './components/offline-banner'
@@ -145,9 +145,9 @@ export default function RootLayout({ children }) {
 }
 ```
 
-### محتوى بديل لـ Suspense يراعي حالة عدم الاتصال
+### واجهة الـ fallback لـ Suspense تراعي حالة عدم الاتصال
 
-عندما ينتقل المستخدم إلى مسار وهو غير متصل، يُصيَّر الهيكل الثابت (static shell) المجلوب مسبقًا فورًا، لكن المحتوى الديناميكي خلف حدّ `<Suspense>` ينتظر الشبكة. على سبيل المثال، استخدم `useOffline` داخل ملف [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) لشرح سبب استغراق المحتوى وقتًا أطول من المتوقع.
+عندما ينتقل المستخدم إلى route وهو غير متصل، يُعرض الـ static shell الذي جلبه الـ prefetching فورًا، لكن المحتوى الديناميكي (dynamic) خلف الـ `<Suspense>` boundary ينتظر الشبكة. على سبيل المثال، استخدم `useOffline` داخل ملف [`loading.tsx`](/docs/app/api-reference/file-conventions/loading) لشرح سبب استغراق المحتوى وقتًا أطول من المتوقع.
 
 ```tsx filename="app/destination/loading.tsx" switcher
 'use client'
@@ -181,10 +181,10 @@ export default function Loading() {
 }
 ```
 
-عند عودة الاتصال، يعيد Next.js محاولة الطلب المحجوب، ويصل المحتوى الديناميكي تلقائيًا عبر البثّ.
+عند عودة الاتصال، يعيد Next.js محاولة الطلب (request) المحجوب، ويصل المحتوى الديناميكي تلقائيًا عبر الـ streaming.
 
 ## سجل الإصدارات
 
 | الإصدار   | التغييرات                   |
 | --------- | --------------------------- |
-| `v16.x.0` | أُضيف الخطّاف `useOffline`. |
+| `v16.x.0` | أُضيف الـ hook `useOffline`. |

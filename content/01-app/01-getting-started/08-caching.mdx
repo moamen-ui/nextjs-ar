@@ -1,9 +1,9 @@
 ---
-title: التخزين المؤقت
-description: تعلّم كيف تخزّن البيانات وواجهة المستخدم مؤقتًا في Next.js
+title: الـ caching
+description: تعلّم كيف تحفظ البيانات وواجهة المستخدم في الـ cache في Next.js
 related:
   title: الخطوات التالية
-  description: اعرف المزيد عن إعادة التحقق وواجهات API المذكورة في هذه الصفحة.
+  description: اعرف المزيد عن الـ revalidation والـ APIs المذكورة في هذه الصفحة.
   links:
     - app/getting-started/revalidating
     - app/api-reference/directives/use-cache
@@ -11,13 +11,13 @@ related:
     - app/guides/instant-navigation
 ---
 
-> تتناول هذه الصفحة التخزين المؤقت باستخدام [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، وتُفعَّل بضبط [`cacheComponents: true`](/docs/app/api-reference/config/next-config-js/cacheComponents) في ملف `next.config.ts`. وإذا كنت لا تستخدم Cache Components، فراجع دليل [التخزين المؤقت وإعادة التحقق (النموذج السابق)](/docs/app/guides/caching-without-cache-components).
+> تتناول هذه الصفحة الـ caching باستخدام [Cache Components](/docs/app/api-reference/config/next-config-js/cacheComponents)، وتُفعَّل بضبط [`cacheComponents: true`](/docs/app/api-reference/config/next-config-js/cacheComponents) في ملف `next.config.ts`. وإذا كنت لا تستخدم Cache Components، فراجع دليل [الـ caching والـ revalidation (النموذج السابق)](/docs/app/guides/caching-without-cache-components).
 
-التخزين المؤقت تقنية لحفظ نتيجة جلب البيانات والحسابات الأخرى بحيث تُلبَّى الطلبات المستقبلية للبيانات نفسها بسرعة أكبر، دون إعادة تنفيذ العمل.
+الـ caching تقنية لحفظ نتيجة جلب البيانات والحسابات الأخرى بحيث تُلبَّى الطلبات (request) المستقبلية للبيانات نفسها بسرعة أكبر، دون إعادة تنفيذ العمل.
 
 ## تفعيل Cache Components
 
-تأتي تطبيقات App Router الجديدة المنشأة بالإعدادات الافتراضية الموصى بها لأداة [`create-next-app`](/docs/app/api-reference/cli/create-next-app) وفيها Cache Components والجلب المسبق الجزئي (Partial Prefetching) مفعّلان مسبقًا.
+تأتي تطبيقات App Router الجديدة المنشأة بالإعدادات الافتراضية الموصى بها لأداة [`create-next-app`](/docs/app/api-reference/cli/create-next-app) وفيها Cache Components وPartial Prefetching مفعّلان مسبقًا.
 
 لتفعيله في تطبيق موجود أو أُنشئ يدويًا، أضف الخيارين [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents) و[`partialPrefetching`](/docs/app/api-reference/config/next-config-js/partialPrefetching) إلى ملف إعدادات Next:
 
@@ -42,26 +42,26 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-اضبط `partialPrefetching` صراحةً. فترك القيمة دون ضبط يسجّل تحذيرًا، لأن الإصدار الأول من Cache Components لم يتضمن الجلب المسبق الجزئي. اضبطه على `false` فقط أثناء [ترحيل تطبيق اعتمد Cache Components قبل الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching). ستُفعَّل الميزتان في كل مكان في الإصدار الرئيسي القادم، وسيُزال الخياران.
+اضبط `partialPrefetching` صراحةً. فترك القيمة دون ضبط يسجّل تحذيرًا، لأن الإصدار الأول من Cache Components لم يتضمن Partial Prefetching. اضبطه على `false` فقط أثناء [الـ migration لتطبيق اعتمد Cache Components قبل Partial Prefetching](/docs/app/guides/adopting-partial-prefetching). ستُفعَّل الميزتان في كل مكان في الإصدار الرئيسي القادم، وسيُزال الخياران.
 
-> **معلومة مفيدة**: عند تفعيل Cache Components، تتبع معالجات المسار (Route Handlers) من نوع `GET` نموذج العرض المسبق نفسه المتّبع في الصفحات. راجع [معالجات المسار مع Cache Components](/docs/app/getting-started/route-handlers#with-cache-components) للتفاصيل.
+> **معلومة مفيدة**: عند تفعيل Cache Components، تتبع الـ Route Handlers من نوع `GET` نموذج الـ prerendering نفسه المتّبع في الصفحات. راجع [الـ Route Handlers مع Cache Components](/docs/app/getting-started/route-handlers#with-cache-components) للتفاصيل.
 
 ## الاستخدام
 
-يخزّن التوجيه (directive) [`use cache`](/docs/app/api-reference/directives/use-cache) مؤقتًا القيمة المُرجعة من الدوال والمكوّنات غير المتزامنة. ويمكنك تطبيقه على مستويين:
+يحفظ الـ directive [`use cache`](/docs/app/api-reference/directives/use-cache) في الـ cache القيمة المُرجعة من الدوال (function) والـ components غير المتزامنة (asynchronous). ويمكنك تطبيقه على مستويين:
 
-- **مستوى البيانات**: خزّن مؤقتًا دالة تجلب البيانات أو تحسبها (مثل `getProducts()` و`getUser(id)`)
-- **مستوى واجهة المستخدم**: خزّن مؤقتًا مكوّنًا أو صفحة كاملة (مثل `async function BlogPosts()`)
+- **مستوى البيانات**: اعمل cache لدالة تجلب البيانات أو تحسبها (مثل `getProducts()` و`getUser(id)`)
+- **مستوى واجهة المستخدم**: اعمل cache لـ component أو صفحة كاملة (مثل `async function BlogPosts()`)
 
-يمنح توجيه التخزين المؤقت النتيجةَ مدة صلاحية، يستخدمها Next.js في إعادة التحقق المبنية على الوقت وفي تحسينات التصيير. أما لإعادة التحقق عند الطلب بعد التعديل، فراجع [إعادة التحقق](/docs/app/getting-started/revalidating). وراجع [العرض المسبق](#prerendering) لمعرفة كيف تصبح النتائج المخزّنة مؤقتًا جزءًا من الهيكل الثابت (static shell) وقد تُضمَّن في [الجلب المسبق](#prefetching).
+يمنح الـ cache directive النتيجةَ مدة صلاحية، يستخدمها Next.js في الـ revalidation المبني على الوقت وفي تحسينات الـ rendering. أما للـ revalidation عند الطلب بعد التعديل (mutation)، فراجع [الـ revalidation](/docs/app/getting-started/revalidating). وراجع [الـ prerendering](#prerendering) لمعرفة كيف تصبح النتائج المحفوظة في الـ cache جزءًا من الـ static shell وقد تُضمَّن في [الـ prefetch](#prefetching).
 
-> **معلومة مفيدة**: نوصي بإقران كل توجيه تخزين مؤقت بـ [`cacheLife`](/docs/app/api-reference/functions/cacheLife). فبدونه يُطبَّق ضمنيًا ملف إعداد التخزين المؤقت (profile) المسمى `default`.
+> **معلومة مفيدة**: نوصي بإقران كل cache directive بـ [`cacheLife`](/docs/app/api-reference/functions/cacheLife). فبدونه يُطبَّق ضمنيًا الـ cache profile المسمى `default`.
 
-تصبح الوسائط وأي قيم مأخوذة من النطاقات الأب جزءًا تلقائيًا من [مفتاح التخزين المؤقت](/docs/app/api-reference/directives/use-cache#cache-keys)، مما يعني أن المدخلات المختلفة تنتج إدخالات تخزين مؤقت منفصلة. راجع [مخرجات التخزين المؤقت](/docs/app/api-reference/directives/use-cache#cache-output) لمعرفة ما يحتويه كل إدخال، و[متطلبات التسلسل والقيود](/docs/app/api-reference/directives/use-cache#constraints) لتفاصيل ما يمكن تخزينه مؤقتًا وكيف تعمل الوسائط.
+تصبح الوسائط (argument) وأي قيم مأخوذة من النطاقات الأب (parent) جزءًا تلقائيًا من [مفتاح (key) الـ cache](/docs/app/api-reference/directives/use-cache#cache-keys)، مما يعني أن المدخلات المختلفة تنتج cache entries منفصلة. راجع [مخرجات الـ cache](/docs/app/api-reference/directives/use-cache#cache-output) لمعرفة ما يحتويه كل entry، و[متطلبات الـ serialization والقيود](/docs/app/api-reference/directives/use-cache#constraints) لتفاصيل ما يمكن حفظه في الـ cache وكيف تعمل الوسائط.
 
-### التخزين المؤقت على مستوى البيانات
+### الـ caching على مستوى البيانات
 
-للتخزين المؤقت لدالة غير متزامنة تجلب البيانات، أضف التوجيه `use cache` في أعلى جسم الدالة:
+لعمل cache لدالة (function) غير متزامنة (asynchronous) تجلب البيانات، أضف الـ directive `use cache` في أعلى جسم الدالة:
 
 ```tsx filename="app/lib/data.ts" highlight={1,4,5}
 import { cacheLife } from 'next/cache'
@@ -73,11 +73,11 @@ export async function getUsers() {
 }
 ```
 
-التخزين المؤقت على مستوى البيانات مفيد عندما تُستخدم البيانات نفسها في عدة مكوّنات، أو عندما تريد تخزين البيانات مؤقتًا بشكل مستقل عن واجهة المستخدم.
+الـ caching على مستوى البيانات مفيد عندما تُستخدم البيانات نفسها في عدة components، أو عندما تريد عمل cache للبيانات بشكل مستقل عن واجهة المستخدم.
 
-### التخزين المؤقت على مستوى واجهة المستخدم
+### الـ caching على مستوى واجهة المستخدم
 
-لتخزين مكوّن أو صفحة أو تخطيط (layout) كامل مؤقتًا، أضف التوجيه `use cache` في أعلى جسم المكوّن أو الصفحة:
+لعمل cache لـ component أو صفحة أو layout كامل، أضف الـ directive `use cache` في أعلى جسم الـ component أو الصفحة:
 
 ```tsx filename="app/page.tsx" highlight={1,4,5}
 import { cacheLife } from 'next/cache'
@@ -98,13 +98,13 @@ export default async function Page() {
 }
 ```
 
-> إذا أضفت "`use cache`" في أعلى ملف، فستُخزَّن مؤقتًا كل الدوال المُصدَّرة في الملف.
+> إذا أضفت "`use cache`" في أعلى ملف، فستُحفظ نتيجة كل دالة (function) مُصدَّرة في الملف في الـ cache.
 
-### بثّ البيانات غير المخزّنة مؤقتًا
+### الـ streaming للبيانات غير المحفوظة في الـ cache
 
-للمكوّنات التي تجلب البيانات من مصدر غير متزامن مثل واجهة API أو قاعدة بيانات أو أي عملية غير متزامنة أخرى، وتحتاج إلى بيانات حديثة مع كل طلب، لا تستخدم `"use cache"`.
+للـ components التي تجلب البيانات من مصدر غير متزامن (asynchronous) مثل API أو قاعدة بيانات أو أي عملية غير متزامنة أخرى، وتحتاج إلى بيانات حديثة مع كل طلب (request)، لا تستخدم `"use cache"`.
 
-بدلًا من ذلك، غلّف المكوّن بـ [`<Suspense>`](https://react.dev/reference/react/Suspense) وقدّم واجهة بديلة (fallback). تُرسَل الواجهة البديلة مع الهيكل المعروض مسبقًا بينما يُنفَّذ العمل غير المتزامن وقت الطلب.
+بدلًا من ذلك، غلّف الـ component بـ [`<Suspense>`](https://react.dev/reference/react/Suspense) وقدّم fallback UI. يُرسَل الـ fallback مع الـ shell الناتج عن الـ prerendering بينما يُنفَّذ العمل غير المتزامن وقت الطلب (request time).
 
 ```tsx filename="page.tsx"
 import { Suspense } from 'react'
@@ -133,9 +133,9 @@ export default function Page() {
 }
 ```
 
-فعلى سبيل المثال، تُضمَّن `<p>Loading posts...</p>` في الهيكل الثابت، وتُبثّ المقالات وقت الطلب.
+فعلى سبيل المثال، تُضمَّن `<p>Loading posts...</p>` في الـ static shell، ويعمل stream للمقالات وقت الطلب.
 
-وبدون حدّ `<Suspense>` حول القراءة غير المخزّنة مؤقتًا، تعرض طبقة التطوير (dev overlay) الملاحظة (insight) **blocking-route** مع هذا الإصلاح:
+وبدون حدّ `<Suspense>` حول القراءة غير المحفوظة في الـ cache، يعرض الـ dev overlay الملاحظة (insight) **blocking-route** مع هذا الإصلاح:
 
 <FixCardGrid>
   <FixCard
@@ -153,18 +153,18 @@ export default function Page() {
 > **معلومة مفيدة**: ترتبط كل بطاقة إصلاح بشرح مفصّل يتضمن الأنماط ونماذج الشيفرة والمفاضلات. انقر على بطاقة لتتعمق.
 
 {/* xref to the sync io section - that section should also emphasize that these are not random or timestamp sync invocations, in the referenced section */}
-يوفّر `<Suspense>` واجهة بديلة إلى أن يكتمل العمل غير المتزامن، لكنه لا يجعل المكوّن بحد ذاته يدخل في التصيير الديناميكي. فإذا كان المكوّن ينفّذ عملًا متزامنًا فقط، فسيكتمل أثناء العرض المسبق سواء غُلِّف بـ `<Suspense>` أم لا.
+يوفّر `<Suspense>` fallback UI إلى أن يكتمل العمل غير المتزامن، لكنه لا يجعل الـ component بحد ذاته يدخل في الـ dynamic rendering. فإذا كان الـ component ينفّذ عملًا متزامنًا (synchronous) فقط، فسيكتمل أثناء الـ prerendering سواء غُلِّف بـ `<Suspense>` أم لا.
 
-## العمل مع واجهات وقت التشغيل
+## العمل مع الـ APIs الخاصة بوقت التشغيل
 
-تحتاج واجهات وقت التشغيل (runtime APIs) إلى معلومات لا تتوفر إلا عندما يرسل المستخدم طلبًا. وتشمل:
+تحتاج الـ APIs الخاصة بوقت التشغيل (runtime) إلى معلومات لا تتوفر إلا عندما يرسل المستخدم طلبًا (request). وتشمل:
 
-- [`cookies`](/docs/app/api-reference/functions/cookies) - بيانات ملفات تعريف الارتباط للمستخدم
-- [`headers`](/docs/app/api-reference/functions/headers) - ترويسات الطلب
-- [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) - معاملات الاستعلام في عنوان URL
-- [`params`](/docs/app/api-reference/file-conventions/page#params-optional) - معاملات المسار الديناميكي. استخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) لعرض قيم محددة مسبقًا وقت البناء، أو [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components) لتقديم [App Shell](/docs/app/glossary#app-shell) بينما تُحلّ المعاملات غير المعروفة في الخلفية.
+- [`cookies`](/docs/app/api-reference/functions/cookies) - بيانات الـ cookies للمستخدم
+- [`headers`](/docs/app/api-reference/functions/headers) - الـ headers الخاصة بالطلب
+- [`searchParams`](/docs/app/api-reference/file-conventions/page#searchparams-optional) - معاملات (parameter) الاستعلام في عنوان URL
+- [`params`](/docs/app/api-reference/file-conventions/page#params-optional) - معاملات الـ dynamic route. استخدم [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) لعمل prerender لقيم محددة وقت البناء (build time)، أو [الـ ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components) لتقديم [الـ App Shell](/docs/app/glossary#app-shell) بينما تُحلّ المعاملات غير المعروفة في الخلفية.
 
-يجب تغليف المكوّنات التي تصل إلى واجهات وقت التشغيل بـ `<Suspense>`:
+يجب تغليف الـ components التي تصل إلى الـ APIs الخاصة بوقت التشغيل بـ `<Suspense>`:
 
 ```tsx filename="page.tsx"
 import { cookies } from 'next/headers'
@@ -188,7 +188,7 @@ export default function Page() {
 }
 ```
 
-وعند الوصول إلى واجهة وقت التشغيل دون `<Suspense>`، تعرض طبقة التطوير الملاحظة **blocking-route** نفسها، مع الإصلاح نفسه:
+وعند الوصول إلى أحد الـ APIs الخاصة بوقت التشغيل دون `<Suspense>`، يعرض الـ dev overlay الملاحظة (insight) **blocking-route** نفسها، مع الإصلاح نفسه:
 
 <FixCardGrid>
   <FixCard
@@ -203,13 +203,13 @@ export default function Page() {
   />
 </FixCardGrid>
 
-يمكن مع ذلك منح البيانات المعتمدة على وقت التشغيل مدة صلاحية في ذاكرة التخزين المؤقت باستخدام [`"use cache: private"`](/docs/app/api-reference/directives/use-cache-private)، وهو صيغة أخرى تأتي مع Cache Components. فهو يمنح مدة صلاحية لدالة تقرأ ملفات تعريف الارتباط أو الترويسات أو `searchParams` مباشرةً، ليمكن تضمينها في [الجلب المسبق](#prefetching).
+يمكن مع ذلك منح البيانات المعتمدة على وقت التشغيل مدة صلاحية في الـ cache باستخدام [`"use cache: private"`](/docs/app/api-reference/directives/use-cache-private)، وهو صيغة أخرى تأتي مع Cache Components. فهو يمنح مدة صلاحية لدالة (function) تقرأ الـ cookies أو الـ headers أو `searchParams` مباشرةً، ليمكن تضمينها في [الـ prefetch](#prefetching).
 
-يعرض القسم التالي بديلًا لـ `use cache: private`: استخراج قيمة وقت التشغيل وتمريرها إلى دالة مشتركة مخزّنة مؤقتًا.
+يعرض القسم التالي بديلًا لـ `use cache: private`: استخراج قيمة وقت التشغيل وتمريرها إلى دالة مشتركة محفوظة نتيجتها في الـ cache.
 
-### تمرير قيم وقت التشغيل إلى الدوال المخزّنة مؤقتًا
+### تمرير قيم وقت التشغيل إلى الدوال المحفوظة نتيجتها في الـ cache
 
-يمكنك استخراج القيم من واجهات وقت التشغيل وتمريرها كوسائط إلى دوال مخزّنة مؤقتًا:
+يمكنك استخراج القيم من الـ APIs الخاصة بوقت التشغيل (runtime) وتمريرها كوسائط (argument) إلى دوال (function) محفوظة نتيجتها في الـ cache:
 
 ```tsx filename="app/profile/page.tsx"
 import { cookies } from 'next/headers'
@@ -238,15 +238,15 @@ async function CachedContent({ sessionId }: { sessionId: string }) {
 }
 ```
 
-وقت الطلب، يُنفَّذ `<CachedContent />` إذا لم يوجد إدخال تخزين مؤقت مطابق، ثم يخزّن النتيجة للطلبات المستقبلية التي تحمل `sessionId` نفسه.
+وقت الطلب (request time)، يُنفَّذ `<CachedContent />` إذا لم يوجد cache entry مطابق، ثم يخزّن النتيجة للطلبات المستقبلية التي تحمل `sessionId` نفسه.
 
-> **معلومة مفيدة**: بما أن `<CachedContent />` مشروط ببيانات الطلب، فلا يُضاف إلى الهيكل الثابت المعروض مسبقًا. وأثناء وقت التشغيل يُخزَّن مؤقتًا [في الذاكرة](/docs/app/api-reference/directives/use-cache#runtime-caching-considerations) افتراضيًا، وهذا لا يستمر بين الطلبات في البيئات بلا خادم (serverless)، ولذلك قد يُعاد تقييمه مع كل طلب. استخدم [`'use cache: remote'`](/docs/app/api-reference/directives/use-cache-remote) للحصول على تخزين مؤقت دائم ومشترك.
+> **معلومة مفيدة**: بما أن `<CachedContent />` مشروط ببيانات الطلب، فلا يُضاف إلى الـ static shell الناتج عن الـ prerendering. وأثناء وقت التشغيل يُحفظ في الـ cache [في الذاكرة](/docs/app/api-reference/directives/use-cache#runtime-caching-considerations) افتراضيًا، وهذا لا يستمر بين الطلبات في بيئة serverless، ولذلك قد يُعاد تقييمه مع كل طلب. استخدم [`'use cache: remote'`](/docs/app/api-reference/directives/use-cache-remote) للحصول على الـ caching الدائم والمشترك.
 
-مع هذا النمط، يمكن لـ[الجلب المسبق](#prefetching) أن يعرض `<CachedContent />` مسبقًا بجلسة المستخدم الفعلية أثناء الانتقال من جهة العميل، فتكون النتيجة جاهزة قبل النقر. ويعمل هذا حتى لو كانت الإدخالات نادرًا ما تبقى على الخادم بين الطلبات، لأن مدة الصلاحية التي تحددها هي ما يتيح للنتيجة الانضمام إلى الجلب المسبق، حيث يعاملها العميل على أنها حديثة طوال نافذة `stale` في [`cacheLife`](/docs/app/api-reference/functions/cacheLife).
+مع هذا النمط، يمكن أن يعمل [الـ prefetching](#prefetching) prerender لـ `<CachedContent />` بالـ session الفعلي للمستخدم أثناء الـ client-side navigation، فتكون النتيجة جاهزة قبل النقر. ويعمل هذا حتى لو كانت الـ cache entries نادرًا ما تبقى على الخادم (server) بين الطلبات، لأن مدة الصلاحية التي تحددها هي ما يتيح للنتيجة الانضمام إلى الـ prefetch، حيث يعاملها العميل (client) على أنها حديثة طوال نافذة `stale` في [`cacheLife`](/docs/app/api-reference/functions/cacheLife).
 
-## الثابت والمخزّن مؤقتًا والمبثوث
+## الثابت والمحفوظ في الـ cache والـ streaming
 
-فيما يلي مثال كامل يوضح كيف يعمل المحتوى الثابت والمحتوى الديناميكي المخزّن مؤقتًا والمحتوى الديناميكي المبثوث معًا في صفحة واحدة:
+فيما يلي مثال كامل يوضح كيف يعمل المحتوى الثابت (static) والمحتوى الديناميكي (dynamic) المحفوظ في الـ cache والمحتوى الديناميكي المُرسَل بالـ streaming معًا في صفحة واحدة:
 
 ```tsx filename="app/blog/page.tsx"
 import { Suspense } from 'react'
@@ -318,21 +318,21 @@ async function UserPreferences() {
 }
 ```
 
-أثناء العرض المسبق، يصبح الرأس (الثابت) والمقالات (المخزّنة مؤقتًا بـ `use cache`) جزءًا من الهيكل الثابت، إلى جانب الواجهة البديلة لتفضيلات المستخدم. أما تفضيلات الواجهة المخزّنة في ملفات تعريف الارتباط فتُبثّ وقت الطلب.
+أثناء الـ prerendering، يصبح الرأس (الثابت) والمقالات (المحفوظة في الـ cache بـ `use cache`) جزءًا من الـ static shell، إلى جانب الـ fallback UI لتفضيلات المستخدم. أما تفضيلات الواجهة المخزّنة في الـ cookies فتصل بالـ streaming وقت الطلب (request time).
 
-قراءة `cookies()` هنا لا تُدخل المسار كله في التصيير الديناميكي كما كان يفعل نموذج التصيير السابق. يوفّر حدّ Suspense واجهة بديلة في الموضع الذي يُبثّ فيه الوصول إلى وقت التشغيل، بينما يُرسَل المحتوى الثابت والمخزّن مؤقتًا في HTML الأولي.
+قراءة `cookies()` هنا لا تفعّل الـ dynamic rendering للـ route كله صراحةً، كما كان يفعل نموذج الـ rendering السابق. يوفّر الـ Suspense boundary واجهة الـ fallback في الموضع الذي يصل فيه الوصول إلى وقت التشغيل (runtime) بالـ streaming، بينما يُرسَل المحتوى الثابت والمحفوظ في الـ cache في HTML الأولي.
 
-وكما يحتوي `<Suspense>` الوصولَ غير المتزامن، يحتوي **حدّ الخطأ (Error Boundary)** حالات الفشل: غلّف به أي شجرة فرعية قد يحدث فيها خطأ أثناء التصيير. استخدم [`catchError`](/docs/app/api-reference/functions/catchError) لحدود على مستوى المكوّن، أو اصطلاح الملف [`error.js`](/docs/app/api-reference/file-conventions/error) لحدود على مستوى المسار.
+وكما يحتوي `<Suspense>` الوصولَ غير المتزامن (asynchronous)، يحتوي **الـ Error Boundary** حالات الفشل: غلّف به أي شجرة (tree) فرعية قد يحدث فيها خطأ أثناء الـ render. استخدم [`catchError`](/docs/app/api-reference/functions/catchError) لحدود (boundary) على مستوى الـ component، أو اصطلاح الملف [`error.js`](/docs/app/api-reference/file-conventions/error) لحدود على مستوى الـ route.
 
-وأثناء تطوير تطبيقك، ضع في اعتبارك أنه داخل [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata#with-cache-components) و[`generateViewport`](/docs/app/api-reference/functions/generate-viewport#with-cache-components)، تعرض عمليات الجلب غير المخزّنة مؤقتًا أو الوصول إلى بيانات وقت التشغيل الملاحظات والأخطاء نفسها التي تظهر في صفحتك، لتوجّهك نحو التصيير الذي تقصده. وللاطلاع على إعادة التوليد الثابت التدريجي (ISR) مع قيم معاملات معروفة وغير معروفة معًا، راجع [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components).
+وأثناء تطوير تطبيقك، ضع في اعتبارك أنه داخل [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata#with-cache-components) و[`generateViewport`](/docs/app/api-reference/functions/generate-viewport#with-cache-components)، تعرض عمليات الجلب غير المحفوظة في الـ cache أو الوصول إلى بيانات وقت التشغيل الملاحظات (insight) والأخطاء نفسها التي تظهر في صفحتك، لتوجّهك نحو الـ rendering الذي تقصده. وللاطلاع على الـ ISR مع قيم معاملات (parameter) معروفة وغير معروفة معًا، راجع [الـ ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components).
 
 ## القيم العشوائية والطوابع الزمنية
 
 عمليات مثل `Math.random()` و`Date.now()` و`crypto.randomUUID()` تنتج قيمًا مختلفة في كل مرة تُنفَّذ فيها. يتطلب Cache Components أن تتعامل معها صراحةً.
 
-> **معلومة مفيدة**: `performance.now()` مخصص للقياس عن بُعد (telemetry)، لذلك لا يعامله Next.js على أنه قيمة تحتاج إلى حماية. استخدمه لقياس الزمن ومرّر النتيجة إلى مسجّل الأحداث أو أداة المقاييس بدلًا من تصييرها.
+> **معلومة مفيدة**: `performance.now()` مخصص للـ telemetry، لذلك لا يعامله Next.js على أنه قيمة تحتاج إلى حماية. استخدمه لقياس الزمن ومرّر النتيجة إلى مسجّل الأحداث أو أداة المقاييس بدلًا من عرضها.
 
-**لتوليد قيم فريدة لكل طلب**، أجّل التنفيذ إلى وقت الطلب باستدعاء [`await io()`](/docs/app/api-reference/functions/io) قبل هذه العمليات، وغلّف المكوّن بـ `<Suspense>`:
+**لتوليد قيم فريدة لكل طلب (request)**، أجّل التنفيذ إلى وقت الطلب (request time) باستدعاء [`await io()`](/docs/app/api-reference/functions/io) قبل هذه العمليات، وغلّف الـ component بـ `<Suspense>`:
 
 ```tsx filename="page.tsx" highlight={1,4-6}
 import { io } from 'next/cache'
@@ -355,7 +355,7 @@ export default function Page() {
 
 وإذا كان يجب أن تنتظر الشيفرة طلب مستخدم حقيقيًا، فاستخدم [`connection()`](/docs/app/api-reference/functions/connection) بدلًا من ذلك. راجع [الفرق بين `io()` و`connection()`](/docs/app/api-reference/functions/io#how-io-differs-from-connection).
 
-أو يمكنك **تخزين النتيجة مؤقتًا** ليرى جميع المستخدمين القيمة نفسها حتى إعادة التحقق:
+أو يمكنك **عمل cache للنتيجة** ليرى جميع المستخدمين القيمة نفسها حتى الـ revalidation:
 
 ```tsx filename="page.tsx"
 export default async function Page() {
@@ -365,7 +365,7 @@ export default async function Page() {
 }
 ```
 
-لا تحتاج إلى حفظ العمليات التي تتصرف بهذه الطريقة. فتعرض طبقة التطوير ملاحظة **blocking-prerender-random** أو **blocking-prerender-current-time** أو **blocking-prerender-crypto** (بحسب الاستدعاء) مع هذه الإصلاحات:
+لا تحتاج إلى حفظ العمليات التي تتصرف بهذه الطريقة. فيعرض الـ dev overlay ملاحظة (insight) **blocking-prerender-random** أو **blocking-prerender-current-time** أو **blocking-prerender-crypto** (بحسب الاستدعاء) مع هذه الإصلاحات:
 
 <FixCardGrid>
   <FixCard
@@ -380,7 +380,7 @@ export default async function Page() {
   />
   <FixCard
     group="cache"
-    title="خزّن القيمة مؤقتًا"
+    title="اعمل cache للقيمة"
     href="/docs/messages/blocking-prerender-random#cache-the-random-value"
     snippets={[
       { text: 'function RandomId() {' },
@@ -392,7 +392,7 @@ export default async function Page() {
 
 ## القيم المتوقعة
 
-على خلاف القيم العشوائية والطوابع الزمنية التي قد تختلف بين عمليات التصيير، فإن استيراد الوحدات وعمليات الإدخال/الإخراج المتزامنة والحسابات النقية (pure) تنتج النتيجة نفسها في كل مرة تُنفَّذ فيها. تُعرض المكوّنات التي تستخدم هذه العمليات فقط مسبقًا تلقائيًا، ويصبح ناتجها جزءًا من HTML الثابت وقت البناء.
+على خلاف القيم العشوائية والطوابع الزمنية التي قد تختلف بين عمليات الـ render، فإن استيراد الـ modules وعمليات الإدخال/الإخراج المتزامنة (synchronous) والحسابات النقية (pure) تنتج النتيجة نفسها في كل مرة تُنفَّذ فيها. يعمل Next.js prerender تلقائيًا للـ components التي تستخدم هذه العمليات فقط، ويصبح ناتجها جزءًا من HTML الثابت (static) وقت البناء (build time).
 
 ```tsx filename="page.tsx"
 import fs from 'node:fs'
@@ -415,11 +415,11 @@ export default async function Page() {
 }
 ```
 
-> **معلومة مفيدة**: يشمل هذا الاستعلامات على قواعد البيانات المضمّنة ذات الواجهات المتزامنة، مثل `better-sqlite3` أو الوحدة المدمجة في Node.js [`node:sqlite`](https://nodejs.org/api/sqlite.html). وإذا كنت تحتاج إلى بيانات لكل طلب من مصدر متزامن، فاستدعِ [`await io()`](/docs/app/api-reference/functions/io) قبل الاستعلام، أو [`connection()`](/docs/app/api-reference/functions/connection) إذا كان يجب أن ينتظر الاستعلام طلب مستخدم حقيقيًا.
+> **معلومة مفيدة**: يشمل هذا الاستعلامات على قواعد البيانات المضمّنة ذات الـ APIs المتزامنة، مثل `better-sqlite3` أو الـ module المدمج في Node.js [`node:sqlite`](https://nodejs.org/api/sqlite.html). وإذا كنت تحتاج إلى بيانات لكل طلب (request) من مصدر متزامن، فاستدعِ [`await io()`](/docs/app/api-reference/functions/io) قبل الاستعلام، أو [`connection()`](/docs/app/api-reference/functions/connection) إذا كان يجب أن ينتظر الاستعلام طلب مستخدم حقيقيًا.
 
-تقرأ بعض الواجهات غير المتزامنة موارد محلية لا تعتمد على الطلب الوارد، مثل الخطوط أو ملفات الإعدادات. وعندما يُتوقع أن تكون هذه الموارد نفسها لكل طلب، فاقرأها مرة واحدة في نطاق الوحدة (module scope) بدلًا من قراءتها أثناء التصيير.
+تقرأ بعض الـ APIs غير المتزامنة (asynchronous) موارد محلية لا تعتمد على الطلب الوارد، مثل الخطوط أو ملفات الإعدادات. وعندما يُتوقع أن تكون هذه الموارد نفسها لكل طلب، فاقرأها مرة واحدة في نطاق الـ module (module scope) بدلًا من قراءتها أثناء الـ rendering.
 
-وإذا كان يجب بدلًا من ذلك حساب البيانات أثناء التصيير وإعادة استخدامها عبر الطلبات، فغلّف القراءة بـ [`use cache`](/docs/app/api-reference/directives/use-cache). وإذا كانت البيانات تعتمد على الطلب الوارد أو يُتوقع أن تتغير بمرور الوقت، فاقرأها أثناء التصيير وقت الطلب.
+وإذا كان يجب بدلًا من ذلك حساب البيانات أثناء الـ rendering وإعادة استخدامها عبر الطلبات، فغلّف القراءة بـ [`use cache`](/docs/app/api-reference/directives/use-cache). وإذا كانت البيانات تعتمد على الطلب الوارد أو يُتوقع أن تتغير بمرور الوقت، فاقرأها أثناء الـ rendering وقت الطلب (request time).
 
 ```tsx filename="page.tsx"
 import { readFile } from 'node:fs/promises'
@@ -438,50 +438,50 @@ export default function Page() {
 }
 ```
 
-في هذا المثال، يُتوقع أن يكون ملف الإعدادات نفسه لكل طلب، لذلك يُقرأ مرة واحدة في نطاق الوحدة. أما استدعاء `await readFile()` داخل المكوّن فسيُعامَل على أنه بيانات غير مخزّنة مؤقتًا يجب الوصول إليها إما داخل `use cache` وإما خلف حدّ `<Suspense>`. وبما أن هذا الملف لا يعتمد على الطلب ولا يُتوقع أن يتغير، فإن نطاق الوحدة هو أبسط خيار.
+في هذا المثال، يُتوقع أن يكون ملف الإعدادات نفسه لكل طلب، لذلك يُقرأ مرة واحدة في نطاق الـ module. أما استدعاء `await readFile()` داخل الـ component فسيُعامَل على أنه بيانات غير محفوظة في الـ cache يجب الوصول إليها إما داخل `use cache` وإما خلف حدّ `<Suspense>`. وبما أن هذا الملف لا يعتمد على الطلب ولا يُتوقع أن يتغير، فإن نطاق الـ module هو أبسط خيار.
 
-## العرض المسبق
+## الـ prerendering
 
-وقت البناء، يصيّر Next.js شجرة مكوّنات مسارك. وتعتمد طريقة معاملة كل مكوّن على الواجهات التي يستخدمها:
+وقت البناء (build time)، يعمل Next.js render لشجرة (tree) الـ components الخاصة بالـ route. وتعتمد طريقة معاملة كل component على الـ APIs التي يستخدمها:
 
-- [`use cache`](#usage): تُخزَّن النتيجة مؤقتًا وتُضمَّن في الهيكل الثابت، ما دامت مدة صلاحيتها [ليست قصيرة جدًا](/docs/app/api-reference/functions/cacheLife#prerendering-behavior)
-- [`<Suspense>`](#streaming-uncached-data): تُضمَّن الواجهة البديلة في الهيكل الثابت بينما يُبثّ المحتوى وقت الطلب
-- [القيم المتوقعة](#predictable-values): استيراد الوحدات و`fs.readFileSync` والحسابات النقية تكتمل أثناء العرض المسبق وتُضمَّن في الهيكل الثابت تلقائيًا
+- [`use cache`](#usage): تُحفظ النتيجة في الـ cache وتُضمَّن في الـ static shell، ما دامت مدة صلاحيتها [ليست قصيرة جدًا](/docs/app/api-reference/functions/cacheLife#prerendering-behavior)
+- [`<Suspense>`](#streaming-uncached-data): يُضمَّن الـ fallback UI في الـ static shell بينما يُرسَل المحتوى بالـ streaming وقت الطلب (request time)
+- [القيم المتوقعة](#predictable-values): استيراد الـ modules و`fs.readFileSync` والحسابات النقية تكتمل أثناء الـ prerender وتُضمَّن في الـ static shell تلقائيًا
 - [القيم العشوائية والطوابع الزمنية](#random-values-and-timestamps): استخدم `io()` مع `<Suspense>` للحصول على قيمة فريدة لكل طلب، أو `use cache` لمشاركة قيمة واحدة بين المستخدمين
 
-وينتج عن ذلك هيكل ثابت يتكوّن من HTML لتحميلات الصفحة الأولى و[حمولة RSC (RSC Payload)](/docs/app/getting-started/server-and-client-components#on-the-server) مسلسلة للتنقل من جهة العميل، مما يضمن أن يتلقى المتصفح محتوى مصيَّرًا بالكامل فورًا، سواء انتقل المستخدمون مباشرةً إلى عنوان URL أو انتقلوا من صفحة أخرى. ويسمى أسلوب التصيير هذا **العرض المسبق الجزئي (Partial Prerendering أو PPR)**، وهو السلوك الافتراضي مع Cache Components.
+وينتج عن ذلك static shell يتكوّن من HTML لتحميلات الصفحة الأولى و[RSC Payload](/docs/app/getting-started/server-and-client-components#on-the-server) بعد الـ serialization للـ client-side navigation، مما يضمن أن يتلقى المتصفح محتوى عُمل له render بالكامل فورًا، سواء انتقل المستخدمون مباشرةً إلى عنوان URL أو انتقلوا من صفحة أخرى. ويسمى أسلوب الـ rendering هذا **Partial Prerendering (PPR)**، وهو السلوك الافتراضي مع Cache Components.
 
 <Image
-  alt="صفحة منتج مصيَّرة جزئيًا تُظهر شريط التنقل ومعلومات المنتج الثابتة، والسلة والمنتجات الموصى بها الديناميكية"
+  alt="صفحة منتج عُمل لها re-render جزئيًا تُظهر شريط التنقل ومعلومات المنتج الثابتة، والسلة والمنتجات الموصى بها الديناميكية"
   srcLight="/learn/light/thinking-in-ppr.png"
   srcDark="/learn/dark/thinking-in-ppr.png"
   width="1600"
   height="632"
 />
 
-يمكن تقديم كل هيكل ثابت يُنتَج مباشرةً من CDN، دون الرجوع إلى الخادم الأصلي. وهذا يجعل التنقلات المباشرة [فورية](#instant-navigation).
+يمكن تقديم كل static shell يُنتَج مباشرةً من الـ CDN، دون الرجوع إلى الخادم (server) الأصلي. وهذا يجعل التنقلات المباشرة [فورية](#instant-navigation).
 
-يعتمد ما يدخل في الهيكل الثابت لمسار ما على ما هو معروف وقت البناء. فعندما تكون [المعاملات الديناميكية](/docs/app/api-reference/functions/generate-static-params) للمسار معروفة، يحتوي الهيكل على ذلك المحتوى الفعلي، ويظل أي محتوى غير مخزّن مؤقتًا أو بيانات وقت تشغيل متبقية تُبثّ خلف واجهة `<Suspense>` البديلة. وعندما لا تكون المعاملات معروفة، فإن النسخة القابلة لإعادة الاستخدام والمستقلة عن URL هي [**App Shell**](/docs/app/glossary#app-shell): الهيكل الثابت نفسه مع ترك الأجزاء الخاصة بالمعاملات خلف واجهاتها البديلة. ثم تملأ [إعادة التوليد الثابت التدريجي](#incremental-static-regeneration) النسخ الفعلية بعد الزيارة الأولى.
+يعتمد ما يدخل في الـ static shell لـ route ما على ما هو معروف وقت البناء. فعندما تكون [المعاملات (parameter) الديناميكية (dynamic)](/docs/app/api-reference/functions/generate-static-params) للـ route معروفة، يحتوي الـ shell على ذلك المحتوى الفعلي، ويظل أي محتوى غير محفوظ في الـ cache أو بيانات وقت تشغيل (runtime) متبقية تصل بالـ streaming خلف الـ fallback الخاص بـ `<Suspense>`. وعندما لا تكون المعاملات معروفة، فإن النسخة القابلة لإعادة الاستخدام والمستقلة عن URL هي [**الـ App Shell**](/docs/app/glossary#app-shell): الـ static shell نفسه مع ترك الأجزاء الخاصة بالمعاملات خلف الـ fallbacks الخاصة بها. ثم يملأ [الـ Incremental Static Regeneration](#incremental-static-regeneration) النسخ الفعلية بعد الزيارة الأولى.
 
-> **معلومة مفيدة**: المحتوى المعروض مسبقًا داخل `<Suspense>` يكون عادةً جزءًا من أول رسم (first paint). وفي صفحة فيها قدر كبير من HTML، قد تظهر الواجهة البديلة لحدّ ما لوهلة قصيرة في الزيارة المباشرة. راجع [دليل البثّ](/docs/app/guides/streaming#when-a-fallback-shows-around-static-content) لمعرفة السبب.
+> **معلومة مفيدة**: المحتوى الذي ينتجه الـ prerendering داخل `<Suspense>` يكون عادةً جزءًا من أول رسم (first paint). وفي صفحة فيها قدر كبير من HTML، قد يظهر الـ fallback الخاص بحدّ (boundary) ما لوهلة قصيرة في الزيارة المباشرة. راجع [دليل الـ streaming](/docs/app/guides/streaming#when-a-fallback-shows-around-static-content) لمعرفة السبب.
 
-يتطلب Next.js أن تتعامل صراحةً مع المكوّنات التي لا يمكنها الاكتمال أثناء العرض المسبق. فهو يعرض ملاحظة تحقق في طبقة التطوير وفي وحدة تحكم خادم التطوير تسمّي المسار وتشير إلى الإصلاحات (خزّن الوصول مؤقتًا، أو انقله إلى حدّ `<Suspense>`، أو استثنِ المسار). ويضمن هذا التحقق أن ينتج كل مسار هيكلًا ثابتًا، فتظل التنقلات المباشرة فورية.
+يتطلب Next.js أن تتعامل صراحةً مع الـ components التي لا يمكنها الاكتمال أثناء الـ prerendering. فهو يعرض ملاحظة (insight) تحقق في الـ dev overlay وفي وحدة التحكم (console) الخاصة بخادم التطوير تسمّي الـ route وتشير إلى الإصلاحات (اعمل cache للوصول، أو انقله إلى حدّ `<Suspense>`، أو استثنِ الـ route). ويضمن هذا التحقق أن ينتج كل route static shell، فتظل التنقلات المباشرة فورية.
 
 <Image
-  alt="مخطط يوضح صفحة مصيَّرة جزئيًا على العميل، مع واجهة تحميل للأجزاء التي يجري بثّها."
+  alt="مخطط يوضح صفحة عُمل لها render جزئيًا على العميل (client)، مع واجهة تحميل للـ chunks التي يجري عمل stream لها."
   srcLight="/docs/light/server-rendering-with-streaming.png"
   srcDark="/docs/dark/server-rendering-with-streaming.png"
   width="1600"
   height="785"
 />
 
-> **🎥 شاهد:** لماذا العرض المسبق الجزئي (Partial Prerendering) وكيف يعمل ← [YouTube (10 دقائق)](https://www.youtube.com/watch?v=MTcPrTIBkpA).
+> **🎥 شاهد:** لماذا Partial Prerendering وكيف يعمل ← [YouTube (10 دقائق)](https://www.youtube.com/watch?v=MTcPrTIBkpA).
 
-### تعظيم الهيكل الثابت
+### تعظيم الـ static shell
 
-كلما كان عملك غير المتزامن أعمق في الشجرة، زاد الجزء الذي يمكن عرضه مسبقًا من الصفحة. وهذا هو النمط البنيوي الذي يكافئه Cache Components: ممارسة عامة تستحق التطبيق في كل مكان، وهي الأساس للتنقل الفوري والجلب المسبق اللذين يليان. وهي تنطبق على كل [واجهات وقت التشغيل](#working-with-runtime-apis) والعمليات غير المتزامنة مثل جلب البيانات.
+كلما كان عملك غير المتزامن (asynchronous) أعمق في الشجرة (tree)، زاد الجزء الذي يمكن عمل prerender له من الصفحة. وهذا هو النمط البنيوي الذي يكافئه Cache Components: ممارسة عامة تستحق التطبيق في كل مكان، وهي الأساس للتنقل الفوري والـ prefetching اللذين يليان. وهي تنطبق على كل [الـ APIs الخاصة بوقت التشغيل (runtime)](#working-with-runtime-apis) والعمليات غير المتزامنة مثل جلب البيانات.
 
-لنأخذ تخطيطًا يفكّك `params` في المستوى الأعلى:
+لنأخذ layout يفكّك `params` في المستوى الأعلى:
 
 ```tsx filename="app/shop/[slug]/layout.tsx"
 export default async function Layout({
@@ -500,9 +500,9 @@ export default async function Layout({
 }
 ```
 
-إذا كان هذا المعامل ديناميكيًا (لم يوفّره [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params))، فهو بيانات وقت تشغيل ولا يمكن عرض التخطيط مسبقًا.
+إذا كان هذا المعامل (parameter) ديناميكيًا (dynamic) (لم يوفّره [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params))، فهو بيانات وقت التشغيل ولا يمكن عمل prerender للـ layout.
 
-ومع ذلك، يمكن غالبًا قراءة قيمة المعامل في موضع أعمق من الشجرة. فبدلًا من استخدام await على مستوى التخطيط، مرّر الوعد (promise) الخاص بـ params إلى الأسفل واستخدم await هناك:
+ومع ذلك، يمكن غالبًا قراءة قيمة المعامل في موضع أعمق من الشجرة. فبدلًا من استخدام await على مستوى الـ layout، مرّر الـ promise الخاص بـ params إلى الأسفل واستخدم await هناك:
 
 ```tsx filename="app/shop/[slug]/layout.tsx" highlight={3-4,11-16}
 import { Suspense } from 'react'
@@ -531,29 +531,29 @@ function SlugHeading({ slug }: { slug: string }) {
 }
 ```
 
-الآن يصبح `<Sidebar />` و`{children}` والواجهة البديلة لـ Suspense كلها جزءًا من الهيكل الثابت. ويُبثّ `SlugHeading` فقط وقت الطلب. ويمكنك أيضًا تمرير الوعد `params` بأكمله واستخدام await عليه في المكوّن الابن.
+الآن يصبح `<Sidebar />` و`{children}` والـ fallback الخاص بـ Suspense كلها جزءًا من الـ static shell. ويُرسَل `SlugHeading` وحده بالـ streaming وقت الطلب (request time). ويمكنك أيضًا تمرير الـ promise `params` بأكمله واستخدام await عليه في الـ component الابن (child).
 
 ينطبق المبدأ نفسه على `cookies()` و`headers()` و`searchParams` وعمليات جلب البيانات. راجع [إعادة استخدام البيانات باستخدام `React.cache`](/docs/app/getting-started/fetching-data#reusing-data-with-reactcache) لنمط مرتبط.
 
-وللاطلاع على سير عمل كامل، راجع [تحسين الهيكل الثابت](/docs/app/guides/optimizing-the-static-shell).
+وللاطلاع على سير عمل كامل، راجع [تحسين الـ static shell](/docs/app/guides/optimizing-the-static-shell).
 
-### التنقل الفوري
+### الـ instant navigation
 
-صدر Cache Components في الإصدار 16.0.0 مع تحقق من أن الزيارات المباشرة إلى مسار ما تنتج هيكلًا ثابتًا. أما التنقلات من جهة العميل فهي مختلفة: فقد لا يكون حدّ `<Suspense>` الذي يغطي زيارة مباشرة جزءًا من التصيير أثناء الانتقال. ويكون ضبط هذه البنية أسهل عندما يتدخل إطار العمل. ويتحقق Cache Components الآن من هذه التنقلات أيضًا، ويمنحك ملاحظات وأخطاء ترشدك إلى جعل التنقلات إلى مسارك فورية. على سبيل المثال، غلّف البيانات بـ `<Suspense>`، أو خزّنها مؤقتًا بـ `use cache`، أو غيّر الموضع الذي يحدث فيه الوصول.
+صدر Cache Components في الإصدار 16.0.0 مع تحقق من أن الزيارات المباشرة إلى route ما تنتج static shell. أما الـ client-side navigation فهي مختلفة: فقد لا يكون حدّ `<Suspense>` الذي يغطي زيارة مباشرة جزءًا من الـ render أثناء الانتقال. ويكون ضبط هذه البنية أسهل عندما يتدخل إطار العمل (framework). ويتحقق Cache Components الآن من هذه التنقلات أيضًا، ويمنحك ملاحظات (insight) وأخطاء ترشدك إلى جعل التنقلات إلى الـ route فورية. على سبيل المثال، غلّف البيانات بـ `<Suspense>`، أو اعمل cache لها بـ `use cache`، أو غيّر الموضع الذي يحدث فيه الوصول.
 
-اقرأ [دليل التنقل الفوري](/docs/app/guides/instant-navigation) للاطلاع على أمثلة وأدوات الفحص.
+اقرأ [دليل الـ instant navigation](/docs/app/guides/instant-navigation) للاطلاع على أمثلة وأدوات الفحص.
 
-### الجلب المسبق
+### الـ prefetching
 
-عند تفعيل [الجلب المسبق الجزئي](/docs/app/api-reference/config/next-config-js/partialPrefetching)، يجلب الموجّه مسبقًا [App Shell](/docs/app/glossary#app-shell) لكل مسار افتراضيًا. يتضمن App Shell المحتوى الثابت وبيانات الجلسة المشتقة من `cookies()` و`headers()`. ولكي يشمل الجلب المسبق أيضًا المحتوى المخزّن مؤقتًا الذي يعتمد على **بيانات URL** الخاصة برابط، مثل `searchParams` أو `params` الديناميكية، اضبط `prefetch={true}` على ذلك الرابط.
+عند تفعيل [Partial Prefetching](/docs/app/api-reference/config/next-config-js/partialPrefetching)، يعمل الـ router prefetch للـ [App Shell](/docs/app/glossary#app-shell) الخاص بكل route افتراضيًا. يتضمن الـ App Shell المحتوى الثابت (static) وبيانات الـ session المشتقة من `cookies()` و`headers()`. ولكي يشمل الـ prefetching أيضًا المحتوى المحفوظ في الـ cache الذي يعتمد على **بيانات URL** الخاصة برابط، مثل `searchParams` أو `params` الديناميكية (dynamic)، اضبط `prefetch={true}` على ذلك الرابط.
 
-مع [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch) الذي يشير إلى مسار يستخدم [الجلب المسبق الجزئي](/docs/app/api-reference/config/next-config-js/partialPrefetching)، يصيّر Next.js شجرة مكوّنات ذلك المسار مرة أخرى وقت الجلب المسبق، وهذه المرة مع حلّ عنوان URL الوجهة. تنطبق القواعد نفسها، لكن يُحلّ جزء أكبر من الشجرة الآن لأن `searchParams` و`params` صارا في النطاق:
+مع [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch) الذي يشير إلى route يستخدم [Partial Prefetching](/docs/app/api-reference/config/next-config-js/partialPrefetching)، يعمل Next.js render لشجرة (tree) الـ components الخاصة بذلك الـ route مرة أخرى وقت الـ prefetch، وهذه المرة مع حلّ عنوان URL الوجهة. تنطبق القواعد نفسها، لكن يُحلّ جزء أكبر من الشجرة الآن لأن `searchParams` و`params` صارا في النطاق:
 
-- ينضم [`use cache`](#usage) المستدعى بقيم مستخرجة من واجهات وقت التشغيل (ممرَّرة كوسائط) إلى الجلب المسبق لكل رابط
-- ينفَّذ [`use cache: private`](/docs/app/api-reference/directives/use-cache-private) على الخادم، ويقرأ بيانات وقت التشغيل مباشرةً، ويخزّن النتيجة مؤقتًا في المتصفح كجزء من الجلب المسبق لكل رابط
-- تبقى الواجهات البديلة لـ [`<Suspense>`](#streaming-uncached-data) في واجهة المستخدم المجلوبة مسبقًا بينما يُبثّ المحتوى غير المخزّن مؤقتًا وقت الطلب
+- ينضم [`use cache`](#usage) المستدعى بقيم مستخرجة من الـ APIs الخاصة بوقت التشغيل (runtime) وممرَّرة كوسائط (argument) إلى الـ prefetch لكل رابط
+- ينفَّذ [`use cache: private`](/docs/app/api-reference/directives/use-cache-private) على الخادم (server)، ويقرأ بيانات وقت التشغيل مباشرةً، ويحفظ النتيجة في الـ cache على المتصفح كجزء من الـ prefetch لكل رابط
+- تبقى الـ fallbacks الخاصة بـ [`<Suspense>`](#streaming-uncached-data) في واجهة المستخدم التي عُمل لها prefetch بينما يُرسَل المحتوى غير المحفوظ في الـ cache بالـ streaming وقت الطلب (request time)
 
-يتضمن هذا الجلب المسبق لكل رابط المحتوى المخزّن مؤقتًا الذي يُحلّ بعد معرفة عنوان URL الوجهة. وهو يكلّف استدعاءً للخادم لكل رابط قابل للجلب المسبق.
+يتضمن هذا الـ prefetch لكل رابط المحتوى المحفوظ في الـ cache الذي يُحلّ بعد معرفة عنوان URL الوجهة. وهو يكلّف استدعاءً للخادم لكل رابط يمكن عمل prefetch له.
 
 على سبيل المثال، لنأخذ صفحة بحث تقرأ `searchParams` من URL:
 
@@ -588,36 +588,36 @@ async function search(query: string | string[] | undefined) {
 }
 ```
 
-في الزيارة المباشرة، يُبثّ `<Results>` خلف الواجهة البديلة.
+في الزيارة المباشرة، يُرسَل `<Results>` بالـ streaming خلف الـ fallback.
 
-وعند جلب [`<Link>`](/docs/app/api-reference/components/link) إلى `/search?q=shoes` مسبقًا، يحلّ إطار العمل `searchParams` من عنوان URL الخاص بالرابط، فتُضمَّن نتيجة `search` المخزّنة مؤقتًا في العرض المسبق وقت التشغيل قبل النقر. ثم يعيد المتصفح استخدامها إلى أن ينقضي وقت [`stale`](/docs/app/api-reference/functions/cacheLife#stale) الخاص بها أو تتغير `searchParams`.
+وعند عمل prefetch للـ component [`<Link>`](/docs/app/api-reference/components/link) إلى `/search?q=shoes`، يحلّ إطار العمل (framework) `searchParams` من عنوان URL الخاص بالرابط، فتُضمَّن نتيجة `search` المحفوظة في الـ cache في الـ prerender وقت التشغيل قبل النقر. ثم يعيد المتصفح استخدامها إلى أن ينقضي وقت [`stale`](/docs/app/api-reference/functions/cacheLife#stale) الخاص بها أو تتغير `searchParams`.
 
-راجع [اعتماد الجلب المسبق الجزئي](/docs/app/guides/adopting-partial-prefetching) لفهم كيف يعمل الجلب المسبق لـ `<Link>` وكيف تعتمده.
+راجع [اعتماد Partial Prefetching](/docs/app/guides/adopting-partial-prefetching) لفهم كيف يعمل الـ prefetching لـ `<Link>` وكيف تعتمده.
 
-راجع [دليل تحسين الجلب المسبق](/docs/app/guides/optimizing-prefetching) للاطلاع على الأنماط الكاملة، و[مرجع `prefetch`](/docs/app/api-reference/file-conventions/route-segment-config/prefetch) لكل الأوضاع.
+راجع [دليل تحسين الـ prefetching](/docs/app/guides/optimizing-prefetching) للاطلاع على الأنماط الكاملة، و[مرجع `prefetch`](/docs/app/api-reference/file-conventions/route-segment-config/prefetch) لكل الأوضاع.
 
-## أين يُخزَّن المحتوى المخزّن مؤقتًا
+## أين يُخزَّن المحتوى المحفوظ في الـ cache
 
-يُسلسَل ناتج الدالة المخزّنة مؤقتًا إلى **حمولة RSC**، وقت البناء أو وقت التشغيل. وهذه الحمولة هي الأساس الذي يُبنى عليه كل ما يلي. يصيّرها Next.js إلى HTML، أو يحتفظ بها في مخزن على الخادم أو مخزن بعيد، أو يرسلها إلى المتصفح، ويحدد [`cacheLife`](/docs/app/api-reference/functions/cacheLife) المدة التي تبقى فيها كل نسخة حديثة:
+يُحوَّل ناتج الدالة (function) المحفوظة نتيجتها في الـ cache إلى **RSC payload** عبر الـ serialization، وقت البناء (build time) أو وقت التشغيل (runtime). وهذا الـ payload هو الأساس الذي يُبنى عليه كل ما يلي. يعمل Next.js render له إلى HTML، أو يحتفظ به في مخزن على الخادم (server) أو مخزن بعيد، أو يرسله إلى المتصفح، ويحدد [`cacheLife`](/docs/app/api-reference/functions/cacheLife) المدة التي تبقى فيها كل نسخة حديثة:
 
-- **الناتج المعروض مسبقًا.** تُصيَّر الحمولة إلى HTML، ويُخزَّن HTML وحمولة RSC على القرص عند الاستضافة الذاتية، أو في التخزين الدائم لمنصتك خلف CDN. تحصل الزيارة المباشرة على HTML، ويحصل التنقل من جهة العميل على حمولة RSC. وهما معًا [الهيكل الثابت](#prerendering) وقت البناء والصفحة الفعلية بعد ترقية [ISR](#incremental-static-regeneration)، بينما يتحكم [`revalidate`](/docs/app/api-reference/functions/cacheLife#revalidate) و[`expire`](/docs/app/api-reference/functions/cacheLife#expire) في وقت إعادة بنائها.
-- **المخزن المشترك.** افتراضيًا تبقى النتيجة في مخزن في الذاكرة خاص بكل نسخة (instance)، وهو قصير العمر في البيئات بلا خادم. ينقلها [`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote) إلى [معالج تخزين مؤقت](/docs/app/api-reference/config/next-config-js/cacheHandlers) دائم مشترك بين النسخ، وهذا يكلّف رحلة ذهاب وإياب عبر الشبكة لا تستحق إلا عند **نسبة عثور (hit rate) مرتفع**.
-- **المتصفح.** تُضمَّن الحمولة في RSC المرسَل للتنقل من جهة العميل أو [الجلب المسبق](#prefetching)، حيث يبقيها المتصفح حديثة طوال نافذة [`stale`](/docs/app/api-reference/functions/cacheLife#stale) الخاصة بها. أما نتائج [`use cache: private`](/docs/app/api-reference/directives/use-cache-private) فتعيش هنا فقط.
+- **الناتج الذي ينتجه الـ prerendering.** يعمل Next.js render للـ payload إلى HTML، ويُخزَّن HTML والـ RSC payload على القرص عند الاستضافة الذاتية (self-hosting)، أو في التخزين الدائم لمنصتك خلف الـ CDN. تحصل الزيارة المباشرة على HTML، ويحصل الـ client-side navigation على الـ RSC payload. وهما معًا [الـ static shell](#prerendering) وقت البناء والصفحة الفعلية بعد ترقية [الـ ISR](#incremental-static-regeneration)، بينما يتحكم [`revalidate`](/docs/app/api-reference/functions/cacheLife#revalidate) و[`expire`](/docs/app/api-reference/functions/cacheLife#expire) في وقت إعادة بنائها.
+- **المخزن المشترك.** افتراضيًا تبقى النتيجة في مخزن في الذاكرة خاص بكل نسخة (instance)، وهو قصير العمر في بيئة serverless. ينقلها [`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote) إلى [cache handler](/docs/app/api-reference/config/next-config-js/cacheHandlers) دائم مشترك بين النسخ، وهذا يكلّف رحلة ذهاب وإياب عبر الشبكة لا تستحق إلا عند **hit rate مرتفع**.
+- **المتصفح.** يُضمَّن الـ payload في الـ RSC المرسَل للـ client-side navigation أو [الـ prefetch](#prefetching)، حيث يبقيه المتصفح حديثًا طوال نافذة [`stale`](/docs/app/api-reference/functions/cacheLife#stale) الخاصة به. أما نتائج [`use cache: private`](/docs/app/api-reference/directives/use-cache-private) فتعيش هنا فقط.
 
-> **معلومة مفيدة**: إن [App Shell](/docs/app/glossary#app-shell) الذي يقرأ `cookies()` أو `headers()` خاص بالجلسة، ويُخزَّن مؤقتًا لكل جلسة على العميل وليس في ذاكرة التخزين المؤقت المشتركة على الخادم.
+> **معلومة مفيدة**: إن [الـ App Shell](/docs/app/glossary#app-shell) الذي يقرأ `cookies()` أو `headers()` خاص بالـ session، ويُحفظ في الـ cache لكل session على العميل (client) وليس في الـ cache المشترك على الخادم.
 
-يقتصر نطاق الناتج المعروض مسبقًا والمخزن الموجود في الذاكرة على نشر (deployment) واحد. فالنشر الجديد ينشئ نواتج عرض مسبق جديدة ويبدأ بمخزن ذاكرة فارغ. أما الإدخالات في [معالج تخزين مؤقت](/docs/app/api-reference/config/next-config-js/cacheHandlers) دائم، مثل المعالج الذي يقف خلف [`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote)، فيمكن أن تنتقل إلى النشر الجديد ما دامت شيفرة الدالة المخزّنة مؤقتًا لم تتغير، لأن [مفتاح التخزين المؤقت](/docs/app/api-reference/directives/use-cache#cache-keys) مشتق من تلك الشيفرة. راجع [اعتبارات التخزين المؤقت وقت التشغيل](/docs/app/api-reference/directives/use-cache#runtime-caching-considerations) لمعرفة السلوك في كل بيئة، و[الاستضافة الذاتية](/docs/app/guides/self-hosting#caching-and-isr) لضبط ذاكرة التخزين المؤقت على الخادم.
+يقتصر نطاق الناتج الذي ينتجه الـ prerendering والمخزن الموجود في الذاكرة على نشر (deployment) واحد. فالنشر الجديد ينشئ نتائج prerendering جديدة ويبدأ بمخزن ذاكرة فارغ. أما الـ cache entries في [cache handler](/docs/app/api-reference/config/next-config-js/cacheHandlers) دائم، مثل الـ handler الذي يقف خلف [`use cache: remote`](/docs/app/api-reference/directives/use-cache-remote)، فيمكن أن تنتقل إلى النشر الجديد ما دامت شيفرة الدالة المحفوظة نتيجتها في الـ cache لم تتغير، لأن [مفتاح (key) الـ cache](/docs/app/api-reference/directives/use-cache#cache-keys) مشتق من تلك الشيفرة. راجع [اعتبارات الـ caching وقت التشغيل](/docs/app/api-reference/directives/use-cache#runtime-caching-considerations) لمعرفة السلوك في كل بيئة، و[الاستضافة الذاتية](/docs/app/guides/self-hosting#caching-and-isr) لضبط الـ cache على الخادم.
 
-> **معلومة مفيدة**: تنتقل الإدخالات إلى نشر جديد في عمليات بناء الإنتاج باستخدام Turbopack. أما مع webpack فيقتصر نطاقها على نشر واحد. راجع [الاستمرار عبر عمليات النشر](/docs/app/api-reference/directives/use-cache-remote#persistence-across-deploys).
+> **معلومة مفيدة**: تنتقل الـ cache entries إلى نشر جديد في عمليات بناء الإنتاج باستخدام Turbopack. أما مع webpack فيقتصر نطاقها على نشر واحد. راجع [الاستمرار عبر عمليات النشر](/docs/app/api-reference/directives/use-cache-remote#persistence-across-deploys).
 
-## إعادة التوليد الثابت التدريجي
+## الـ Incremental Static Regeneration
 
-في مسار يحتوي على مقاطع معاملات ديناميكية، يعرض [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) مسبقًا عناوين URL التي يسردها وقت البناء. أما أي عنوان URL آخر فيُقدَّم له [App Shell](/docs/app/glossary#app-shell) فورًا، ثم يُرقّى في الخلفية بمعاملاته التي صارت معروفة ويُخزَّن مؤقتًا للزائر التالي.
+في route يحتوي على dynamic segments، يعمل [`generateStaticParams`](/docs/app/api-reference/functions/generate-static-params) prerender لعناوين URL التي يسردها وقت البناء (build time). أما أي عنوان URL آخر فيُقدَّم له [الـ App Shell](/docs/app/glossary#app-shell) فورًا، ثم يُرقّى في الخلفية بمعاملاته (parameter) التي صارت معروفة ويُحفظ في الـ cache للزائر التالي.
 
-راجع [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components) للاطلاع على الشرح الكامل.
+راجع [الـ ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components) للاطلاع على الشرح الكامل.
 
 ## الروبوتات والزواحف
 
-مع [العرض المسبق الجزئي](#prerendering)، يمكن أن تكون البيانات الوصفية ديناميكية بينما تُعرض بقية الصفحة مسبقًا في هيكل ثابت. يُقدَّم الهيكل فورًا وتُبثّ البيانات الوصفية بعده. بعض الروبوتات والزواحف لا تستطيع التعامل مع هذا، وتحتاج إلى رؤية البيانات الوصفية مضمّنة في وسم `<head>` في المستند. يكتشفها Next.js من وكيل المستخدم (user agent)، ويتخطى الهيكل الثابت، ويصيّر الصفحة ديناميكيًا وقت الطلب.
+مع [Partial Prerendering](#prerendering)، يمكن أن يكون الـ metadata ديناميكيًا (dynamic) بينما يعمل Next.js prerender لبقية الصفحة في static shell. يُقدَّم الـ shell فورًا ويصل الـ metadata بالـ streaming بعده. بعض الروبوتات والزواحف لا تستطيع التعامل مع هذا، وتحتاج إلى رؤية الـ metadata مضمّنًا في وسم `<head>` في المستند. يكتشفها Next.js من وكيل المستخدم (user agent)، ويتخطى الـ static shell، ويعمل render للصفحة ديناميكيًا وقت الطلب (request time).
 
-ويجب أن تكون مصادر البيانات المتاحة أثناء العرض المسبق وقت البناء متاحة وقت الطلب أيضًا. وإلا فقد يرمي التصيير خطأً، وتتلقى هذه الروبوتات خطأ 500. راجع [الروبوتات والزواحف](/docs/app/guides/streaming#bots-and-crawlers) في دليل البثّ لمعرفة وكلاء المستخدم الذين يشملهم ذلك وكيف تغيّر القائمة.
+ويجب أن تكون مصادر البيانات المتاحة أثناء الـ prerender وقت البناء (build time) متاحة وقت الطلب أيضًا. وإلا فقد يرمي الـ render خطأً، وتتلقى هذه الروبوتات خطأ 500. راجع [الروبوتات والزواحف](/docs/app/guides/streaming#bots-and-crawlers) في دليل الـ streaming لمعرفة وكلاء المستخدم الذين يشملهم ذلك وكيف تغيّر القائمة.

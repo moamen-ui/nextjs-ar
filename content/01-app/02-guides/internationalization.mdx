@@ -1,13 +1,13 @@
 ---
 title: التدويل
-description: أضف دعم لغات متعددة عبر التوجيه المدوَّل والمحتوى المترجَم.
+description: أضف دعم لغات متعددة عبر الـ routing المدوَّل والمحتوى المترجَم.
 related:
-  description: مراجع API والاصطلاحات ذات الصلة.
+  description: مراجع الـ API والاصطلاحات ذات الصلة.
   links:
     - app/api-reference/functions/next-root-params
 ---
 
-يتيح لك Next.js إعداد التوجيه (routing) وتصيير المحتوى لدعم لغات متعددة. ويشمل جعل موقعك متكيّفًا مع اللغات والمناطق المختلفة محتوى مترجمًا (التوطين) ومسارات مدوَّلة.
+يتيح لك Next.js إعداد الـ routing وعمل render للمحتوى لدعم لغات متعددة. ويشمل جعل موقعك متكيّفًا مع اللغات المحلية (locale) المختلفة محتوى مترجمًا (التوطين) والـ routes المدوَّلة.
 
 ## المصطلحات
 
@@ -16,9 +16,9 @@ related:
   - `nl-NL`: الهولندية كما يتحدث بها الناس في هولندا
   - `nl`: الهولندية، دون منطقة محددة
 
-## نظرة عامة على التوجيه
+## نظرة عامة على الـ routing
 
-يُوصى باستخدام تفضيلات اللغة في متصفح المستخدم لاختيار اللغة المحلية التي ستُستخدم. فتغيير لغتك المفضلة يعدّل ترويسة `Accept-Language` الواردة إلى تطبيقك.
+يُوصى باستخدام تفضيلات اللغة في متصفح المستخدم لاختيار اللغة المحلية (locale) التي ستُستخدم. فتغيير لغتك المفضلة يعدّل الـ header `Accept-Language` الواردة إلى تطبيقك.
 
 فمثلًا، باستخدام المكتبات التالية يمكنك فحص `Request` الوارد لتحديد اللغة المحلية التي ستختارها، استنادًا إلى `Headers` واللغات المحلية التي تخطط لدعمها واللغة المحلية الافتراضية.
 
@@ -34,7 +34,7 @@ let defaultLocale = 'en-US'
 match(languages, locales, defaultLocale) // -> 'en-US'
 ```
 
-يمكن تدويل التوجيه إما بالمسار الفرعي (`/fr/products`) أو بالنطاق (`my-site.fr/products`). وبهذه المعلومات يمكنك الآن إعادة توجيه المستخدم بحسب لغته المحلية داخل [الوكيل (Proxy)](/docs/app/api-reference/file-conventions/proxy).
+يمكن تدويل الـ routing إما بالمسار الفرعي (`/fr/products`) أو بالنطاق (`my-site.fr/products`). وبهذه المعلومات يمكنك الآن تحويل المستخدم بحسب لغته المحلية داخل [Proxy](/docs/app/api-reference/file-conventions/proxy).
 
 ```js filename="proxy.js"
 import { NextResponse } from "next/server";
@@ -71,7 +71,7 @@ export const config = {
 }
 ```
 
-وأخيرًا، تأكد من أن جميع الملفات الخاصة داخل `app/` متداخلة تحت `app/[lang]`. يتيح ذلك للموجّه (router) في Next.js التعامل ديناميكيًا مع اللغات المحلية المختلفة في المسار، وتمرير المعامل `lang` إلى كل تخطيط (layout) وصفحة. على سبيل المثال:
+وأخيرًا، تأكد من أن جميع الملفات الخاصة داخل `app/` متداخلة (nested) تحت `app/[lang]`. يتيح ذلك للـ router في Next.js التعامل ديناميكيًا مع اللغات المحلية المختلفة في الـ route، وتمرير المعامل `lang` إلى كل layout وصفحة. على سبيل المثال:
 
 ```tsx filename="app/[lang]/page.tsx" switcher
 // You now have access to the current locale
@@ -91,15 +91,15 @@ export default async function Page({ params }) {
 }
 ```
 
-> **معلومة مفيدة**: `PageProps` و`LayoutProps` نوعان مساعدان في TypeScript متاحان على المستوى العام، ويوفران أنواعًا صارمة لمعاملات المسار. راجع [PageProps](/docs/app/api-reference/file-conventions/page#page-props-helper) و[LayoutProps](/docs/app/api-reference/file-conventions/layout#layout-props-helper) لمزيد من التفاصيل.
+> **معلومة مفيدة**: `PageProps` و`LayoutProps` نوعان (type) مساعدان في TypeScript متاحان على المستوى العام، ويوفران أنواعًا صارمة لمعاملات (parameter) الـ route. راجع [PageProps](/docs/app/api-reference/file-conventions/page#page-props-helper) و[LayoutProps](/docs/app/api-reference/file-conventions/layout#layout-props-helper) لمزيد من التفاصيل.
 
-ويمكن أيضًا تداخل التخطيط الجذر في المجلد الجديد (مثل `app/[lang]/layout.js`).
+ويمكن أيضًا تداخل الـ root layout في المجلد الجديد (مثل `app/[lang]/layout.js`).
 
 ## التوطين
 
-إن تغيير المحتوى المعروض بحسب اللغة المحلية المفضلة للمستخدم، أي التوطين، ليس أمرًا خاصًا بـ Next.js. فالأنماط الموضحة أدناه تعمل بالطريقة نفسها مع أي تطبيق ويب.
+إن تغيير المحتوى المعروض بحسب اللغة المحلية (locale) المفضلة للمستخدم، أي التوطين، ليس أمرًا خاصًا بـ Next.js. فالأنماط الموضحة أدناه تعمل بالطريقة نفسها مع أي تطبيق ويب.
 
-لنفترض أننا نريد دعم المحتوى الإنجليزي والهولندي معًا داخل تطبيقنا. قد نحتفظ بـ«قاموسين» مختلفين، وهما كائنان يوفران لنا ربطًا بين مفتاح معيّن وسلسلة نصية مترجمة. على سبيل المثال:
+لنفترض أننا نريد دعم المحتوى الإنجليزي والهولندي معًا داخل تطبيقنا. قد نحتفظ بـ«قاموسين» مختلفين، وهما كائنان (object) يوفران لنا ربطًا بين مفتاح (key) معيّن وسلسلة نصية (string) مترجمة. على سبيل المثال:
 
 ```json filename="dictionaries/en.json"
 {
@@ -148,9 +148,9 @@ export const hasLocale = (locale) => locale in dictionaries
 export const getDictionary = async (locale) => dictionaries[locale]()
 ```
 
-وبمعرفة اللغة المحددة حاليًا، يمكننا جلب القاموس داخل تخطيط أو صفحة.
+وبمعرفة اللغة المحددة حاليًا، يمكننا جلب القاموس داخل layout أو صفحة.
 
-بما أن `lang` مُعرَّف بالنوع `string`، فإن استخدام `hasLocale` يضيّق النوع إلى اللغات المحلية التي تدعمها. واستدعاء `notFound()` للغة محلية غير مدعومة يعرض واجهة «غير موجود».
+بما أن `lang` مُعرَّف بالنوع `string`، فإن استخدام `hasLocale` يضيّق النوع (type) إلى اللغات المحلية التي تدعمها. واستدعاء `notFound()` للغة محلية غير مدعومة يعرض واجهة «غير موجود».
 
 ```tsx filename="app/[lang]/page.tsx" switcher
 import { notFound } from 'next/navigation'
@@ -180,13 +180,13 @@ export default async function Page({ params }) {
 }
 ```
 
-ولأن جميع التخطيطات والصفحات في المجلد `app/` تكون افتراضيًا [مكوّنات خادم](/docs/app/getting-started/server-and-client-components) (Server Components)، فلا داعي للقلق من أن يؤثر حجم ملفات الترجمة في حجم حزمة JavaScript من جهة العميل. ستُنفَّذ هذه الشيفرة **على الخادم فقط**، ولن يُرسَل إلى المتصفح سوى HTML الناتج.
+ولأن جميع الـ layouts والصفحات في المجلد `app/` تكون افتراضيًا [Server Components](/docs/app/getting-started/server-and-client-components)، فلا داعي للقلق من أن يؤثر حجم ملفات الترجمة في حجم الـ bundle الخاص بـ JavaScript من جهة العميل (client). ستُنفَّذ هذه الشيفرة **على الخادم (server) فقط**، ولن يُرسَل إلى المتصفح سوى HTML الناتج.
 
 ## مشاركة اللغة المحلية في تطبيقك
 
-كثيرًا ما تكون اللغة المحلية مطلوبة خارج الصفحة التي تستقبلها، كما في أدوات جلب البيانات المشتركة أو المكوّنات المتداخلة بعمق. وبدلًا من تمرير `lang` عبر كل طبقة (prop drilling)، يمكننا قراءتها مباشرةً باستخدام [`next/root-params`](/docs/app/api-reference/functions/next-root-params).
+كثيرًا ما تكون اللغة المحلية (locale) مطلوبة خارج الصفحة التي تستقبلها، كما في أدوات جلب البيانات المشتركة أو الـ components المتداخلة (nested) بعمق. وبدلًا من تمرير `lang` عبر كل طبقة (prop drilling)، يمكننا قراءتها مباشرةً باستخدام [`next/root-params`](/docs/app/api-reference/functions/next-root-params).
 
-يصدّر `next/root-params` دالة جلب (getter) لكل مقطع ديناميكي يقع فوق التخطيط الجذر. وبما أن كل مسار متداخل تحت `app/[lang]`، فإن `lang` من معاملات الجذر، ويمكن لأي مكوّن خادم أو أداة تعمل على الخادم استدعاء دالة الجلب الخاصة به. ويمكننا نقل البحث عن اللغة المحلية إلى `getDictionary`، فلا يعود المستدعون بحاجة إلى تمرير `lang`:
+يصدّر `next/root-params` دالة جلب (getter) لكل dynamic segment يقع فوق الـ root layout. وبما أن كل route متداخل تحت `app/[lang]`، فإن `lang` من معاملات (parameter) الجذر، ويمكن لأي Server Component أو أداة تعمل على الخادم (server) استدعاء دالة الجلب الخاصة به. ويمكننا نقل البحث عن اللغة المحلية إلى `getDictionary`، فلا يعود المستدعون بحاجة إلى تمرير `lang`:
 
 ```ts filename="app/[lang]/dictionaries.ts" highlight={1,2,15,16,17} switcher
 import { lang } from 'next/root-params'
@@ -227,9 +227,9 @@ export const getDictionary = async () => {
 }
 ```
 
-> **معلومة مفيدة**: لا تحتاج الملفات التي تستورد من `next/root-params` إلى `import 'server-only'`. فالاستيراد يفشل أصلًا أثناء البناء إذا استُخدم في مكوّن عميل.
+> **معلومة مفيدة**: لا تحتاج الملفات التي تستورد من `next/root-params` إلى `import 'server-only'`. فالاستيراد يفشل أصلًا وقت البناء (build time) إذا استُخدم في Client Component.
 
-عندها تستدعي الصفحات والمكوّنات `getDictionary()` بلا وسائط، لأن اللغة المحلية تُحدَّد داخليًا:
+عندها تستدعي الصفحات والـ components `getDictionary()` بلا وسائط (argument)، لأن اللغة المحلية تُحدَّد داخليًا:
 
 ```tsx filename="app/[lang]/page.tsx" highlight={4} switcher
 import { getDictionary } from './dictionaries'
@@ -249,11 +249,11 @@ export default async function Page() {
 }
 ```
 
-> **معلومة مفيدة**: تعمل دوال جلب معاملات الجذر في مكوّنات الخادم والأدوات التي تعمل على الخادم، لكنها لا تعمل في مكوّنات العميل أو إجراءات الخادم (Server Actions) أو معالجات المسار (Route Handlers). راجع [`next/root-params`](/docs/app/api-reference/functions/next-root-params) لمعرفة واجهة البرمجة كاملةً وسلوكها مع التخزين المؤقت.
+> **معلومة مفيدة**: تعمل دوال جلب معاملات الجذر في الـ Server Components والأدوات التي تعمل على الخادم، لكنها لا تعمل في الـ Client Components أو الـ Server Actions أو الـ Route Handlers. راجع [`next/root-params`](/docs/app/api-reference/functions/next-root-params) لمعرفة الـ API كاملًا وسلوكه مع الـ caching.
 
-## التصيير الثابت
+## الـ static rendering
 
-لتوليد مسارات ثابتة لمجموعة معينة من اللغات المحلية، يمكننا استخدام `generateStaticParams` مع أي صفحة أو تخطيط. ويمكن أن يكون ذلك عامًا، كما في التخطيط الجذر مثلًا:
+لتوليد الـ static routes لمجموعة معينة من اللغات المحلية (locale)، يمكننا استخدام `generateStaticParams` مع أي صفحة أو layout. ويمكن أن يكون ذلك عامًا، كما في الـ root layout مثلًا:
 
 ```tsx filename="app/[lang]/layout.tsx" switcher
 export async function generateStaticParams() {
@@ -288,7 +288,7 @@ export default async function RootLayout({ children, params }) {
 
 ## الموارد
 
-- [مثال مبسّط لتوجيه i18n والترجمات](https://github.com/vercel/next.js/tree/canary/examples/i18n-routing)
+- [مثال مبسّط لـ routing الـ i18n والترجمات](https://github.com/vercel/next.js/tree/canary/examples/i18n-routing)
 - [`next-intl`](https://next-intl.dev)
 - [`next-international`](https://github.com/QuiiBz/next-international)
 - [`next-i18n-router`](https://github.com/i18nexus/next-i18n-router)

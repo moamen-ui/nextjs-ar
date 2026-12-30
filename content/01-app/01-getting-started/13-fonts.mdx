@@ -2,19 +2,19 @@
 title: تحسين الخطوط
 description: تعلّم كيف تحسّن الخطوط في Next.js
 related:
-  title: مرجع API
-  description: راجع مرجع API للاطلاع على المجموعة الكاملة من ميزات Next.js Font
+  title: مرجع الـ API
+  description: راجع مرجع الـ API للاطلاع على المجموعة الكاملة من ميزات Next.js Font
   links:
     - app/api-reference/components/font
 ---
 
-تحسّن الوحدة [`next/font`](/docs/app/api-reference/components/font) خطوطك تلقائيًا، وتزيل طلبات الشبكة الخارجية لتحسين الخصوصية والأداء.
+يحسّن الـ module [`next/font`](/docs/app/api-reference/components/font) خطوطك تلقائيًا، ويزيل طلبات (request) الشبكة الخارجية لتحسين الخصوصية والأداء.
 
-تتضمن الوحدة **استضافة ذاتية مدمجة** لأي ملف خط. هذا يعني أنه يمكنك تحميل خطوط الويب بالطريقة المثلى دون أي انزياح في التخطيط (layout shift).
+يتضمن الـ module **استضافة ذاتية (self-hosting) مدمجة** لأي ملف خط. هذا يعني أنه يمكنك تحميل خطوط الويب بالطريقة المثلى دون أي انزياح في التخطيط (layout shift).
 
 <AppOnly>
 
-لبدء استخدام `next/font`، استورده من [`next/font/local`](#local-fonts) أو [`next/font/google`](#google-fonts)، ثم استدعه كدالة مع الخيارات المناسبة، وعيّن `className` للعنصر الذي تريد تطبيق الخط عليه. على سبيل المثال:
+لبدء استخدام `next/font`، استورده من [`next/font/local`](#local-fonts) أو [`next/font/google`](#google-fonts)، ثم استدعه كدالة (function) مع الخيارات المناسبة، وعيّن `className` للعنصر (element) الذي تريد تطبيق الخط عليه. على سبيل المثال:
 
 ```tsx filename="app/layout.tsx" highlight={1,3-5,9} switcher
 import { Geist } from 'next/font/google'
@@ -48,15 +48,15 @@ export default function Layout({ children }) {
 }
 ```
 
-تقتصر الخطوط على المكوّن (component) الذي تُستخدم فيه. لتطبيق خط على تطبيقك بالكامل، أضفه إلى [التخطيط الجذر](/docs/app/api-reference/file-conventions/layout#root-layout) (Root Layout).
+تقتصر الخطوط على الـ component الذي تُستخدم فيه. لتطبيق خط على تطبيقك بالكامل، أضفه إلى [الـ Root Layout](/docs/app/api-reference/file-conventions/layout#root-layout).
 
-لمعرفة كيف تقلّل `next/font` من وميض النص غير المنسّق (FOUT) أثناء تحميل الخط، راجع [منع الوميض قبل الترطيب](/docs/app/guides/preventing-flash-before-hydration#fonts).
+لمعرفة كيف تقلّل `next/font` من وميض النص غير المنسّق (FOUT) أثناء تحميل الخط، راجع [منع الوميض قبل الـ hydration](/docs/app/guides/preventing-flash-before-hydration#fonts).
 
 </AppOnly>
 
 <PagesOnly>
 
-لبدء استخدام `next/font`، استورده من [`next/font/local`](#local-fonts) أو [`next/font/google`](#google-fonts)، ثم استدعه كدالة مع الخيارات المناسبة، وعيّن `className` للعنصر الذي تريد تطبيق الخط عليه. على سبيل المثال، يمكنك تطبيق الخطوط على مستوى التطبيق كله في [مكوّن App المخصص](/docs/pages/building-your-application/routing/custom-app) (`pages/_app`):
+لبدء استخدام `next/font`، استورده من [`next/font/local`](#local-fonts) أو [`next/font/google`](#google-fonts)، ثم استدعه كدالة مع الخيارات المناسبة، وعيّن `className` للعنصر الذي تريد تطبيق الخط عليه. على سبيل المثال، يمكنك تطبيق الخطوط على مستوى التطبيق كله في [الـ Custom App](/docs/pages/building-your-application/routing/custom-app) (`pages/_app`):
 
 ```tsx filename="pages/_app.tsx" highlight={1,4-6,10} switcher
 import { Geist } from 'next/font/google'
@@ -95,7 +95,7 @@ export default function MyApp({ Component, pageProps }) {
 
 ## خطوط Google
 
-يمكنك استضافة أي خط من Google Fonts استضافة ذاتية بشكل تلقائي. تُضمَّن الخطوط كأصول ثابتة وتُقدَّم من النطاق نفسه الذي يُنشر عليه موقعك، أي أن المتصفح لا يرسل أي طلبات إلى Google عندما يزور المستخدم موقعك.
+يمكنك استضافة أي خط من Google Fonts استضافة ذاتية (self-hosting) بشكل تلقائي. تُضمَّن الخطوط كأصول ثابتة (static) وتُقدَّم من النطاق نفسه الذي يُنشر عليه موقعك، أي أن المتصفح لا يرسل أي طلبات (request) إلى Google عندما يزور المستخدم موقعك.
 
 لبدء استخدام خط من Google، استورد الخط الذي اخترته من `next/font/google`:
 
@@ -342,7 +342,7 @@ export default function MyApp({ Component, pageProps }) {
 
 </PagesOnly>
 
-إذا أردت استخدام عدة ملفات لعائلة خطوط واحدة، فيمكن أن تكون `src` مصفوفة:
+إذا أردت استخدام عدة ملفات لعائلة خطوط واحدة، فيمكن أن تكون `src` مصفوفة (array):
 
 ```js
 const roboto = localFont({

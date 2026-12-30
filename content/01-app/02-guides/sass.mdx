@@ -6,9 +6,9 @@ description: نسّق تطبيق Next.js باستخدام Sass.
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يوفر Next.js دعمًا مدمجًا للتكامل مع Sass بعد تثبيت الحزمة، وذلك بالامتدادين `.scss` و`.sass`. ويمكنك استخدام Sass على مستوى المكوّن (component) عبر وحدات CSS (CSS Modules) والامتداد `.module.scss` أو `.module.sass`.
+يوفر Next.js دعمًا مدمجًا للتكامل مع Sass بعد تثبيت الـ package، وذلك بالامتدادين `.scss` و`.sass`. ويمكنك استخدام Sass على مستوى الـ component عبر CSS Modules والامتداد `.module.scss` أو `.module.sass`.
 
-أولًا، ثبّت الحزمة [`sass`](https://github.com/sass/sass):
+أولًا، ثبّت الـ package [`sass`](https://github.com/sass/sass):
 
 ```bash package="pnpm"
 pnpm add -D sass
@@ -28,7 +28,7 @@ bun add -D sass
 
 > **معلومة مفيدة**:
 >
-> يدعم Sass [صياغتين مختلفتين](https://sass-lang.com/documentation/syntax)، ولكل منهما امتداده الخاص.
+> يدعم Sass [صياغتين (syntax) مختلفتين](https://sass-lang.com/documentation/syntax)، ولكل منهما امتداده الخاص.
 > يتطلب الامتداد `.scss` أن تستخدم [صياغة SCSS](https://sass-lang.com/documentation/syntax#scss)،
 > بينما يتطلب الامتداد `.sass` أن تستخدم [صياغة المسافات البادئة ("Sass")](https://sass-lang.com/documentation/syntax#the-indented-syntax).
 >
@@ -65,7 +65,7 @@ module.exports = nextConfig
 
 #### التنفيذ
 
-يمكنك استخدام الخاصية `implementation` لتحديد تنفيذ Sass الذي سيُستخدم. افتراضيًا يستخدم Next.js الحزمة [`sass`](https://www.npmjs.com/package/sass).
+يمكنك استخدام الخاصية `implementation` لتحديد تنفيذ Sass الذي سيُستخدم. افتراضيًا يستخدم Next.js الـ package [`sass`](https://www.npmjs.com/package/sass).
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -93,7 +93,7 @@ module.exports = nextConfig
 
 ### متغيرات Sass
 
-يدعم Next.js متغيرات Sass المُصدَّرة من ملفات وحدات CSS.
+يدعم Next.js متغيرات (variable) Sass المُصدَّرة من ملفات CSS Modules.
 
 على سبيل المثال، عند استخدام متغير Sass المُصدَّر `primaryColor`:
 

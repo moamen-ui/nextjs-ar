@@ -11,11 +11,11 @@ related:
     - app/guides/debugging
 ---
 
-يُظهر Request Insights أين يقضي تطبيق Next.js وقته أثناء معالجة طلبات App Router في بيئة التطوير، إذ يسجّل خطًا زمنيًا للتصريف وتحميل الوحدات وجلب البيانات والتصيير. ويحتفظ خادم التطوير في الذاكرة بما يصل إلى 500 طلب مكتمل إلى أن يُعاد تشغيله.
+يُظهر Request Insights أين يقضي تطبيق Next.js وقته أثناء معالجة طلبات (request) App Router في بيئة التطوير، إذ يسجّل خطًا زمنيًا للتصريف وتحميل الـ modules وجلب البيانات والـ rendering. ويحتفظ خادم (server) التطوير في الذاكرة بما يصل إلى 500 طلب مكتمل إلى أن يُعاد تشغيله.
 
-يمكنك فحص هذه الخطوط الزمنية في طبقة Next.js DevTools، أو الاستعلام عنها من الطرفية باستخدام [واجهة سطر الأوامر للسكربتات ووكلاء البرمجة](#cli-for-scripts-and-coding-agents). فعّل Request Insights في `next.config.js` وأعد تشغيل `next dev` لبدء تسجيل الطلبات.
+يمكنك فحص هذه الخطوط الزمنية في الـ overlay الخاص بـ Next.js DevTools، أو الاستعلام عنها من الطرفية باستخدام [الـ CLI للسكربتات والـ coding agents](#cli-for-scripts-and-coding-agents). فعّل Request Insights في `next.config.js` وأعد تشغيل `next dev` لبدء تسجيل الطلبات.
 
-عندما يطابق Next.js مسارًا في التطبيق، يعرض صف الطلب نمط المسار، مثل `/products/[id]`. وفي حالة إعادة الكتابة (rewrite)، يكون هذا هو مسار الوجهة المطابق، حتى لو صيّرت الاستجابة صفحة بديلة. ويظل عنوان URL للطلب يحدد المسار الوارد.
+عندما يطابق Next.js route في التطبيق، يعرض صف الطلب نمط الـ route، مثل `/products/[id]`. وفي حالة الـ rewrite، يكون هذا هو الـ route المطابق للوجهة، حتى لو عرضت الاستجابة (response) صفحة fallback. ويظل عنوان URL للطلب يحدد المسار الوارد.
 
 ## مثال
 
@@ -48,37 +48,37 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-أعد تشغيل `next dev` إذا كان يعمل بالفعل. لنفترض أن `http://localhost:3000/reports` يستغرق بعد ذلك `3.65s` للاستجابة. فمن المتصفح وحده لا يمكنك معرفة ما إذا كان هذا التأخير ناتجًا عن تصريف المسار عند الطلب أم عن عمل بطيء على الخادم داخل المسار نفسه.
+أعد تشغيل `next dev` إذا كان يعمل بالفعل. لنفترض أن `http://localhost:3000/reports` يستغرق بعد ذلك `3.65s` للاستجابة (response). فمن المتصفح وحده لا يمكنك معرفة ما إذا كان هذا التأخير ناتجًا عن تصريف الـ route عند الطلب أم عن عمل بطيء على الخادم (server) داخل الـ route نفسه.
 
-انقر على زر Next.js DevTools في زاوية المتصفح واختر **Request Insights**. تعرض قائمة **Requests** الطلبات المكتملة من الأحدث إلى الأقدم مع مسارها ونوعها (`Page load` و`RSC` و`API`) ومدتها وحالتها. ولأن تحميل صفحة قد يطلق عدة طلبات، استخدم هذه الأعمدة للعثور على الصف `Page load` للمسار `/reports` الذي مدته `3.65s` وحدّده.
+انقر على زر Next.js DevTools في زاوية المتصفح واختر **Request Insights**. تعرض قائمة **Requests** الطلبات (request) المكتملة من الأحدث إلى الأقدم مع الـ route الخاص بها ونوعها (type) (`Page load` و`RSC` و`API`) ومدتها وحالتها. ولأن تحميل صفحة قد يطلق عدة طلبات، استخدم هذه الأعمدة للعثور على الصف `Page load` للـ route `/reports` الذي مدته `3.65s` وحدّده.
 
 ### الخطوة 2: فحص الخط الزمني للطلب
 
-يؤدي تحديد الطلب `/reports` الذي مدته `3.65s` إلى فتح نظرته العامة وخطه الزمني **Trace** وجدول **Fetches**:
+يؤدي تحديد الطلب (request) `/reports` الذي مدته `3.65s` إلى فتح نظرته العامة وخطه الزمني **Trace** وجدول **Fetches**:
 
 <Image
-  alt="Request Insights يبرز عملية جلب للبيانات الوصفية مدتها 3.53 ثانية"
+  alt="Request Insights يبرز عملية جلب للـ metadata مدتها 3.53 ثانية"
   srcLight="/docs/light/request-insights-slow-request.png"
   srcDark="/docs/dark/request-insights-slow-request.png"
   width="1954"
   height="880"
 />
 
-يضع الـ trace كل عملية على الخادم في الخط الزمني للطلب، متداخلة تحت الـ span الأب الذي بدأها. وفي هذا المثال نرى ما يلي:
+يضع الـ trace كل عملية على الخادم (server) في الخط الزمني للطلب، متداخلة (nested) تحت الـ span الأب (parent) الذي بدأها. وفي هذا المثال نرى ما يلي:
 
-- يكتمل التصريف وتحميل الوحدات خلال بضع مللي ثوانٍ في بداية الطلب، فلم يكن التصريف البارد سبب التأخير.
-- يبدأ جلب `GET /reports` للصفحة بالتزامن مع توليد البيانات الوصفية وينتهي خلال `120ms`.
+- يكتمل التصريف وتحميل الـ modules خلال بضع مللي ثوانٍ في بداية الطلب، فلم يكن التصريف البارد سبب التأخير.
+- يبدأ جلب `GET /reports` للصفحة بالتزامن مع توليد الـ metadata وينتهي خلال `120ms`.
 - يمتد `ResolveMetadata.generateMetadata` على `3.54s` من أصل `3.65s` هي مدة الطلب، ويكاد الشريط كله يمتلئ بعملية جلب `GET /metadata` مدتها `3.53s` (`cache: skip` في جدول **Fetches**).
 
-يوضح هذا أن `generateMetadata` حجبت الاستجابة أثناء انتظارها `/metadata`، لذلك فالخطوة التالية هي فحص `generateMetadata` ونقطة النهاية تلك.
+يوضح هذا أن `generateMetadata` حجبت الاستجابة (response) أثناء انتظارها `/metadata`، لذلك فالخطوة التالية هي فحص `generateMetadata` وذلك الـ endpoint.
 
-وعندما لا يغطي span ابن جزءًا من شريط الـ span، فإن هذا الوقت غير المنسوب يعود إلى أقرب span أب ظاهر. فعّل **Verbose traces** من قائمة إعدادات Request Insights (أيقونة الترس) لإظهار الـ spans الخاصة بإطار العمل والمخفية افتراضيًا.
+وعندما لا يغطي span ابن (child) جزءًا من شريط الـ span، فإن هذا الوقت غير المنسوب يعود إلى أقرب span أب ظاهر. فعّل **Verbose traces** من قائمة إعدادات Request Insights (أيقونة الترس) لإظهار الـ spans الخاصة بإطار العمل (framework) والمخفية افتراضيًا.
 
 ## تضمين استعلامات قاعدة البيانات وغيرها من OpenTelemetry spans
 
-بشكل افتراضي، يسجّل Request Insights الـ spans الخاصة بـ Next.js واستدعاءات `fetch`. وإذا كان الطلب بطيئًا بسبب عمل لا يستخدم `fetch`، مثل استعلام قاعدة بيانات أو بحث في Redis أو منطق مخصص في التطبيق، فإن هذا الانتظار يظهر كفجوة غير منسوبة في الـ span الأب.
+بشكل افتراضي، يسجّل Request Insights الـ spans الخاصة بـ Next.js واستدعاءات `fetch`. وإذا كان الطلب (request) بطيئًا بسبب عمل لا يستخدم `fetch`، مثل استعلام قاعدة بيانات أو بحث في Redis أو منطق مخصص في التطبيق، فإن هذا الانتظار يظهر كفجوة غير منسوبة في الـ span الأب (parent).
 
-وإذا كان تطبيقك أو عميل قاعدة البيانات يُصدر spans من [OpenTelemetry](/docs/app/guides/open-telemetry)، فسجّل `createRequestInsightsSpanProcessor()` من `next/experimental/request-insights` في `instrumentation.ts` لتغذية Request Insights بهذه الـ spans مباشرةً أثناء `next dev`:
+وإذا كان تطبيقك أو عميل (client) قاعدة البيانات يُصدر spans من [OpenTelemetry](/docs/app/guides/open-telemetry)، فسجّل `createRequestInsightsSpanProcessor()` من `next/experimental/request-insights` في `instrumentation.ts` لتغذية Request Insights بهذه الـ spans مباشرةً أثناء `next dev`:
 
 ```ts filename="instrumentation.ts" switcher
 export async function register() {
@@ -108,13 +108,13 @@ export async function register() {
 }
 ```
 
-عندئذٍ تظهر الـ spans القادمة من أدوات الرصد (instrumentation) الخاصة بقواعد البيانات في OpenTelemetry أو من `@opentelemetry/api` على الخط الزمني لـ Request Insights متداخلة تحت الـ span الخاص بـ Next.js الذي بدأها، دون الحاجة إلى OpenTelemetry collector خارجي. انقر على أي OpenTelemetry span في الـ trace لفحص خصائصه (مثل `db.query.summary` أو `db.operation.name`)، أو استخدم قائمة **Filter** لتصفية الطلبات بحسب نشاط **OpenTelemetry**. وخارج `next dev`، لا تفعل `createRequestInsightsSpanProcessor()` شيئًا.
+عندئذٍ تظهر الـ spans القادمة من الـ instrumentations الخاصة بقواعد البيانات في OpenTelemetry أو من `@opentelemetry/api` على الخط الزمني لـ Request Insights متداخلة تحت الـ span الخاص بـ Next.js الذي بدأها، دون الحاجة إلى OpenTelemetry collector خارجي. انقر على أي OpenTelemetry span في الـ trace لفحص سماته (attribute) مثل `db.query.summary` أو `db.operation.name`، أو استخدم قائمة **Filter** لتصفية الطلبات بحسب نشاط **OpenTelemetry**. وخارج `next dev`، لا تفعل `createRequestInsightsSpanProcessor()` شيئًا.
 
-## واجهة سطر الأوامر للسكربتات ووكلاء البرمجة
+## الـ CLI للسكربتات والـ coding agents
 
-في سير العمل عبر الطرفية، وفي السكربتات ووكلاء البرمجة مثل [`next-performance`](/docs/app/guides/ai-agents#next-performance)، يستعلم الأمر `next experimental-request-insights` عن السجل نفسه الموجود في الذاكرة من خادم `next dev` العامل.
+في سير العمل عبر الطرفية، وفي السكربتات والـ coding agents مثل [`next-performance`](/docs/app/guides/ai-agents#next-performance)، يستعلم الأمر `next experimental-request-insights` عن السجل نفسه الموجود في الذاكرة من خادم `next dev` العامل.
 
-اعرض الطلبات المحتفَظ بها لمسار ما:
+اعرض الطلبات (request) المحتفَظ بها لـ route ما:
 
 ```bash filename="Terminal"
 next experimental-request-insights list --route /reports
@@ -130,8 +130,8 @@ Showing 1 of 1 matching requests (newest first).
 
 يذكر كل إدخال نوع طلبه `kind`:
 
-- `request` هو عمل متعلق بطلب من المتصفح أو الخادم، مثل تحميل صفحة أو تنقل RSC من جهة العميل أو طلب API.
-- `instant-insights` هو تصيير في الخلفية ينفّذه Next.js أثناء التطوير، بعد طلب أب (`parent`)، من أجل [التحقق من التنقل الفوري](/docs/app/guides/instant-navigation#validate-instant-navigation). وتعمل عمليات التصيير الخاصة بالتحقق على خادم التطوير نفسه، لذلك قد تتداخل مع طلبات الصفحات أو API وتبطّئها.
+- `request` هو عمل متعلق بطلب من المتصفح أو الخادم (server)، مثل تحميل صفحة أو تنقل RSC من جهة العميل (client) أو طلب API.
+- `instant-insights` هو عمل render في الخلفية ينفّذه Next.js أثناء التطوير، بعد طلب `parent`، من أجل [التحقق من التنقل الفوري](/docs/app/guides/instant-navigation#validate-instant-navigation). وتعمل الـ renders الخاصة بالتحقق على خادم التطوير نفسه، لذلك قد تتداخل مع طلبات الصفحات أو API وتبطّئها.
 
 لفحص التزامن بترتيب زمني، رتّب بحسب وقت البدء ليشمل المخرج أوقات البدء والانتهاء النسبية:
 
@@ -171,16 +171,16 @@ next experimental-request-insights get UCnuZCvP
     +112 ms 3.53 s 200 skip (cache: no-store) GET http://127.0.0.1:4318/metadata
 ```
 
-يطبع `get` الـ spans الخاصة بالطلب وعمليات الجلب فيه نسبةً إلى بداية الطلب، ويسرد أي طلبات جارية في الوقت نفسه، ومنها إدخالات `instant-insights`، تحت `Overlapping requests` مع مقدار الوقت المشترك. وبعد الطلب، يطبع `get` إدخالات `instant-insights` التي بدأها، إن وُجدت.
+يطبع `get` الـ spans الخاصة بالطلب وعمليات الجلب فيه نسبةً إلى بداية الطلب، ويسرد أي طلبات جارية في الوقت نفسه (concurrent)، ومنها إدخالات `instant-insights`، تحت `Overlapping requests` مع مقدار الوقت المشترك. وبعد الطلب، يطبع `get` إدخالات `instant-insights` التي بدأها، إن وُجدت.
 
-أضف `--json` إلى `list` للحصول على ملخصات قابلة للقراءة آليًا، أو إلى `get` للحصول على الطلب الكامل مع خصائص الـ spans. وإذا تعذّر على الاكتشاف التلقائي لملف القفل (lockfile) العثور على خادم تطوير مخصص، فمرّر أصله باستخدام `--url http://localhost:3000`.
+أضف `--json` إلى `list` للحصول على ملخصات قابلة للقراءة آليًا، أو إلى `get` للحصول على الطلب الكامل مع سمات (attribute) الـ spans. وإذا تعذّر على الاكتشاف التلقائي لملف القفل (lockfile) العثور على خادم تطوير مخصص، فمرّر أصله باستخدام `--url http://localhost:3000`.
 
 ## الخطوات التالية
 
-أصبحت تعرف الآن كيف تجد طلبًا محتفَظًا به في Request Insights، وتقرأ الـ trace الخاص به وعمليات الجلب فيه لتحديد ما أخّر الاستجابة، وتستعلم عن الخطوط الزمنية للطلبات من واجهة سطر الأوامر.
+أصبحت تعرف الآن كيف تجد طلبًا (request) محتفَظًا به في Request Insights، وتقرأ الـ trace الخاص به وعمليات الجلب فيه لتحديد ما أخّر الاستجابة (response)، وتستعلم عن الخطوط الزمنية للطلبات من الـ CLI.
 
 بعد ذلك، تعلّم كيف:
 
-- تستخدم [خيارات واجهة سطر الأوامر `next experimental-request-insights`](/docs/app/api-reference/cli/next#next-experimental-request-insights-options).
+- تستخدم [خيارات الـ CLI `next experimental-request-insights`](/docs/app/api-reference/cli/next#next-experimental-request-insights-options).
 - تستكشف [Next.js DevTools](/docs/app/guides/devtools).
 - [تصحح أخطاء تطبيق Next.js](/docs/app/guides/debugging).

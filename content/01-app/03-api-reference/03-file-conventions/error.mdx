@@ -1,13 +1,13 @@
 ---
 title: error.js
-description: مرجع API للملف الخاص error.js.
+description: مرجع الـ API للملف الخاص error.js.
 related:
   title: اعرف المزيد عن معالجة الأخطاء
   links:
     - app/getting-started/error-handling
 ---
 
-يتيح لك ملف **error** معالجة أخطاء وقت التشغيل غير المتوقعة وعرض واجهة بديلة (fallback UI).
+يتيح لك ملف **error** معالجة أخطاء وقت التشغيل (runtime) غير المتوقعة وعرض واجهة الـ fallback.
 
 <Image
   alt="الملف الخاص error.js"
@@ -77,7 +77,7 @@ export default function Error({ error, retry }) {
 }
 ```
 
-يلفّ `error.js` مقطع مسار وأبناءه المتداخلين في [حدّ خطأ (Error Boundary) من React](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary). وعندما يُرمى خطأ داخل هذا الحدّ، يظهر المكوّن `error` بوصفه الواجهة البديلة.
+يلفّ `error.js` الـ route segment وما بداخله من children متداخلة (nested) في [الـ Error Boundary من React](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary). وعندما يُرمى خطأ داخل هذا الـ Error Boundary، يظهر الـ component `error` بوصفه واجهة الـ fallback.
 
 <Image
   alt="كيف يعمل error.js"
@@ -89,36 +89,36 @@ export default function Error({ error, retry }) {
 
 > **معلومة مفيدة**:
 >
-> - تتيح لك [React DevTools](https://react.dev/learn/react-developer-tools) تفعيل حدود الخطأ وتعطيلها لاختبار حالات الخطأ.
-> - إذا أردت أن تنتقل الأخطاء إلى حدّ الخطأ الأب، فيمكنك استخدام `throw` عند تصيير المكوّن `error`.
-> - للتعافي من الأخطاء على مستوى المكوّن دون ربطه بمقاطع المسار كما في [`error.js`](/docs/app/api-reference/file-conventions/error)، استخدم الدالة [`catchError`](/docs/app/api-reference/functions/catchError).
+> - تتيح لك [React DevTools](https://react.dev/learn/react-developer-tools) تفعيل الـ Error Boundaries وتعطيلها لاختبار حالات (state) الخطأ.
+> - إذا أردت أن تنتقل الأخطاء إلى الـ Error Boundary الأب (parent)، فيمكنك استخدام `throw` عند عمل render للـ component `error`.
+> - للتعافي من الأخطاء على مستوى الـ component دون ربطه بالـ route segments كما في [`error.js`](/docs/app/api-reference/file-conventions/error)، استخدم الدالة [`catchError`](/docs/app/api-reference/functions/catchError).
 
-في [التسلسل الهرمي للمكوّنات](/docs/app/getting-started/project-structure#component-hierarchy)، يلفّ `error.js` الملفات `loading.js` و`not-found.js` و`page.js` وملفات `layout.js` المتداخلة في حدّ خطأ من React. لكنه **لا** يلفّ الملف `layout.js` أو `template.js` الواقع فوقه في المقطع نفسه. ولمعالجة الأخطاء في التخطيط الجذر، استخدم [`global-error.js`](/docs/app/api-reference/file-conventions/error#global-error).
+في [التسلسل الهرمي للـ components](/docs/app/getting-started/project-structure#component-hierarchy)، يلفّ `error.js` الملفات `loading.js` و`not-found.js` و`page.js` وملفات `layout.js` المتداخلة في Error Boundary من React. لكنه **لا** يلفّ الملف `layout.js` أو `template.js` الواقع فوقه في الـ segment نفسه. ولمعالجة الأخطاء في الـ root layout، استخدم [`global-error.js`](/docs/app/api-reference/file-conventions/error#global-error).
 
 ## المرجع
 
-### الخصائص
+### الـ props
 
 #### `error`
 
-القيمة التي رُميت، وتُمرَّر إلى مكوّن العميل `error.js`. تصل الأخطاء القادمة من مكوّنات الخادم على هيئة كائن [`Error`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Error)، بينما تُمرَّر القيمة المرميّة في مكوّن عميل كما هي وقد لا تكون `Error`. ضيّق نوعها، مثلًا باستخدام `instanceof Error`، قبل قراءة خصائص مثل `message` أو `digest`.
+القيمة التي رُميت، وتُمرَّر إلى الـ Client Component الخاص بـ `error.js`. تصل الأخطاء القادمة من الـ Server Components على هيئة كائن [`Error`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Error)، بينما تُمرَّر القيمة المرميّة في Client Component كما هي وقد لا تكون `Error`. ضيّق نوعها، مثلًا باستخدام `instanceof Error`، قبل قراءة خصائص (property) مثل `message` أو `digest`.
 
-> **معلومة مفيدة**: أثناء التطوير، يُسلسَل الكائن `Error` المُمرَّر إلى العميل ويتضمن `message` الخاصة بالخطأ الأصلي لتسهيل تصحيح الأخطاء. لكن **هذا السلوك يختلف في الإنتاج** لتجنب تسريب تفاصيل قد تكون حساسة موجودة في الخطأ إلى العميل.
+> **معلومة مفيدة**: أثناء التطوير، يخضع الكائن (object) `Error` المُمرَّر إلى العميل (client) لـ serialization ويتضمن `message` الخاصة بالخطأ الأصلي لتسهيل تصحيح الأخطاء. لكن **هذا السلوك يختلف في الإنتاج** لتجنب تسريب تفاصيل قد تكون حساسة موجودة في الخطأ إلى العميل.
 
 #### `error.message`
 
-- الأخطاء المُمرَّرة من مكوّنات العميل تعرض رسالة `Error` الأصلية.
-- الأخطاء المُمرَّرة من مكوّنات الخادم تعرض رسالة عامة مع معرّف. وذلك لمنع تسريب التفاصيل الحساسة. ويمكنك استخدام المعرّف، الموجود في `error.digest`، لمطابقة سجلات جهة الخادم المقابلة.
+- الأخطاء المُمرَّرة من الـ Client Components تعرض رسالة `Error` الأصلية.
+- الأخطاء المُمرَّرة من الـ Server Components تعرض رسالة عامة مع معرّف. وذلك لمنع تسريب التفاصيل الحساسة. ويمكنك استخدام المعرّف، الموجود في `error.digest`، لمطابقة سجلات جهة الخادم (server) المقابلة.
 
 #### `error.digest`
 
-تجزئة (hash) تُولَّد تلقائيًا للخطأ المرميّ. ويمكن استخدامها لمطابقة الخطأ المقابل في سجلات جهة الخادم.
+تجزئة (hash) تُولَّد تلقائيًا للخطأ المرميّ. ويمكن استخدامها لمطابقة الخطأ المقابل في سجلات جهة الخادم (server).
 
 #### `retry`
 
 قد يكون سبب الخطأ مؤقتًا أحيانًا. وفي هذه الحالات، قد تحل إعادة المحاولة المشكلة.
 
-يمكن لمكوّن الخطأ استخدام الدالة `retry()` ليدعو المستخدم إلى محاولة التعافي من الخطأ. وعند تنفيذها، ستحاول الدالة إعادة جلب أبناء حدّ الخطأ وإعادة تصييرهم. وإذا نجحت، يُستبدل مكوّن الخطأ البديل بنتيجة إعادة التصيير.
+يمكن للـ error component استخدام الدالة `retry()` ليدعو المستخدم إلى محاولة التعافي من الخطأ. وعند تنفيذها، ستحاول الدالة (function) إعادة جلب الـ children الخاصة بالـ Error Boundary وعمل re-render لها. وإذا نجحت، يُستبدل الـ fallback error component بنتيجة الـ re-render.
 
 ```tsx filename="app/dashboard/error.tsx" switcher
 'use client' // Error boundaries must be Client Components
@@ -154,17 +154,17 @@ export default function Error({ error, retry }) {
 
 #### `reset`
 
-ينبغي في معظم الحالات استخدام [`retry()`](#retry) بدلًا منها. لكن إذا كان لديك سبب محدد لمسح حالة الخطأ وإعادة تصيير أبناء حدّ الخطأ دون إعادة جلب المحتوى، فيمكنك استخدام الدالة `reset()`.
+ينبغي في معظم الحالات استخدام [`retry()`](#retry) بدلًا منها. لكن إذا كان لديك سبب محدد لمسح حالة (state) الخطأ وعمل re-render للـ children الخاصة بالـ Error Boundary دون إعادة جلب المحتوى، فيمكنك استخدام الدالة `reset()`.
 
 ## أمثلة
 
-### الخطأ العام (Global Error)
+### الخطأ العام
 
-على الرغم من أنه أقل شيوعًا، يمكنك معالجة الأخطاء في التخطيط الجذر أو القالب الجذر باستخدام `global-error.jsx`، الموجود في المجلد الجذر `app`، حتى عند استخدام [التدويل](/docs/app/guides/internationalization). يجب أن تعرّف واجهة الخطأ العام الوسمين `<html>` و`<body>` الخاصين بها، والأنماط العامة والخطوط أو أي تبعيات أخرى تتطلبها صفحة الخطأ لديك. يحل هذا الملف محل التخطيط الجذر أو القالب الجذر عندما يكون نشطًا.
+على الرغم من أنه أقل شيوعًا، يمكنك معالجة الأخطاء في الـ root layout أو الـ template باستخدام `global-error.jsx`، الموجود في المجلد الجذر `app`، حتى عند استخدام [التدويل (internationalization)](/docs/app/guides/internationalization). يجب أن تعرّف واجهة الخطأ العام الوسمين `<html>` و`<body>` الخاصين بها، والأنماط العامة والخطوط أو أي dependencies أخرى تتطلبها صفحة الخطأ لديك. يحل هذا الملف محل الـ root layout أو الـ template عندما يكون نشطًا.
 
-> **معلومة مفيدة**: يصيّر كل من `global-error` وصفحة 500 المدمجة مستنده الخاص و**لا** يتضمن أنماطك العامة، لذا فإن مبدّل المظهر (theme) على مستوى التطبيق (صنف class أو السمة `data-theme`) لن يصل إليهما. تتبع الواجهة الافتراضية نظام ألوان نظام التشغيل؛ ولمطابقة مظهر تطبيقك، طبّقه داخل مكوّن `global-error` الخاص بك.
+> **معلومة مفيدة**: يعمل كل من `global-error` وصفحة 500 المدمجة render لمستنده الخاص و**لا** يتضمن أنماطك العامة، لذا فإن مبدّل المظهر (theme) على مستوى التطبيق، سواء كان صنف CSS (CSS class) أو السمة `data-theme`، لن يصل إليهما. تتبع الواجهة الافتراضية نظام ألوان نظام التشغيل؛ ولمطابقة مظهر تطبيقك، طبّقه داخل الـ component `global-error` الخاص بك.
 
-> **معلومة مفيدة**: يجب أن تكون حدود الخطأ [مكوّنات عميل](/docs/app/getting-started/server-and-client-components#using-client-components)، مما يعني أن تصديري [`metadata` و`generateMetadata`](/docs/app/getting-started/metadata-and-og-images) غير مدعومين في `global-error.jsx`. وبدلًا من ذلك، يمكنك استخدام المكوّن [`<title>`](https://react.dev/reference/react-dom/components/title) من React.
+> **معلومة مفيدة**: يجب أن تكون الـ Error Boundaries [Client Components](/docs/app/getting-started/server-and-client-components#using-client-components)، مما يعني أن تصديري [`metadata` و`generateMetadata`](/docs/app/getting-started/metadata-and-og-images) غير مدعومين في `global-error.jsx`. وبدلًا من ذلك، يمكنك استخدام الـ component [`<title>`](https://react.dev/reference/react-dom/components/title) من React.
 
 ```tsx filename="app/global-error.tsx" switcher
 'use client' // Error boundaries must be Client Components
@@ -204,11 +204,11 @@ export default function GlobalError({ error, retry }) {
 }
 ```
 
-### التعافي السلس من الأخطاء باستخدام حدّ خطأ مخصص
+### التعافي السلس من الأخطاء باستخدام Error Boundary مخصص
 
-عندما يفشل التصيير على العميل، قد يكون من المفيد عرض آخر واجهة معروفة صُيّرت على الخادم لتجربة مستخدم أفضل.
+عندما يفشل الـ render على العميل (client)، قد يكون من المفيد عرض آخر واجهة معروفة عُمل لها render على الخادم (server) لتجربة مستخدم أفضل.
 
-`GracefullyDegradingErrorBoundary` مثال على حدّ خطأ مخصص يلتقط HTML الحالي ويحفظه قبل حدوث الخطأ. وإذا حدث خطأ في التصيير، فإنه يعيد تصيير HTML الملتقَط ويعرض شريط إشعار دائمًا لإبلاغ المستخدم.
+`GracefullyDegradingErrorBoundary` مثال على Error Boundary مخصص يلتقط HTML الحالي ويحفظه قبل حدوث الخطأ. وإذا حدث خطأ في الـ render، فإنه يعمل re-render للـ HTML الملتقَط ويعرض شريط إشعار دائمًا لإبلاغ المستخدم.
 
 ```tsx filename="app/dashboard/error.tsx" switcher
 'use client'
@@ -328,8 +328,8 @@ export default GracefullyDegradingErrorBoundary
 
 | الإصدار   | التغييرات                                     |
 | --------- | ------------------------------------------- |
-| `v16.3.0` | أصبحت الخاصية `retry` مستقرة.                 |
-| `v16.2.0` | أُضيفت الخاصية `unstable_retry`.                |
+| `v16.3.0` | أصبح الـ prop `retry` مستقرًا.                 |
+| `v16.2.0` | أُضيف الـ prop `unstable_retry`.                |
 | `v15.2.0` | عرض `global-error` أيضًا في التطوير. |
 | `v13.1.0` | أُضيف `global-error`. |
 | `v13.0.0` | أُضيف `error`.                         |

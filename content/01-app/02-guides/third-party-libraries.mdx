@@ -1,12 +1,12 @@
 ---
 title: كيفية تحسين مكتبات الأطراف الثالثة
 nav_title: مكتبات الأطراف الثالثة
-description: حسّن أداء مكتبات الأطراف الثالثة في تطبيقك باستخدام الحزمة `@next/third-parties`.
+description: حسّن أداء مكتبات الأطراف الثالثة في تطبيقك باستخدام الـ package `@next/third-parties`.
 ---
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-**`@next/third-parties`** مكتبة توفّر مجموعة من المكوّنات والأدوات المساعدة التي تحسّن الأداء وتجربة المطوّر عند تحميل مكتبات الأطراف الثالثة الشائعة في تطبيق Next.js الخاص بك.
+**`@next/third-parties`** مكتبة توفّر مجموعة من الـ components والأدوات المساعدة التي تحسّن الأداء وتجربة المطوّر عند تحميل مكتبات الأطراف الثالثة الشائعة في تطبيق Next.js الخاص بك.
 
 جميع تكاملات الأطراف الثالثة التي توفرها `@next/third-parties` محسّنة للأداء وسهولة الاستخدام.
 
@@ -40,11 +40,11 @@ bun add @next/third-parties@latest next@latest
 
 ### Google Tag Manager
 
-يمكن استخدام المكوّن `GoogleTagManager` لإنشاء حاوية [Google Tag Manager](https://developers.google.com/tag-platform/tag-manager) في صفحتك. وهو يجلب افتراضيًا السكربت المضمّن الأصلي بعد حدوث الترطيب (hydration) في الصفحة.
+يمكن استخدام الـ component `GoogleTagManager` لإنشاء حاوية [Google Tag Manager](https://developers.google.com/tag-platform/tag-manager) في صفحتك. وهو يجلب افتراضيًا السكربت المضمّن (inline) الأصلي بعد حدوث الـ hydration في الصفحة.
 
 <AppOnly>
 
-لتحميل Google Tag Manager لجميع المسارات، ضمّن المكوّن مباشرةً في التخطيط الجذر (root layout) ومرّر إليه معرّف حاوية GTM الخاص بك:
+لتحميل Google Tag Manager لجميع الـ routes، ضمّن الـ component مباشرةً في الـ root layout ومرّر إليه معرّف حاوية GTM الخاص بك:
 
 ```tsx filename="app/layout.tsx" switcher
 import { GoogleTagManager } from '@next/third-parties/google'
@@ -80,7 +80,7 @@ export default function RootLayout({ children }) {
 
 <PagesOnly>
 
-لتحميل Google Tag Manager لجميع المسارات، ضمّن المكوّن مباشرةً في `_app` المخصص لديك
+لتحميل Google Tag Manager لجميع الـ routes، ضمّن الـ component مباشرةً في `_app` المخصص لديك
 ومرّر إليه معرّف حاوية GTM الخاص بك:
 
 ```jsx filename="pages/_app.js"
@@ -98,7 +98,7 @@ export default function MyApp({ Component, pageProps }) {
 
 </PagesOnly>
 
-لتحميل Google Tag Manager لمسار واحد، ضمّن المكوّن في ملف الصفحة:
+لتحميل Google Tag Manager لـ route واحد، ضمّن الـ component في ملف الصفحة:
 
 <AppOnly>
 
@@ -126,9 +126,9 @@ export default function Page() {
 
 #### إرسال الأحداث
 
-يمكن استخدام الدالة `sendGTMEvent` لتتبّع تفاعلات المستخدم في صفحتك عن طريق إرسال أحداث
-باستخدام الكائن `dataLayer`. ولكي تعمل هذه الدالة، يجب تضمين المكوّن `<GoogleTagManager />`
-في تخطيط أب أو صفحة أو مكوّن، أو مباشرةً في الملف نفسه.
+يمكن استخدام الدالة `sendGTMEvent` لتتبّع تفاعلات المستخدم في صفحتك عن طريق إرسال أحداث (event)
+باستخدام الكائن `dataLayer`. ولكي تعمل هذه الدالة (function)، يجب تضمين الـ component `<GoogleTagManager />`
+في الـ layout الأب (parent) أو صفحة أو component، أو مباشرةً في الملف نفسه.
 
 <AppOnly>
 
@@ -173,11 +173,11 @@ export function EventButton() {
 </PagesOnly>
 
 ارجع إلى [توثيق المطوّرين](https://developers.google.com/tag-platform/tag-manager/datalayer)
-الخاص بـ Tag Manager للتعرف على المتغيرات والأحداث المختلفة التي يمكن تمريرها إلى الدالة.
+الخاص بـ Tag Manager للتعرف على المتغيرات (variable) والأحداث المختلفة التي يمكن تمريرها إلى الدالة.
 
-#### الوسم من جهة الخادم (Server-side Tagging)
+#### الوسم من جهة الخادم
 
-إذا كنت تستخدم مدير وسوم من جهة الخادم وتقدّم سكربتات `gtm.js` من خادم الوسوم لديك، فيمكنك
+إذا كنت تستخدم مدير وسوم من جهة الخادم (server) وتقدّم سكربتات `gtm.js` من خادم الوسوم لديك، فيمكنك
 استخدام الخيار `gtmScriptUrl` لتحديد عنوان URL للسكربت.
 
 #### الخيارات
@@ -197,18 +197,18 @@ export function EventButton() {
 
 ### Google Analytics
 
-يمكن استخدام المكوّن `GoogleAnalytics` لإضافة [Google Analytics 4](https://developers.google.com/analytics/devguides/collection/ga4)
-إلى صفحتك عبر وسم Google (`gtag.js`). وهو يجلب افتراضيًا السكربتات الأصلية بعد حدوث الترطيب (hydration) في الصفحة.
+يمكن استخدام الـ component `GoogleAnalytics` لإضافة [Google Analytics 4](https://developers.google.com/analytics/devguides/collection/ga4)
+إلى صفحتك عبر وسم Google (`gtag.js`). وهو يجلب افتراضيًا السكربتات الأصلية بعد حدوث الـ hydration في الصفحة.
 
 > **توصية**: إذا كان Google Tag Manager مضمّنًا في تطبيقك بالفعل، فيمكنك
-> ضبط Google Analytics مباشرةً من خلاله، بدلًا من تضمين Google Analytics كمكوّن
+> ضبط Google Analytics مباشرةً من خلاله، بدلًا من تضمين Google Analytics كـ component
 > منفصل. ارجع إلى
 > [التوثيق](https://developers.google.com/analytics/devguides/collection/ga4/tag-options#what-is-gtm)
 > لمعرفة المزيد عن الفروق بين Tag Manager و`gtag.js`.
 
 <AppOnly>
 
-لتحميل Google Analytics لجميع المسارات، ضمّن المكوّن مباشرةً في التخطيط الجذر (root layout) ومرّر
+لتحميل Google Analytics لجميع الـ routes، ضمّن الـ component مباشرةً في الـ root layout ومرّر
 معرّف القياس (measurement ID) الخاص بك:
 
 ```tsx filename="app/layout.tsx" switcher
@@ -245,8 +245,8 @@ export default function RootLayout({ children }) {
 
 <PagesOnly>
 
-لتحميل Google Analytics لجميع المسارات، ضمّن المكوّن مباشرةً في `_app` المخصص لديك
-ومرّر معرّف القياس (measurement ID) الخاص بك:
+لتحميل Google Analytics لجميع الـ routes، ضمّن الـ component مباشرةً في `_app` المخصص لديك
+ومرّر معرّف القياس الخاص بك:
 
 ```jsx filename="pages/_app.js"
 import { GoogleAnalytics } from '@next/third-parties/google'
@@ -263,7 +263,7 @@ export default function MyApp({ Component, pageProps }) {
 
 </PagesOnly>
 
-لتحميل Google Analytics لمسار واحد، ضمّن المكوّن في ملف الصفحة:
+لتحميل Google Analytics لـ route واحد، ضمّن الـ component في ملف الصفحة:
 
 <AppOnly>
 
@@ -291,9 +291,9 @@ export default function Page() {
 
 #### إرسال الأحداث
 
-يمكن استخدام الدالة `sendGAEvent` لقياس تفاعلات المستخدم في صفحتك عن طريق إرسال أحداث
-باستخدام الكائن `dataLayer`. ولكي تعمل هذه الدالة، يجب تضمين المكوّن `<GoogleAnalytics />`
-في تخطيط أب أو صفحة أو مكوّن، أو مباشرةً في الملف نفسه.
+يمكن استخدام الدالة `sendGAEvent` لقياس تفاعلات المستخدم في صفحتك عن طريق إرسال أحداث (event)
+باستخدام الكائن `dataLayer`. ولكي تعمل هذه الدالة (function)، يجب تضمين الـ component `<GoogleAnalytics />`
+في الـ layout الأب (parent) أو صفحة أو component، أو مباشرةً في الملف نفسه.
 
 <AppOnly>
 
@@ -338,26 +338,26 @@ export function EventButton() {
 </PagesOnly>
 
 ارجع إلى [توثيق المطوّرين](https://developers.google.com/analytics/devguides/collection/ga4/event-parameters)
-الخاص بـ Google Analytics لمعرفة المزيد عن معاملات الأحداث.
+الخاص بـ Google Analytics لمعرفة المزيد عن معاملات (parameter) الأحداث.
 
 #### تتبّع مشاهدات الصفحات
 
-يتتبّع Google Analytics مشاهدات الصفحات تلقائيًا عندما تتغير حالة سجل المتصفح. وهذا يعني
-أن التنقلات من جهة العميل بين مسارات Next.js سترسل بيانات مشاهدة الصفحة دون أي إعداد.
+يتتبّع Google Analytics مشاهدات الصفحات تلقائيًا عندما تتغير حالة (state) سجل المتصفح. وهذا يعني
+أن الـ client-side navigations بين الـ routes في Next.js سترسل بيانات مشاهدة الصفحة دون أي إعداد.
 
-للتأكد من قياس التنقلات من جهة العميل بشكل صحيح، تحقق من أن خاصية القياس المحسّن
+للتأكد من قياس الـ client-side navigations بشكل صحيح، تحقق من أن خاصية (property) القياس المحسّن
 [_"Enhanced Measurement"_](https://support.google.com/analytics/answer/9216061#enable_disable)
 مفعّلة في لوحة الإدارة، وأن خانة الاختيار _"Page changes based on browser history events"_
 (تغييرات الصفحة بناءً على أحداث سجل المتصفح) محددة.
 
-> **ملاحظة**: إذا قررت إرسال أحداث مشاهدة الصفحة يدويًا، فتأكد من تعطيل قياس
+> **ملاحظة**: إذا قررت إرسال أحداث (event) مشاهدة الصفحة يدويًا، فتأكد من تعطيل قياس
 > مشاهدة الصفحة الافتراضي لتجنب تكرار البيانات. ارجع إلى
 > [توثيق المطوّرين](https://developers.google.com/analytics/devguides/collection/ga4/views?client_type=gtag#manual_pageviews)
 > الخاص بـ Google Analytics لمعرفة المزيد.
 
 #### الخيارات
 
-الخيارات التي يمكن تمريرها إلى المكوّن `<GoogleAnalytics>`.
+الخيارات التي يمكن تمريرها إلى الـ component `<GoogleAnalytics>`.
 
 | الاسم            | النوع     | الوصف                                                                                            |
 | --------------- | -------- | ------------------------------------------------------------------------------------------------------ |
@@ -368,8 +368,8 @@ export function EventButton() {
 
 ### Google Maps Embed
 
-يمكن استخدام المكوّن `GoogleMapsEmbed` لإضافة [تضمين خرائط Google (Google Maps Embed)](https://developers.google.com/maps/documentation/embed/embedding-map)
-إلى صفحتك. وهو يستخدم افتراضيًا السمة `loading` لتحميل التضمين تحميلًا كسولًا
+يمكن استخدام الـ component `GoogleMapsEmbed` لإضافة [تضمين خرائط Google (Google Maps Embed)](https://developers.google.com/maps/documentation/embed/embedding-map)
+إلى صفحتك. وهو يستخدم افتراضيًا السمة `loading` لتحميل التضمين بأسلوب lazy
 عندما يكون أسفل الجزء المرئي من الصفحة.
 
 <AppOnly>
@@ -434,7 +434,7 @@ export default function Page() {
 
 ### YouTube Embed
 
-يمكن استخدام المكوّن `YouTubeEmbed` لتحميل تضمين YouTube وعرضه. يُحمَّل هذا المكوّن
+يمكن استخدام الـ component `YouTubeEmbed` لتحميل تضمين YouTube وعرضه. يُحمَّل هذا الـ component
 أسرع لأنه يستخدم [`lite-youtube-embed`](https://github.com/paulirish/lite-youtube-embed)
 في الخلفية.
 

@@ -1,15 +1,15 @@
 ---
 title: adapterPath
-description: اضبط محوّلًا (adapter) مخصصًا لـ Next.js للتدخل في عملية البناء.
+description: اضبط adapter مخصصًا لـ Next.js للتدخل في عملية البناء.
 ---
 
-يوفر Next.js واجهة API مدمجة للمحوّلات (adapters). وهي تتيح لمنصات النشر وأنظمة البناء التكامل مع عملية بناء Next.js.
+يوفر Next.js الـ API المدمج الخاص بالـ adapters. وهو يتيح لمنصات النشر وأنظمة البناء التكامل مع عملية بناء Next.js.
 
-للاطلاع على تنفيذ مرجعي كامل، راجع المحوّل [`nextjs/adapter-vercel`](https://github.com/nextjs/adapter-vercel).
+للاطلاع على تنفيذ مرجعي كامل، راجع الـ adapter [`nextjs/adapter-vercel`](https://github.com/nextjs/adapter-vercel).
 
 ## الإعداد
 
-لاستخدام محوّل، حدّد مسار وحدة المحوّل في `adapterPath`:
+لاستخدام adapter، حدّد مسار الـ module الخاص بالـ adapter في `adapterPath`:
 
 ```js filename="next.config.js"
 /** @type {import('next').NextConfig} */
@@ -22,45 +22,45 @@ module.exports = nextConfig
 
 وبدلًا من ذلك، يمكن ضبط `NEXT_ADAPTER_PATH` لتمكين الاستخدام دون إعداد في منصات النشر.
 
-## المحوّلات
+## الـ Adapters
 
-لمعرفة تفاصيل تنفيذ المحوّل كاملةً، استخدم قسم المحوّلات المخصص:
+لمعرفة تفاصيل تنفيذ الـ adapter كاملةً، استخدم قسم الـ Adapters المخصص:
 
 - [الإعداد](/docs/app/api-reference/adapters/configuration)
-- [إنشاء محوّل (Adapter)](/docs/app/api-reference/adapters/creating-an-adapter)
-- [مرجع API](/docs/app/api-reference/adapters/api-reference)
-- [اختبار المحوّلات](/docs/app/api-reference/adapters/testing-adapters)
-- [التوجيه مع `@next/routing`](/docs/app/api-reference/adapters/routing-with-next-routing)
-- [تنفيذ PPR في المحوّل](/docs/app/api-reference/adapters/implementing-ppr-in-an-adapter)
-- [التكامل مع بيئة التشغيل](/docs/app/api-reference/adapters/runtime-integration)
+- [إنشاء Adapter](/docs/app/api-reference/adapters/creating-an-adapter)
+- [مرجع الـ API](/docs/app/api-reference/adapters/api-reference)
+- [اختبار الـ adapters](/docs/app/api-reference/adapters/testing-adapters)
+- [الـ routing مع `@next/routing`](/docs/app/api-reference/adapters/routing-with-next-routing)
+- [تنفيذ PPR في الـ adapter](/docs/app/api-reference/adapters/implementing-ppr-in-an-adapter)
+- [التكامل مع بيئة التشغيل (runtime)](/docs/app/api-reference/adapters/runtime-integration)
 - [استدعاء نقاط الدخول](/docs/app/api-reference/adapters/invoking-entrypoints)
 - [أنواع المخرجات](/docs/app/api-reference/adapters/output-types)
-- [معلومات التوجيه](/docs/app/api-reference/adapters/routing-information)
+- [معلومات الـ routing](/docs/app/api-reference/adapters/routing-information)
 - [حالات الاستخدام](/docs/app/api-reference/adapters/use-cases)
 
-## إنشاء محوّل
+## إنشاء Adapter
 
-راجع [إنشاء محوّل (Adapter)](/docs/app/api-reference/adapters/creating-an-adapter).
+راجع [إنشاء Adapter](/docs/app/api-reference/adapters/creating-an-adapter).
 
-## مرجع API
+## مرجع الـ API
 
-راجع [مرجع API](/docs/app/api-reference/adapters/api-reference).
+راجع [مرجع الـ API](/docs/app/api-reference/adapters/api-reference).
 
-## اختبار المحوّلات
+## اختبار الـ adapters
 
-راجع [اختبار المحوّلات](/docs/app/api-reference/adapters/testing-adapters).
+راجع [اختبار الـ adapters](/docs/app/api-reference/adapters/testing-adapters).
 
-## التوجيه مع `@next/routing`
+## الـ routing مع `@next/routing`
 
-راجع [التوجيه مع `@next/routing`](/docs/app/api-reference/adapters/routing-with-next-routing).
+راجع [الـ routing مع `@next/routing`](/docs/app/api-reference/adapters/routing-with-next-routing).
 
-## تنفيذ PPR في المحوّل
+## تنفيذ PPR في الـ adapter
 
-راجع [تنفيذ PPR في المحوّل](/docs/app/api-reference/adapters/implementing-ppr-in-an-adapter).
+راجع [تنفيذ PPR في الـ adapter](/docs/app/api-reference/adapters/implementing-ppr-in-an-adapter).
 
 ## التكامل مع بيئة التشغيل
 
-راجع [التكامل مع بيئة التشغيل](/docs/app/api-reference/adapters/runtime-integration).
+راجع [التكامل مع بيئة التشغيل (runtime)](/docs/app/api-reference/adapters/runtime-integration).
 
 ## استدعاء نقاط الدخول
 
@@ -70,9 +70,9 @@ module.exports = nextConfig
 
 راجع [أنواع المخرجات](/docs/app/api-reference/adapters/output-types).
 
-## معلومات التوجيه
+## معلومات الـ routing
 
-راجع [معلومات التوجيه](/docs/app/api-reference/adapters/routing-information).
+راجع [معلومات الـ routing](/docs/app/api-reference/adapters/routing-information).
 
 ## حالات الاستخدام
 

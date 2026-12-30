@@ -6,9 +6,9 @@ description: قِس أداء الصفحات وتتبّعه باستخدام Next
 
 {/* The content of this doc is shared between the app and pages router. You can use the `<PagesOnly>Content</PagesOnly>` component to add content that is specific to the Pages Router. Any shared content should not be wrapped in a component. */}
 
-يوفّر Next.js دعمًا مدمجًا لقياس مقاييس الأداء والإبلاغ عنها. يمكنك استخدام الخطّاف (Hook) [`useReportWebVitals`](/docs/app/api-reference/functions/use-report-web-vitals) لإدارة الإبلاغ بنفسك، أو الاعتماد على [خدمة مُدارة](https://vercel.com/analytics?utm_source=next-site&utm_medium=docs&utm_campaign=next-website) توفّرها Vercel لجمع المقاييس وعرضها بصريًا تلقائيًا.
+يوفّر Next.js دعمًا مدمجًا لقياس مقاييس الأداء والإبلاغ عنها. يمكنك استخدام الـ hook [`useReportWebVitals`](/docs/app/api-reference/functions/use-report-web-vitals) لإدارة الإبلاغ بنفسك، أو الاعتماد على [خدمة مُدارة](https://vercel.com/analytics?utm_source=next-site&utm_medium=docs&utm_campaign=next-website) توفّرها Vercel لجمع المقاييس وعرضها بصريًا تلقائيًا.
 
-## الرصد في جهة العميل (Client Instrumentation)
+## الـ instrumentation في جهة العميل
 
 لتلبية احتياجات التحليلات والمراقبة الأكثر تقدمًا، يوفّر Next.js الملف `instrumentation-client.js|ts` الذي يُنفَّذ قبل أن تبدأ شيفرة الواجهة الأمامية في تطبيقك بالعمل. وهو مثالي لإعداد التحليلات على مستوى التطبيق، أو تتبّع الأخطاء، أو أدوات مراقبة الأداء.
 
@@ -41,7 +41,7 @@ function MyApp({ Component, pageProps }) {
 }
 ```
 
-اطّلع على [مرجع API](/docs/pages/api-reference/functions/use-report-web-vitals) لمزيد من المعلومات.
+اطّلع على [مرجع الـ API](/docs/pages/api-reference/functions/use-report-web-vitals) لمزيد من المعلومات.
 
 </PagesOnly>
 
@@ -74,9 +74,9 @@ export default function Layout({ children }) {
 }
 ```
 
-> بما أنه يجب استخدام الخطّاف `useReportWebVitals` داخل مكوّن عميل (Client Component)، فأنشئ ملفًا منفصلًا للمكوّن `WebVitals` مع `'use client'` في أعلاه، قبل أي عبارات استيراد. ثم استورد هذا المكوّن في التخطيط الجذر (root layout) لتبقى حدود العميل محصورة في هذه الوحدة وما تستورده.
+> بما أنه يجب استخدام الـ hook `useReportWebVitals` داخل الـ Client Component، فأنشئ ملفًا منفصلًا للـ component `WebVitals` مع `'use client'` في أعلاه، قبل أي عبارات استيراد. ثم استورد هذا الـ component في الـ root layout لتبقى حدود (boundary) العميل (client) محصورة في هذا الـ module وما يستورده.
 
-اطّلع على [مرجع API](/docs/app/api-reference/functions/use-report-web-vitals) لمزيد من المعلومات.
+اطّلع على [مرجع الـ API](/docs/app/api-reference/functions/use-report-web-vitals) لمزيد من المعلومات.
 
 </AppOnly>
 
@@ -90,7 +90,7 @@ export default function Layout({ children }) {
 - [Cumulative Layout Shift](https://web.dev/cls/) (CLS)
 - [Interaction to Next Paint](https://web.dev/inp/) (INP)
 
-يمكنك معالجة نتائج جميع هذه المقاييس باستخدام الخاصية `name`.
+يمكنك معالجة نتائج جميع هذه المقاييس باستخدام الخاصية (property) `name`.
 
 <PagesOnly>
 
@@ -165,12 +165,12 @@ export function WebVitals() {
 ## مقاييس مخصصة
 
 بالإضافة إلى المقاييس الأساسية المذكورة أعلاه، توجد بعض المقاييس المخصصة الإضافية
-التي تقيس الوقت الذي تستغرقه الصفحة في الترطيب (hydration) والتصيير:
+التي تقيس الوقت الذي تستغرقه الصفحة في الـ hydration والـ render:
 
-- `Next.js-hydration`: المدة التي تستغرقها الصفحة لبدء الترطيب وإنهائه (بالمللي ثانية)
-- `Next.js-route-change-to-render`: المدة التي تستغرقها الصفحة لبدء التصيير بعد
-  تغيير المسار (بالمللي ثانية)
-- `Next.js-render`: المدة التي تستغرقها الصفحة لإنهاء التصيير بعد تغيير المسار (بالمللي ثانية)
+- `Next.js-hydration`: المدة التي تستغرقها الصفحة لبدء الـ hydration وإنهائه (بالمللي ثانية)
+- `Next.js-route-change-to-render`: المدة التي تستغرقها الصفحة لبدء الـ render بعد
+  تغيير الـ route (بالمللي ثانية)
+- `Next.js-render`: المدة التي تستغرقها الصفحة لإنهاء الـ render بعد تغيير الـ route (بالمللي ثانية)
 
 يمكنك معالجة نتائج هذه المقاييس كلٍّ على حدة:
 
@@ -198,7 +198,7 @@ export function reportWebVitals(metric) {
 
 ## إرسال النتائج إلى أنظمة خارجية
 
-يمكنك إرسال النتائج إلى أي نقطة نهاية لقياس الأداء الفعلي لدى مستخدمي موقعك
+يمكنك إرسال النتائج إلى أي endpoint لقياس الأداء الفعلي لدى مستخدمي موقعك
 وتتبّعه. على سبيل المثال:
 
 ```js

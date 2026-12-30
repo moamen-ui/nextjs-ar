@@ -1,11 +1,11 @@
 ---
 title: getStaticPaths
-description: اجلب البيانات وولّد صفحات ثابتة باستخدام `getStaticPaths`. اعرف المزيد عن واجهة API هذه لجلب البيانات في Next.js.
+description: اجلب البيانات وولّد صفحات ثابتة باستخدام `getStaticPaths`. اعرف المزيد عن هذا الـ API لجلب البيانات في Next.js.
 ---
 
-إذا كانت الصفحة تحتوي على [مسارات ديناميكية (Dynamic Routes)](/docs/pages/building-your-application/routing/dynamic-routes) وتستخدم `getStaticProps`، فعليها أن تعرّف قائمة بالمسارات التي ستُولَّد بشكل ثابت.
+إذا كانت الصفحة تحتوي على [dynamic routes](/docs/pages/building-your-application/routing/dynamic-routes) وتستخدم `getStaticProps`، فعليها أن تعرّف قائمة بالمسارات التي ستُولَّد بشكل ثابت.
 
-عندما تصدّر دالة اسمها `getStaticPaths` (توليد المواقع الثابتة، Static Site Generation) من صفحة تستخدم مسارات ديناميكية، يعرض Next.js مسبقًا بشكل ثابت (prerender) جميع المسارات المحددة في `getStaticPaths`.
+عندما تصدّر دالة (function) اسمها `getStaticPaths` (توليد المواقع الثابتة، Static Site Generation) من صفحة تستخدم dynamic routes، يعمل Next.js prerender بشكل ثابت لجميع المسارات المحددة في `getStaticPaths`.
 
 ```tsx filename="pages/repo/[name].tsx" switcher
 import type {
@@ -72,45 +72,45 @@ export default function Page({ repo }) {
 }
 ```
 
-يغطي [مرجع API للدالة `getStaticPaths`](/docs/pages/api-reference/functions/get-static-paths) جميع المعاملات والخصائص التي يمكن استخدامها مع `getStaticPaths`.
+يغطي [مرجع الـ API للدالة `getStaticPaths`](/docs/pages/api-reference/functions/get-static-paths) جميع المعاملات (parameter) والـ props التي يمكن استخدامها مع `getStaticPaths`.
 
 ## متى يجب أن أستخدم getStaticPaths؟
 
-يجب أن تستخدم `getStaticPaths` إذا كنت تعرض مسبقًا بشكل ثابت صفحات تستخدم مسارات ديناميكية، وكان الوضع كما يلي:
+يجب أن تستخدم `getStaticPaths` إذا كنت تعمل prerender بشكل ثابت (static) لصفحات تستخدم dynamic routes، وكان الوضع كما يلي:
 
-- البيانات تأتي من نظام إدارة محتوى بلا واجهة (headless CMS)
+- البيانات تأتي من headless CMS
 - البيانات تأتي من قاعدة بيانات
 - البيانات تأتي من نظام الملفات
-- يمكن تخزين البيانات مؤقتًا بشكل عام (ليست خاصة بمستخدم معيّن)
-- يجب عرض الصفحة مسبقًا (لأغراض SEO) وأن تكون سريعة جدًا — فـ `getStaticProps` يولّد ملفات `HTML` و`JSON`، ويمكن لشبكة CDN تخزينهما مؤقتًا لتحسين الأداء
+- يمكن حفظ البيانات في الـ cache بشكل عام (ليست خاصة بمستخدم معيّن)
+- يجب عمل prerender للصفحة (لأغراض SEO) وأن تكون سريعة جدًا — فـ `getStaticProps` يولّد ملفات `HTML` و`JSON`، ويمكن لشبكة CDN حفظهما في الـ cache لتحسين الأداء
 
 ## متى يعمل getStaticPaths
 
-لا يعمل `getStaticPaths` إلا أثناء البناء في بيئة الإنتاج، ولا يُستدعى وقت التشغيل. يمكنك التحقق من أن الشيفرة المكتوبة داخل `getStaticPaths` تُزال من حزمة جهة العميل [باستخدام هذه الأداة](https://next-code-elimination.vercel.app/).
+لا يعمل `getStaticPaths` إلا أثناء البناء في بيئة الإنتاج، ولا يُستدعى وقت التشغيل (runtime). يمكنك التحقق من أن الشيفرة المكتوبة داخل `getStaticPaths` تُزال من الـ bundle الخاص بجهة العميل (client) [باستخدام هذه الأداة](https://next-code-elimination.vercel.app/).
 
 ### كيف يعمل getStaticProps بالنسبة إلى getStaticPaths
 
 - يعمل `getStaticProps` أثناء `next build` لكل `paths` تُرجَع أثناء البناء
 - يعمل `getStaticProps` في الخلفية عند استخدام `fallback: true`
-- يُستدعى `getStaticProps` قبل التصيير الأول عند استخدام `fallback: blocking`
+- يُستدعى `getStaticProps` قبل الـ render الأول عند استخدام `fallback: blocking`
 
 ## أين يمكنني استخدام getStaticPaths
 
 - يجب **دائمًا** استخدام `getStaticPaths` مع `getStaticProps`
 - **لا يمكنك** استخدام `getStaticPaths` مع [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props)
-- يمكنك تصدير `getStaticPaths` من [مسار ديناميكي (Dynamic Route)](/docs/pages/building-your-application/routing/dynamic-routes) يستخدم أيضًا `getStaticProps`
+- يمكنك تصدير `getStaticPaths` من [dynamic route](/docs/pages/building-your-application/routing/dynamic-routes) يستخدم أيضًا `getStaticProps`
 - **لا يمكنك** تصدير `getStaticPaths` من ملف ليس صفحة (مثل مجلد `components`)
-- يجب أن تصدّر `getStaticPaths` كدالة مستقلة، وليس كخاصية في مكوّن الصفحة
+- يجب أن تصدّر `getStaticPaths` كدالة (function) مستقلة، وليس كخاصية (property) في الـ component الخاص بالصفحة
 
 ## يعمل عند كل طلب في بيئة التطوير
 
-في بيئة التطوير (`next dev`)، يُستدعى `getStaticPaths` عند كل طلب.
+في بيئة التطوير (`next dev`)، يُستدعى `getStaticPaths` عند كل طلب (request).
 
 ## توليد المسارات عند الطلب
 
 يتيح لك `getStaticPaths` التحكم في الصفحات التي تُولَّد أثناء البناء بدلًا من توليدها عند الطلب باستخدام [`fallback`](/docs/pages/api-reference/functions/get-static-paths#fallback-blocking). توليد عدد أكبر من الصفحات أثناء البناء يبطّئ عمليات البناء.
 
-يمكنك تأجيل توليد جميع الصفحات إلى وقت الطلب بإرجاع مصفوفة فارغة لـ `paths`. وقد يكون هذا مفيدًا بشكل خاص عند نشر تطبيق Next.js في بيئات متعددة. فعلى سبيل المثال، يمكنك تسريع عمليات البناء بتوليد جميع الصفحات عند الطلب في بيئات المعاينة (وليس في عمليات البناء للإنتاج). وهذا مفيد للمواقع التي تحتوي على مئات أو آلاف الصفحات الثابتة.
+يمكنك تأجيل توليد جميع الصفحات إلى وقت الطلب بإرجاع مصفوفة (array) فارغة لـ `paths`. وقد يكون هذا مفيدًا بشكل خاص عند نشر تطبيق Next.js في بيئات متعددة. فعلى سبيل المثال، يمكنك تسريع عمليات البناء بتوليد جميع الصفحات عند الطلب في بيئات المعاينة (وليس في عمليات البناء للإنتاج). وهذا مفيد للمواقع التي تحتوي على مئات أو آلاف الصفحات الثابتة (static).
 
 ```jsx filename="pages/posts/[id].js"
 export async function getStaticPaths() {

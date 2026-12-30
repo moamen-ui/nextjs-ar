@@ -22,9 +22,9 @@ export function AvatarOfMe() {
 }
 ```
 
-## التخزين المؤقت
+## الـ caching
 
-لا يستطيع Next.js تخزين الأصول الموجودة في المجلد `public` مؤقتًا بأمان لأنها قد تتغير. وترويسات التخزين المؤقت الافتراضية المطبقة هي:
+لا يستطيع Next.js حفظ الأصول الموجودة في المجلد `public` في الـ cache بأمان لأنها قد تتغير. والـ headers الافتراضية الخاصة بالـ caching المطبقة هي:
 
 ```text
 Cache-Control: public, max-age=0
@@ -34,12 +34,12 @@ Cache-Control: public, max-age=0
 
 <PagesOnly>
 
-المجلد مفيد أيضًا للملفات `robots.txt` و`favicon.ico` وملف التحقق من الموقع لدى Google وأي ملفات ثابتة أخرى (بما فيها ملفات `.html`). لكن احرص على ألا يكون لديك ملف ثابت يحمل اسم أحد الملفات الموجودة في المجلد `pages/`، لأن ذلك سيؤدي إلى خطأ. [اقرأ المزيد](/docs/messages/conflicting-public-file-page).
+المجلد مفيد أيضًا للملفات `robots.txt` و`favicon.ico` وملف التحقق من الموقع لدى Google وأي ملفات ثابتة (static) أخرى (بما فيها ملفات `.html`). لكن احرص على ألا يكون لديك ملف ثابت يحمل اسم أحد الملفات الموجودة في المجلد `pages/`، لأن ذلك سيؤدي إلى خطأ. [اقرأ المزيد](/docs/messages/conflicting-public-file-page).
 
 </PagesOnly>
 
 <AppOnly>
 
-بالنسبة إلى ملفات البيانات الوصفية الثابتة، مثل `robots.txt` و`favicon.ico` وغيرها، يجب أن تستخدم [ملفات البيانات الوصفية الخاصة](/docs/app/api-reference/file-conventions/metadata) داخل المجلد `app`.
+بالنسبة إلى ملفات الـ metadata الثابتة، مثل `robots.txt` و`favicon.ico` وغيرها، يجب أن تستخدم [ملفات الـ metadata الخاصة](/docs/app/api-reference/file-conventions/metadata) داخل المجلد `app`.
 
 </AppOnly>

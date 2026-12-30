@@ -1,19 +1,19 @@
 ---
-title: كيف تنشئ النماذج باستخدام إجراءات الخادم (Server Actions)
+title: كيف تنشئ النماذج باستخدام Server Actions
 nav_title: النماذج
-description: تعلّم كيف تنشئ النماذج في Next.js باستخدام إجراءات الخادم في React.
+description: تعلّم كيف تنشئ النماذج في Next.js باستخدام الـ Server Actions في React.
 ---
 
-إجراءات الخادم في React (React Server Actions) هي [دوال خادم (Server Functions)](https://react.dev/reference/rsc/server-functions) تُنفَّذ على الخادم. يمكن استدعاؤها في مكوّنات الخادم ومكوّنات العميل للتعامل مع إرسال النماذج. سيرشدك هذا الدليل إلى كيفية إنشاء النماذج في Next.js باستخدام إجراءات الخادم. وللاطلاع على سلوكيات إجراءات الخادم خارج نطاق النماذج (الاستجابة في رحلة واحدة، والإرسال المتسلسل، والأمان، والنشر)، راجع [إجراءات الخادم وتعديل البيانات](/docs/app/guides/server-actions).
+الـ React Server Actions هي [Server Functions](https://react.dev/reference/rsc/server-functions) تُنفَّذ على الخادم (server). يمكن استدعاؤها في الـ Server Components والـ Client Components للتعامل مع إرسال النماذج. سيرشدك هذا الدليل إلى كيفية إنشاء النماذج في Next.js باستخدام الـ Server Actions. وللاطلاع على سلوكيات الـ Server Actions خارج نطاق النماذج (الاستجابة في رحلة واحدة، والـ dispatch المتسلسل، والأمان، والنشر)، راجع [الـ Server Actions وتعديل البيانات (mutation)](/docs/app/guides/server-actions).
 
 > [!WARNING]
-> تحقّق دائمًا من [المصادقة والتفويض](/docs/app/guides/authentication) داخل كل إجراء خادم، حتى لو كان النموذج لا يُصيَّر إلا في صفحة تتطلب المصادقة. راجع [دليل أمان البيانات](/docs/app/guides/data-security) لمزيد من التفاصيل.
+> تحقّق دائمًا من [المصادقة (authentication) والتفويض (authorization)](/docs/app/guides/authentication) داخل كل Server Action، حتى لو كان النموذج لا يُعرض إلا في صفحة تتطلب المصادقة. راجع [دليل أمان البيانات](/docs/app/guides/data-security) لمزيد من التفاصيل.
 
 ## كيف يعمل
 
-يوسّع React عنصر HTML [`<form>`](https://developer.mozilla.org/docs/Web/HTML/Element/form) بحيث يمكن استدعاء إجراءات الخادم عبر السمة [`action`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/form#action).
+يوسّع React عنصر (element) HTML [`<form>`](https://developer.mozilla.org/docs/Web/HTML/Element/form) بحيث يمكن استدعاء الـ Server Actions عبر السمة [`action`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/form#action).
 
-عند استخدام الدالة في نموذج، تستقبل تلقائيًا الكائن [`FormData`](https://developer.mozilla.org/docs/Web/API/FormData/FormData). ثم يمكنك استخراج البيانات باستخدام [طرق `FormData`](https://developer.mozilla.org/en-US/docs/Web/API/FormData#instance_methods) الأصلية:
+عند استخدام الدالة (function) في نموذج، تستقبل تلقائيًا الكائن [`FormData`](https://developer.mozilla.org/docs/Web/API/FormData/FormData). ثم يمكنك استخراج البيانات باستخدام [طرق `FormData`](https://developer.mozilla.org/en-US/docs/Web/API/FormData#instance_methods) الأصلية:
 
 ```tsx filename="app/invoices/page.tsx" switcher
 import { auth } from '@/lib/auth'
@@ -67,11 +67,11 @@ export default function Page() {
 }
 ```
 
-> **معلومة مفيدة**: عند التعامل مع نماذج تحتوي على عدة حقول، استخدم الدالة [`Object.fromEntries()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/fromEntries) في JavaScript. على سبيل المثال: `const rawFormData = Object.fromEntries(formData)`. لاحظ أن هذا الكائن سيحتوي على خصائص إضافية تبدأ بالبادئة `$ACTION_`.
+> **معلومة مفيدة**: عند التعامل مع نماذج تحتوي على عدة حقول، استخدم الدالة [`Object.fromEntries()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/fromEntries) في JavaScript. على سبيل المثال: `const rawFormData = Object.fromEntries(formData)`. لاحظ أن هذا الكائن (object) سيحتوي على خصائص (property) إضافية تبدأ بالبادئة `$ACTION_`.
 
 ## تمرير وسائط إضافية
 
-إلى جانب حقول النموذج، يمكنك تمرير وسائط إضافية إلى دالة خادم (Server Function) باستخدام الدالة [`bind`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind) في JavaScript. على سبيل المثال، لتمرير الوسيط `userId` إلى دالة الخادم `updateUser`:
+إلى جانب حقول النموذج، يمكنك تمرير وسائط (argument) إضافية إلى Server Function باستخدام الدالة [`bind`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind) في JavaScript. على سبيل المثال، لتمرير الوسيط `userId` إلى الـ Server Function `updateUser`:
 
 ```tsx filename="app/client-component.tsx" highlight={6} switcher
 'use client'
@@ -107,7 +107,7 @@ export function UserProfile({ userId }) {
 }
 ```
 
-ستستقبل دالة الخادم `userId` بوصفه وسيطًا إضافيًا:
+سيستقبل الـ Server Function `userId` بوصفه وسيطًا إضافيًا:
 
 ```ts filename="app/actions.ts" switcher
 'use server'
@@ -123,15 +123,15 @@ export async function updateUser(userId, formData) {}
 
 > **معلومة مفيدة**:
 >
-> - هناك بديل، وهو تمرير الوسائط على هيئة حقول إدخال مخفية في النموذج (مثل `<input type="hidden" name="userId" value={userId} />`). لكن القيمة ستكون جزءًا من HTML المصيَّر ولن تُرمَّز (encoded).
-> - يعمل `bind` في مكوّنات الخادم ومكوّنات العميل، ويدعم التحسين التدريجي (progressive enhancement).
+> - هناك بديل، وهو تمرير الوسائط على هيئة حقول إدخال مخفية في النموذج (مثل `<input type="hidden" name="userId" value={userId} />`). لكن القيمة ستكون جزءًا من HTML المعروض ولن تُرمَّز (encoded).
+> - يعمل `bind` في الـ Server Components والـ Client Components، ويدعم التحسين التدريجي (progressive enhancement).
 
 ## التحقق من صحة النموذج
 
-يمكن التحقق من صحة النماذج على العميل أو على الخادم.
+يمكن التحقق من صحة النماذج على العميل (client) أو على الخادم (server).
 
-- من أجل **التحقق من جهة العميل**، يمكنك استخدام سمات HTML مثل `required` و`type="email"` للتحقق الأساسي.
-- من أجل **التحقق من جهة الخادم**، يمكنك استخدام مكتبة للتحقق وفق مخطط (schema) مثل [Zod](https://zod.dev/) أو [Valibot](https://valibot.dev/) للتحقق من حقول النموذج. على سبيل المثال:
+- من أجل **التحقق من جهة العميل**، يمكنك استخدام سمات (attribute) HTML مثل `required` و`type="email"` للتحقق الأساسي.
+- من أجل **التحقق من جهة الخادم**، يمكنك استخدام مكتبة للتحقق وفق schema مثل [Zod](https://zod.dev/) أو [Valibot](https://valibot.dev/) للتحقق من حقول النموذج. على سبيل المثال:
 
 ```tsx filename="app/actions.ts" switcher
 'use server'
@@ -189,9 +189,9 @@ export default async function createUser(formData) {
 
 ## أخطاء التحقق
 
-لعرض أخطاء التحقق أو رسائله، حوّل المكوّن الذي يعرّف `<form>` إلى مكوّن عميل واستخدم الخطّاف [`useActionState`](https://react.dev/reference/react/useActionState) من React.
+لعرض أخطاء التحقق أو رسائله، حوّل الـ component الذي يعرّف `<form>` إلى Client Component واستخدم الـ Hook [`useActionState`](https://react.dev/reference/react/useActionState) من React.
 
-عند استخدام `useActionState`، يتغير توقيع دالة الخادم بحيث تستقبل معاملًا جديدًا، هو `prevState` أو `initialState`، بوصفه وسيطها الأول.
+عند استخدام `useActionState`، يتغير توقيع الـ Server Function بحيث يستقبل معاملًا (parameter) جديدًا، هو `prevState` أو `initialState`، بوصفه وسيطه (argument) الأول.
 
 ```tsx filename="app/actions.ts" highlight={5} switcher
 'use server'
@@ -221,7 +221,7 @@ export async function createUser(initialState, formData) {
 }
 ```
 
-بعد ذلك يمكنك تصيير رسالة الخطأ بشكل شرطي بناءً على الكائن `state`.
+بعد ذلك يمكنك عرض رسالة الخطأ بشكل شرطي بناءً على الكائن `state`.
 
 ```tsx filename="app/ui/signup.tsx" highlight={11,18-20} switcher
 'use client'
@@ -273,11 +273,11 @@ export function Signup() {
 }
 ```
 
-يعيد React ضبط الحقول غير المتحكَّم بها بعد اكتمال الإجراء. وللاحتفاظ بالقيم المرسلة، أرجعها ضمن `state` ومرّرها إلى `defaultValue` في كل حقل، كما هو موضح في وثائق React الخاصة بـ [`useActionState`](https://react.dev/reference/react/useActionState#displaying-validation-errors-and-preserving-form-values) و[`<form>`](https://react.dev/reference/react-dom/components/form#preserve-form-values-after-an-action). ولمثال أكبر، راجع [إدارة دورة حياة النموذج](/docs/app/guides/interactive-apps#step-6-manage-form-lifecycle) في دليل بناء تطبيقات تفاعلية.
+يعيد React ضبط الحقول غير المتحكَّم بها بعد اكتمال الـ action. وللاحتفاظ بالقيم المرسلة، أرجعها ضمن `state` ومرّرها إلى `defaultValue` في كل حقل، كما هو موضح في وثائق React الخاصة بـ [`useActionState`](https://react.dev/reference/react/useActionState#displaying-validation-errors-and-preserving-form-values) و[`<form>`](https://react.dev/reference/react-dom/components/form#preserve-form-values-after-an-action). ولمثال أكبر، راجع [إدارة دورة حياة (lifecycle) النموذج](/docs/app/guides/interactive-apps#step-6-manage-form-lifecycle) في دليل بناء تطبيقات تفاعلية.
 
 ## حالات الانتظار
 
-يوفّر الخطّاف [`useActionState`](https://react.dev/reference/react/useActionState) القيمة المنطقية `pending` التي يمكن استخدامها لعرض مؤشر تحميل أو لتعطيل زر الإرسال أثناء تنفيذ الإجراء.
+يوفّر الـ Hook [`useActionState`](https://react.dev/reference/react/useActionState) القيمة المنطقية `pending` التي يمكن استخدامها لعرض مؤشر تحميل أو لتعطيل زر الإرسال أثناء تنفيذ الـ action.
 
 ```tsx filename="app/ui/signup.tsx" highlight={7,12} switcher
 'use client'
@@ -315,7 +315,7 @@ export function Signup() {
 }
 ```
 
-وبدلًا من ذلك، يمكنك استخدام الخطّاف [`useFormStatus`](https://react.dev/reference/react-dom/hooks/useFormStatus) لعرض مؤشر تحميل أثناء تنفيذ الإجراء. وعند استخدام هذا الخطّاف، ستحتاج إلى إنشاء مكوّن منفصل لتصيير مؤشر التحميل. على سبيل المثال، لتعطيل الزر عندما يكون الإجراء قيد الانتظار:
+وبدلًا من ذلك، يمكنك استخدام الـ Hook [`useFormStatus`](https://react.dev/reference/react-dom/hooks/useFormStatus) لعرض مؤشر تحميل أثناء تنفيذ الـ action. وعند استخدام هذا الـ Hook، ستحتاج إلى إنشاء component منفصل لعرض مؤشر التحميل. على سبيل المثال، لتعطيل الزر عندما يكون الـ action قيد الانتظار:
 
 ```tsx filename="app/ui/button.tsx" highlight={6} switcher
 'use client'
@@ -349,7 +349,7 @@ export function SubmitButton() {
 }
 ```
 
-بعد ذلك يمكنك تضمين المكوّن `SubmitButton` داخل النموذج:
+بعد ذلك يمكنك تضمين الـ component `SubmitButton` داخل النموذج:
 
 ```tsx filename="app/ui/signup.tsx" switcher
 import { SubmitButton } from './button'
@@ -379,13 +379,13 @@ export function Signup() {
 }
 ```
 
-> **معلومة مفيدة**: في React 19، يتضمن `useFormStatus` مفاتيح إضافية في الكائن المُرجَع، مثل data وmethod وaction. وإذا كنت لا تستخدم React 19، فالمفتاح `pending` وحده متاح.
+> **معلومة مفيدة**: في React 19، يتضمن `useFormStatus` مفاتيح (key) إضافية في الكائن (object) المُرجَع، مثل data وmethod وaction. وإذا كنت لا تستخدم React 19، فالمفتاح `pending` وحده متاح.
 
-> **معلومة مفيدة**: عند تفعيل الإعداد **التجريبي** [`useOffline`](/docs/app/guides/offline-support)، يبقى إجراء الخادم الذي انقطع بسبب فقدان الاتصال قيد الانتظار ويكتمل عند عودة الشبكة، فلا يفقد المستخدم ما أرسله.
+> **معلومة مفيدة**: عند تفعيل الإعداد **التجريبي (experimental)** [`useOffline`](/docs/app/guides/offline-support)، يبقى الـ Server Action الذي انقطع بسبب فقدان الاتصال قيد الانتظار ويكتمل عند عودة الشبكة، فلا يفقد المستخدم ما أرسله.
 
 ## التحديثات المتفائلة
 
-يمكنك استخدام الخطّاف [`useOptimistic`](https://react.dev/reference/react/useOptimistic) من React لتحديث واجهة المستخدم تحديثًا متفائلًا (optimistic) قبل أن تنتهي دالة الخادم من التنفيذ، بدلًا من انتظار الاستجابة:
+يمكنك استخدام الـ Hook [`useOptimistic`](https://react.dev/reference/react/useOptimistic) من React لتحديث واجهة المستخدم تحديثًا متفائلًا (optimistic) قبل أن ينتهي الـ Server Function من التنفيذ، بدلًا من انتظار الاستجابة (response):
 
 ```tsx filename="app/page.tsx" switcher
 'use client'
@@ -457,13 +457,13 @@ export function Thread({ messages }) {
 
 ## عناصر النموذج المتداخلة
 
-يمكنك استدعاء إجراءات الخادم في العناصر المتداخلة داخل `<form>` مثل `<button>` و`<input type="submit">` و`<input type="image">`. تقبل هذه العناصر الخاصية `formAction` أو معالجات الأحداث.
+يمكنك استدعاء الـ Server Actions في العناصر (element) المتداخلة (nested) داخل `<form>` مثل `<button>` و`<input type="submit">` و`<input type="image">`. تقبل هذه العناصر الـ prop `formAction` أو معالجات الأحداث (event handler).
 
-يفيد هذا عندما تريد استدعاء عدة إجراءات خادم داخل نموذج واحد. على سبيل المثال، يمكنك إنشاء عنصر `<button>` مخصص لحفظ مسودة منشور إلى جانب نشره. راجع [وثائق `<form>` في React](https://react.dev/reference/react-dom/components/form#handling-multiple-submission-types) لمزيد من المعلومات.
+يفيد هذا عندما تريد استدعاء عدة Server Actions داخل نموذج واحد. على سبيل المثال، يمكنك إنشاء عنصر `<button>` مخصص لحفظ مسودة منشور إلى جانب نشره. راجع [وثائق `<form>` في React](https://react.dev/reference/react-dom/components/form#handling-multiple-submission-types) لمزيد من المعلومات.
 
 ## إرسال النموذج برمجيًا
 
-يمكنك تشغيل إرسال النموذج برمجيًا باستخدام الدالة [`requestSubmit()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/requestSubmit). على سبيل المثال، عندما يرسل المستخدم نموذجًا باستخدام اختصار لوحة المفاتيح `⌘` + `Enter`، يمكنك الاستماع إلى الحدث `onKeyDown`:
+يمكنك إطلاق إرسال النموذج برمجيًا باستخدام الدالة [`requestSubmit()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/requestSubmit). على سبيل المثال، عندما يرسل المستخدم نموذجًا باستخدام اختصار لوحة المفاتيح `⌘` + `Enter`، يمكنك الاستماع إلى الحدث `onKeyDown`:
 
 ```tsx filename="app/entry.tsx" switcher
 'use client'
@@ -509,4 +509,4 @@ export function Entry() {
 }
 ```
 
-سيؤدي هذا إلى إرسال أقرب عنصر سلف من نوع `<form>`، مما يستدعي دالة الخادم.
+سيطلق هذا إرسال أقرب عنصر سلف من نوع `<form>`، مما يستدعي الـ Server Function.

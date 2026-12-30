@@ -1,9 +1,9 @@
 ---
-title: البيانات الوصفية وصور OG
-description: تعلّم كيف تضيف البيانات الوصفية إلى صفحاتك وتنشئ صور OG ديناميكية.
+title: الـ metadata وصور OG
+description: تعلّم كيف تضيف الـ metadata إلى صفحاتك وتنشئ صور OG ديناميكية.
 related:
-  title: مرجع API
-  description: اعرف المزيد عن واجهات البيانات الوصفية (Metadata APIs) المذكورة في هذه الصفحة.
+  title: مرجع الـ API
+  description: اعرف المزيد عن الـ Metadata APIs المذكورة في هذه الصفحة.
   links:
     - app/api-reference/functions/generate-metadata
     - app/api-reference/functions/generate-viewport
@@ -16,33 +16,33 @@ related:
     - app/api-reference/config/next-config-js/htmlLimitedBots
 ---
 
-يمكن استخدام واجهات البيانات الوصفية (Metadata APIs) لتعريف البيانات الوصفية لتطبيقك لتحسين الظهور في محركات البحث (SEO) وتسهيل المشاركة على الويب، وتشمل:
+يمكن استخدام الـ Metadata APIs لتعريف الـ metadata لتطبيقك لتحسين الظهور في محركات البحث (SEO) وتسهيل المشاركة على الويب، وتشمل:
 
-1. [الكائن الثابت `metadata`](#static-metadata)
-2. [الدالة الديناميكية `generateMetadata`](#generated-metadata)
+1. [الكائن `metadata` الثابت (static)](#static-metadata)
+2. [الدالة `generateMetadata` الديناميكية (dynamic)](#generated-metadata)
 3. [اصطلاحات ملفات](/docs/app/api-reference/file-conventions/metadata) خاصة يمكن استخدامها لإضافة [أيقونات Favicon](#favicons) و[صور OG](#static-open-graph-images) ثابتة أو مولَّدة ديناميكيًا.
 
 مع كل الخيارات السابقة، يولّد Next.js تلقائيًا وسوم `<head>` المناسبة لصفحتك، ويمكنك فحصها في أدوات المطوّر في المتصفح.
 
-لا يُدعم تصدير الكائن `metadata` والدالة `generateMetadata` إلا في مكوّنات الخادم (Server Components).
+لا يُدعم تصدير الكائن `metadata` والدالة `generateMetadata` إلا في الـ Server Components.
 
 ## الحقول الافتراضية
 
-هناك وسما `meta` افتراضيان يُضافان دائمًا حتى لو لم يعرّف المسار (route) أي بيانات وصفية:
+هناك وسما `meta` افتراضيان يُضافان دائمًا حتى لو لم يعرّف الـ route أي metadata:
 
 - يحدّد [وسم meta charset](https://developer.mozilla.org/docs/Web/HTML/Element/meta#attr-charset) ترميز الأحرف للموقع.
-- يحدّد [وسم meta viewport](https://developer.mozilla.org/docs/Web/HTML/Viewport_meta_tag) عرض منفذ العرض (viewport) ومقياسه للموقع ليتكيّف مع الأجهزة المختلفة.
+- يحدّد [وسم meta viewport](https://developer.mozilla.org/docs/Web/HTML/Viewport_meta_tag) عرض الـ viewport ومقياسه للموقع ليتكيّف مع الأجهزة المختلفة.
 
 ```html
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 ```
 
-يمكن تعريف حقول البيانات الوصفية الأخرى باستخدام الكائن `Metadata` (لـ[البيانات الوصفية الثابتة](#static-metadata)) أو الدالة `generateMetadata` (لـ[البيانات الوصفية المولَّدة](#generated-metadata)).
+يمكن تعريف حقول الـ metadata الأخرى باستخدام الكائن `Metadata` (للـ[metadata الثابت (static)](#static-metadata)) أو الدالة `generateMetadata` (للـ[metadata المولَّد](#generated-metadata)).
 
-## البيانات الوصفية الثابتة
+## الـ metadata الثابت
 
-لتعريف بيانات وصفية ثابتة، صدّر [الكائن `Metadata`](/docs/app/api-reference/functions/generate-metadata#metadata-object) من ملف [`layout.js`](/docs/app/api-reference/file-conventions/layout) أو [`page.js`](/docs/app/api-reference/file-conventions/page) ثابت. على سبيل المثال، لإضافة عنوان ووصف إلى مسار المدوّنة:
+لتعريف metadata ثابت (static)، صدّر [الكائن `Metadata`](/docs/app/api-reference/functions/generate-metadata#metadata-object) من ملف [`layout.js`](/docs/app/api-reference/file-conventions/layout) أو [`page.js`](/docs/app/api-reference/file-conventions/page) ثابت. على سبيل المثال، لإضافة عنوان ووصف إلى الـ route الخاص بالمدوّنة:
 
 ```tsx filename="app/blog/layout.tsx" switcher
 import type { Metadata } from 'next'
@@ -66,9 +66,9 @@ export default function Layout() {}
 
 يمكنك الاطلاع على القائمة الكاملة بالخيارات المتاحة في [توثيق `generateMetadata`](/docs/app/api-reference/functions/generate-metadata#metadata-fields).
 
-## البيانات الوصفية المولَّدة
+## الـ metadata المولَّد
 
-يمكنك استخدام الدالة [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata) لجلب (`fetch`) بيانات وصفية تعتمد على البيانات. على سبيل المثال، لجلب العنوان والوصف لمقالة محددة في المدوّنة:
+يمكنك استخدام الدالة [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata) لجلب (`fetch`) metadata يعتمد على البيانات. على سبيل المثال، لجلب العنوان والوصف لمقالة محددة في المدوّنة:
 
 ```tsx filename="app/blog/[slug]/page.tsx" switcher
 import type { Metadata, ResolvingMetadata } from 'next'
@@ -116,23 +116,23 @@ export async function generateMetadata({ params, searchParams }, parent) {
 export default function Page({ params, searchParams }) {}
 ```
 
-### بثّ البيانات الوصفية
+### الـ streaming للـ metadata
 
-بالنسبة إلى الصفحات المصيَّرة ديناميكيًا، يبثّ Next.js البيانات الوصفية بشكل منفصل، فيحقنها في HTML بمجرد اكتمال `generateMetadata`، دون أن يحجب تصيير واجهة المستخدم.
+بالنسبة إلى الصفحات التي تستخدم الـ dynamic rendering، يعمل Next.js stream للـ metadata بشكل منفصل، فيحقنه في HTML بمجرد اكتمال `generateMetadata`، دون أن يحجب عمل render لواجهة المستخدم.
 
-يحسّن بثّ البيانات الوصفية الأداء المحسوس بالسماح ببثّ المحتوى المرئي أولًا.
+يحسّن الـ streaming للـ metadata الأداء المحسوس بالسماح بعمل stream للمحتوى المرئي أولًا.
 
-يكون بثّ البيانات الوصفية **معطّلًا مع الروبوتات وبرامج الزحف** التي تتوقع وجود البيانات الوصفية في الوسم `<head>` (مثل `Twitterbot` و`Slackbot` و`Bingbot`). وتُكتشف هذه الروبوتات باستخدام ترويسة User Agent في الطلب الوارد.
+يكون الـ streaming للـ metadata **معطّلًا مع الروبوتات وبرامج الزحف** التي تتوقع وجود الـ metadata في الوسم `<head>` (مثل `Twitterbot` و`Slackbot` و`Bingbot`). وتُكتشف هذه الروبوتات باستخدام الـ header User Agent في الطلب (request) الوارد.
 
-يمكنك تخصيص بثّ البيانات الوصفية أو **تعطيله** كليًا باستخدام الخيار [`htmlLimitedBots`](/docs/app/api-reference/config/next-config-js/htmlLimitedBots#disabling) في ملف إعدادات Next.js.
+يمكنك تخصيص الـ streaming للـ metadata أو **تعطيله** كليًا باستخدام الخيار [`htmlLimitedBots`](/docs/app/api-reference/config/next-config-js/htmlLimitedBots#disabling) في ملف إعدادات Next.js.
 
-لا تستخدم الصفحات المعروضة مسبقًا البثّ، لأن بياناتها الوصفية تُحدَّد وقت البناء.
+لا تستخدم الصفحات التي ينتجها الـ prerendering الـ streaming، لأن الـ metadata الخاص بها يُحدَّد وقت البناء (build time).
 
-اعرف المزيد عن [بثّ البيانات الوصفية](/docs/app/api-reference/functions/generate-metadata#streaming-metadata).
+اعرف المزيد عن [الـ streaming للـ metadata](/docs/app/api-reference/functions/generate-metadata#streaming-metadata).
 
-### حفظ نتائج طلبات البيانات
+### عمل memoize لطلبات البيانات
 
-قد تحتاج أحيانًا إلى جلب البيانات **نفسها** للبيانات الوصفية وللصفحة. لتجنّب الطلبات المكررة، يمكنك استخدام [الدالة `cache`](https://react.dev/reference/react/cache) من React لحفظ القيمة المُرجعة وجلب البيانات مرة واحدة فقط. على سبيل المثال، لجلب معلومات مقالة المدوّنة للبيانات الوصفية وللصفحة معًا:
+قد تحتاج أحيانًا إلى جلب البيانات **نفسها** للـ metadata وللصفحة. لتجنّب الطلبات (request) المكررة، يمكنك استخدام [الدالة `cache`](https://react.dev/reference/react/cache) من React لعمل memoize للقيمة المُرجعة وجلب البيانات مرة واحدة فقط. على سبيل المثال، لجلب معلومات مقالة المدوّنة للـ metadata وللصفحة معًا:
 
 ```ts filename="app/lib/data.ts" highlight={5} switcher
 import { cache } from 'react'
@@ -202,16 +202,16 @@ export default async function Page({ params }) {
 }
 ```
 
-## البيانات الوصفية المعتمدة على الملفات
+## الـ metadata المعتمد على الملفات
 
-الملفات الخاصة التالية متاحة للبيانات الوصفية:
+الملفات الخاصة التالية متاحة للـ metadata:
 
 - [favicon.ico وapple-icon.jpg وicon.jpg](/docs/app/api-reference/file-conventions/metadata/app-icons)
 - [opengraph-image.jpg وtwitter-image.jpg](/docs/app/api-reference/file-conventions/metadata/opengraph-image)
 - [robots.txt](/docs/app/api-reference/file-conventions/metadata/robots)
 - [sitemap.xml](/docs/app/api-reference/file-conventions/metadata/sitemap)
 
-يمكنك استخدام هذه الملفات للبيانات الوصفية الثابتة، أو توليدها برمجيًا باستخدام الشيفرة.
+يمكنك استخدام هذه الملفات للـ metadata الثابت (static)، أو توليدها برمجيًا باستخدام الشيفرة.
 
 ## أيقونات Favicon
 
@@ -239,7 +239,7 @@ export default async function Page({ params }) {
   height="444"
 />
 
-يمكنك أيضًا إضافة صور OG لمسارات محددة بإنشاء ملف `opengraph-image.jpg` في مستوى أعمق من بنية المجلدات. على سبيل المثال، لإنشاء صورة OG خاصة بالمسار `/blog`، أضف ملف `opengraph-image.jpg` داخل المجلد `blog`.
+يمكنك أيضًا إضافة صور OG لـ routes محددة بإنشاء ملف `opengraph-image.jpg` في مستوى أعمق من بنية المجلدات. على سبيل المثال، لإنشاء صورة OG خاصة بالـ route `/blog`، أضف ملف `opengraph-image.jpg` داخل المجلد `blog`.
 
 <Image
   alt="ملف صورة OG الخاص داخل المجلد blog"
@@ -255,9 +255,9 @@ export default async function Page({ params }) {
 
 ## صور Open Graph المولَّدة
 
-يتيح لك [الباني `ImageResponse`](/docs/app/api-reference/functions/image-response) توليد صور ديناميكية باستخدام JSX وCSS. وهذا مفيد لصور OG التي تعتمد على البيانات.
+يتيح لك [الـ constructor `ImageResponse`](/docs/app/api-reference/functions/image-response) توليد صور ديناميكية (dynamic) باستخدام JSX وCSS. وهذا مفيد لصور OG التي تعتمد على البيانات.
 
-على سبيل المثال، لتوليد صورة OG فريدة لكل مقالة في المدوّنة، أضف ملف `opengraph-image.tsx` داخل المجلد `blog/[slug]`، واستورد الباني `ImageResponse` من `next/og`:
+على سبيل المثال، لتوليد صورة OG فريدة لكل مقالة في المدوّنة، أضف ملف `opengraph-image.tsx` داخل المجلد `blog/[slug]`، واستورد الـ constructor `ImageResponse` من `next/og`:
 
 ```tsx filename="app/blog/[slug]/opengraph-image.tsx" switcher
 import { ImageResponse } from 'next/og'
@@ -335,7 +335,7 @@ export default async function Image({ params }) {
 }
 ```
 
-يدعم `ImageResponse` خصائص CSS الشائعة، بما فيها flexbox والتموضع المطلق والخطوط المخصصة والتفاف النص والمحاذاة إلى المنتصف والصور المتداخلة. [اطّلع على القائمة الكاملة لخصائص CSS المدعومة](/docs/app/api-reference/functions/image-response).
+يدعم `ImageResponse` خصائص (property) CSS الشائعة، بما فيها flexbox والتموضع المطلق والخطوط المخصصة والتفاف النص والمحاذاة إلى المنتصف والصور المتداخلة (nested). [اطّلع على القائمة الكاملة لخصائص CSS المدعومة](/docs/app/api-reference/functions/image-response).
 
 > **معلومة مفيدة**:
 >

@@ -1,6 +1,6 @@
 ---
 title: turbopackGc
-description: اضبط Turbopack لإزالة العمل الذي لم يعد الوصول إليه ممكنًا من الذاكرة ومن ذاكرة التخزين المؤقت الدائمة.
+description: اضبط Turbopack لإزالة العمل الذي لم يعد الوصول إليه ممكنًا من الذاكرة ومن الـ cache الدائم.
 version: experimental
 related:
   links:
@@ -8,7 +8,7 @@ related:
     - app/api-reference/config/next-config-js/turbopackMemoryEviction
 ---
 
-يتحكم الخيار `experimental.turbopackGc` في جمع المهملات (garbage collection) لذاكرتي Turbopack المؤقتتين: الموجودة في الذاكرة و[الدائمة](/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache). جمع المهملات مفعّل افتراضيًا. لتعطيله، اضبط الخيار على `false`:
+يتحكم الخيار `experimental.turbopackGc` في جمع المهملات (garbage collection) للـ cache الموجود في ذاكرة Turbopack و[الـ cache الدائم](/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache). جمع المهملات مفعّل افتراضيًا. لتعطيله، اضبط الخيار على `false`:
 
 ```ts filename="next.config.ts" switcher highlight={5}
 import type { NextConfig } from 'next'
@@ -35,7 +35,7 @@ module.exports = nextConfig
 
 ## المرجع
 
-القيمة الافتراضية للخيار `turbopackGc` هي `true`، ويقبل قيمة منطقية أو كائنًا:
+القيمة الافتراضية للخيار `turbopackGc` هي `true`، ويقبل قيمة منطقية (boolean) أو كائنًا (object):
 
 | القيمة                           | الوصف                                                                        |
 | -------------------------------- | ---------------------------------------------------------------------------- |
@@ -43,16 +43,16 @@ module.exports = nextConfig
 | `true`                           | يفعّل جمع المهملات بالتوقيتات الافتراضية.                                    |
 | `{ minProgressMs?, rootTtlMs? }` | يفعّل جمع المهملات ويتجاوز توقيتًا افتراضيًا واحدًا أو أكثر.                 |
 
-عند تفعيله، يزيل Turbopack العمل الذي لم يعد الوصول إليه ممكنًا من الذاكرة ومن ذاكرته المؤقتة الدائمة. ينطبق الخيار على `next dev` و`next build` كليهما عندما يستخدمان Turbopack.
+عند تفعيله، يزيل Turbopack العمل الذي لم يعد الوصول إليه ممكنًا من الذاكرة ومن الـ cache الدائم الخاص به. ينطبق الخيار على `next dev` و`next build` كليهما عندما يستخدمان Turbopack.
 
 > **معلومة مفيدة**:
 >
-> - يتطلب جمع المهملات [ذاكرة نظام الملفات المؤقتة في Turbopack (Turbopack FileSystem Cache)](/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache). لا يكون للخيار أي أثر إذا كانت الذاكرة المؤقتة معطّلة في الأمر الحالي.
-> - في الجلسات الطويلة التي تجمع بين القراءة والكتابة، يعطّل Turbopack جمع المهملات عندما يكون [`turbopackMemoryEviction`](/docs/app/api-reference/config/next-config-js/turbopackMemoryEviction) مضبوطًا على `false`.
+> - يتطلب جمع المهملات [الـ Turbopack FileSystem Cache](/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache). لا يكون للخيار أي أثر إذا كان الـ cache معطّلًا في الأمر الحالي.
+> - في الـ sessions الطويلة التي تجمع بين القراءة والكتابة، يعطّل Turbopack جمع المهملات عندما يكون [`turbopackMemoryEviction`](/docs/app/api-reference/config/next-config-js/turbopackMemoryEviction) مضبوطًا على `false`.
 
 ### الخيارات
 
-يقبل شكل الكائن الخصائص التالية:
+يقبل شكل الكائن (object) الخصائص (property) التالية:
 
 | الخاصية         | النوع                 | الافتراضي            | الوصف                                                                             |
 | --------------- | --------------------- | -------------------- | --------------------------------------------------------------------------------- |

@@ -1,9 +1,9 @@
 ---
 title: getStaticProps
-description: مرجع API للدالة `getStaticProps`. تعرّف على كيفية استخدام `getStaticProps` لتوليد صفحات ثابتة باستخدام Next.js.
+description: مرجع الـ API للدالة `getStaticProps`. تعرّف على كيفية استخدام `getStaticProps` لتوليد صفحات ثابتة باستخدام Next.js.
 ---
 
-تصدير دالة اسمها `getStaticProps` يجعل الصفحة تُعرض مسبقًا (prerender) وقت البناء باستخدام الخصائص (props) التي تُرجعها الدالة:
+تصدير دالة (function) اسمها `getStaticProps` يعمل prerender للصفحة وقت البناء (build time) باستخدام الـ props التي تُرجعها الدالة:
 
 ```tsx filename="pages/index.tsx" switcher
 import type { InferGetStaticPropsType, GetStaticProps } from 'next'
@@ -40,30 +40,30 @@ export default function Page({ repo }) {
 }
 ```
 
-يمكنك استيراد وحدات في النطاق الأعلى لاستخدامها في `getStaticProps`. والوحدات التي تستوردها لهذا الغرض **لن تُضمَّن في حزمة جهة العميل**. وهذا يعني أنه يمكنك كتابة **شيفرة جهة الخادم مباشرةً في `getStaticProps`**، بما في ذلك جلب البيانات من قاعدة بياناتك.
+يمكنك استيراد modules في النطاق الأعلى لاستخدامها في `getStaticProps`. والـ modules التي تستوردها لهذا الغرض **لن تُضمَّن في الـ bundle الخاص بجهة العميل (client)**. وهذا يعني أنه يمكنك كتابة **شيفرة جهة الخادم (server) مباشرةً في `getStaticProps`**، بما في ذلك جلب البيانات من قاعدة بياناتك.
 
 ## المعامل context
 
-المعامل `context` كائن يحتوي على المفاتيح التالية:
+المعامل `context` كائن (object) يحتوي على المفاتيح (key) التالية:
 
 | الاسم              | الوصف                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `params`           | تحتوي على معاملات المسار للصفحات التي تستخدم [المسارات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes). فعلى سبيل المثال، إذا كان اسم الصفحة `[id].js`، فستبدو `params` هكذا `{ id: ... }`. ويجب أن تستخدمها مع `getStaticPaths`، وسنشرحها لاحقًا.                                                                                                                                                       |
+| `params`           | تحتوي على معاملات (parameter) الـ route للصفحات التي تستخدم [dynamic routes](/docs/pages/building-your-application/routing/dynamic-routes). فعلى سبيل المثال، إذا كان اسم الصفحة `[id].js`، فستبدو `params` هكذا `{ id: ... }`. ويجب أن تستخدمها مع `getStaticPaths`، وسنشرحها لاحقًا.                                                                                                                                                       |
 | `preview`          | (مهملة لصالح `draftMode`) تكون قيمة `preview` هي `true` إذا كانت الصفحة في [وضع المعاينة (Preview Mode)](/docs/pages/guides/preview-mode)، وإلا فهي `false`.                                                                                                                                                                                                                                                                              |
 | `previewData`      | (مهملة لصالح `draftMode`) بيانات [المعاينة](/docs/pages/guides/preview-mode) التي ضبطتها `setPreviewData`.                                                                                                                                                                                                                                                                                                                                |
 | `draftMode`        | تكون قيمة `draftMode` هي `true` إذا كانت الصفحة في [وضع المسودة (Draft Mode)](/docs/pages/guides/draft-mode)، وإلا فهي `false`.                                                                                                                                                                                                                                                                                                          |
 | `locale`           | تحتوي على اللغة المحلية (locale) النشطة (إن كانت مفعّلة).                                                                                                                                                                                                                                                                                                                                                                                 |
 | `locales`          | تحتوي على جميع اللغات المحلية المدعومة (إن كانت مفعّلة).                                                                                                                                                                                                                                                                                                                                                                                  |
 | `defaultLocale`    | تحتوي على اللغة المحلية الافتراضية المضبوطة (إن كانت مفعّلة).                                                                                                                                                                                                                                                                                                                                                                             |
-| `revalidateReason` | توضّح سبب استدعاء الدالة. ويمكن أن تكون إحدى القيم التالية: "build" (شُغّلت الدالة وقت البناء)، "stale" (انتهت مدة إعادة التحقق، أو تعمل الدالة في [وضع التطوير](/docs/pages/building-your-application/data-fetching/get-static-props#runs-on-every-request-in-development))، "on-demand" (شُغّلت عبر [إعادة التحقق عند الطلب](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate)) |
+| `revalidateReason` | توضّح سبب استدعاء الدالة (function). ويمكن أن تكون إحدى القيم التالية: "build" (شُغّلت الدالة وقت البناء)، "stale" (انتهت مدة الـ revalidate، أو تعمل الدالة في [وضع التطوير](/docs/pages/building-your-application/data-fetching/get-static-props#runs-on-every-request-in-development))، "on-demand" (شُغّلت عبر [الـ revalidation عند الطلب](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate)) |
 
 ## القيم التي يُرجعها getStaticProps
 
-يجب أن تُرجع الدالة `getStaticProps` كائنًا يحتوي على `props` أو `redirect` أو `notFound`، متبوعًا بالخاصية `revalidate` **الاختيارية**.
+يجب أن تُرجع الدالة `getStaticProps` كائنًا (object) يحتوي على `props` أو `redirect` أو `notFound`، متبوعًا بالخاصية `revalidate` **الاختيارية**.
 
 ### `props`
 
-يتكوّن الكائن `props` من أزواج مفتاح وقيمة، ويستقبل مكوّن الصفحة كل قيمة منها. ويجب أن يكون [كائنًا قابلًا للتسلسل](https://developer.mozilla.org/docs/Glossary/Serialization) حتى يمكن تسلسل أي خصائص ممرَّرة باستخدام [`JSON.stringify`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify).
+يتكوّن الكائن `props` من أزواج مفتاح (key) وقيمة، ويستقبل الـ component الخاص بالصفحة كل قيمة منها. ويجب أن يكون [كائنًا (object) serializable](https://developer.mozilla.org/docs/Glossary/Serialization) حتى يمكن عمل serialize لأي props ممرَّرة باستخدام [`JSON.stringify`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify).
 
 ```jsx
 export async function getStaticProps(context) {
@@ -75,7 +75,7 @@ export async function getStaticProps(context) {
 
 ### `revalidate`
 
-الخاصية `revalidate` هي المدة بالثواني التي يمكن بعدها إعادة توليد الصفحة (وقيمتها الافتراضية `false`، أي بلا إعادة تحقق).
+الخاصية `revalidate` هي المدة بالثواني التي يمكن بعدها إعادة توليد الصفحة (وقيمتها الافتراضية `false`، أي بلا revalidation).
 
 ```js
 // This function gets called at build time on server-side.
@@ -97,13 +97,13 @@ export async function getStaticProps() {
 }
 ```
 
-اعرف المزيد عن [إعادة التوليد الثابت التدريجي (Incremental Static Regeneration)](/docs/pages/guides/incremental-static-regeneration).
+اعرف المزيد عن [Incremental Static Regeneration](/docs/pages/guides/incremental-static-regeneration).
 
-يمكن تحديد حالة التخزين المؤقت لصفحة تستفيد من ISR بقراءة قيمة ترويسة الاستجابة `x-nextjs-cache`. والقيم الممكنة هي التالية:
+يمكن تحديد حالة الـ cache لصفحة تستفيد من ISR بقراءة قيمة الـ response header `x-nextjs-cache`. والقيم الممكنة هي التالية:
 
-- `MISS` - المسار ليس في ذاكرة التخزين المؤقت (يحدث مرة واحدة على الأكثر، عند الزيارة الأولى)
-- `STALE` - المسار في ذاكرة التخزين المؤقت لكنه تجاوز مدة إعادة التحقق، لذا سيُحدَّث في الخلفية
-- `HIT` - المسار في ذاكرة التخزين المؤقت ولم يتجاوز مدة إعادة التحقق
+- `MISS` - المسار ليس في الـ cache (يحدث مرة واحدة على الأكثر، عند الزيارة الأولى)
+- `STALE` - المسار في الـ cache لكنه تجاوز مدة الـ revalidate، لذا سيُحدَّث في الخلفية
+- `HIT` - المسار في الـ cache ولم يتجاوز مدة الـ revalidate
 
 ### `notFound`
 
@@ -126,13 +126,13 @@ export async function getStaticProps(context) {
 }
 ```
 
-> **معلومة مفيدة**: لا حاجة إلى `notFound` مع وضع [`fallback: false`](/docs/pages/api-reference/functions/get-static-paths#fallback-false)، لأن المسارات التي يُرجعها `getStaticPaths` وحدها هي التي ستُعرض مسبقًا.
+> **معلومة مفيدة**: لا حاجة إلى `notFound` مع وضع [`fallback: false`](/docs/pages/api-reference/functions/get-static-paths#fallback-false)، لأن المسارات التي يُرجعها `getStaticPaths` وحدها هي التي سيعمل Next.js prerender لها.
 
 ### `redirect`
 
-يتيح الكائن `redirect` إعادة التوجيه إلى موارد داخلية أو خارجية. ويجب أن يطابق الشكل `{ destination: string, permanent: boolean }`.
+يتيح الكائن `redirect` عمل redirect إلى موارد داخلية أو خارجية. ويجب أن يطابق الشكل `{ destination: string, permanent: boolean }`.
 
-وفي بعض الحالات النادرة، قد تحتاج إلى تعيين رمز حالة مخصص حتى يعيد عملاء `HTTP` الأقدم التوجيه بشكل صحيح. وفي هذه الحالات يمكنك استخدام الخاصية `statusCode` بدلًا من الخاصية `permanent`، **ولكن ليس الاثنتين معًا**. ويمكنك أيضًا ضبط `basePath: false` على غرار إعادة التوجيه في `next.config.js`.
+وفي بعض الحالات النادرة، قد تحتاج إلى تعيين رمز حالة مخصص حتى يعمل عملاء `HTTP` الأقدم redirect بشكل صحيح. وفي هذه الحالات يمكنك استخدام الخاصية `statusCode` بدلًا من الخاصية `permanent`، **ولكن ليس الاثنتين معًا**. ويمكنك أيضًا ضبط `basePath: false` على غرار الـ redirects في `next.config.js`.
 
 ```js
 export async function getStaticProps(context) {
@@ -155,7 +155,7 @@ export async function getStaticProps(context) {
 }
 ```
 
-إذا كانت عمليات إعادة التوجيه معروفة وقت البناء، فيجب إضافتها بدلًا من ذلك في [`next.config.js`](/docs/pages/api-reference/config/next-config-js/redirects).
+إذا كانت الـ redirects معروفة وقت البناء (build time)، فيجب إضافتها بدلًا من ذلك في [`next.config.js`](/docs/pages/api-reference/config/next-config-js/redirects).
 
 ## قراءة الملفات: استخدم `process.cwd()`
 
@@ -221,9 +221,9 @@ export default Blog
 | الإصدار   | التغييرات                                                                                                                                                         |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `v13.4.0` | أصبح [App Router](/docs/app/getting-started/fetching-data) مستقرًا الآن مع جلب بيانات مبسّط                                                                       |
-| `v12.2.0` | أصبحت [إعادة التوليد الثابت التدريجي عند الطلب](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate) مستقرة.                |
-| `v12.1.0` | أُضيفت [إعادة التوليد الثابت التدريجي عند الطلب](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate) (تجريبية Beta).       |
+| `v12.2.0` | أصبح [On-Demand Incremental Static Regeneration](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate) مستقرًا.                |
+| `v12.1.0` | أُضيف [On-Demand Incremental Static Regeneration](/docs/pages/guides/incremental-static-regeneration#on-demand-validation-with-resrevalidate) (تجريبي Beta).       |
 | `v10.0.0` | أُضيفت الخيارات `locale` و`locales` و`defaultLocale` و`notFound`.                                                                                                 |
 | `v10.0.0` | أُضيف خيار الإرجاع `fallback: 'blocking'`.                                                                                                                        |
-| `v9.5.0`  | [إعادة التوليد الثابت التدريجي](/docs/pages/guides/incremental-static-regeneration) المستقرة                                                                      |
+| `v9.5.0`  | [Incremental Static Regeneration](/docs/pages/guides/incremental-static-regeneration) المستقر                                                                      |
 | `v9.3.0`  | طُرح `getStaticProps`.                                                                                                                                            |

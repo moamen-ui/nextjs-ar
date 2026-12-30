@@ -1,6 +1,6 @@
 ---
 title: favicon وicon وapple-icon
-description: مرجع API لاصطلاحات ملفات Favicon وIcon وApple Icon.
+description: مرجع الـ API لاصطلاحات ملفات Favicon وIcon وApple Icon.
 ---
 
 تتيح لك اصطلاحات الملفات `favicon` و`icon` و`apple-icon` تعيين أيقونات لتطبيقك.
@@ -27,7 +27,7 @@ description: مرجع API لاصطلاحات ملفات Favicon وIcon وApple I
 
 ### `favicon`
 
-أضف ملف الصورة `favicon.ico` إلى مقطع المسار (route segment) الجذر `/app`.
+أضف ملف الصورة `favicon.ico` إلى الـ route segment الجذر `/app`.
 
 ```html filename="<head> output"
 <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -62,8 +62,8 @@ description: مرجع API لاصطلاحات ملفات Favicon وIcon وApple I
 > **معلومة مفيدة**:
 >
 > - يمكنك تعيين أيقونات متعددة بإضافة لاحقة رقمية إلى اسم الملف. على سبيل المثال `icon1.png` و`icon2.png` وهكذا. تُرتَّب الملفات المرقّمة ترتيبًا معجميًا.
-> - لا يمكن تعيين Favicon إلا في مقطع `/app` الجذر. إذا احتجت إلى تحكم أدق، يمكنك استخدام [`icon`](#icon).
-> - يتحدد الوسم `<link>` المناسب وسماته مثل `rel` و`href` و`type` و`sizes` بحسب نوع الأيقونة والبيانات الوصفية للملف الذي جرى فحصه.
+> - لا يمكن تعيين Favicon إلا في الـ segment `/app` الجذر. إذا احتجت إلى تحكم أدق، يمكنك استخدام [`icon`](#icon).
+> - يتحدد الوسم `<link>` المناسب وسماته (attribute) مثل `rel` و`href` و`type` و`sizes` بحسب نوع الأيقونة والـ metadata للملف الذي جرى فحصه.
 > - على سبيل المثال، سيحصل ملف `.png` بحجم 32 في 32 بكسل على السمتين `type="image/png"` و`sizes="32x32"`.
 > - تُضاف السمة `sizes="any"` إلى الأيقونات عندما يكون الامتداد `.svg` أو عندما لا يمكن تحديد حجم صورة الملف. للمزيد من التفاصيل راجع [دليل favicon](https://evilmartians.com/chronicles/how-to-favicon-in-2021-six-files-that-fit-most-needs).
 
@@ -71,14 +71,14 @@ description: مرجع API لاصطلاحات ملفات Favicon وIcon وApple I
 
 بالإضافة إلى استخدام [ملفات الصور الجاهزة](#image-files-ico-jpg-png)، يمكنك **توليد** الأيقونات برمجيًا باستخدام الشيفرة.
 
-ولّد أيقونة التطبيق بإنشاء مسار `icon` أو `apple-icon` يصدّر دالة بوصفها التصدير الافتراضي.
+ولّد أيقونة التطبيق بإنشاء route `icon` أو `apple-icon` يصدّر دالة (function) بوصفها التصدير الافتراضي.
 
 | اصطلاح الملف | أنواع الملفات المدعومة |
 | ------------ | ---------------------- |
 | `icon`       | `.js`, `.ts`, `.tsx`   |
 | `apple-icon` | `.js`, `.ts`, `.tsx`   |
 
-أسهل طريقة لتوليد أيقونة هي استخدام واجهة [`ImageResponse`](/docs/app/api-reference/functions/image-response) من `next/og`.
+أسهل طريقة لتوليد أيقونة هي استخدام الـ API [`ImageResponse`](/docs/app/api-reference/functions/image-response) من `next/og`.
 
 ```tsx filename="app/icon.tsx" switcher
 import { ImageResponse } from 'next/og'
@@ -162,20 +162,20 @@ export default function Icon() {
 
 > **معلومة مفيدة**:
 >
-> - افتراضيًا، تخضع الأيقونات المولَّدة لـ[**التحسين الثابت**](/docs/app/glossary#prerendering) (تُولَّد وقت البناء وتُخزَّن مؤقتًا) ما لم تستخدم [واجهات وقت الطلب](/docs/app/glossary#request-time-apis) أو بيانات غير مخزَّنة مؤقتًا.
+> - افتراضيًا، تخضع الأيقونات المولَّدة لـ[**التحسين الثابت (static)**](/docs/app/glossary#prerendering) (تُولَّد وقت البناء (build time) وتُحفظ في الـ cache) ما لم تستخدم [الـ APIs الخاصة بوقت الطلب (request time)](/docs/app/glossary#request-time-apis) أو بيانات غير محفوظة في الـ cache.
 > - يمكنك توليد أيقونات متعددة في الملف نفسه باستخدام [`generateImageMetadata`](/docs/app/api-reference/functions/generate-image-metadata).
 > - لا يمكنك توليد أيقونة `favicon`. استخدم [`icon`](#icon) أو ملف [favicon.ico](#favicon) بدلًا من ذلك.
-> - أيقونات التطبيق هي معالجات مسار (Route Handlers) خاصة تُخزَّن مؤقتًا بشكل افتراضي ما لم تستخدم [إحدى واجهات وقت الطلب](/docs/app/glossary#request-time-apis) أو خيار [الإعداد الديناميكي](/docs/app/guides/caching-without-cache-components#dynamic).
+> - أيقونات التطبيق هي Route Handlers خاصة تُحفظ في الـ cache بشكل افتراضي ما لم تستخدم [إحدى الـ APIs الخاصة بوقت الطلب](/docs/app/glossary#request-time-apis) أو خيار [الإعداد الديناميكي](/docs/app/guides/caching-without-cache-components#dynamic).
 
-### الخصائص
+### الـ props
 
-تستقبل دالة التصدير الافتراضي الخصائص (props) التالية:
+تستقبل دالة (function) التصدير الافتراضي الـ props التالية:
 
 #### `params` (اختياري)
 
-وعد (promise) يُحلّ إلى كائن يحتوي على كائن [معاملات المسار الديناميكي](/docs/app/api-reference/file-conventions/dynamic-routes) من المقطع الجذر نزولًا إلى المقطع الذي يوجد فيه `icon` أو `apple-icon`.
+الـ promise الذي يُحلّ إلى كائن (object) يحتوي على كائن [معاملات (parameter) الـ dynamic route](/docs/app/api-reference/file-conventions/dynamic-routes) من الـ segment الجذر نزولًا إلى الـ segment الذي يوجد فيه `icon` أو `apple-icon`.
 
-> **معلومة مفيدة**: إذا استخدمت [`generateImageMetadata`](/docs/app/api-reference/functions/generate-image-metadata)، فستستقبل الدالة أيضًا الخاصية `id`، وهي وعد يُحلّ إلى قيمة `id` من أحد العناصر التي أرجعتها `generateImageMetadata`.
+> **معلومة مفيدة**: إذا استخدمت [`generateImageMetadata`](/docs/app/api-reference/functions/generate-image-metadata)، فستستقبل الدالة (function) أيضًا الـ prop `id`، وهو promise يُحلّ إلى قيمة `id` من أحد العناصر التي أرجعتها `generateImageMetadata`.
 
 ```tsx filename="app/shop/[slug]/icon.tsx" switcher
 export default async function Icon({
@@ -195,7 +195,7 @@ export default async function Icon({ params }) {
 }
 ```
 
-| المسار                          | عنوان URL   | `params`                           |
+| الـ route                       | عنوان URL   | `params`                           |
 | ------------------------------- | ----------- | ---------------------------------- |
 | `app/shop/icon.js`              | `/shop`     | `undefined`                        |
 | `app/shop/[slug]/icon.js`       | `/shop/1`   | `Promise<{ slug: '1' }>`           |
@@ -203,13 +203,13 @@ export default async function Icon({ params }) {
 
 ### القيمة المُرجعة
 
-يجب أن تُرجع دالة التصدير الافتراضي أحد الأنواع التالية: `Blob` | `ArrayBuffer` | `TypedArray` | `DataView` | `ReadableStream` | `Response`.
+يجب أن تُرجع دالة (function) التصدير الافتراضي أحد الأنواع التالية: `Blob` | `ArrayBuffer` | `TypedArray` | `DataView` | `ReadableStream` | `Response`.
 
-> **معلومة مفيدة**: `ImageResponse` يحقق نوع القيمة المُرجعة هذا.
+> **معلومة مفيدة**: `ImageResponse` يحقق نوع (type) القيمة المُرجعة هذا.
 
 ### تصديرات الإعداد
 
-يمكنك اختياريًا ضبط البيانات الوصفية للأيقونة بتصدير المتغيرين `size` و`contentType` من مسار `icon` أو `apple-icon`.
+يمكنك اختياريًا ضبط الـ metadata للأيقونة بتصدير المتغيرين `size` و`contentType` من route `icon` أو `apple-icon`.
 
 | الخيار                        | النوع                                                                                                           |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -252,25 +252,25 @@ export default function Icon() {}
 <link rel="icon" type="image/png" />
 ```
 
-#### إعداد مقطع المسار (Route Segment Config)
+#### الـ Route Segment Config
 
-`icon` و`apple-icon` هما [معالجا مسار (Route Handlers)](/docs/app/api-reference/file-conventions/route) متخصصان يمكنهما استخدام خيارات [إعداد مقطع المسار](/docs/app/api-reference/file-conventions/route-segment-config) نفسها المتاحة للصفحات والتخطيطات.
+`icon` و`apple-icon` من [الـ Route Handlers](/docs/app/api-reference/file-conventions/route) المتخصصة التي يمكنها استخدام خيارات [إعداد الـ route segment](/docs/app/api-reference/file-conventions/route-segment-config) نفسها المتاحة للصفحات والـ layouts.
 
 ## استكشاف الأخطاء وإصلاحها
 
-### استخدام `icon.tsx` لمكوّن مشترك
+### استخدام `icon.tsx` لـ component مشترك
 
-يعامل Next.js الملف `app/components/icon.tsx` على أنه مسار أيقونة حتى لو لم يكن في `app/components` أي صفحة. إذا كان الملف مكوّن React مشتركًا، فأعد تسميته إلى `icons.tsx` أو انقله إلى [مجلد خاص](/docs/app/getting-started/project-structure#private-folders) مثل `app/_components/`.
+يعامل Next.js الملف `app/components/icon.tsx` على أنه route للأيقونة حتى لو لم يكن في `app/components` أي صفحة. إذا كان الملف component React مشتركًا، فأعد تسميته إلى `icons.tsx` أو انقله إلى [مجلد خاص](/docs/app/getting-started/project-structure#private-folders) مثل `app/_components/`.
 
-### استخدام أيقونة في مقطع شامل (catch-all)
+### استخدام أيقونة في الـ catch-all segment
 
-لا يمكن وضع الملفين `icon` و`apple-icon` داخل مقطع [شامل (catch-all)](/docs/app/api-reference/file-conventions/dynamic-routes#catch-all-segments) (`[...slug]`) أو [شامل اختياري (optional catch-all)](/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments) (`[[...slug]]`). يجب أن يكون المقطع الشامل آخر مقطع في المسار، ولذلك لا يمكن أبدًا مطابقة مسار أيقونة مثل `/docs/[...slug]/icon`. يُبلغ Next.js عن خطأ لهذه الملفات.
+لا يمكن وضع الملفين `icon` و`apple-icon` داخل [الـ catch-all segment](/docs/app/api-reference/file-conventions/dynamic-routes#catch-all-segments) (`[...slug]`) أو [الـ optional catch-all segment](/docs/app/api-reference/file-conventions/dynamic-routes#optional-catch-all-segments) (`[[...slug]]`). يجب أن يكون الـ catch-all segment آخر segment في الـ route، ولذلك لا يمكن أبدًا مطابقة route خاص بأيقونة مثل `/docs/[...slug]/icon`. يُبلغ Next.js عن خطأ لهذه الملفات.
 
-بدلًا من ذلك، ضع الأيقونة في مقطع أب خارج المقطع الشامل، أو قدّمها من [معالج مسار (Route Handler)](/docs/app/api-reference/file-conventions/route) وأشِر إليها بالحقل `icons` في [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata#icons). تعرض [وثائق `opengraph-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image#using-an-image-in-a-catch-all-segment) النمط نفسه لصور Open Graph.
+بدلًا من ذلك، ضع الأيقونة في الـ segment الأب (parent) خارج الـ catch-all segment، أو قدّمها من [الـ Route Handler](/docs/app/api-reference/file-conventions/route) وأشِر إليها بالحقل `icons` في [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata#icons). تعرض [وثائق `opengraph-image`](/docs/app/api-reference/file-conventions/metadata/opengraph-image#using-an-image-in-a-catch-all-segment) النمط نفسه لصور Open Graph.
 
 ## سجل الإصدارات
 
 | الإصدار   | التغييرات                                            |
 | --------- | ---------------------------------------------------- |
-| `v16.0.0` | أصبحت `params` الآن وعدًا يُحلّ إلى كائن           |
+| `v16.0.0` | أصبح `params` الآن promise يُحلّ إلى كائن (object)         |
 | `v13.3.0` | أُضيفت `favicon` و`icon` و`apple-icon`               |

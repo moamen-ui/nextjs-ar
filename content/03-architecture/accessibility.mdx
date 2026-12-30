@@ -5,19 +5,19 @@ description: ميزات إمكانية الوصول المدمجة في Next.js.
 
 يلتزم فريق Next.js بجعل Next.js متاحًا لجميع المطورين (ولمستخدميهم النهائيين). ومن خلال إضافة ميزات إمكانية الوصول إلى Next.js افتراضيًا، نهدف إلى جعل الويب أكثر شمولًا للجميع.
 
-## إعلانات المسارات
+## إعلانات الـ routes
 
-عند الانتقال بين صفحات مُصيَّرة على الخادم (مثلًا باستخدام الوسم `<a href>`)، تعلن قارئات الشاشة وغيرها من التقنيات المساعدة عن عنوان الصفحة عند تحميلها، حتى يفهم المستخدمون أن الصفحة قد تغيّرت.
+عند الانتقال بين صفحات يعمل الخادم (server) render لها (مثلًا باستخدام الوسم `<a href>`)، تعلن قارئات الشاشة وغيرها من التقنيات المساعدة عن عنوان الصفحة عند تحميلها، حتى يفهم المستخدمون أن الصفحة قد تغيّرت.
 
-وإلى جانب التنقلات التقليدية بين الصفحات، يدعم Next.js أيضًا الانتقالات على جهة العميل لتحسين الأداء (باستخدام `next/link`). ولضمان الإعلان عن الانتقالات على جهة العميل للتقنيات المساعدة أيضًا، يتضمن Next.js مُعلِن مسارات (route announcer) افتراضيًا.
+وإلى جانب التنقلات التقليدية بين الصفحات، يدعم Next.js أيضًا الـ client-side transitions لتحسين الأداء (باستخدام `next/link`). ولضمان الإعلان عن الـ client-side transitions للتقنيات المساعدة أيضًا، يتضمن Next.js الـ route announcer افتراضيًا.
 
-في كلا الموجّهين، يستخدم مُعلِن المسارات `document.title` عندما تكون له قيمة، ويعود إلى نص أول عنصر `<h1>` عندما يكون العنوان فارغًا. وإذا لم يوفّر أي منهما نصًا، فيستخدم App Router مسار عنوان URL، ويستخدم Pages Router القيمة [`asPath`](/docs/pages/api-reference/functions/use-router#router-object).
+في كلا الـ routers، يستخدم الـ route announcer `document.title` عندما تكون له قيمة، ويعود إلى نص أول عنصر `<h1>` عندما يكون العنوان فارغًا. وإذا لم يوفّر أي منهما نصًا، فيستخدم App Router مسار عنوان URL، ويستخدم Pages Router القيمة [`asPath`](/docs/pages/api-reference/functions/use-router#router-object).
 
 لتقديم أفضل تجربة مستخدم من حيث إمكانية الوصول، تأكد من أن لكل صفحة في تطبيقك عنوانًا فريدًا ووصفيًا.
 
-## الفحص بالمدقق (Linting)
+## الـ linting
 
-يوفّر Next.js [تجربة ESLint متكاملة](/docs/pages/api-reference/config/eslint) جاهزة للاستخدام، تشمل قواعد مخصصة لـ Next.js. وافتراضيًا، يتضمن Next.js الحزمة `eslint-plugin-jsx-a11y` للمساعدة في اكتشاف مشكلات إمكانية الوصول مبكرًا، بما في ذلك التحذير من:
+يوفّر Next.js [تجربة ESLint متكاملة](/docs/pages/api-reference/config/eslint) جاهزة للاستخدام، تشمل قواعد مخصصة لـ Next.js. وافتراضيًا، يتضمن Next.js الـ package `eslint-plugin-jsx-a11y` للمساعدة في اكتشاف مشكلات إمكانية الوصول مبكرًا، بما في ذلك التحذير من:
 
 - [aria-props](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/aria-props.md?rgh-link-date=2021-06-04T02%3A10%3A36Z)
 - [aria-proptypes](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/aria-proptypes.md?rgh-link-date=2021-06-04T02%3A10%3A36Z)
@@ -25,12 +25,12 @@ description: ميزات إمكانية الوصول المدمجة في Next.js.
 - [role-has-required-aria-props](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/role-has-required-aria-props.md?rgh-link-date=2021-06-04T02%3A10%3A36Z)
 - [role-supports-aria-props](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/role-supports-aria-props.md?rgh-link-date=2021-06-04T02%3A10%3A36Z)
 
-على سبيل المثال، تساعد هذه الإضافة (plugin) على ضمان إضافة نص بديل إلى وسوم `img`، واستخدام سمات `aria-*` الصحيحة، واستخدام سمات `role` الصحيحة، وغير ذلك.
+على سبيل المثال، يساعد هذا الـ plugin على ضمان إضافة نص بديل إلى وسوم `img`، واستخدام سمات `aria-*` الصحيحة، واستخدام سمات `role` الصحيحة، وغير ذلك.
 
 ## موارد إمكانية الوصول
 
 - [قائمة WebAIM لمعايير WCAG](https://webaim.org/standards/wcag/checklist)
 - [إرشادات WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 - [مشروع The A11y Project](https://www.a11yproject.com/)
-- تحقق من [نسب تباين الألوان](https://developer.mozilla.org/docs/Web/Accessibility/Understanding_WCAG/Perceivable/Color_contrast) بين العناصر في المقدمة والخلفية
+- تحقق من [نسب تباين الألوان](https://developer.mozilla.org/docs/Web/Accessibility/Understanding_WCAG/Perceivable/Color_contrast) بين العناصر (element) في المقدمة والخلفية
 - استخدم [`prefers-reduced-motion`](https://web.dev/prefers-reduced-motion/) عند العمل مع الرسوم المتحركة

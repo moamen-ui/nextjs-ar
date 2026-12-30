@@ -1,6 +1,6 @@
 ---
 title: ensureStatic
-description: اشترط بقاء مخرجات مسار محددة ثابتة بدلًا من تصييرها عند كل طلب باستخدام إعداد مقطع المسار ensureStatic.
+description: اشترط بقاء مخرجات route محددة ثابتة (static) بدلًا من عمل render لها عند كل طلب (request) باستخدام إعداد الـ route segment ensureStatic.
 related:
   title: الخطوات التالية
   description: اختر مستوى ثابتًا أو أرجئ أشجارًا فرعية محددة إلى مرحلة تنقل لاحقة.
@@ -11,14 +11,14 @@ related:
     - app/api-reference/functions/navigation
 ---
 
-يشترط إعداد مقطع المسار `ensureStatic` أن تكون مخرجات مسار محددة ثابتة بدلًا من تصييرها عند كل طلب. صدّره من [صفحة](/docs/app/api-reference/file-conventions/page) أو [تخطيط](/docs/app/api-reference/file-conventions/layout) لفرض هذا الشرط على [App Shell](/docs/app/glossary#app-shell) أو على عمليات الجلب المسبق لكل رابط أو على المسار الكامل المُصيَّر على الخادم.
+يشترط إعداد الـ route segment `ensureStatic` أن تكون مخرجات route محددة ثابتة بدلًا من عمل render لها عند كل طلب. صدّره من [صفحة](/docs/app/api-reference/file-conventions/page) أو [layout](/docs/app/api-reference/file-conventions/layout) لفرض هذا الشرط على [App Shell](/docs/app/glossary#app-shell) أو على الـ prefetches لكل رابط أو على الـ route الكامل الناتج عن الـ server rendering.
 
-استخدمه حتى لا تتمكن التغييرات اللاحقة من إضافة تصيير على الخادم وقت الطلب إلى مرحلة تنقل يجب أن تبقى ثابتة. راجع [إبقاء الصفحات ثابتة](/docs/app/guides/keeping-pages-static) للاطلاع على مثال تطبيقي لكل مستوى.
+استخدمه حتى لا تتمكن التغييرات اللاحقة من إضافة الـ server rendering وقت الطلب (request time) إلى مرحلة تنقل يجب أن تبقى ثابتة. راجع [إبقاء الصفحات ثابتة](/docs/app/guides/keeping-pages-static) للاطلاع على مثال تطبيقي لكل مستوى.
 
 > **معلومة مفيدة**:
 >
 > - لا يعمل التصدير `ensureStatic` إلا عند تفعيل [`cacheComponents`](/docs/app/api-reference/config/next-config-js/cacheComponents). وإلا فسيفشل البناء.
-> - يؤدي تصدير `ensureStatic` من مكوّن عميل (Client Component) إلى رمي خطأ.
+> - يؤدي تصدير `ensureStatic` من الـ Client Component إلى رمي خطأ.
 
 ```tsx filename="app/blog/layout.tsx" highlight={1} switcher
 export const ensureStatic = 'navigation'
@@ -40,95 +40,95 @@ export default function Layout({ children }) {
 
 يقبل التصدير `'auto'` أو `'shell'` أو `'prefetch'` أو `'navigation'` أو `false`. والافتراضي هو `'auto'`، ويعادل حذف التصدير.
 
-يتحكم `ensureStatic` في مخرجات الخادم التي يجب أن تكون ثابتة. ومع الجلب المسبق الجزئي (Partial Prefetching)، يمكن أن تكون هذه المخرجات هي App Shell، أو جلبًا مسبقًا اختياريًا لكل رابط، أو المسار الكامل المُصيَّر أثناء التنقل. تُسمى هذه المخرجات [مراحل التنقل](/docs/app/glossary#navigation-stages). ويشمل كل مستوى أكثر صرامة المراحل السابقة أيضًا.
+يتحكم `ensureStatic` في مخرجات الـ server rendering التي يجب أن تكون ثابتة (static). ومع Partial Prefetching، يمكن أن تكون هذه المخرجات هي App Shell، أو prefetch اختياريًا لكل رابط، أو الـ route الكامل بعد عمل render له أثناء التنقل. تُسمى هذه المخرجات [مراحل التنقل](/docs/app/glossary#navigation-stages). ويشمل كل مستوى أكثر صرامة المراحل السابقة أيضًا.
 
 | القيمة              | المخرجات التي يجب أن تكون ثابتة       |
 | ------------------ | -------------------------------- |
 | `'auto'` (الافتراضي) | لا يوجد شرط ثبات إضافي |
 | `'shell'`          | App Shell                        |
-| `'prefetch'`       | App Shell والجلب المسبق لكل رابط  |
-| `'navigation'`     | المسار الكامل المُصيَّر على الخادم   |
+| `'prefetch'`       | App Shell والـ prefetch لكل رابط  |
+| `'navigation'`     | الـ route الكامل الناتج عن الـ server rendering   |
 
-لا تحدد القيمة `false` مستوى ثابتًا. إنها تحافظ على سلوك التصيير المعتاد وتمنع مقطعًا آخر من تطبيق `'shell'` أو `'prefetch'` أو `'navigation'` على المسار. راجع [`false`](#false).
+لا تحدد القيمة `false` مستوى ثابتًا. إنها تحافظ على سلوك الـ rendering المعتاد وتمنع segment آخر من تطبيق `'shell'` أو `'prefetch'` أو `'navigation'` على الـ route. راجع [`false`](#false).
 
 ### `'shell'`
 
-تشترط أن يكون [App Shell](/docs/app/glossary#app-shell) الذي يحمّله الرابط `<Link>` الافتراضي ثابتًا. وبدون [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/api-reference/config/next-config-js/partialPrefetching) لا يوجد App Shell، فلا يكون للقيمة أي تأثير ويسجّل Next.js تحذيرًا.
+تشترط أن يكون [App Shell](/docs/app/glossary#app-shell) الذي يحمّله الـ component `<Link>` الافتراضي ثابتًا (static). وبدون [Partial Prefetching](/docs/app/api-reference/config/next-config-js/partialPrefetching) لا يوجد App Shell، فلا يكون للقيمة أي تأثير ويسجّل Next.js تحذيرًا.
 
-يمكن أن يتضمن الهيكل (shell) محتوى ثابتًا أو مخزَّنًا مؤقتًا والمحتوى البديل (fallback) لـ`<Suspense>`. ويمكن تصيير المحتوى الخاص بالطلب الموجود خلف `<Suspense>` أثناء جلب مسبق لاحق لكل رابط باستخدام [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch)، أو أثناء التنقل.
+يمكن أن يتضمن الـ shell محتوى ثابتًا أو محفوظًا في الـ cache والـ fallbacks لـ`<Suspense>`. ويمكن عمل render للمحتوى الخاص بالطلب (request) الموجود خلف `<Suspense>` أثناء prefetch لاحق لكل رابط باستخدام [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch)، أو أثناء التنقل.
 
-بالنسبة إلى شجرة فرعية منفردة، توفر [`await prefetch()`](/docs/app/api-reference/functions/prefetch) سلوكًا مشابهًا بإرجاء الشيفرة الواقعة أسفل الاستدعاء إلى جلب مسبق لكل رابط أو إلى التنقل. ويفرض تعيين `'shell'` حدّ المرحلة هذا على المسار كله دون إضافة `await prefetch()` إلى كل شجرة فرعية خاصة بالطلب. راجع [إرجاء العمل إلى مرحلة لاحقة](/docs/app/guides/optimizing-prefetching#defer-work-to-a-later-stage) لمعرفة عناصر التحكم الخاصة بكل شجرة فرعية.
+بالنسبة إلى شجرة فرعية منفردة، توفر [`await prefetch()`](/docs/app/api-reference/functions/prefetch) سلوكًا مشابهًا بإرجاء الشيفرة الواقعة أسفل الاستدعاء إلى prefetch لكل رابط أو إلى التنقل. ويفرض تعيين `'shell'` حدّ (boundary) المرحلة هذا على الـ route كله دون إضافة `await prefetch()` إلى كل شجرة فرعية خاصة بالطلب. راجع [إرجاء العمل إلى مرحلة لاحقة](/docs/app/guides/optimizing-prefetching#defer-work-to-a-later-stage) لمعرفة عناصر التحكم الخاصة بكل شجرة فرعية.
 
-> **معلومة مفيدة**: لا تشترط `'shell'` أن تكون عمليات الجلب المسبق لكل رابط ثابتة. فإذا قرأ المسار `cookies()` أو `headers()` أو بيانات URL قبل [`await navigation()`](/docs/app/api-reference/functions/navigation)، فيمكن لكل [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch) ظاهر أن يُطلق تصييرًا على الخادم. استخدم [`'prefetch'`](#prefetch) عندما يجب أن تأتي عمليات الجلب المسبق لكل رابط من مخرجات ثابتة أيضًا.
+> **معلومة مفيدة**: لا تشترط `'shell'` أن تكون الـ prefetches لكل رابط ثابتة. فإذا قرأ الـ route `cookies()` أو `headers()` أو بيانات URL قبل [`await navigation()`](/docs/app/api-reference/functions/navigation)، فيمكن لكل [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch) ظاهر أن يُطلق server render. استخدم [`'prefetch'`](#prefetch) عندما يجب أن تأتي الـ prefetches لكل رابط من مخرجات ثابتة أيضًا.
 
 ### `'prefetch'`
 
-تشترط أن يكون كل من App Shell وعمليات الجلب المسبق لكل رابط ثابتًا. وبدون [الجلب المسبق الجزئي (Partial Prefetching)](/docs/app/api-reference/config/next-config-js/partialPrefetching) لا تضيف القيمة أي شرط وتحتفظ الروابط بسلوك الجلب المسبق الكامل المعتاد. وقد يتضمن الجلب المسبق الكامل بيانات خاصة بالطلب، ولا يُضمن أن يكون ثابتًا.
+تشترط أن يكون كل من App Shell والـ prefetch لكل رابط ثابتًا (static). وبدون [Partial Prefetching](/docs/app/api-reference/config/next-config-js/partialPrefetching) لا تضيف القيمة أي شرط وتحتفظ الروابط بسلوك الـ full prefetch المعتاد. وقد يتضمن الـ full prefetch بيانات خاصة بالطلب (request)، ولا يُضمن أن يكون ثابتًا.
 
-يمكن للجلب المسبق لكل رابط من [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch) أن يحمّل [محتوى خاصًا بعنوان URL](/docs/app/guides/optimizing-prefetching#resolve-url-data-at-prefetch-time) ثابتًا أو مخزَّنًا مؤقتًا قبل أن يتبع المستخدم الرابط. أما المحتوى الخاص بالطلب الموجود خلف `<Suspense>` فيُصيَّر عندما يُكمل التنقل المسار.
+يمكن للـ prefetch لكل رابط من [`<Link prefetch={true}>`](/docs/app/api-reference/components/link#prefetch) أن يحمّل [محتوى خاصًا بعنوان URL](/docs/app/guides/optimizing-prefetching#resolve-url-data-at-prefetch-time) ثابتًا أو محفوظًا في الـ cache قبل أن يتبع المستخدم الرابط. أما المحتوى الخاص بالطلب الموجود خلف `<Suspense>` فيعمل Next.js render له عندما يُكمل التنقل الـ route.
 
-ويمكن أن يتضمن [هيكل HTML الثابت](/docs/app/glossary#static-shell) أيضًا هذا المحتوى الثابت أو المخزَّن مؤقتًا لكل رابط. وخلافًا للجلب المسبق لكل رابط، لا يمكنه تضمين بيانات خاصة بالطلب لأن هيكل HTML يُعرض مسبقًا.
+ويمكن أن يتضمن [الـ static HTML shell](/docs/app/glossary#static-shell) أيضًا هذا المحتوى الثابت أو المحفوظ في الـ cache لكل رابط. وخلافًا للـ prefetch لكل رابط، لا يمكنه تضمين بيانات خاصة بالطلب لأن الـ HTML shell ينتجه الـ prerendering.
 
-بالنسبة إلى شجرة فرعية منفردة، توفر [`await navigation()`](/docs/app/api-reference/functions/navigation) سلوكًا مشابهًا بإرجاء الشيفرة الواقعة أسفل الاستدعاء حتى التنقل. ويفرض تعيين `'prefetch'` حدّ المرحلة هذا على المسار كله دون إضافة `await navigation()` إلى كل شجرة فرعية خاصة بالطلب. راجع [إبقاء الجلب المسبق ثابتًا](/docs/app/guides/optimizing-prefetching#keep-the-prefetch-static) لتشكيل مسار واحد بهذه الطريقة.
+بالنسبة إلى شجرة فرعية منفردة، توفر [`await navigation()`](/docs/app/api-reference/functions/navigation) سلوكًا مشابهًا بإرجاء الشيفرة الواقعة أسفل الاستدعاء حتى التنقل. ويفرض تعيين `'prefetch'` حدّ (boundary) المرحلة هذا على الـ route كله دون إضافة `await navigation()` إلى كل شجرة فرعية خاصة بالطلب. راجع [إبقاء الـ prefetch ثابتًا](/docs/app/guides/optimizing-prefetching#keep-the-prefetch-static) لتشكيل route واحد بهذه الطريقة.
 
 ### `'navigation'`
 
-تشترط أن يُنتَج المسار الكامل المُصيَّر على الخادم أثناء العرض المسبق (prerendering)، بحيث تستخدم التحميلات الأولى والتنقلات من جهة العميل مخرجات ثابتة. تعمل هذه القيمة مع Cache Components وحده ولا تتطلب الجلب المسبق الجزئي.
+تشترط أن يُنتِج الـ server rendering الـ route الكامل أثناء الـ prerendering، بحيث تستخدم التحميلات الأولى والـ client-side navigations مخرجات ثابتة (static). تعمل هذه القيمة مع Cache Components وحده ولا تتطلب Partial Prefetching.
 
-كما أن [`<Link prefetch="navigation">`](/docs/app/api-reference/components/link#prefetch) المشير إلى المسار يحمّل مخرجات ثابتة فقط، حتى لمعامل لم يُعرض مسبقًا. أما مع `ensureStatic = 'shell'` أو `'prefetch'`، فيحمّل الرابط نفسه المخرجات الثابتة أولًا، ثم يصيّر على الخادم لذلك المستخدم المحتوى الذي يقرأ بيانات الطلب، مثل `cookies()`.
+كما أن [`<Link prefetch="navigation">`](/docs/app/api-reference/components/link#prefetch) المشير إلى الـ route يحمّل مخرجات ثابتة فقط، حتى لمعامل (parameter) لم يشمله الـ prerendering. أما مع `ensureStatic = 'shell'` أو `'prefetch'`، فيحمّل الرابط نفسه المخرجات الثابتة أولًا، ثم يعمل render على الخادم (server) للمحتوى الذي يقرأ بيانات الطلب (request)، مثل `cookies()`، لذلك المستخدم.
 
-لاشتراط مخرجات ثابتة من الخادم للتطبيق كله، عيّن `'navigation'` في التخطيط الجذر. راجع [الجمع بين المستويات عبر التخطيطات والصفحات](#combining-levels-across-layouts-and-pages) لمعرفة كيف تنطبق المستويات عبر مسار.
+لاشتراط مخرجات ثابتة من الخادم للتطبيق كله، عيّن `'navigation'` في الـ root layout. راجع [الجمع بين المستويات عبر الـ layouts والصفحات](#combining-levels-across-layouts-and-pages) لمعرفة كيف تنطبق المستويات عبر route.
 
 #### التحقق
 
-مع `'shell'` و`'prefetch'`، يمكن نقل العمل الخاص بالطلب داخل `<Suspense>` إلى مرحلة تنقل لاحقة. ولا تضيف هاتان القيمتان تحققًا أثناء البناء. وعندما يكون [التحقق من التنقل الفوري](/docs/messages/instant-navigation-validation) مفعّلًا، فيمكنه الإبلاغ عن عمل خاص بالطلب خارج `<Suspense>` لأنه يحجب التنقل.
+مع `'shell'` و`'prefetch'`، يمكن نقل العمل الخاص بالطلب (request) داخل `<Suspense>` إلى مرحلة تنقل لاحقة. ولا تضيف هاتان القيمتان تحققًا أثناء البناء. وعندما يكون [التحقق من الـ instant navigation](/docs/messages/instant-navigation-validation) مفعّلًا، فيمكنه الإبلاغ عن عمل خاص بالطلب خارج `<Suspense>` لأنه يحجب التنقل.
 
-`'navigation'` هي المرحلة الأخيرة من التصيير على الخادم، فلا تبقى مرحلة لاحقة. يتحقق Next.js من شرط المخرجات الثابتة الكامل لها أثناء `next dev` و`next build` معًا. وفي التطوير، تتضمن الأخطاء تتبعات مكدس (stack traces) مربوطة بخرائط المصدر وتتحدّث أثناء تعديلك. أما مخرجات البناء فهي أكثر اختصارًا، لذا قد تحتاج إلى تشغيل [`next build --debug-prerender`](/docs/app/guides/building#debug-prerender-errors) للحصول على تتبعات مكدس مفصلة ومقاطع شيفرة. راجع [ضمان التنقلات الفورية](/docs/app/guides/instant-navigation) لمعرفة سير العمل أثناء التطوير.
+`'navigation'` هي المرحلة الأخيرة من الـ server rendering، فلا تبقى مرحلة لاحقة. يتحقق Next.js من شرط المخرجات الثابتة (static) الكامل لها أثناء `next dev` و`next build` معًا. وفي التطوير، تتضمن الأخطاء stack traces مرتبطة بالـ source maps وتتحدّث أثناء تعديلك. أما مخرجات البناء فهي أكثر اختصارًا، لذا قد تحتاج إلى تشغيل [`next build --debug-prerender`](/docs/app/guides/building#debug-prerender-errors) للحصول على stack traces مفصلة ومقاطع شيفرة. راجع [ضمان الـ instant navigations](/docs/app/guides/instant-navigation) لمعرفة سير العمل أثناء التطوير.
 
-مع `ensureStatic = 'navigation'`، يفشل محتوى الخادم التالي في التحقق، حتى لو كان ملفوفًا في `<Suspense>` أو كان المقطع يعيّن [`instant = false`](/docs/app/api-reference/file-conventions/route-segment-config/instant#disabling-instant):
+مع `ensureStatic = 'navigation'`، يفشل محتوى الخادم (server) التالي في التحقق، حتى لو كان ملفوفًا في `<Suspense>` أو كان الـ segment يعيّن [`instant = false`](/docs/app/api-reference/file-conventions/route-segment-config/instant#disabling-instant):
 
-- [البيانات غير المخزَّنة مؤقتًا](/docs/messages/static-route-dynamic)، ومنها استدعاء `fetch` أو قاعدة بيانات دون [`use cache`](/docs/app/api-reference/directives/use-cache)، وكذلك [`connection()`](/docs/app/api-reference/functions/connection).
-- [بيانات وقت التشغيل](/docs/messages/static-route-runtime)، مثل `cookies()` و`headers()` و`searchParams` على الخادم.
+- [البيانات غير المحفوظة في الـ cache](/docs/messages/static-route-dynamic)، ومنها استدعاء `fetch` أو قاعدة بيانات دون [`use cache`](/docs/app/api-reference/directives/use-cache)، وكذلك [`connection()`](/docs/app/api-reference/functions/connection).
+- [بيانات وقت التشغيل (runtime)](/docs/messages/static-route-runtime)، مثل `cookies()` و`headers()` و`searchParams` على الخادم.
 - نطاق `use cache` تكون فيه [`expire`](/docs/app/api-reference/functions/cacheLife#expire) أقل من خمس دقائق، أو [`stale`](/docs/app/api-reference/functions/cacheLife#stale) أقل من 30 ثانية، أو [`revalidate`](/docs/app/api-reference/functions/cacheLife#revalidate) تساوي `0`. أما قيمة `stale` بين 30 ثانية وخمس دقائق فمسموح بها.
-- وعد (promise) ببيانات خادم تعتمد على الطلب يُمرَّر إلى مكوّن عميل، سواء قرأه المكوّن أم لا.
+- أي promise ببيانات خادم تعتمد على الطلب يُمرَّر إلى الـ Client Component، سواء قرأه الـ component أم لا.
 
 وتنطبق هذه القيود أيضًا على [`generateMetadata`](/docs/app/api-reference/functions/generate-metadata) و[`generateViewport`](/docs/app/api-reference/functions/generate-viewport).
 
-يمكن عرض البيانات المخزَّنة مؤقتًا باستخدام `use cache` عرضًا مسبقًا. كما يُسمح باستخدام [`prefetch()`](/docs/app/api-reference/functions/prefetch) و[`navigation()`](/docs/app/api-reference/functions/navigation) لأن العرض المسبق الثابت يستمر عبر حدود مراحلهما.
+يمكن عمل prerender للبيانات المحفوظة في الـ cache باستخدام `use cache`. كما يُسمح باستخدام [`prefetch()`](/docs/app/api-reference/functions/prefetch) و[`navigation()`](/docs/app/api-reference/functions/navigation) لأن الـ prerender الثابت يستمر عبر حدود (boundary) مراحلهما.
 
-#### معاملات المسار الديناميكي
+#### معاملات الـ dynamic route
 
-مع `'navigation'`، يجب أن يصدّر المسار الديناميكي [`generateStaticParams()`](/docs/app/api-reference/functions/generate-static-params) وأن يُرجع مجموعة معاملات كاملة واحدة على الأقل. ويجب أن تتضمن كل نتيجة كل معامل ديناميكي في المسار، حتى لو كان المعامل غير مستخدم أو يُقرأ في مكوّن عميل فقط.
+مع `'navigation'`، يجب أن يصدّر الـ dynamic route [`generateStaticParams()`](/docs/app/api-reference/functions/generate-static-params) وأن يُرجع مجموعة معاملات (parameter) كاملة واحدة على الأقل. ويجب أن تتضمن كل نتيجة كل معامل ديناميكي (dynamic) في الـ route، حتى لو كان المعامل غير مستخدم أو يُقرأ في الـ Client Component فقط.
 
-تتوفر القيم التي يُرجعها `generateStaticParams()` أثناء العرض المسبق. وعندما يستخدم طلب قيمة لم تُعرض مسبقًا وقت البناء، ينتظر Next.js حتى تُولَّد النتيجة الثابتة قبل تقديمها.
+تتوفر القيم التي يُرجعها `generateStaticParams()` أثناء الـ prerendering. وعندما يستخدم طلب (request) قيمة لم يشملها الـ prerendering وقت البناء (build time)، ينتظر Next.js حتى تُولَّد النتيجة الثابتة (static) قبل تقديمها.
 
-أما مع `'shell'` أو `'prefetch'`، فإن القيمة التي لم تُعرض مسبقًا تقدّم بدلًا من ذلك الهيكل الاحتياطي (fallback shell) للمسار، مع المحتوى البديل لـ`<Suspense>` بدل محتواه، بينما يولّد Next.js الصفحة في الخلفية. راجع [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components#at-runtime).
+أما مع `'shell'` أو `'prefetch'`، فإن القيمة التي لم يشملها الـ prerendering تقدّم بدلًا من ذلك الـ fallback shell للـ route، مع الـ fallbacks لـ`<Suspense>` بدل محتواه، بينما يولّد Next.js الصفحة في الخلفية. راجع [ISR مع Cache Components](/docs/app/guides/incremental-static-regeneration-cache-components#at-runtime).
 
 يفشل البناء عندما يكون `generateStaticParams()` مفقودًا أو يُرجع مجموعة معاملات ناقصة. راجع [دليل أخطاء `generateStaticParams`](/docs/messages/generate-static-params#with-ensurestatic).
 
-#### مكوّنات العميل
+#### الـ Client Components
 
-يمكن لمكوّنات العميل تحميل محتوى خاص بالطلب في المتصفح. داخل `<Suspense>`، يُسمح باستخدام `use(browser())` و[`use(io())`](/docs/app/api-reference/functions/io). ويتضمن العرض المسبق المحتوى البديل للمحتوى المؤجَّل. راجع [تصيير المكوّنات في المتصفح فقط](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser).
+يمكن للـ Client Components تحميل محتوى خاص بالطلب (request) في المتصفح. داخل `<Suspense>`، يُسمح باستخدام `use(browser())` و[`use(io())`](/docs/app/api-reference/functions/io). ويتضمن الـ prerender الـ fallback للمحتوى المؤجَّل. راجع [عمل render للـ components في المتصفح فقط](/docs/app/guides/single-page-applications#rendering-components-only-in-the-browser).
 
-كما يُسمح بخطّافات العميل مثل [`useParams()`](/docs/app/api-reference/functions/use-params) و[`useSearchParams()`](/docs/app/api-reference/functions/use-search-params). وتظل المسارات الديناميكية تتطلب `generateStaticParams()`. أما تمرير وعد يعتمد على الطلب من مكوّن خادم فيظل يتطلب عملًا على الخادم ويُنتج خطأ.
+كما يُسمح بالـ hooks الخاصة بالعميل (client) مثل [`useParams()`](/docs/app/api-reference/functions/use-params) و[`useSearchParams()`](/docs/app/api-reference/functions/use-search-params). وتظل الـ dynamic routes تتطلب `generateStaticParams()`. أما تمرير promise يعتمد على الطلب من الـ Server Component فيظل يتطلب عملًا على الخادم (server) ويُنتج خطأ.
 
 ### `false`
 
-مع الجلب المسبق الجزئي، تحافظ `false` على سلوك التصيير المعتاد للمسار وتُفشل البناء إذا عيّن مقطع آخر `'shell'` أو `'prefetch'` أو `'navigation'`. استخدمها للإشارة إلى أن المقطع غير مخصص للتحسين الثابت.
+مع Partial Prefetching، تحافظ `false` على سلوك الـ rendering المعتاد للـ route وتُفشل البناء إذا عيّن segment آخر `'shell'` أو `'prefetch'` أو `'navigation'`. استخدمها للإشارة إلى أن الـ segment غير مخصص للتحسين الثابت (static).
 
 ## كيف يختلف `ensureStatic` عن `instant`
 
-يشترط `ensureStatic` أن تتجنب مخرجات الخادم المحددة أي عمل وقت الطلب. استخدمه عندما يجب أن يكون App Shell أو جلب مسبق لكل رابط أو المسار الكامل ثابتًا.
+يشترط `ensureStatic` أن تتجنب مخرجات الـ server rendering المحددة أي عمل وقت الطلب (request time). استخدمه عندما يجب أن يكون App Shell أو prefetch لكل رابط أو الـ route الكامل ثابتًا (static).
 
-أما [`instant`](/docs/app/api-reference/file-conventions/route-segment-config/instant) فيتحقق مما إذا كان التنقل يستطيع تحديث الواجهة فورًا. ويمكن لواجهة مخزَّنة مؤقتًا أو معروضة مسبقًا أن تحقق هذا الشرط بينما يصل المحتوى الخاص بالطلب لاحقًا عبر البثّ خلف `<Suspense>`.
+أما [`instant`](/docs/app/api-reference/file-conventions/route-segment-config/instant) فيتحقق مما إذا كان التنقل يستطيع تحديث الواجهة فورًا. ويمكن لواجهة محفوظة في الـ cache أو ناتجة عن الـ prerendering أن تحقق هذا الشرط بينما يصل المحتوى الخاص بالطلب (request) لاحقًا عبر الـ streaming خلف `<Suspense>`.
 
-يؤدي تعيين `instant = false` إلى تعطيل التحقق من التنقل الفوري للمسار. وتظل القيمتان `'shell'` و`'prefetch'` تجعلان العميل يطلب المخرجات الثابتة المقابلة، لكن أيًّا منهما لا يضيف تحققًا منفصلًا أثناء البناء. ويمكن للجلب المسبق الثابت أن يتضمن تخطيطًا أبًا وبيانات وصفية وتلميحات التحميل المسبق لمكوّنات العميل حتى لو لم تُصيَّر واجهة الصفحة إلا بعد أن يتبع المستخدم الرابط. أما القيمة `'navigation'` فتستخدم تحققًا منفصلًا من المخرجات الثابتة الكاملة، ولا يخفّفه `instant = false`.
+يؤدي تعيين `instant = false` إلى تعطيل التحقق من الـ instant navigation للـ route. وتظل القيمتان `'shell'` و`'prefetch'` تجعلان العميل (client) يطلب المخرجات الثابتة المقابلة، لكن أيًّا منهما لا يضيف تحققًا منفصلًا أثناء البناء. ويمكن للـ prefetch الثابت أن يتضمن الـ layout الأب (parent) والـ metadata وتلميحات الـ preload للـ Client Components حتى لو لم تُعرض واجهة الصفحة إلا بعد أن يتبع المستخدم الرابط. أما القيمة `'navigation'` فتستخدم تحققًا منفصلًا من المخرجات الثابتة الكاملة، ولا يخفّفه `instant = false`.
 
-## الجمع بين المستويات عبر التخطيطات والصفحات
+## الجمع بين المستويات عبر الـ layouts والصفحات
 
-يسري المستوى المعيَّن في التخطيط الجذر على كل مسار في التطبيق. ويسري المستوى المعيَّن في تخطيط آخر على كل مسار يصيّره، بما في ذلك تخطيطاته المتداخلة وصفحاته و[المسارات المتوازية](/docs/app/api-reference/file-conventions/parallel-routes). وداخل المسار، يغطي المستوى كل مقطع، بما في ذلك التخطيطات الواقعة فوق التخطيط الذي يعيّنه.
+يسري المستوى المعيَّن في الـ root layout على كل route في التطبيق. ويسري المستوى المعيَّن في layout آخر على كل route يعمل render له، بما في ذلك الـ layouts المتداخلة (nested) والصفحات و[الـ parallel routes](/docs/app/api-reference/file-conventions/parallel-routes). وداخل الـ route، يغطي المستوى كل segment، بما في ذلك الـ layouts الواقعة فوق الـ layout الذي يعيّنه.
 
-ترك التصدير دون تعيين أو تعيينه إلى `'auto'` متوافق مع أي مستوى ويحافظ على إعداد مقطع آخر. ويمكن لمقطع تابع أن يعيّن مستوى ثابتًا أكثر صرامة، لكن ليس أضعف:
+ترك التصدير دون تعيين أو تعيينه إلى `'auto'` متوافق مع أي مستوى ويحافظ على إعداد segment آخر. ويمكن لـ segment تابع أن يعيّن مستوى ثابتًا (static) أكثر صرامة، لكن ليس أضعف:
 
 ```tsx filename="app/blog/layout.tsx"
 export const ensureStatic = 'prefetch'
@@ -138,19 +138,19 @@ export const ensureStatic = 'prefetch'
 export const ensureStatic = 'navigation' // allowed, stricter than 'prefetch'
 ```
 
-يؤدي مستوى أضعف في مقطع ابن إلى فشل البناء:
+يؤدي مستوى أضعف في الـ segment الابن (child) إلى فشل البناء:
 
 ```text filename="Terminal"
 A child segment cannot override a parent segment with a less-constrained `ensureStatic`.
 ```
 
-يفشل الجمع بين `false` وبين `'shell'` أو `'prefetch'` أو `'navigation'` في مقطع أب ومقطع ابن بالخطأ:
+يفشل الجمع بين `false` وبين `'shell'` أو `'prefetch'` أو `'navigation'` في الـ segment الأب (parent) وفي الـ segment الابن بالخطأ:
 
 ```text filename="Terminal"
 A child segment cannot override a parent segment with an incompatible `ensureStatic`.
 ```
 
-يجب أن تعيّن المسارات المتوازية المصيَّرة معًا القيمة نفسها، أو تترك التصدير دون تعيين، أو تستخدم `'auto'`. وتفشل القيم المتعارضة بالخطأ:
+يجب أن تعيّن الـ parallel routes المعروضة معًا القيمة نفسها، أو تترك التصدير دون تعيين، أو تستخدم `'auto'`. وتفشل القيم المتعارضة بالخطأ:
 
 ```text filename="Terminal"
 Parallel slots cannot have incompatible `ensureStatic`.

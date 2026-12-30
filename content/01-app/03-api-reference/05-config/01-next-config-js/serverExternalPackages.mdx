@@ -1,11 +1,11 @@
 ---
 title: serverExternalPackages
-description: استبعد تبعيات محددة من تحزيم مكوّنات الخادم، واستخدم `require` الأصلي في Node.js.
+description: استثنِ الـ dependencies المحددة من الـ bundling الخاص بالـ Server Components، واستخدم `require` الأصلي في Node.js.
 ---
 
-يحزّم Next.js تلقائيًا التبعيات المستخدمة داخل [مكوّنات الخادم (Server Components)](/docs/app/getting-started/server-and-client-components) و[معالجات المسار (Route Handlers)](/docs/app/api-reference/file-conventions/route).
+يعمل Next.js bundle تلقائيًا للـ dependencies المستخدمة داخل [الـ Server Components](/docs/app/getting-started/server-and-client-components) و[الـ Route Handlers](/docs/app/api-reference/file-conventions/route).
 
-إذا كانت إحدى التبعيات تستخدم ميزات خاصة بـ Node.js، فيمكنك استبعاد تبعيات محددة من تحزيم مكوّنات الخادم واستخدام `require` الأصلي في Node.js.
+إذا كان أحد الـ dependencies يستخدم ميزات خاصة بـ Node.js، فيمكنك استثناء dependencies محددة من الـ bundling الخاص بالـ Server Components واستخدام `require` الأصلي في Node.js.
 
 ```js filename="next.config.js"
 /** @type {import('next').NextConfig} */
@@ -16,7 +16,7 @@ const nextConfig = {
 module.exports = nextConfig
 ```
 
-يتضمن Next.js [قائمة قصيرة من الحزم الشائعة](https://github.com/vercel/next.js/blob/canary/packages/next/src/lib/server-external-packages.jsonc) التي يجري حاليًا العمل على توافقها، وتُستبعد تلقائيًا:
+يتضمن Next.js [قائمة قصيرة من الـ packages الشائعة](https://github.com/vercel/next.js/blob/canary/packages/next/src/lib/server-external-packages.jsonc) التي يجري حاليًا العمل على توافقها، وتُستثنى تلقائيًا:
 
 - `@alinea/generated`
 - `@appsignal/nodejs`

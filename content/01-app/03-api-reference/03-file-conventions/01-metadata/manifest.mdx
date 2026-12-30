@@ -1,9 +1,9 @@
 ---
 title: manifest.json
-description: مرجع API لملف manifest.json.
+description: مرجع الـ API لملف manifest.json.
 ---
 
-أضف ملف `manifest.(json|webmanifest)` أو ولّده، بحيث يطابق [مواصفات Web Manifest](https://developer.mozilla.org/docs/Web/Manifest)، في **جذر** مجلد `app` لتزويد المتصفح بمعلومات عن تطبيق الويب الخاص بك.
+أضف ملف `manifest.(json|webmanifest)` أو ولّده، بحيث يطابق [مواصفات Web Manifest](https://developer.mozilla.org/docs/Web/Manifest)، في **جذر** مجلد `app` لتزويد المتصفح بمعلومات عن تطبيق الويب.
 
 ## ملف Manifest ثابت
 
@@ -21,7 +21,7 @@ description: مرجع API لملف manifest.json.
 
 أضف ملف `manifest.js` أو `manifest.ts` يُرجع [كائن `Manifest`](#manifest-object).
 
-> معلومة مفيدة: `manifest.js` هو معالج مسار (Route Handler) خاص يُخزَّن مؤقتًا بشكل افتراضي ما لم يستخدم [إحدى واجهات وقت الطلب](/docs/app/glossary#request-time-apis) أو خيار [الإعداد الديناميكي](/docs/app/guides/caching-without-cache-components#dynamic).
+> معلومة مفيدة: `manifest.js` هو Route Handler خاص يُحفظ في الـ cache بشكل افتراضي ما لم يستخدم [إحدى الـ APIs الخاصة بوقت الطلب (request time)](/docs/app/glossary#request-time-apis) أو خيار [الإعداد الديناميكي](/docs/app/guides/caching-without-cache-components#dynamic).
 
 ```ts filename="app/manifest.ts" switcher
 import type { MetadataRoute } from 'next'
@@ -69,4 +69,4 @@ export default function manifest() {
 
 ### كائن Manifest
 
-يحتوي كائن manifest على قائمة واسعة من الخيارات قد تتغير بسبب معايير الويب الجديدة. للاطلاع على جميع الخيارات الحالية، راجع النوع `MetadataRoute.Manifest` في محرر الشيفرة إذا كنت تستخدم [TypeScript](/docs/app/api-reference/config/typescript#ide-plugin)، أو راجع توثيق [MDN](https://developer.mozilla.org/docs/Web/Manifest).
+يحتوي كائن (object) manifest على قائمة واسعة من الخيارات قد تتغير بسبب معايير الويب الجديدة. للاطلاع على جميع الخيارات الحالية، راجع النوع `MetadataRoute.Manifest` في محرر الشيفرة إذا كنت تستخدم [TypeScript](/docs/app/api-reference/config/typescript#ide-plugin)، أو راجع توثيق [MDN](https://developer.mozilla.org/docs/Web/Manifest).

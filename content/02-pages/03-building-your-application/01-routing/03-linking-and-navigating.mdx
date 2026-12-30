@@ -1,11 +1,11 @@
 ---
 title: الربط والتنقل
-description: تعرّف على كيفية عمل التنقل في Next.js، وكيفية استخدام المكوّن Link والخطّاف `useRouter`.
+description: تعرّف على كيفية عمل التنقل في Next.js، وكيفية استخدام الـ component Link والـ hook `useRouter`.
 ---
 
-يتيح لك موجّه Next.js إجراء انتقالات بين الصفحات من جهة العميل، على غرار تطبيق الصفحة الواحدة.
+يتيح لك الـ router في Next.js إجراء client-side route transitions بين الصفحات، على غرار الـ single-page application.
 
-ويوفّر Next.js مكوّن React اسمه `Link` لإجراء هذا الانتقال من جهة العميل.
+ويوفّر Next.js React component اسمه `Link` لإجراء هذا الـ client-side route transition.
 
 ```jsx
 import Link from 'next/link'
@@ -35,11 +35,11 @@ export default Home
 - `/about` → `pages/about.js`
 - `/blog/hello-world` → `pages/blog/[slug].js`
 
-يُجلب أي `<Link />` يظهر في منفذ العرض (viewport)، في البداية أو عبر التمرير، جلبًا مسبقًا (prefetching) افتراضيًا، بما في ذلك البيانات المقابلة له، للصفحات التي تستخدم [التوليد الثابت](/docs/pages/building-your-application/data-fetching/get-static-props). أما البيانات المقابلة للمسارات [المصيَّرة على الخادم](/docs/pages/building-your-application/data-fetching/get-server-side-props) فتُجلب _فقط عند_ النقر على `<Link />`.
+يعمل Next.js prefetch لأي `<Link />` يظهر في الـ viewport، في البداية أو عبر التمرير، افتراضيًا، بما في ذلك البيانات المقابلة له، للصفحات التي تستخدم [Static Generation](/docs/pages/building-your-application/data-fetching/get-static-props). أما البيانات المقابلة للـ routes التي تستخدم [server rendering](/docs/pages/building-your-application/data-fetching/get-server-side-props) فتُجلب _فقط عند_ النقر على `<Link />`.
 
 ## الربط بمسارات ديناميكية
 
-يمكنك أيضًا استخدام الاستيفاء (interpolation) لإنشاء المسار، وهو مفيد مع [مقاطع المسارات الديناميكية](/docs/pages/building-your-application/routing/dynamic-routes). على سبيل المثال، لعرض قائمة من المقالات مُرِّرت إلى المكوّن بوصفها خاصية (prop):
+يمكنك أيضًا استخدام الاستيفاء (interpolation) لإنشاء المسار، وهو مفيد مع [الـ dynamic route segments](/docs/pages/building-your-application/routing/dynamic-routes). على سبيل المثال، لعرض قائمة من المقالات مُرِّرت إلى الـ component بوصفها prop:
 
 ```jsx
 import Link from 'next/link'
@@ -63,7 +63,7 @@ export default Posts
 
 > يُستخدم [`encodeURIComponent`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent) في المثال لإبقاء المسار متوافقًا مع ترميز utf-8.
 
-وبدلًا من ذلك، يمكنك استخدام كائن URL:
+وبدلًا من ذلك، يمكنك استخدام كائن (object) URL:
 
 ```jsx
 import Link from 'next/link'
@@ -93,17 +93,17 @@ export default Posts
 الآن، بدلًا من استخدام الاستيفاء لإنشاء المسار، نستخدم كائن URL في `href` حيث:
 
 - `pathname` هو اسم الصفحة في المجلد `pages`، وهو `/blog/[slug]` في هذه الحالة.
-- `query` كائن يحتوي على المقطع الديناميكي، وهو `slug` في هذه الحالة.
+- `query` كائن يحتوي على الـ dynamic segment، وهو `slug` في هذه الحالة.
 
-## حقن الموجّه (router)
+## حقن الـ router
 
-للوصول إلى [الكائن `router`](/docs/pages/api-reference/functions/use-router#router-object) في مكوّن React، يمكنك استخدام [`useRouter`](/docs/pages/api-reference/functions/use-router) أو [`withRouter`](/docs/pages/api-reference/functions/use-router#withrouter).
+للوصول إلى [الكائن `router`](/docs/pages/api-reference/functions/use-router#router-object) في React component، يمكنك استخدام [`useRouter`](/docs/pages/api-reference/functions/use-router) أو [`withRouter`](/docs/pages/api-reference/functions/use-router#withrouter).
 
 نوصي عمومًا باستخدام [`useRouter`](/docs/pages/api-reference/functions/use-router).
 
-## التوجيه الأمري (Imperative Routing)
+## الـ routing الأمري
 
-ينبغي أن يغطي [`next/link`](/docs/pages/api-reference/components/link) معظم احتياجاتك في التوجيه، لكن يمكنك أيضًا إجراء تنقلات من جهة العميل بدونه؛ اطّلع على [توثيق `next/router`](/docs/pages/api-reference/functions/use-router).
+ينبغي أن يغطي [`next/link`](/docs/pages/api-reference/components/link) معظم احتياجاتك في الـ routing، لكن يمكنك أيضًا إجراء client-side navigations بدونه؛ اطّلع على [توثيق `next/router`](/docs/pages/api-reference/functions/use-router).
 
 يوضح المثال التالي كيفية إجراء تنقلات أساسية بين الصفحات باستخدام [`useRouter`](/docs/pages/api-reference/functions/use-router):
 
@@ -121,20 +121,20 @@ export default function ReadMore() {
 }
 ```
 
-## التوجيه السطحي (Shallow Routing)
+## الـ Shallow Routing
 
 <details>
   <summary>أمثلة</summary>
 
-- [التوجيه السطحي](https://github.com/vercel/next.js/tree/canary/examples/with-shallow-routing)
+- [Shallow Routing](https://github.com/vercel/next.js/tree/canary/examples/with-shallow-routing)
 
 </details>
 
-يتيح لك التوجيه السطحي تغيير URL دون تشغيل دوال جلب البيانات مرة أخرى، ويشمل ذلك [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props) و[`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) و[`getInitialProps`](/docs/pages/api-reference/functions/get-initial-props).
+يتيح لك الـ shallow routing تغيير URL دون تشغيل دوال (function) جلب البيانات مرة أخرى، ويشمل ذلك [`getServerSideProps`](/docs/pages/building-your-application/data-fetching/get-server-side-props) و[`getStaticProps`](/docs/pages/building-your-application/data-fetching/get-static-props) و[`getInitialProps`](/docs/pages/api-reference/functions/get-initial-props).
 
 ستستقبل `pathname` و`query` المحدَّثين عبر [الكائن `router`](/docs/pages/api-reference/functions/use-router#router-object) (الذي يضيفه [`useRouter`](/docs/pages/api-reference/functions/use-router) أو [`withRouter`](/docs/pages/api-reference/functions/use-router#withrouter))، دون فقدان الحالة (state).
 
-لتفعيل التوجيه السطحي، اضبط الخيار `shallow` على `true`. تأمّل المثال التالي:
+لتفعيل الـ shallow routing، اضبط الخيار `shallow` على `true`. تأمّل المثال التالي:
 
 ```jsx
 import { useEffect } from 'react'
@@ -157,7 +157,7 @@ function Page() {
 export default Page
 ```
 
-سيُحدَّث URL إلى `/?counter=10` ولن تُستبدل الصفحة، إذ لا تتغير إلا حالة المسار.
+سيُحدَّث URL إلى `/?counter=10` ولن تُستبدل الصفحة، إذ لا تتغير إلا حالة الـ route.
 
 يمكنك أيضًا مراقبة تغييرات URL عبر [`componentDidUpdate`](https://react.dev/reference/react/Component#componentdidupdate) كما هو موضح أدناه:
 
@@ -173,12 +173,12 @@ componentDidUpdate(prevProps) {
 
 ### محاذير
 
-يعمل التوجيه السطحي **فقط** مع تغييرات URL داخل الصفحة الحالية. فعلى سبيل المثال، لنفترض أن لدينا صفحة أخرى اسمها `pages/about.js`، وأنك نفّذت التالي:
+يعمل الـ shallow routing **فقط** مع تغييرات URL داخل الصفحة الحالية. فعلى سبيل المثال، لنفترض أن لدينا صفحة أخرى اسمها `pages/about.js`، وأنك نفّذت التالي:
 
 ```js
 router.push('/?counter=10', '/about?counter=10', { shallow: true })
 ```
 
-ولأن هذه صفحة جديدة، فستُزال الصفحة الحالية وتُحمَّل الجديدة ويُنتظر جلب البيانات، رغم أننا طلبنا التوجيه السطحي.
+ولأن هذه صفحة جديدة، فستُزال الصفحة الحالية وتُحمَّل الجديدة ويُنتظر جلب البيانات، رغم أننا طلبنا الـ shallow routing.
 
-عند استخدام التوجيه السطحي مع الوكيل (Proxy)، لن يُضمن أن تطابق الصفحة الجديدة الصفحة الحالية كما كان يحدث سابقًا دون Proxy. ويعود ذلك إلى أن Proxy قادر على إعادة الكتابة (rewrite) ديناميكيًا، ولا يمكن التحقق من ذلك في جهة العميل دون جلب بيانات، وهو ما يُتخطى مع التوجيه السطحي؛ لذا يجب دائمًا التعامل مع تغيير المسار السطحي على أنه سطحي.
+عند استخدام الـ shallow routing مع الـ proxy، لن يُضمن أن تطابق الصفحة الجديدة الصفحة الحالية كما كان يحدث سابقًا دون الـ proxy. ويعود ذلك إلى أن الـ proxy قادر على عمل rewrite ديناميكيًا، ولا يمكن التحقق من ذلك في جهة العميل (client) دون جلب بيانات، وهو ما يُتخطى مع الـ shallow routing؛ لذا يجب دائمًا التعامل مع تغيير الـ route السطحي على أنه سطحي.

@@ -1,5 +1,5 @@
 ---
-title: مرجع API
+title: مرجع الـ API
 description: مرجع الدوال `modifyConfig` و`getCapabilities` و`onBuildComplete` في الواجهة `NextAdapter`.
 ---
 
@@ -9,43 +9,43 @@ description: مرجع الدوال `modifyConfig` و`getCapabilities` و`onBuild
 
 **المعاملات:**
 
-- `config`: كائن إعدادات Next.js الكامل
+- `config`: كائن (object) إعدادات Next.js الكامل
 - `context.phase`: مرحلة البناء الحالية (راجع [المراحل](/docs/app/api-reference/config/next-config-js#phase))
 - `context.nextVersion`: إصدار Next.js المستخدم
 - `context.projectDir`: المسار المطلق إلى مجلد مشروع Next.js
 
-**القيمة المُرجعة:** كائن الإعدادات بعد تعديله (يمكن أن تكون غير متزامنة)
+**القيمة المُرجعة:** كائن الإعدادات بعد تعديله، ويمكن أن تكون غير متزامنة (asynchronous)
 
 ## `getCapabilities(context)`
 
-تُستدعى قبل أن ينشئ Next.js مخرجات المحوّل (adapter) لتعلن ما تدعمه بيئة النشر المستهدفة. هذا الخطّاف (Hook) اختياري ومتزامن.
+تُستدعى قبل أن ينشئ Next.js مخرجات الـ adapter لتصرّح عمّا تدعمه بيئة النشر المستهدفة. هذا الـ hook اختياري ومتزامن (synchronous).
 
 **المعاملات:**
 
 - `context.config`: إعدادات Next.js النهائية (بعد تطبيق `modifyConfig`)
 
-**القيمة المُرجعة:** كائن يحتوي على القدرات الاختيارية التالية. القدرة المحذوفة أو التي قيمتها `false` تُبقي سلوك المخرجات الافتراضي.
+**القيمة المُرجعة:** كائن (object) يحتوي على القدرات الاختيارية التالية. القدرة المحذوفة أو التي قيمتها `false` تُبقي سلوك المخرجات الافتراضي.
 
-- `supportsHtmlLimitedBotPrerenders`: تحترم بيئة النشر المستهدفة النمط المضبوط في [`htmlLimitedBots`](/docs/app/api-reference/config/next-config-js/htmlLimitedBots) عند تقديم الصفحات المعروضة مسبقًا، فيتلقى وكلاء المستخدم المطابقون بيانات وصفية كاملة في `<head>` ضمن HTML الأولي. عندها يحذف Next.js شرط وكيل المستخدم من `config.bypassFor` في [مخرجات العرض المسبق](/docs/app/api-reference/adapters/output-types#prerenders-outputsprerenders).
-- `supportsPrerenderMethodBypass`: تدعم بيئة النشر المستهدفة شروط طريقة HTTP في قواعد تجاوز ذاكرة التخزين المؤقت للعرض المسبق. عندها يستبدل Next.js شرطَي ترويسة إجراء الخادم (Server Action) وmultipart في `config.bypassFor` بشرط واحد هو `{ type: 'method', value: 'POST' }`.
-- `minimalModeOnly`: تقدّم بيئة النشر المستهدفة البناء دائمًا في الوضع المصغّر (minimal mode)، حيث تتولى المنصة التوجيه والتخزين المؤقت وإعادة التحقق (revalidation) بدلًا من خادم Next.js. يتيح ذلك لـ Next.js إنشاء ملفات أقل وأصغر في مخرجات البناء.
+- `supportsHtmlLimitedBotPrerenders`: تحترم بيئة النشر المستهدفة النمط المضبوط في [`htmlLimitedBots`](/docs/app/api-reference/config/next-config-js/htmlLimitedBots) عند تقديم الصفحات التي ينتجها الـ prerendering، فيتلقى وكلاء المستخدم المطابقون الـ metadata الكامل في `<head>` ضمن HTML الأولي. عندها يحذف Next.js شرط وكيل المستخدم من `config.bypassFor` في [مخرجات الـ prerender](/docs/app/api-reference/adapters/output-types#prerenders-outputsprerenders).
+- `supportsPrerenderMethodBypass`: تدعم بيئة النشر المستهدفة شروط طريقة HTTP (HTTP method) في قواعد تجاوز الـ cache للـ prerender. عندها يستبدل Next.js شرطَي الـ header الخاص بالـ Server Action وmultipart في `config.bypassFor` بشرط واحد هو `{ type: 'method', value: 'POST' }`.
+- `minimalModeOnly`: تقدّم بيئة النشر المستهدفة البناء دائمًا في الوضع المصغّر (minimal mode)، حيث تتولى المنصة الـ routing والـ caching والـ revalidation بدلًا من خادم (server) Next.js. يتيح ذلك لـ Next.js إنشاء ملفات أقل وأصغر في مخرجات البناء.
 
 ## `async onBuildComplete(context)`
 
-تُستدعى بعد اكتمال عملية البناء، وتوفّر معلومات تفصيلية عن المسارات والمخرجات.
+تُستدعى بعد اكتمال عملية البناء، وتوفّر معلومات تفصيلية عن الـ routes والمخرجات.
 
 **المعاملات:**
 
-- `context.routing`: كائن يحتوي على مراحل التوجيه في Next.js وبياناتها الوصفية
-  - `routing.beforeMiddleware`: المسارات المنفَّذة قبل البرمجية الوسيطة (middleware) (تشمل معالجة الترويسات وإعادة التوجيه)
-  - `routing.middlewareMatchers`: تعريفات مطابِقات البرمجية الوسيطة (middleware) لهذا البناء، وتُستخدم لتحديد ما إذا كان يجب استدعاء البرمجية الوسيطة لطلب معيّن
-  - `routing.beforeFiles`: مسارات إعادة الكتابة (rewrite) التي تُفحص قبل مطابقة مسارات نظام الملفات
-  - `routing.afterFiles`: مسارات إعادة الكتابة التي تُفحص بعد مطابقة مسارات نظام الملفات
-  - `routing.dynamicRoutes`: جدول مطابقة المسارات الديناميكية
-  - `routing.onMatch`: المسارات المطبَّقة بعد مطابقة ناجحة (مثل ترويسات التخزين المؤقت للأصول الثابتة غير القابلة للتغيير)
-  - `routing.fallback`: مسارات إعادة الكتابة الاحتياطية الأخيرة
+- `context.routing`: كائن (object) يحتوي على مراحل الـ routing في Next.js والـ metadata الخاص بها
+  - `routing.beforeMiddleware`: الـ routes المنفَّذة قبل الـ middleware (تشمل معالجة الـ header والـ redirect)
+  - `routing.middlewareMatchers`: تعريفات مطابِقات الـ middleware لهذا البناء، وتُستخدم لتحديد ما إذا كان يجب استدعاء الـ middleware لطلب (request) معيّن
+  - `routing.beforeFiles`: الـ routes الخاصة بالـ rewrite التي تُفحص قبل مطابقة الـ routes الخاصة بنظام الملفات
+  - `routing.afterFiles`: الـ routes الخاصة بالـ rewrite التي تُفحص بعد مطابقة الـ routes الخاصة بنظام الملفات
+  - `routing.dynamicRoutes`: جدول مطابقة الـ dynamic routes
+  - `routing.onMatch`: الـ routes المطبَّقة بعد مطابقة ناجحة (مثل الـ headers الخاصة بالـ cache للأصول الثابتة (static) غير القابلة للتغيير)
+  - `routing.fallback`: الـ fallback routes الأخيرة الخاصة بالـ rewrite
   - `routing.shouldNormalizeNextData`: هل يجب تطبيع عناوين URL على الصيغة `/_next/data/<buildId>/...` أثناء المطابقة
-  - `routing.rsc`: بيانات المسار الوصفية المستخدمة في سلوك التوجيه الخاص بمكوّنات الخادم في React (React Server Components)
+  - `routing.rsc`: الـ metadata الخاص بالـ route المستخدم في سلوك الـ routing الخاص بالـ Server Components في React
 - `context.outputs`: معلومات تفصيلية عن جميع مخرجات البناء، مصنّفة حسب النوع
 - `context.projectDir`: المسار المطلق إلى مجلد مشروع Next.js
 - `context.repoRoot`: المسار المطلق إلى جذر المستودع المكتشَف

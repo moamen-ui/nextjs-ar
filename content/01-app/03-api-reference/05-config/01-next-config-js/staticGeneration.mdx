@@ -1,10 +1,10 @@
 ---
 title: staticGeneration*
-description: تعرّف على كيفية ضبط التوليد الثابت في تطبيق Next.js الخاص بك.
+description: تعرّف على كيفية ضبط الـ static generation في تطبيق Next.js الخاص بك.
 version: experimental
 ---
 
-تتيح لك الخيارات `staticGeneration*` ضبط عملية التوليد الثابت (Static Generation) في الحالات المتقدمة.
+تتيح لك الخيارات `staticGeneration*` ضبط عملية الـ static generation في الحالات المتقدمة.
 
 ```ts filename="next.config.ts" switcher
 import type { NextConfig } from 'next'
@@ -38,4 +38,4 @@ module.exports = nextConfig
 
 - `staticGenerationRetryCount`: عدد مرات إعادة المحاولة عند فشل توليد صفحة، قبل أن يفشل البناء.
 - `staticGenerationMaxConcurrency`: الحد الأقصى لعدد الصفحات التي يعالجها كل عامل (worker).
-- `staticGenerationMinPagesPerWorker`: الحد الأدنى لعدد الصفحات التي تُعالَج قبل بدء عامل (worker) جديد.
+- `staticGenerationMinPagesPerWorker`: الحد الأدنى لعدد الصفحات التي تُعالَج قبل بدء عامل جديد.

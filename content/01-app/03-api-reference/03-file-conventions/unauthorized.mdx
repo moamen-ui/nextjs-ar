@@ -1,6 +1,6 @@
 ---
 title: unauthorized.js
-description: مرجع API للملف الخاص unauthorized.js.
+description: مرجع الـ API للملف الخاص unauthorized.js.
 related:
   links:
     - app/api-reference/functions/unauthorized
@@ -9,7 +9,7 @@ version: experimental
 
 يعرض الملف **unauthorized** واجهة مستخدم عند استدعاء الدالة [`unauthorized`](/docs/app/api-reference/functions/unauthorized).
 
-قبل بدء البثّ، يُرجع Next.js رمز الحالة `401`. وبعد بدء البثّ، يبقى رمز الحالة `200` وتُصيَّر واجهة unauthorized في الاستجابة. ويحقن Next.js الوسم `<meta name="robots" content="noindex" />` في الحالتين. راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes) للتفاصيل.
+قبل بدء الـ streaming، يُرجع Next.js رمز الحالة `401`. وبعد بدء الـ streaming، يبقى رمز الحالة `200` وتُعرض واجهة unauthorized في الاستجابة (response). ويحقن Next.js الوسم `<meta name="robots" content="noindex" />` في الحالتين. راجع [رموز الحالة](/docs/app/api-reference/file-conventions/loading#status-codes) للتفاصيل.
 
 ```tsx filename="app/unauthorized.tsx" switcher
 import Login from '@/app/components/Login'
@@ -41,17 +41,17 @@ export default function Unauthorized() {
 
 ## المرجع
 
-### الخصائص
+### الـ props
 
-لا تقبل مكوّنات `unauthorized.js` أي خصائص (props).
+لا تقبل الـ components في `unauthorized.js` أي props.
 
-> **معلومة مفيدة**: يرسل Next.js كل ملف `unauthorized.js` مع كل مسار يقع تحت مقطعه، حتى عندما لا يُستدعى `unauthorized()` أبدًا، ويحمّل مكوّنات العميل (Client Components) التي يستوردها في تلك الصفحات. فضّل هناك مكوّنات الخادم (Server Components) و[`<Link>`](/docs/app/api-reference/components/link) على واجهات المستخدم التفاعلية.
+> **معلومة مفيدة**: يرسل Next.js كل ملف `unauthorized.js` مع كل route يقع تحت الـ segment الخاص به، حتى عندما لا يُستدعى `unauthorized()` أبدًا، ويحمّل الـ Client Components التي يستوردها في تلك الصفحات. فضّل هناك الـ Server Components و[`<Link>`](/docs/app/api-reference/components/link) على واجهات المستخدم التفاعلية.
 
 ## أمثلة
 
 ### عرض واجهة تسجيل الدخول للمستخدمين غير المصادَق عليهم
 
-يمكنك استخدام الدالة [`unauthorized`](/docs/app/api-reference/functions/unauthorized) لتصيير الملف `unauthorized.js` بواجهة تسجيل دخول.
+يمكنك استخدام الدالة [`unauthorized`](/docs/app/api-reference/functions/unauthorized) لعمل render للملف `unauthorized.js` بواجهة تسجيل دخول.
 
 ```tsx filename="app/dashboard/page.tsx" switcher
 import { verifySession } from '@/app/lib/dal'
